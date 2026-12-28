@@ -289,6 +289,8 @@ async fn removing_a_file_or_directory_is_announced() {
 async fn forgetting_a_project_leaves_its_files_alone() {
     let rig = Rig::new().await;
     let project = rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
+    // Deleted at once: one in the Trash keeps its folder, to be given back with it (the trash suite's `samename.rs`).
+    studio::trash::keep_for(&rig.journal, Some(0), &ada()).await.unwrap();
     rig.studio.projects.forget("shop", &ada()).await.unwrap();
     assert!(rig.studio.projects.list().await.unwrap().is_empty());
     assert!(std::path::Path::new(&project.path).join("README.md").is_file());

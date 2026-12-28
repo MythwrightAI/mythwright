@@ -281,6 +281,8 @@ impl Projects {
                 let transaction = writing.transaction();
                 transaction
                     .execute("UPDATE projects SET path = ?2 WHERE id = ?1", params![project, row.path])?;
+                // What is there is this project's now, whatever was being made there once.
+                crate::claimed::made(transaction, &project, &row.path)?;
                 writing.forget(MOVING, &project)?;
                 writing.keep(OWED, &project, &owed)?;
                 writing.say_here("project.moved", source, data)?;

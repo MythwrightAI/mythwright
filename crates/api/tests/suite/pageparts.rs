@@ -22,7 +22,7 @@ async fn parts(rig: &Rig, project: &str) -> BTreeMap<String, String> {
 }
 
 /// Waits until what the keeper keeps of `project`'s parts is as `wanted` says: what it is then.
-async fn settled(
+pub(crate) async fn settled(
     rig: &Rig,
     project: &str,
     wanted: impl Fn(&BTreeMap<String, String>) -> bool,
@@ -61,7 +61,7 @@ fn number_of(id: &str) -> i64 {
 }
 
 /// A table of `project`'s, called `name`, declared with what `more` adds (`reads: …`, `beside: …`).
-async fn table(rig: &Rig, project: &str, name: &str, more: &str) {
+pub(crate) async fn table(rig: &Rig, project: &str, name: &str, more: &str) {
     let text = format!(
         "blueprint: {name}-table\nsteps:\n  made:\n    do: collection.ensure\n    with: {{ name: {name}{more}, fields: {{ title: {{ type: text, required: true }} }} }}\n"
     );

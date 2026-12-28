@@ -251,6 +251,17 @@ impl Records {
         self.attach_log(id, (name, media), bytes, by, through, Notes::default()).await
     }
 
+    /// The record `id` and its table, where `by` may attach something to it
+    /// now: what is asked before anything is read of the file that is to be
+    /// attached, so that a record they are not shown is refused as one that
+    /// is not there, whatever file they name.
+    pub async fn may_attach(&self, id: &str, by: &Principal) -> Result<(Collection, Record)> {
+        let (collection, record) = self.found(id, by).await?;
+        collection.may_change(by)?;
+        ::typed::models::not_held(&collection, &record.id, &record.data)?;
+        Ok((collection, record))
+    }
+
     pub async fn attach_log(
         &self,
         id: &str,
@@ -260,9 +271,7 @@ impl Records {
         through: Option<&Through>,
         notes: Notes,
     ) -> Result<Attached> {
-        let (collection, record) = self.found(id, by).await?;
-        collection.may_change(by)?;
-        ::typed::models::not_held(&collection, &record.id, &record.data)?;
+        let (collection, record) = self.may_attach(id, by).await?;
         if bytes.is_empty() {
             return Err(Error::invalid("there is nothing in that file to attach"));
         }

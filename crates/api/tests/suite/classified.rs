@@ -122,10 +122,17 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
         "/api/workspaces",
         Door("D8: a workspace listed to its members and to whoever opens a project in it, with those"),
     ),
-    ("/api/workspaces/{id}/graph", Door("D5: each page, document, card and record by its place")),
+    (
+        "/api/workspaces/{id}/graph",
+        Door("D8: the workspace, asked first; D5: each page, document, card and record by its place"),
+    ),
     ("/api/workspaces/{id}/members", Factory(MANAGED)),
     ("/api/workspaces/{id}/reach", Factory(MANAGED)),
-    ("/api/workspaces/{id}/tree", Door("D9: the tree, of what is opened")),
+    // Held by `hiddenspaces.rs` here, and by `hidden.rs` of the suite of `resources`.
+    (
+        "/api/workspaces/{id}/tree",
+        Door("D8: the workspace, asked before its tree is read or changed; D9: the tree, of what is opened"),
+    ),
     ("/api/resources", Door("D9: an address resolves to nothing where what it names is not opened")),
     ("/api/types", Factory("the resource types the factory keeps, of no project")),
     ("/api/agent/templates", Factory("the templates an agent is made from, of no project")),

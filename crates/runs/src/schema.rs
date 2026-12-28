@@ -635,6 +635,12 @@ pub(crate) const SCHEMA: &[&str] = &[
     CREATE INDEX instances_decided ON instances (decided, project)
         WHERE status = 'failed' AND decided IS NOT NULL AND supervisor IS NOT NULL;
 ",
+    "
+    ALTER TABLE instance_versions ADD COLUMN shipped_only TEXT;
+    -- Only work already alive at upgrade can have an old loan.
+    INSERT INTO kv (namespace, key, value)
+        SELECT 'setup', 'limit_old_loans', 'true' WHERE EXISTS (SELECT 1 FROM alive);
+",
 ];
 
 /// What a journal from before still has that nothing reads any more:

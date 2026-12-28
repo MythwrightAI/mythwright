@@ -3,7 +3,7 @@
 
 use behaviour::Labels;
 use journal::optional;
-use kernel::Event;
+use kernel::{Event, Principal};
 
 use crate::filed::NTH;
 use crate::{Agents, Slot, TurnRequest, prompts};
@@ -482,7 +482,7 @@ impl Agents {
         let attach = self.told(&prompts::ATTACH, whose, &[("cli", brand::CLI), ("channel", name)]);
         // How many earlier messages it is shown, as the channel says.
         let context = studio.channels.limits_of(&channel_id).await.shown.max(0) as usize;
-        let (mut prompt, history) = match &thread {
+        let (opening, history) = match &thread {
             Some(root) => {
                 let earlier: Vec<_> =
                     said.iter().filter(|message| message.id != message_id).cloned().collect();
@@ -508,54 +508,8 @@ impl Agents {
                     .unwrap_or_default(),
             ),
         };
-        // What is attached to a message is said with the command that
-        // reads it, as the agent may read the channel, since where it is on
-        // this device means nothing behind a wall or on another; a
-        // project's file posted as that file is said as one, with what
-        // reads it as the agent may.
-        let files = |attached: &[studio::Attachment]| -> String {
-            attached
-                .iter()
-                .map(|one| match &one.file {
-                    // A file of a project posted as that file: read as that project's file is.
-                    Some(file) => format!(
-                        "\n  attached: {} ({}), the file `{}` of `{}` (`{cli} file read {} {}`)",
-                        one.name,
-                        one.media,
-                        file.path,
-                        file.project,
-                        file.project,
-                        file.path,
-                        cli = brand::CLI
-                    ),
-                    // A copy is read through this program, as whoever the agent is, wherever it runs.
-                    None => format!(
-                        "\n  attached: {} ({}), read with `{cli} attachment {} --out <file>`",
-                        one.name,
-                        one.media,
-                        one.id,
-                        cli = brand::CLI
-                    ),
-                })
-                .collect()
-        };
-        if !history.is_empty() {
-            prompt.push_str(&format!(" {}\n", self.told(&prompts::EARLIER, whose, &[])));
-            for message in &history {
-                let attached = files(&message.attachments);
-                // A line of another project's than the channel's says whose it is.
-                let of = match &message.about {
-                    Some(about) if channel.project.as_ref() != Some(about) => format!(" · {about}"),
-                    _ => String::new(),
-                };
-                prompt.push_str(&format!("[{}{of}] {}{attached}\n", message.author_name, message.body));
-            }
-        }
         let newest = studio.channels.message(own, &message_id).await.map(|message| message.attachments);
-        let newest = format!("{}{}", text("body"), files(&newest.unwrap_or_default()));
-        let author = text("author_name");
-        let with = [("author", author.as_str()), ("message", newest.as_str())];
-        prompt.push_str(&format!("\n{}", self.told(&prompts::NEWEST, whose, &with)));
+        let (newest, author) = (newest.unwrap_or_default(), text("author_name"));
         // A thread is a conversation of its own, and remembered as one.
         let conversation = match &thread {
             Some(root) => format!("thread:{root}"),
@@ -578,6 +532,28 @@ impl Agents {
                 self.say_not_asked(&saying, &slot, &refused.message).await;
                 continue;
             }
+            // What was said, with what is attached to it as this one may read it. One there is no slot of opens
+            // nothing, and is refused below.
+            let reads = match self.slot(name).await {
+                Ok(slot) => self.principal_of(&slot),
+                Err(_) => Principal { opens: kernel::Opens::nothing(), ..Principal::system() },
+            };
+            let mut prompt = opening.clone();
+            if !history.is_empty() {
+                prompt.push_str(&format!(" {}\n", self.told(&prompts::EARLIER, whose, &[])));
+                for message in &history {
+                    let attached = self.files_told(&message.attachments, &reads).await;
+                    // A line of another project's than the channel's says whose it is.
+                    let of = match &message.about {
+                        Some(about) if channel.project.as_ref() != Some(about) => format!(" · {about}"),
+                        _ => String::new(),
+                    };
+                    prompt.push_str(&format!("[{}{of}] {}{attached}\n", message.author_name, message.body));
+                }
+            }
+            let said_now = format!("{}{}", text("body"), self.files_told(&newest, &reads).await);
+            let with = [("author", author.as_str()), ("message", said_now.as_str())];
+            prompt.push_str(&format!("\n{}", self.told(&prompts::NEWEST, whose, &with)));
             let request = TurnRequest {
                 slot: name.to_string(),
                 kind: "message".into(),

@@ -30,7 +30,7 @@ fn put(path: &Path, text: &str) {
 /// open until it is under way: one started in the instant such a file was
 /// being written kept it open so, and the system then refused to run it
 /// ("Text file busy").
-fn program(path: &Path, does: &str) {
+pub(crate) fn program(path: &Path, does: &str) {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     let made = std::process::Command::new("sh")
         .args(["-c", "printf %s \"$1\" > \"$2\" && chmod 755 \"$2\"", "sh", does])
@@ -125,6 +125,98 @@ fn a_folder_that_is_never_shown_whole_is_refused_by_whatever_would_show_it() {
     assert!(told(&args, "--ro-bind", &home.join("tools/bin")).is_some(), "{args:?}");
     assert!(told(&args, "--ro-bind", &home).is_none(), "{args:?}");
     assert!(!args.iter().any(|word| word == "/mnt/elsewhere"), "{args:?}");
+}
+
+/// A home with a sign-in in it that is a link to `target`, shown under a
+/// home of a program's own, where the factory's data is `data`.
+fn linked(dir: &Path, data: &Path, target: &Path) -> (Shown, PathBuf) {
+    let (home, own) = (dir.join("home"), data.join("slots/one/home"));
+    let name = home.join(".tool/sign-in");
+    for folder in [name.parent().unwrap(), &own, &dir.join("work")] {
+        std::fs::create_dir_all(folder).unwrap();
+    }
+    let _ = std::fs::remove_file(&name);
+    std::os::unix::fs::symlink(target, &name).unwrap();
+    let mut shown = Shown::starting_in(&dir.join("work"));
+    shown.never(data);
+    shown.never(&home);
+    shown.put(&own, &home);
+    shown.share_in(&home, Path::new(".tool/sign-in"));
+    (shown, name)
+}
+
+#[test]
+fn a_shared_link_shows_nothing_that_is_never_shown_and_an_ordinary_one_still_works() {
+    let dir = scratch("linked");
+    let home = dir.join("home");
+    // The data where it ordinarily is, in the home.
+    let data = home.join("share/factory");
+    put(&data.join("tls/secret"), "a stand-in for the factory's own");
+    put(&home.join("elsewhere/sign-in"), "a stand-in for a sign-in");
+    put(&dir.join("outside/sign-in"), "another");
+    let walls = stand_in(&dir);
+
+    let mut let_through = Vec::new();
+    for target in [&data, &data.join("tls/secret"), &home.join("share"), &home, &dir, Path::new("/")] {
+        let (shown, name) = linked(&dir, &data, target);
+        match walls.behind(&shown) {
+            Ok(args) => {
+                let bound = place(&args, &[Path::new("--bind"), target, &name]).is_some();
+                let_through.push(format!("{} (bound to be changed: {bound})", target.display()));
+            }
+            Err(why) => {
+                for part in [&name, target] {
+                    assert!(why.contains(&format!("`{}`", part.display())), "{why}");
+                }
+                assert!(why.contains("cannot be shown behind a wall"), "{why}");
+            }
+        }
+    }
+    assert!(let_through.is_empty(), "shown through a link: {let_through:#?}");
+
+    // One file of the home, or of anywhere else, is what a sign-in is.
+    for target in [&home.join("elsewhere/sign-in"), &dir.join("outside/sign-in")] {
+        let (shown, name) = linked(&dir, &data, target);
+        let args = walls.behind(&shown).unwrap();
+        assert!(place(&args, &[Path::new("--bind"), target, &name]).is_some(), "{args:?}");
+    }
+    // A home kept inside the data (a factory that is its own test) is
+    // nearer than the data is: a sign-in in it is an ordinary one, and
+    // what is beside that home is the factory's still.
+    let (shown, _) = linked(&dir, &dir, &home.join("elsewhere/sign-in"));
+    assert!(walls.behind(&shown).is_ok());
+    let (shown, _) = linked(&dir, &dir, &dir.join("outside/sign-in"));
+    assert!(walls.behind(&shown).is_err());
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_shared_link_never_shows_the_settings_of_whoever_runs_the_daemon() {
+    // Where the settings are is one thing for the whole process, so the
+    // test is played by one of its own that is told a folder made here.
+    const NAME: &str = "walls::a_shared_link_never_shows_the_settings_of_whoever_runs_the_daemon";
+    const PLAYED: &str = "WALLS_PLAYED_IN";
+    let Some(dir) = std::env::var_os(PLAYED).map(PathBuf::from) else {
+        let dir = scratch("settings");
+        let played = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([NAME, "--exact", "--nocapture"])
+            .env(brand::env_var("CONFIG"), dir.join("home/.config/settings"))
+            .env(PLAYED, &dir)
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&played.stdout);
+        assert!(played.status.success() && said.contains("1 passed"), "{said}");
+        std::fs::remove_dir_all(dir).unwrap();
+        return;
+    };
+    let settings = dir.join("home/.config/settings");
+    put(&settings.join("session"), "a stand-in for a session");
+    let walls = stand_in(&dir);
+    for target in [&settings, &settings.join("session"), &dir.join("home/.config")] {
+        let (shown, _) = linked(&dir, &dir.join("data"), target);
+        let why = walls.behind(&shown).unwrap_err();
+        assert!(why.contains(&format!("`{}`", target.display())), "{why}");
+    }
 }
 
 #[test]

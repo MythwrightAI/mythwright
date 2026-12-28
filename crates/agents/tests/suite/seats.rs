@@ -115,6 +115,20 @@ async fn an_external_agent_of_the_role_sits_in_a_council_and_its_answer_counts_a
 }
 
 #[tokio::test]
+async fn an_external_agent_asked_in_a_channel_by_its_name_is_told_of_it_with_the_channels_id() {
+    let rig = Rig::new().await;
+    rig.agent("builder", "fake").await;
+    let walls = walls(&rig).await;
+    let shop = rig.studio.channels.get(&crate::own(), "shop").await.unwrap().id;
+    let asks = json!({ "slot": "walls", "channel": "shop", "prompt": "Look at it.", "external": true });
+    rig.apply(plan("asks", &[], vec![step("looked", "agent.task", asks)], json!({})), json!({})).await;
+    let seat = its_seat(&rig, &walls).await;
+    let told = rig.event("inbox.told", |event| event.data["owner"] == "agent:walls").await;
+    assert_eq!(told.data["place"], shop, "{}", told.data);
+    assert_eq!(rig.agents.turn(&seat).await.unwrap().channel, Some(shop));
+}
+
+#[tokio::test]
 async fn an_external_agent_that_never_answers_has_its_seat_called_off_once_its_time_runs_out() {
     let rig = Rig::new().await;
     rig.agent("builder", "fake").await;

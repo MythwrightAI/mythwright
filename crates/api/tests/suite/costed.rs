@@ -39,14 +39,34 @@ const PATIENCE: Duration = Duration::from_secs(60);
 const FRAME_BYTES: u64 = 2048 + 24;
 
 /// What the databases have counted so far.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 struct Counts {
     done: u64,
     writes: u64,
     commits: u64,
     frames: u64,
-    /// The databases' own steps, where they are counted (`stepping`).
-    steps: u64,
+    /// The databases' own steps, by journal, where they are counted (`stepping`).
+    steps: BTreeMap<String, u64>,
+    /// How often the test looked again, having found the factory quiet and
+    /// not at rest, and the steps its looks took: in none of the others.
+    again: u64,
+    looks: u64,
+}
+
+impl Counts {
+    /// What was counted after `before` was.
+    fn since(&self, before: &Counts) -> Counts {
+        let steps = |(name, now): (&String, &u64)| (name.clone(), now - before.steps.get(name).unwrap_or(&0));
+        Counts {
+            done: self.done - before.done,
+            writes: self.writes - before.writes,
+            commits: self.commits - before.commits,
+            frames: self.frames - before.frames,
+            steps: self.steps.iter().map(steps).collect(),
+            again: self.again - before.again,
+            looks: self.looks - before.looks,
+        }
+    }
 }
 
 fn counts(rig: &Rig) -> Counts {
@@ -69,14 +89,20 @@ struct Watching {
     follow: FollowEvery,
     runs: BTreeSet<String>,
     turns: BTreeSet<String>,
-    /// The databases' own steps, counted only once `stepping` is asked.
-    steps: Arc<AtomicU64>,
-    /// The pieces of work the test's own looks at what was under way did
-    /// where the factory, quiet, was not yet at rest: no card's, and taken
-    /// from what is counted (`under_way`). Counted in, what a card came to
-    /// went by whether it was looked at once or twice, which is how the
-    /// machine's work fell and nothing the card asked for.
+    /// The databases' own steps by journal, counted only once `stepping` is asked.
+    steps: BTreeMap<String, Arc<AtomicU64>>,
+    /// The steps any piece of work takes beside what it asks, its
+    /// transaction begun and kept (`stepping`).
+    bare: u64,
+    /// The pieces of work the test's own looks at what was under way did,
+    /// and the steps they took by journal: no card's, and taken from what
+    /// is counted (`look`). Counted in, what a card came to went by whether
+    /// it was looked at once or twice, which is how the machine's work fell
+    /// and nothing the card asked for.
     looked: u64,
+    looks: BTreeMap<String, u64>,
+    /// How many looks found the factory quiet and not at rest.
+    again: u64,
     /// The cards heard moved to done, by title.
     done: BTreeSet<String>,
 }
@@ -88,8 +114,11 @@ impl Watching {
             follow: journal.follow_every(journal.now(), ""),
             runs: BTreeSet::new(),
             turns: BTreeSet::new(),
-            steps: Arc::default(),
+            steps: BTreeMap::new(),
+            bare: 0,
             looked: 0,
+            looks: BTreeMap::new(),
+            again: 0,
             done: BTreeSet::new(),
         }
     }
@@ -98,7 +127,16 @@ impl Watching {
     /// none of the test's own looking.
     fn counts(&self, rig: &Rig) -> Counts {
         let all = counts(rig);
-        Counts { steps: self.steps.load(Ordering::Relaxed), done: all.done - self.looked, ..all }
+        let own = |(name, counted): (&String, &Arc<AtomicU64>)| {
+            (name.clone(), counted.load(Ordering::Relaxed) - self.looks.get(name).unwrap_or(&0))
+        };
+        Counts {
+            done: all.done - self.looked,
+            steps: self.steps.iter().map(own).collect(),
+            again: self.again,
+            looks: self.looks.values().sum(),
+            ..all
+        }
     }
 
     fn heard(&mut self, event: &kernel::Event) {
@@ -153,40 +191,46 @@ impl Watching {
             let seen = self.counts(rig);
             // What was said says nothing of a run that has its place and
             // waits its turn to begin: the rows are asked, once quiet.
-            let (runs, turns, asked) = under_way(rig).await;
+            let (runs, turns) = self.look(rig).await;
             if runs == 0 && turns == 0 {
                 return seen;
             }
-            self.looked += asked;
-            println!(
-                "quiet, and not at rest: {runs} runs and {turns} turns under way, looked again ({asked} pieces of work)"
-            );
+            self.again += 1;
+            println!("quiet, and not at rest: {runs} runs and {turns} turns under way, looked again");
         }
     }
-}
 
-/// How many runs and turns are under way, by the rows that keep them in
-/// every file that keeps them (as `observed::at_work` reads them, and
-/// nothing more of each), with how many pieces of work that asked.
-async fn under_way(rig: &Rig) -> (u64, u64, u64) {
-    let journal = &rig.node().app.journal;
-    let (mut runs, mut turns, mut asked) = (0, 0, 0);
-    for kept in journal.every_keeping(journal::keeps::RUNS) {
-        let counted = kept.db().call(|connection| {
-            connection.query_row("SELECT count(*) FROM under_way", [], |row| row.get::<_, i64>(0))
-        });
-        runs += counted.await.unwrap_or_default() as u64;
-        asked += 1;
-    }
-    for kept in journal.every_keeping(journal::keeps::TURNS) {
-        let counted = kept.db().call(|connection| {
+    /// How many runs and turns are under way, by the rows that keep them in
+    /// every file that keeps them (as `observed::at_work` reads them, and
+    /// nothing more of each). The asking is the test's own, every time.
+    async fn look(&mut self, rig: &Rig) -> (u64, u64) {
+        let journal = &rig.node().app.journal;
+        let (mut runs, mut turns) = (0, 0);
+        for kept in journal.every_keeping(journal::keeps::RUNS) {
+            runs += self.asked(&kept, "SELECT count(*) FROM under_way").await;
+        }
+        for kept in journal.every_keeping(journal::keeps::TURNS) {
             let sql = "SELECT count(*) FROM turns WHERE status IN ('running', 'answered')";
-            connection.query_row(sql, [], |row| row.get::<_, i64>(0))
-        });
-        turns += counted.await.unwrap_or_default() as u64;
-        asked += 1;
+            turns += self.asked(&kept, sql).await;
+        }
+        (runs, turns)
     }
-    (runs, turns, asked)
+
+    /// What `sql` counts in a journal's file, asked as the test's own. Its
+    /// steps are counted on the database's thread as it is asked, so that
+    /// nothing the factory does meanwhile is taken for the test's.
+    async fn asked(&mut self, journal: &journal::Journal, sql: &'static str) -> u64 {
+        let counted = self.steps.get(journal.name()).cloned().unwrap_or_default();
+        let asked = journal.db().call(move |connection| {
+            let before = counted.load(Ordering::Relaxed);
+            let found = connection.query_row(sql, [], |row| row.get::<_, i64>(0))?;
+            Ok((found as u64, counted.load(Ordering::Relaxed) - before))
+        });
+        let (found, took) = asked.await.unwrap_or_default();
+        self.looked += 1;
+        *self.looks.entry(journal.name().to_string()).or_default() += took + self.bare;
+        found
+    }
 }
 
 /// What one card cost, by what the journal counts.
@@ -208,8 +252,13 @@ struct Cost {
     commits: u64,
     frames: u64,
     /// The databases' own steps, which no budget holds: they are counted
-    /// only where a test asks (`stepping`).
+    /// only where a test asks (`stepping`). And the same by journal.
     steps: u64,
+    stepped: BTreeMap<String, u64>,
+    /// How often the test looked again, and the steps those looks took,
+    /// which are not among the steps.
+    again: u64,
+    looks: u64,
     /// Of the writes, those that kept a handler's place for no event of
     /// its own (`runner::PLACES_KEPT`): each is one piece of work and
     /// one commit of its own, and which card's moment it falls in goes by
@@ -290,8 +339,9 @@ async fn apart(rig: &Rig) -> (u64, u64, u64, u64) {
     // factory's giver falls in whichever card's moment it falls in, by how
     // many events were said before it (`journal::giver`): a write of the
     // factory's own, as a handler's place kept is.
+    let work = work_by_whom(rig).await;
     let drawn: u64 =
-        writes_by_whom(rig).await.iter().filter(|(who, _)| who.ends_with(" by giver")).map(|(_, n)| n).sum();
+        work.iter().filter(|(who, _)| who.ends_with(" write by giver")).map(|(_, one)| one.0).sum();
     let beside = measured(rig, runner::WRITTEN_BESIDE).await + drawn;
     let read_back = measured(rig, journal::READ_BACK).await
         + measured_all(rig, agents::TURN_LOOKED_UP).await.1 as u64
@@ -299,29 +349,9 @@ async fn apart(rig: &Rig) -> (u64, u64, u64, u64) {
     (kept, looked, beside, read_back)
 }
 
-/// The pieces of work that wrote so far, by database and by whose work
-/// they were (`db.work`), for saying where to look.
-async fn writes_by_whom(rig: &Rig) -> BTreeMap<String, u64> {
-    let journal = &rig.node().app.journal;
-    journal.flush_metrics().await.unwrap();
-    let query = journal::MetricQuery {
-        name: "db.work".into(),
-        labels: vec![("kind".into(), "write".into())],
-        group_by: vec!["db".into(), "caller".into()],
-        ..Default::default()
-    };
-    let mut by = BTreeMap::new();
-    for series in journal.query_metrics(query).await.unwrap() {
-        let label = |key: &str| series.labels.get(key).cloned().unwrap_or_default();
-        by.insert(format!("{} by {}", label("db"), label("caller")), series.total.count);
-    }
-    by
-}
-
 /// Adds a card, makes it ready and waits for it to be worked, reviewed,
 /// merged and done, and for the factory to be at rest again.
-async fn card(rig: &Rig, watching: &mut Watching, title: &str) -> (Cost, BTreeMap<String, u64>, Vec<Ran>) {
-    let whom = writes_by_whom(rig).await;
+async fn card(rig: &Rig, watching: &mut Watching, title: &str) -> (Cost, Vec<Ran>) {
     let (kept, looked, beside, read_back) = apart(rig).await;
     let journals = rig.node().app.journal.every();
     let from: Vec<u64> = journals.iter().map(journal::Journal::last_seq).collect();
@@ -331,7 +361,7 @@ async fn card(rig: &Rig, watching: &mut Watching, title: &str) -> (Cost, BTreeMa
         .unwrap()
         .to_string();
     move_card(rig, &id, "ready", None).await;
-    let after = watching.rested_with(rig, Some(title)).await;
+    let spent = watching.rested_with(rig, Some(title)).await.since(&before);
     let until = rig.mark();
 
     let board = rig.read("/api/board/shop").await;
@@ -353,11 +383,14 @@ async fn card(rig: &Rig, watching: &mut Watching, title: &str) -> (Cost, BTreeMa
         stored_own: stored.iter().filter(own).count() as u64,
         instances: of("instance.started"),
         runs: of("run.started"),
-        done: after.done - before.done,
-        writes: after.writes - before.writes,
-        commits: after.commits - before.commits,
-        frames: after.frames - before.frames,
-        steps: after.steps - before.steps,
+        done: spent.done,
+        writes: spent.writes,
+        commits: spent.commits,
+        frames: spent.frames,
+        steps: spent.steps.values().sum(),
+        stepped: spent.steps,
+        again: spent.again,
+        looks: spent.looks,
         kept: 0,
         looked: 0,
         beside: 0,
@@ -372,10 +405,7 @@ async fn card(rig: &Rig, watching: &mut Watching, title: &str) -> (Cost, BTreeMa
         read_back: read_back_now - read_back,
         ..cost
     };
-    let since = writes_by_whom(rig).await;
-    let wrote = |(who, n): (&String, &u64)| (who.clone(), n - whom.get(who).copied().unwrap_or(0));
-    let whose = since.iter().map(wrote).filter(|(_, n)| *n > 0).collect();
-    (cost, whose, ran(rig, &said).await)
+    (cost, ran(rig, &said).await)
 }
 
 /// The topics of the events each journal kept after `from`, its last
@@ -502,20 +532,47 @@ fn ran_apart(little: &[Ran], much: &[Ran]) -> String {
 /// Has every journal's database count its own steps from here on, each
 /// thing its program does (`progress_handler`), on the one connection
 /// its thread asks everything on.
-async fn stepping(rig: &Rig, watching: &Watching) {
-    for db in rig.node().app.journal.dbs() {
-        let counted = watching.steps.clone();
-        let told = db.call(move |connection| {
-            connection.progress_handler(
-                1,
-                Some(move || {
-                    counted.fetch_add(1, Ordering::Relaxed);
-                    false
-                }),
-            )
-        });
-        told.await.unwrap();
+async fn stepping(rig: &Rig, watching: &mut Watching) {
+    for journal in rig.node().app.journal.every() {
+        let counted = watching.steps.entry(journal.name().to_string()).or_default();
+        stepped(journal.db(), counted).await;
     }
+    // What a piece of work takes that asks nothing, of a database nobody
+    // else asks anything of: each look takes as much beside what it asks.
+    let (db, counted) = (journal::Db::memory().unwrap(), Arc::default());
+    stepped(&db, &counted).await;
+    let before = counted.load(Ordering::Relaxed);
+    db.call(|_| Ok(())).await.unwrap();
+    watching.bare = counted.load(Ordering::Relaxed) - before;
+}
+
+async fn stepped(db: &journal::Db, counted: &Arc<AtomicU64>) {
+    let counted = counted.clone();
+    let step = move || {
+        counted.fetch_add(1, Ordering::Relaxed);
+        false
+    };
+    db.call(move |connection| connection.progress_handler(1, Some(step))).await.unwrap();
+}
+
+/// The shop and its fleet, at rest once a first card has been worked: that
+/// one pays for each table's first pages and what is first kept of each
+/// text, and is held to nothing. Its clock stands still, so nothing the
+/// factory does on a timer (measurements written out, a turn's time running
+/// out) comes in the middle of a card. Its databases count their own steps
+/// where `counting` says so.
+async fn warmed(counting: bool) -> (Rig, Watching) {
+    let clock = kernel::ManualClock::new();
+    let (rig, _) = rig_told(move |config| config.clock = Some(Arc::new(clock))).await;
+    shop(&rig, json!({ "reviewers": 2 })).await;
+    change(&rig, "stages", "review", json!({ "seats": 1, "needed": 1 })).await;
+    let mut watching = Watching::new(&rig);
+    if counting {
+        stepping(&rig, &mut watching).await;
+    }
+    watching.rested(&rig).await;
+    card(&rig, &mut watching, "Warm the factory").await;
+    (rig, watching)
 }
 
 /// The pieces of work done so far, writing or not, by database and by
@@ -537,39 +594,51 @@ async fn work_by_whom(rig: &Rig) -> BTreeMap<String, (u64, f64)> {
     by
 }
 
-/// What a card cost, with the pieces of work that were done for it by
-/// whose they were.
-async fn whose_card(
-    rig: &Rig,
-    watching: &mut Watching,
-    title: &str,
-) -> (Cost, BTreeMap<String, (u64, f64)>, Vec<Ran>) {
-    let whom = work_by_whom(rig).await;
-    let (cost, _, ran) = card(rig, watching, title).await;
-    let since = work_by_whom(rig).await;
+/// The pieces of work done since `whom` was read, by whose they were. The
+/// test's own reading of it is among them, as much of it every time.
+async fn work_since(rig: &Rig, whom: BTreeMap<String, (u64, f64)>) -> BTreeMap<String, (u64, f64)> {
     let mut done = BTreeMap::new();
-    for (who, (count, ms)) in since {
+    for (who, (count, ms)) in work_by_whom(rig).await {
         let (was, was_ms) = whom.get(&who).copied().unwrap_or((0, 0.0));
         if count > was {
             done.insert(who, (count - was, ms - was_ms));
         }
     }
-    (cost, done, ran)
+    done
+}
+
+/// What a card cost, with the pieces of work that were done for it by
+/// whose they were, and its runs.
+type Whole = (Cost, BTreeMap<String, (u64, f64)>, Vec<Ran>);
+
+async fn whose_card(rig: &Rig, watching: &mut Watching, title: &str) -> Whole {
+    let whom = work_by_whom(rig).await;
+    let (cost, ran) = card(rig, watching, title).await;
+    (cost, work_since(rig, whom).await, ran)
 }
 
 /// The pieces of work of `whose_card`, a line each: by database, by
-/// whether they wrote and by whose, with how many.
+/// whether they wrote and by whose, with how many and how long they took.
 fn worked(done: &BTreeMap<String, (u64, f64)>) -> String {
-    done.iter().map(|(who, (count, _))| format!("    {who}: {count}")).collect::<Vec<_>>().join("\n")
+    let line = |(who, (count, ms)): (&String, &(u64, f64))| format!("    {who}: {count}, {ms:.2} ms");
+    done.iter().map(line).collect::<Vec<_>>().join("\n")
+}
+
+/// Every figure of the two cards compared, each under where it was worked.
+fn came_to(at: [&str; 2], few: &Whole, many: &Whole) -> String {
+    let said = |at, (cost, whose, _): &Whole| format!("  {at}: {cost:?}\n{}", worked(whose));
+    format!("{}\n{}", said(at[0], few), said(at[1], many))
 }
 
 /// Cards added to the shop's board in a column, each a card nobody
-/// does anything with there.
-async fn many_in(rig: &Rig, column: &str, how_many: usize) {
+/// does anything with there: their ids.
+async fn many_in(rig: &Rig, column: &str, how_many: usize) -> Vec<String> {
+    let mut ids = Vec::new();
     for n in 0..how_many {
         let card = json!({ "title": format!("Waits in {column}, {n}"), "status": column });
-        rig.send("/api/board/shop/items", card).await;
+        ids.push(rig.send("/api/board/shop/items", card).await["id"].as_str().unwrap().to_string());
     }
+    ids
 }
 
 /// How many of the databases' own steps reading what the card called
@@ -578,9 +647,9 @@ async fn cost_read(rig: &Rig, watching: &Watching, title: &str) -> u64 {
     let board = rig.read("/api/board/shop").await;
     let card = board["items"].as_array().unwrap().iter().find(|card| card["title"] == title).cloned();
     let id = card.unwrap()["id"].as_str().unwrap().to_string();
-    let before = watching.steps.load(Ordering::Relaxed);
+    let before = watching.counts(rig);
     let cost = rig.read(&format!("/api/board/items/{id}/cost")).await;
-    let steps = watching.steps.load(Ordering::Relaxed) - before;
+    let steps = watching.counts(rig).since(&before).steps.values().sum();
     assert_eq!(cost["rounds"][0]["decided"]["came"], "passed", "{cost}");
     steps
 }
@@ -590,14 +659,7 @@ async fn what_a_card_costs_is_the_same_beside_three_cards_as_beside_two_hundred_
     if crate::one_journal() {
         return;
     }
-    let clock = kernel::ManualClock::new();
-    let (rig, _) = rig_told(move |config| config.clock = Some(Arc::new(clock))).await;
-    shop(&rig, json!({ "reviewers": 2 })).await;
-    change(&rig, "stages", "review", json!({ "seats": 1, "needed": 1 })).await;
-    let mut watching = Watching::new(&rig);
-    stepping(&rig, &watching).await;
-    watching.rested(&rig).await;
-    card(&rig, &mut watching, "Warm the factory").await;
+    let (rig, mut watching) = warmed(true).await;
 
     // Two waiting beside the one done: a card worked there is the fourth.
     many_in(&rig, "draft", 2).await;
@@ -609,13 +671,8 @@ async fn what_a_card_costs_is_the_same_beside_three_cards_as_beside_two_hundred_
     watching.rested(&rig).await;
     let many = whose_card(&rig, &mut watching, "Add a till").await;
 
-    for ((cost, done, _), cards) in [(&few, 4), (&many, 254)] {
-        println!("a card on a board of {cards}: {cost:?}");
-        println!("  pieces of work, by database, by whether they wrote and by whose they were:");
-        for (who, (count, ms)) in done {
-            println!("    {who}: {count}, {ms:.2} ms");
-        }
-    }
+    let counted = came_to(["on a board of four cards", "on one of 254"], &few, &many);
+    println!("a card worked:\n{counted}");
     // What the factory does whichever card's moment it falls in is
     // counted apart (`Cost::own`): the cards added between the two bring
     // some ten keepings of handlers' places into the second card, and
@@ -678,11 +735,11 @@ async fn what_a_card_costs_is_the_same_beside_three_cards_as_beside_two_hundred_
     assert!(
         grew.is_empty(),
         "what a card costs is not the same with the cards beside it on its board:\n{}\n\nThe runs that differ, \
-         by what they were runs of and what set them off:\n{}\n\nRun this test with \
-         `--nocapture`: it prints the pieces of work each card asked for, by database, by whether they \
-         wrote and by whose work they were, with how long they took, and something that reads the board \
-         whole for one card is where the time grew. Ask for one card by its id (`Collections::one`), and \
-         for the cards of one column, or those that wait on others, by what they say (`studio::column`).",
+         by what they were runs of and what set them off:\n{}\n\nWhat was counted, with the pieces of work each \
+         card asked for, by database, by whether they wrote and by whose they were:\n{counted}\n\nSomething \
+         that reads the board whole for one card is where the time grew. Ask for one card by its id \
+         (`Collections::one`), and for the cards of one column, or those that wait on others, by what they \
+         say (`studio::column`).",
         grew.join("\n"),
         ran_apart(&few.2, &many.2),
     );
@@ -704,61 +761,109 @@ async fn notes(rig: &Rig, from: usize, how_many: usize) {
     }
 }
 
+/// The figure of `Figures` that a move is held to.
+const STEPS: &str = "the databases' own steps";
+
+/// Every figure one measurement came to, by what it is.
+type Figures = BTreeMap<String, u64>;
+
+/// What a card nobody works costs moved to done and back, in a factory at
+/// rest before and after.
+async fn moved(rig: &Rig, watching: &mut Watching, card: &str) -> Figures {
+    let places = measured(rig, runner::PLACES_KEPT).await;
+    let whom = work_by_whom(rig).await;
+    let before = watching.counts(rig);
+    move_card(rig, card, "done", None).await;
+    move_card(rig, card, "draft", None).await;
+    let spent = watching.rested(rig).await.since(&before);
+    let whose = work_since(rig, whom).await;
+    let mut figures = Figures::from([
+        (STEPS.to_string(), spent.steps.values().sum()),
+        ("pieces of work".into(), spent.done),
+        ("writes".into(), spent.writes),
+        ("commits".into(), spent.commits),
+        ("frames".into(), spent.frames),
+        ("handlers' places kept".into(), measured(rig, runner::PLACES_KEPT).await - places),
+        ("times the test looked again".into(), spent.again),
+        ("steps of those looks, taken out".into(), spent.looks),
+    ]);
+    figures.extend(spent.steps.into_iter().map(|(journal, steps)| (format!("{STEPS}, in {journal}"), steps)));
+    figures.extend(whose.into_iter().map(|(who, (count, _))| (format!("pieces of work, {who}"), count)));
+    figures
+}
+
+/// The same of each of `cards`, one after another: a side's measurements.
+async fn each_moved(rig: &Rig, watching: &mut Watching, cards: &[String]) -> Vec<Figures> {
+    let mut side = Vec::new();
+    for card in cards {
+        side.push(moved(rig, watching, card).await);
+    }
+    side
+}
+
+/// The middle of the steps a side's measurements came to.
+fn middle(side: &[Figures]) -> u64 {
+    let mut steps: Vec<u64> = side.iter().map(|one| one[STEPS]).collect();
+    steps.sort_unstable();
+    steps[steps.len() / 2]
+}
+
+/// A side's measurements in the order they were made, a line a figure.
+fn measurements(side: &[Figures]) -> String {
+    let line = |name: &String| {
+        let each: Vec<String> = side.iter().map(|one| one.get(name).unwrap_or(&0).to_string()).collect();
+        format!("    {name}: {}", each.join(", "))
+    };
+    let names: BTreeSet<&String> = side.iter().flat_map(BTreeMap::keys).collect();
+    names.into_iter().map(line).collect::<Vec<_>>().join("\n")
+}
+
 #[tokio::test]
 async fn what_a_card_costs_is_the_same_beside_a_table_of_three_rows_as_beside_one_of_sixty() {
     if crate::one_journal() {
         return;
     }
-    let clock = kernel::ManualClock::new();
-    let (rig, _) = rig_told(move |config| config.clock = Some(Arc::new(clock))).await;
-    shop(&rig, json!({ "reviewers": 2 })).await;
-    change(&rig, "stages", "review", json!({ "seats": 1, "needed": 1 })).await;
-    let mut watching = Watching::new(&rig);
-    stepping(&rig, &watching).await;
-    watching.rested(&rig).await;
-    card(&rig, &mut watching, "Warm the factory").await;
+    let (rig, mut watching) = warmed(true).await;
 
     // Another table of the project, of three rows and then of sixty, each
     // written by a run: a card's journey reads none of it, and none of
     // the runs that wrote it.
     // And a card nobody works, moved and moved back: what one move costs,
-    // where everything a move does is nearly all of what is counted.
-    let waits = rig.send("/api/board/shop/items", json!({ "title": "Moved about", "status": "draft" })).await;
-    let waits = waits["id"].as_str().unwrap().to_string();
-    let moved = async |watching: &mut Watching| {
-        let before = watching.rested(&rig).await.steps;
-        move_card(&rig, &waits, "done", None).await;
-        move_card(&rig, &waits, "draft", None).await;
-        watching.rested(&rig).await.steps - before
-    };
+    // where everything a move does is nearly all of what is counted. It is
+    // measured five times a side and the middle figures are compared: what
+    // reads the table does so all five times, and the factory's own work
+    // that falls into one or two of them moves no middle. Each time it is a
+    // card not moved before, so that neither side's has more moves behind it.
+    let waits = many_in(&rig, "draft", 10).await;
     notes(&rig, 0, 3).await;
     watching.rested(&rig).await;
     let few = whose_card(&rig, &mut watching, "Add a cart").await;
-    let few_moved = moved(&mut watching).await;
+    let few_moved = each_moved(&rig, &mut watching, &waits[..5]).await;
     notes(&rig, 3, 57).await;
     watching.rested(&rig).await;
     let many = whose_card(&rig, &mut watching, "Add a till").await;
-    let many_moved = moved(&mut watching).await;
-    println!("a card moved and moved back: {few_moved} steps beside three rows, {many_moved} beside sixty");
+    let many_moved = each_moved(&rig, &mut watching, &waits[5..]).await;
+    let (little, much) = (measurements(&few_moved), measurements(&many_moved));
+    let counted = format!("  beside three rows:\n{little}\n  beside sixty:\n{much}");
+    let (was, now) = (middle(&few_moved), middle(&many_moved));
+    println!("a card moved and moved back: {was} steps beside three rows, {now} beside sixty\n{counted}");
     assert!(
-        many_moved <= few_moved + few_moved / 50,
+        now <= was + was / 50,
         "a move costs more the more rows another table of its project has: the databases' own steps of \
-         a card moved and moved back were {few_moved} beside a table of three rows and {many_moved} beside \
-         one of sixty"
+         a card moved and moved back were {was} beside a table of three rows and {now} beside one of sixty, \
+         the middle of five each. What each of the five came to, in order:\n{counted}\nA figure higher in all \
+         five beside sixty is where a move reads more; one higher in one or two is the factory's own work \
+         that fell there."
     );
-    for ((cost, done, _), rows) in [(&few, 3), (&many, 60)] {
-        println!("a card beside a table of {rows} rows: {cost:?}");
-        for (who, (count, ms)) in done {
-            println!("    {who}: {count}, {ms:.2} ms");
-        }
-    }
+    let counted = came_to(["beside three rows", "beside sixty"], &few, &many);
+    println!("a card worked:\n{counted}");
     let (was, now) = (few.0.steps, many.0.steps);
     assert!(
         now <= was + was / 50,
         "what a card costs grows with the rows of another table of its project: the databases' own steps \
-         were {was} beside a table of three rows and {now} beside one of sixty. Run this test with \
-         `--nocapture`: it prints the pieces of work each card asked for, by whose they were; something that \
-         reads that table, or the runs that wrote it, whole on every move is where they grew."
+         were {was} beside a table of three rows and {now} beside one of sixty. Something that reads that \
+         table, or the runs that wrote it, whole on every move is where they grew. What was counted, with the \
+         pieces of work by whose they were:\n{counted}"
     );
 }
 
@@ -799,19 +904,7 @@ async fn what_a_card_costs_the_factory_is_held_to_its_budget() {
     if crate::one_journal() {
         return;
     }
-    // A clock that stands still: nothing the factory does on a timer
-    // (measurements written out, a turn's time running out) comes in the
-    // middle of a card.
-    let clock = kernel::ManualClock::new();
-    let (rig, _) = rig_told(move |config| config.clock = Some(Arc::new(clock))).await;
-    shop(&rig, json!({ "reviewers": 2 })).await;
-    change(&rig, "stages", "review", json!({ "seats": 1, "needed": 1 })).await;
-    let mut watching = Watching::new(&rig);
-    watching.rested(&rig).await;
-    // The first card pays for each table's first pages and what is first
-    // kept of each text, and is held to nothing.
-    card(&rig, &mut watching, "Warm the factory").await;
-
+    let (rig, mut watching) = warmed(false).await;
     let mut costs = Vec::new();
     costs.push(("plain", "worked, reviewed and merged", whose_card(&rig, &mut watching, "Add a cart").await));
     add_row(&rig, "segments", command()).await;

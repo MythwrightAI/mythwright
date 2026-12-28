@@ -49,6 +49,7 @@ use kernel::{BoxFut, Principal, PrincipalKind};
 use serde::{Deserialize, Serialize};
 
 use crate::repository::{self, Git};
+use crate::wall::refused::Marked;
 use crate::{Hosting, Shown, Walls};
 
 /// What no command walled here is shown, whatever it is given: where the
@@ -165,6 +166,9 @@ pub(crate) struct Held {
     /// Variables it is told besides: where the toolchains it is shown
     /// are, where the daemon was told so.
     pub told: Vec<(String, String)>,
+    /// The mark its wall leaves once it is whole, where it was asked for
+    /// one ([`crate::wall::refused`]).
+    pub marked: Option<Arc<Marked>>,
 }
 
 impl Held {
@@ -270,9 +274,11 @@ impl Hosting {
     /// `cwd` of `base` (its project's folder, or the folder a step with no
     /// project works in), with the folders of `path` to find programs in.
     pub(crate) fn held(&self, fenced: &Fenced, base: &Path, cwd: &Path, path: &str) -> Result<Held, String> {
-        self.held_with(fenced, base, cwd, path, &[])
+        self.held_with(fenced, base, cwd, path, &[], None)
     }
 
+    /// The same, showing `files` besides, and leaving a mark in `mark`
+    /// where whoever starts it is to know whether it began.
     pub(crate) fn held_with(
         &self,
         fenced: &Fenced,
@@ -280,6 +286,7 @@ impl Hosting {
         cwd: &Path,
         path: &str,
         files: &[&Path],
+        mark: Option<&Path>,
     ) -> Result<Held, String> {
         let apart = self.inner.apart.get().cloned().unwrap_or_default();
         let mut shown = Shown::starting_in(cwd);
@@ -354,6 +361,7 @@ impl Hosting {
         for folder in &fenced.hidden {
             shown.hide(folder);
         }
+        let marked = mark.and_then(|folder| shown.marks(folder).ok()).map(Arc::new);
         let args = self.walls().behind(&shown).map_err(|why| {
             format!(
                 "A command run for {} is run behind a wall that keeps it from the factory's own data, and this one \
@@ -361,7 +369,7 @@ impl Hosting {
                 fenced.whose
             )
         })?;
-        Ok(Held { args, home, told })
+        Ok(Held { args, home, told, marked })
     }
 
     /// What a service walled by `fenced` is started behind, in `cwd`, with

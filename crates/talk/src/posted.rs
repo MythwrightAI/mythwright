@@ -70,7 +70,7 @@ impl Channels {
         reader.writing()?;
         let (found, message) = self.attachment_in(reader, id).await?;
         if found.file.is_some() {
-            return Err(already(&found));
+            return Err(already(&found, by));
         }
         let crate::docs::Doc::File { project, path } = crate::docs::Doc::file(project, path)? else {
             return Err(Error::invalid("that is not a file of a project"));
@@ -98,9 +98,10 @@ impl Channels {
                 [&lookup],
                 read,
             )?;
+            // Which project, and where, is for whoever opens it: they read the message again.
             let mut data = json!({
                 "channel": channel.id, "name": channel.name, "message": message, "attachment": now.id,
-                "project": project, "path": path, "file_name": now.name,
+                "file_name": now.name,
                 "by": by_now.actor(), "by_name": by_now.name,
             });
             if let Some(title) = &channel.title {
@@ -117,11 +118,13 @@ impl Channels {
     }
 }
 
-/// What is said where an attachment is a file of a project already.
-fn already(found: &Attachment) -> Error {
-    let Posted { project, path, .. } = found.file.as_ref().expect("a file");
-    Error::conflict(format!(
-        "`{}` is the file `{path}` of `{project}` already, and is not added to a project again",
-        found.name
-    ))
+/// What is said to `by` where an attachment is a file of a project already: which, and where, only where they open it.
+pub fn already(found: &Attachment, by: &Principal) -> Error {
+    let which = match &found.file {
+        Some(Posted { project, path, .. }) if by.opens(project) => {
+            format!("the file `{path}` of `{project}`")
+        }
+        _ => "a file of a project".to_string(),
+    };
+    Error::conflict(format!("`{}` is {which} already, and is not added to a project again", found.name))
 }

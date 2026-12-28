@@ -103,8 +103,9 @@ pub async fn add(
         })
         .unwrap_or_default();
     // What it is to activate, refused before anything is applied (card 1204).
+    // Nothing lends to one added by hand: were its own text limited, the step that sets it up asks.
     if let Some(said) = more.get("activates") {
-        agents::reacting::may_activate(engine, project.as_deref(), Some(said)).await?;
+        agents::reacting::may_activate(engine, project.as_deref(), Some(said), None).await?;
     }
     let mut params = base(&brought, existing.as_ref());
     params.extend(said(&spec));

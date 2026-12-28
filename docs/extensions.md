@@ -970,6 +970,10 @@ The turn's error and standard error are searched for a filename and one
 of the phrases in `says` within the startup window, or a phrase in
 `renewal` at any time. A package without `retry` gets no such retry.
 
+One cause needs no package to name it. Where something the program was to be
+shown behind its wall is taken away as it is started, the program never began.
+It is started again at once, up to three times, and `agent.turn.again` says so.
+
 ### `wall`: what its program needs behind a wall
 
 An agent's program is started behind a wall unless its agent is told
@@ -1023,7 +1027,13 @@ else ([architecture.md](architecture.md), *Identity*).
 
 In each of these homes, an agent signed in as the daemon's user is shown
 only its sign-in, writable, where it is. The folder it is in is created in
-that home.
+that home. For a symbolic link, each turn shows the current target at the
+name the package gives, even if that home has an older file there.
+
+A link may lead to a file elsewhere in that user's home, or outside it. One
+that leads to the factory's own data, to the settings of whoever runs it,
+or to a folder that holds either or the whole home is refused. The turn
+then ends with a sentence that names the link, and is not tried again.
 
 The rest of what the program keeps (settings, history,
 conversations) belongs to that home. So a sign-in renewed in one home is

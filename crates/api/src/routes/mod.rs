@@ -712,7 +712,7 @@ async fn events(
                 if !app.may_hear(&who, &event) || (quiet && asked_only(&event.topic)) {
                     continue;
                 }
-                let mut frame = SseEvent::default().json_data(&*event).unwrap_or_default();
+                let mut frame = SseEvent::default().json_data(handed_out(&event)).unwrap_or_default();
                 // Only stored events move the client's position; a passing log
                 // line must not make it think it has seen everything up to zero.
                 if event.is_durable() {
@@ -773,6 +773,15 @@ fn behind_all(at_start: bool) -> SseEvent {
         json!({ "all": true, "topics": runner::PASSED_ON })
     };
     SseEvent::default().event("behind").json_data(said).unwrap_or_default()
+}
+
+/// `event` as it is handed out: one an earlier program kept, naming a project's file to everybody who hears its
+/// channel, without the project and the path (`studio::attachments::unnamed`), and any other as it is.
+fn handed_out(event: &kernel::Event) -> std::borrow::Cow<'_, kernel::Event> {
+    match studio::attachments::unnamed(&event.topic, &event.data) {
+        Some(data) => std::borrow::Cow::Owned(kernel::Event { data, ..event.clone() }),
+        None => std::borrow::Cow::Borrowed(event),
+    }
 }
 
 /// The most events handed at once by [`recent_events`], whatever is asked.
@@ -857,6 +866,7 @@ async fn recent_events(
     }
     let more = events.len() > most;
     events.truncate(most);
+    let events: Vec<_> = events.iter().map(handed_out).collect();
 
     Ok(Json(json!({
         "events": events,

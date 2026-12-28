@@ -37,7 +37,21 @@
 //! And a run whose steps waited for something and heard it (`wait` with an
 //! `event`, card 1845) keeps that event whole, heard as whoever applied it:
 //! it is whole only to whoever may be told each, asked as what set a run
-//! off is ([`Inner::may_hear`]).
+//! off is ([`Inner::may_hear`]). One that cannot be read keeps the run from
+//! everybody, elevated or not, since nothing says whose words it holds.
+//!
+//! And a run whose steps cannot be read back from its project's archive
+//! (`runs::handed::unread`, card 1855) says neither where it acted nor
+//! what it heard: it is kept from everybody, and says why. What is left of
+//! it (what it came to, why it failed, its steps' logs) is shown to one who
+//! holds every scope there is and opens everything, elevated now: the
+//! owner, who is told so while they are not.
+//!
+//! And each event a run keeps, what set it off and what it waited for, is
+//! handed out as an event is read out of the journal: one kept by a
+//! program from before that names a project's file, or a channel's
+//! document, is handed without where it is (`runs::handed::retold`,
+//! `studio::attachments::unnamed`), to everybody. The row is not written.
 //!
 //! What is not held here is what any other behaviour does with what it
 //! heard: an instance's state, what it started and with which params,
@@ -46,13 +60,14 @@
 
 use std::collections::{HashMap, HashSet};
 
-use kernel::Principal;
+use kernel::{Error, Principal, PrincipalKind};
 use runner::RunInfo;
 use serde_json::{Value, json};
+use talk::kept::EVERYTHING;
 
 use crate::state::Inner;
 
-use runs::handed::{Places, handed, whole_for};
+use runs::handed::{ONCE_ELEVATED, Places, handed, retold, unread, whole_for};
 
 /// What has been asked of one reader's reading the places runs acted in,
 /// so that a list of runs asks of each place once.
@@ -66,6 +81,15 @@ struct Asked {
     tables: HashMap<(String, String), bool>,
     /// Each instance's project, and whether they read the rows it wrote where it is a pipeline's.
     instances: HashMap<String, (bool, String)>,
+}
+
+/// Whether `who` is shown what is left of a run whose steps cannot be read back (`Places::why`): a person's own
+/// session, elevated now, that holds every scope there is and opens everything, since which channels and tables it was
+/// of cannot be asked. Being the owner is not enough, and a key, an agent or a request asked inside another is never
+/// elevated.
+fn reads_what_is_left(who: &Principal) -> bool {
+    let session = who.kind == PrincipalKind::User && who.key.is_none();
+    session && who.can(EVERYTHING) && who.holds_all()
 }
 
 impl Inner {
@@ -85,6 +109,39 @@ impl Inner {
         let Ok(mut places) = self.engine.places(std::slice::from_ref(run)).await else { return false };
         let places = places.remove(&run.id).unwrap_or_default();
         self.told_of(who, run) && self.reads_all_of(who, run, places, &mut Asked::default()).await
+    }
+
+    /// What is said to `who`, whom `run` is kept from, where its steps cannot be read back and `who` is shown what is
+    /// left of it once elevated: nothing to anybody else. `asked` is of `who` as they are once elevated.
+    async fn once_elevated(&self, who: &Principal, run: &RunInfo, asked: &mut Asked) -> Option<String> {
+        let why = unread(run).filter(|_| who.holds_back(EVERYTHING))?;
+        let once = Principal {
+            scopes: [who.scopes.clone(), who.held_back.clone()].concat(),
+            held_back: Vec::new(),
+            ..who.clone()
+        };
+        let left = Places { why: Some(why.to_string()), ..Places::default() };
+        let shown = self.told_of(&once, run) && self.reads_all_of(&once, run, left, asked).await;
+        shown.then(|| {
+            format!(
+                "What is left of this run is shown to you with elevated access (`{EVERYTHING}`). Confirm it's you \
+                 (your password in the client, or the command line's `elevate` in a terminal on this machine) and \
+                 ask again"
+            )
+        })
+    }
+
+    /// Why what a step of `run` printed is not read by `who`, whom the run is kept from: in the words for a run that
+    /// is not there, or, where its steps cannot be read back, why, as the run itself says to whoever reads it.
+    pub async fn keeps_logs(&self, who: &Principal, run: &RunInfo) -> Error {
+        let Some(why) = unread(run) else {
+            return Error::not_found(format!("there is no run `{}`", run.id));
+        };
+        let said = format!("what the steps of run `{}` printed is kept from everybody: {why}", run.id);
+        match self.once_elevated(who, run, &mut Asked::default()).await {
+            Some(once) => Error::elevate(format!("{said}. {once}")),
+            None => Error::not_found(said),
+        }
     }
 
     /// Whether `who` reads what `run` did beside what set it off: the rows its instance wrote where it is a
@@ -107,7 +164,9 @@ impl Inner {
 
     /// Whether `who` may be told all that a run's steps waited for and heard, and reads every channel kept to its
     /// members and every table kept private that they acted in (`places`), `project` being its instance's. What
-    /// cannot be read is not taken for a place open to all, nor for nothing heard.
+    /// cannot be read is not taken for a place open to all, nor for nothing heard. An event that cannot be read keeps
+    /// the run from everybody, whoever asks: its words are in the steps, and may be of somebody's own inbox. Steps
+    /// that cannot be read back keep it from whoever is not shown what is left ([`reads_what_is_left`]).
     async fn reads_places_of(
         &self,
         who: &Principal,
@@ -116,6 +175,9 @@ impl Inner {
         asked: &mut Asked,
     ) -> bool {
         if places.unread || !places.heard.iter().all(|event| self.may_hear(who, event)) {
+            return false;
+        }
+        if places.why.is_some() && !reads_what_is_left(who) {
             return false;
         }
         let channels = &self.studio.channels;
@@ -166,9 +228,13 @@ impl Inner {
 /// `run` as `who` is handed it.
 pub async fn run(app: &Inner, who: &Principal, run: RunInfo) -> Value {
     let all = app.tells_of(who, &run).await;
+    let once = match all {
+        true => None,
+        false => app.once_elevated(who, &run, &mut Asked::default()).await,
+    };
     // Judged before anything is taken away, and set after (card 904).
     let tracks = app.engine.tracks(&run, app.journal.now_ms()).await;
-    let mut handed = hand(app, who, run, all);
+    let mut handed = hand(app, who, run, all, once);
     logged(app, &mut handed);
     runs::track::set(&mut handed, tracks);
     handed
@@ -192,9 +258,16 @@ fn logged(app: &Inner, handed: &mut Value) {
     }
 }
 
-fn hand(app: &Inner, who: &Principal, run: RunInfo, all: bool) -> Value {
+fn hand(app: &Inner, who: &Principal, mut run: RunInfo, all: bool, once: Option<String>) -> Value {
     let (whole, finished) = (all && app.told_of(who, &run), run.finished);
+    if whole {
+        // As the event routes read an event out, for every reader: what a program from before kept of it is not told.
+        retold(&mut run, |event| studio::attachments::unnamed(&event.topic, &event.data));
+    }
     let mut handed = handed(run, whole);
+    if let Some(once) = once.filter(|_| !whole) {
+        handed[ONCE_ELEVATED] = json!(once);
+    }
     // What its steps printed may have been let go after so many days.
     if let Some(said) = app.engine.let_go_said(finished) {
         handed["let_go"] = json!(said);
@@ -204,16 +277,27 @@ fn hand(app: &Inner, who: &Principal, run: RunInfo, all: bool) -> Value {
 
 /// Each of `runs` as `who` is handed it, each instance and each place asked of once.
 pub async fn runs(app: &Inner, who: &Principal, runs: Vec<RunInfo>) -> Vec<Value> {
-    let mut asked = Asked::default();
+    // What is asked of them as they are, and as they are once elevated.
+    let (mut asked, mut asked_once) = (Asked::default(), Asked::default());
     // Where each acted, read for all of them at once: what cannot be read is kept from them all.
     let mut places = app.engine.places(&runs).await.ok();
     let mut handed = Vec::with_capacity(runs.len());
-    for one in runs {
-        let all = match places.as_mut().and_then(|places| places.remove(&one.id)) {
+    for mut one in runs {
+        let acted = places.as_mut().and_then(|places| places.remove(&one.id));
+        // A run listed is its row alone: that its steps do not read back was found just now, and is said of it.
+        let why = acted.as_ref().and_then(|acted| acted.why.clone());
+        if let (Some(why), Some(archived)) = (why, one.archived.as_mut()) {
+            archived.unread = Some(why);
+        }
+        let all = match acted {
             Some(acted) => app.reads_all_of(who, &one, acted, &mut asked).await,
             None => places.is_some() && app.reads_all_of(who, &one, Places::default(), &mut asked).await,
         };
-        handed.push(hand(app, who, one, all));
+        let once = match all {
+            true => None,
+            false => app.once_elevated(who, &one, &mut asked_once).await,
+        };
+        handed.push(hand(app, who, one, all, once));
     }
     handed
 }

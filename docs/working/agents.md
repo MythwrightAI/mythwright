@@ -336,6 +336,13 @@ the stand-in program (`crates/hosting/standin`).
   given what it activates as the daemon starts (`Agents::activate_owed`, after the agents are set again),
   so a blueprint added to `BASE` reaches every agent at the next start. An agent this factory does not
   start activates nothing: it reacts itself, through `mw react`.
+- **Under a loan's limit** (`_shipped_only`, security.md). What is activated is given the labels of what brings
+  the agent up, as a `spawn` gives them, so the limit goes down with it (`Agents::activate`). A blueprint somebody
+  loaded is refused by `may_activate` before the slot is touched, and an agent at work stays as it was. One that
+  runs what ships goes on with that version where somebody loads their own of its name (`reacting::goes_on`).
+  At a start, `activate_owed` applies again whatever lacks the limit its parent has. What ships and is activated
+  there begins no project, team or interview: those steps are refused under the limit (`begun::not_lent`). Played by
+  the agents suite's `loaned.rs`, the setup suite's `limited.rs` and the API suite's `firststeps::loans`.
 - **Where it is set and seen (card 1204).** By hand: `POST /api/agents` with `params`
   (`{"params": {"activates": ["none"]}}`), which `mw agent add|set <name> --activates <blueprint>...` sends (`usual`,
   `none`, each said once or with commas; `set` refuses a name that is no agent; `mw help activates`), and the agent's
@@ -543,7 +550,9 @@ A fleet already under one environment cannot name another.
   /api/agents/{name}` takes), or whoever wrote the channel message the turn
   answers and still reads that channel, who needs `agents:read` and nothing
   more; nobody else (403, saying who may). An agent not shown to whoever
-  asks (decision 0012) has no turn there for them (404). An agent holds no
+  asks (decision 0012) has no turn there for them (404), and neither is one
+  asked in a project they do not open or a channel they do not read
+  (`crate::kept::opened`). An agent holds no
   `agents:write` by default, so calls off only what it asked. A card's or a
   page's comment asking an agent is not read for who asked: there it is
   whoever may stop the agent. The client offers it on the same terms, for a
@@ -565,7 +574,14 @@ A fleet already under one environment cannot name another.
 - A shared sign-in can expire at any point. A failure matching the package's
   `agent.retry.renewal` phrases uses the same single retry, even after the
   file rule's startup window. The new process reads the sign-in again.
+  Behind a wall a sign-in that is one file is the file that was there as the
+  program started: renewed by a new file put in its place, the running
+  program goes on reading the old one, and only a new start is shown the new
+  one (`renewed.rs` of the agents suite plays it behind the system's wall).
   A second renewal failure asks a person to sign in again (card 1706).
+- A start the wall refused, for something taken away just then, is made again
+  at once. No package names that, and it leaves the one try above unused.
+  *Repositories and keys* says how it is told apart.
 
 ## Walls, homes and what an agent is told
 
@@ -604,6 +620,12 @@ A fleet already under one environment cannot name another.
   whoever runs the daemon, in place, never copied. Only an agent whose sign-in
   cannot be told apart (`kept::Theirs`, also used by `unparted`) is shown what
   its program keeps whole. Never name a program's file in a crate for this.
+- `Shown::share_in` resolves a linked sign-in again for each attempt and
+  mounts it under the name the package declared. Resolving both ends would
+  leave a stale file visible in the agent's home (`homes.rs`). Where it leads
+  is checked as the wall is made (`security.md`, *Other rules*).
+  `Agents::renewal_error` names the sign-in drawn on the last attempt or
+  tells the daemon's user which program to run to sign in again.
 - A turn holds a use of its project's folder from before it begins until
   it ends (`projects::using`, in `Agents::run`), so a move of the folder is
   refused while it works there and a turn begun during a move waits for
@@ -775,6 +797,24 @@ A fleet already under one environment cannot name another.
   `as_it_is` or `part_as_it_is`. `std/lane-round` still commits what an agent
   left uncommitted. A merge an agent's work needs is begun for it outside the wall
   and ended by that commit (`place.merge` with `bring`, `fleet.md`).
+- A wall names each worktree's files when it is planned and is held a moment
+  later. One taken away in between makes the holder refuse the start, before it
+  lays or runs anything. The start is then made again with a new plan, up to
+  three times (`hosting::wall::refused::AGAIN`) and with no wait.
+  - It is done only where the program certainly never began. The last thing the
+    holder lays is a mark, a folder in the daemon's `run/walls`
+    (`Shown::marks`), so no mark means nothing was run.
+  - `Marked::refused` also asks that the holder's one line is all there is, and
+    that it names a path this plan showed and that is gone now.
+  - An agent's turn says so as `agent.turn.again` with `gone` true, and `file`
+    names what went. A command of a blueprint says it in its step's log.
+  - A service is planned anew at each start, so its own `restart` serves it. A
+    service told `never`, a health check, a terminal and `mw agent try` still
+    fail with the holder's line.
+- Never pass over a missing path instead (`--ro-bind-try`). Shutting
+  `config.worktree` would then make `.git/worktrees/<card>` again, with that one
+  empty file in it. For the same reason a worktree already half taken away as the
+  wall is planned is shown whole to be read.
 - An agent gets another service's key by being handed a secret the factory
   keeps (`agents::keys`, the slot's `secrets`), read at turn start and
   scrubbed from output (`Keys::unsaid`). The application never says what such

@@ -1,14 +1,64 @@
-//! Wait out a file or sign-in failure once, recording the reason on the turn and card.
+//! Begin a turn's program again: once, after a moment, for a file or a
+//! sign-in its package names; and at once, up to [`refused::AGAIN`] times,
+//! where its wall refused the start for something that had been taken
+//! away, so that nothing was run. The reason is said on the turn and on
+//! its card.
 
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use extensions::retried::Cause;
+use hosting::wall::refused::{self, Marked};
 use kernel::Cancel;
-use serde_json::json;
+use serde_json::{Value, json};
 
+use crate::walled::Behind;
 use crate::{Agents, Failure, Reply, Slot, TurnInfo};
 
+/// What was taken away as a try's program was being started, where that is
+/// why it failed: the program never began ([`Marked::refused`]), and
+/// nothing came of it.
+pub(crate) fn lost(marked: Option<Marked>, outcome: &Result<Reply, Failure>) -> Option<PathBuf> {
+    let failure = outcome.as_ref().err()?;
+    if !failure.answer.is_empty() || *failure.reply != Reply::default() {
+        return None;
+    }
+    marked?.refused(failure.code, &failure.stderr)
+}
+
 impl Agents {
+    /// Has the wall of a try leave a mark once it is whole. None for one
+    /// taken up, which another daemon started, nor where it cannot be
+    /// made: its failure is then as any other.
+    pub(crate) fn mark_of(&self, slot: &Slot, behind: Option<&mut Behind>, taken_up: bool) -> Option<Marked> {
+        let shown = &mut behind.filter(|_| !taken_up)?.shown;
+        shown.marks(&self.inner.hosting.wall_mark(&slot.name)).ok()
+    }
+
+    /// Says that a start its wall refused for `lost` is made again, at
+    /// once, and counts it in `begun`. The failure to leave the turn with,
+    /// where it was made again as often as it may be, or was called off.
+    pub(crate) async fn start_again(
+        &self,
+        turn: &TurnInfo,
+        lost: &Path,
+        begun: &mut usize,
+        cancel: &Cancel,
+    ) -> Result<(), Failure> {
+        let what = format!("{}'s program", turn.slot);
+        if *begun == refused::AGAIN {
+            return Err(refused::why_left(&what, lost).into());
+        }
+        let why = refused::why(&what, lost);
+        if cancel.is_cancelled() {
+            return Err(why.into());
+        }
+        *begun += 1;
+        let lost = lost.display().to_string();
+        self.said_again(turn, json!({ "file": lost, "gone": true, "after_ms": 0, "error": why })).await;
+        Ok(())
+    }
+
     pub(crate) fn retry_for(
         &self,
         slot: &Slot,
@@ -28,10 +78,7 @@ impl Agents {
         failure: &Failure,
         cancel: &Cancel,
     ) -> bool {
-        let mut data = json!({
-            "slot": turn.slot, "turn": turn.id, "thread": turn.thread,
-            "after_ms": after.as_millis() as u64, "error": failure.message,
-        });
+        let mut data = json!({ "after_ms": after.as_millis() as u64, "error": failure.message });
         // Existing boards keep their history template, which names the file.
         match cause {
             Cause::File(file) => data["file"] = json!(file),
@@ -40,15 +87,43 @@ impl Agents {
                 data["renewal"] = json!(true);
             }
         }
+        self.said_again(turn, data).await;
+        tokio::select! {
+            () = self.inner.journal.clock().sleep(after) => !cancel.is_cancelled(),
+            () = cancel.cancelled() => false,
+        }
+    }
+
+    /// Only the last attempt's sign-in matters here. A retry may have
+    /// drawn a different one from the pool.
+    pub(crate) fn renewal_error(&self, slot: &Slot, held: Option<&str>, message: &str) -> String {
+        let adapter = &slot.adapter;
+        if let Some(name) = held {
+            return format!(
+                "{message}. The factory's `{adapter}` sign-in `{name}` failed. Run `{} help signin` \
+                 to see how to replace it.",
+                brand::CLI
+            );
+        }
+        let package = self.extension(adapter);
+        let program = package.as_ref().map_or(adapter.as_str(), |package| package.program.as_str());
+        format!(
+            "{message}. The person running the daemon must sign in again for `{adapter}`. \
+             Run `{program}` as that person, sign in, then retry the turn."
+        )
+    }
+
+    /// Says on the turn, and on the card its conversation is about, that
+    /// it is tried again.
+    async fn said_again(&self, turn: &TurnInfo, mut data: Value) {
+        for (name, value) in [("slot", &turn.slot), ("turn", &turn.id), ("thread", &turn.thread)] {
+            data[name] = json!(value);
+        }
         // On the card the conversation is about, a line of its history.
         if let Some(card) = deciding::spent::card_in(&turn.thread) {
             data["card"] = json!(card);
         }
         self.said_of(turn, "agent.turn.again", data).await;
-        tokio::select! {
-            () = self.inner.journal.clock().sleep(after) => !cancel.is_cancelled(),
-            () = cancel.cancelled() => false,
-        }
     }
 }
 

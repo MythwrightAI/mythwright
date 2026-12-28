@@ -57,7 +57,7 @@ mod nearly;
 pub mod notices;
 pub mod noticing;
 pub mod pins;
-mod posted;
+pub mod posted;
 mod raised;
 pub mod reacted;
 mod reading;

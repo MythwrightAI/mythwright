@@ -216,6 +216,7 @@ mod forged;
 mod forms;
 mod framed;
 mod hiddenacross;
+mod hiddenspaces;
 mod iconed;
 mod leaks;
 mod metasaid;
@@ -386,6 +387,7 @@ mod pooled;
 #[path = "../../../hosting/standin/ports.rs"]
 mod ports;
 mod posted;
+mod postedkept;
 mod posting;
 mod presence;
 mod pressed;
