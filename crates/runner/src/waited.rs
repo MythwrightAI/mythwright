@@ -417,14 +417,12 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
                 if tree && !cx.engine.same_tree(&event, &cx.live.id).await {
                     continue;
                 }
-                let event = serde_json::to_value(&*event).unwrap_or(Value::Null);
-                if let Some(filter) = &filter {
-                    let mut scope = call.scope.clone();
-                    scope.insert("event".into(), event.clone());
-                    if !filter.test(&scope).map_err(|err| ActionError::new(format!("`where`: {err}")))? {
-                        continue;
-                    }
+                if let Some(filter) = &filter
+                    && !holds(filter, call.scope, &event)?
+                {
+                    continue;
                 }
+                let event = serde_json::to_value(&*event).unwrap_or(Value::Null);
                 // Where it was heard, for a wait begun just after it.
                 let place = json!({ "in": heard_in, "seq": event["seq"] });
                 let mut out = json!({ "timed_out": false, "event": event, "place": place });
@@ -441,6 +439,34 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
 /// Whether `event` answers `operation`: its data names it in `replies_to`.
 fn answers(event: &kernel::Event, operation: &str) -> bool {
     event.data.get("replies_to").and_then(Value::as_str) == Some(operation)
+}
+
+/// Whether `event` holds to a wait's `where`, in what its step is handed
+/// (`scope`) with the event beside it. One it cannot be tested of fails the
+/// wait, which says what event it was and no word of it: an expression's own
+/// error may quote what it was handed (`int()`, `matches()`), and a step that
+/// failed keeps no event, by which whoever reads its run would be asked
+/// whether they may be told it (`runs::handed`, card 1855). Nor is the `where`
+/// quoted, which may be filled with what was heard before.
+fn holds(
+    filter: &Cond,
+    scope: &serde_json::Map<String, Value>,
+    event: &kernel::Event,
+) -> Result<bool, ActionError> {
+    let mut scope = scope.clone();
+    scope.insert("event".into(), serde_json::to_value(event).unwrap_or(Value::Null));
+    filter.test(&scope).map_err(|_| {
+        ActionError::new(format!(
+            "`where` could not be tested of an event this wait heard: `{topic}`, number {}. Something in it is \
+             handed what it does not take: `int` or `float` words that are no number, `from_json` words that are \
+             no JSON, `matches` words that are no pattern, or a function or a comparison another kind of value, or \
+             more or fewer of them. What the event says is not repeated here, since whoever reads this run may not \
+             be told it: `{} events --topics {topic}` shows it to whoever may",
+            event.seq,
+            brand::CLI,
+            topic = event.topic,
+        ))
+    })
 }
 
 /// An answer found: when it was said, in which journal, its number there, and the event.
@@ -509,12 +535,10 @@ async fn looked_up(
                 expired.push((event.ts, name.clone(), event.seq));
                 continue;
             }
-            if let Some(filter) = sought.filter {
-                let mut scope = call.scope.clone();
-                scope.insert("event".into(), serde_json::to_value(&event).unwrap_or(Value::Null));
-                if !filter.test(&scope).map_err(|err| ActionError::new(format!("`where`: {err}")))? {
-                    continue;
-                }
+            if let Some(filter) = sought.filter
+                && !holds(filter, call.scope, &event)?
+            {
+                continue;
             }
             found.push((event.ts, name.clone(), event.seq, event));
         }

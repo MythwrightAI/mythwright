@@ -167,7 +167,7 @@ pub fn given(labels: &Map<String, Value>) -> Result<Labels, String> {
 pub fn beside<'a>(own: &[(&'a str, &'a str)], carried: &'a Labels) -> Vec<(&'a str, &'a str)> {
     let mut all = own.to_vec();
     for (name, value) in carried {
-        if !own.iter().any(|(taken, _)| taken == name) {
+        if !name.starts_with('_') && !own.iter().any(|(taken, _)| taken == name) {
             all.push((name.as_str(), value.as_str()));
         }
     }

@@ -216,6 +216,7 @@ mod forged;
 mod forms;
 mod framed;
 mod hiddenacross;
+mod hiddenspaces;
 mod iconed;
 mod leaks;
 mod metasaid;

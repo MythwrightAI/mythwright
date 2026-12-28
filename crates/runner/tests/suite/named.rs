@@ -17,11 +17,15 @@ use crate::behaved::{add, gave, meta, setting, source};
 const HIDDEN: &str = "test/one";
 
 /// The suite's behaviours, as a keeper that has one loaded for a project.
-pub struct Kept(pub Shipped);
+pub struct Kept<T>(pub T);
 
-impl Behaviours for Kept {
+impl<T: Behaviours> Behaviours for Kept<T> {
     fn find(&self, name: &str, version: Option<&str>) -> Result<Arc<dyn Behaviour>, String> {
         self.0.find(name, version)
+    }
+
+    fn loaded(&self, name: &str, version: &str) -> bool {
+        self.0.loaded(name, version)
     }
 
     fn hidden_from(&self, name: &str, version: &str, who: &Principal) -> bool {
@@ -43,7 +47,8 @@ pub fn behaviours(shipped: &mut Shipped) {
     add(shipped, meta("test/hands", &[], &["done"]), |view| match gave(view, "started") {
         Some(_) => json!({ "end": "done" }),
         None => {
-            let with = json!({ "blueprint": "test/brings", "as": "kid", "with": { "begins": ["test/one@1"] } });
+            let with =
+                json!({ "blueprint": "test/brings", "as": "kid", "with": { "begins": ["test/one@1"] } });
             json!({ "do": [{ "key": "started", "do": "start", "with": with, "must": true }] })
         }
     });
@@ -143,8 +148,10 @@ async fn a_version_named_in_a_setting_that_names_blueprints_is_asked_of_whoever_
 
     // A setting that names none is a word like any other, and a name alone hides nothing.
     let free = json!({ "about": "test/one@1", "begins": ["test/one", "usual", "test/instant@1"] });
-    for (key, params, who) in [("free", free, &grace), ("nells", json!({ "begins": ["test/one@1"] }), &nell)] {
-        let applied = rig.engine.apply(Apply { key: Some(key.into()), ..bringing(params, who) }).await.unwrap();
+    for (key, params, who) in [("free", free, &grace), ("nells", json!({ "begins": ["test/one@1"] }), &nell)]
+    {
+        let applied =
+            rig.engine.apply(Apply { key: Some(key.into()), ..bringing(params, who) }).await.unwrap();
         assert!(applied.created, "{applied:?}");
     }
     // Whoever opens every project may name one that is loaded later, and so may a conductor, which says a row's.
@@ -168,7 +175,7 @@ async fn a_hidden_version_an_instance_is_handed_already_goes_on_as_somebody_else
     // The same by the instance, and one that is new there is refused as it is by its name.
     let changed = async |params: Value| {
         let params = kernel::fields(params);
-        rig.engine.apply_again_changed(&held.instance, grace.clone(), (false, false), params).await
+        rig.engine.apply_again_by_caller(&held.instance, grace.clone(), (false, false), params).await
     };
     let applied = changed(json!({ "count": 4 })).await.unwrap();
     rig.engine.wait_run(applied.run.as_ref().unwrap()).await.unwrap();

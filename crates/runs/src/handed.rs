@@ -19,6 +19,11 @@
 //! members or a row of a table kept private among them. It was heard as
 //! whoever applied the blueprint, so each is asked of the run's reader as
 //! what set the run off is.
+//!
+//! A packed run whose part cannot be read back says neither where it acted
+//! nor what it heard ([`unread`], card 1855): that is never taken for
+//! nothing ([`Places::why`]). Nor is an event a step heard that cannot be
+//! read, in a run that can ([`Places::unread`]).
 
 use std::collections::BTreeSet;
 
@@ -29,6 +34,10 @@ use crate::{RunInfo, StepInfo, StepStatus};
 
 /// What a run says where something of it is kept from whoever reads it.
 pub const KEPT_FROM: &str = "kept_from";
+
+/// What a run kept from somebody says to them where confirming who they
+/// are shows what is left of it (card 1855): the sentence that says so.
+pub const ONCE_ELEVATED: &str = "once_elevated";
 
 /// What `run` keeps as the event that set it off, as far as who may be
 /// told of it goes: its topic, where it came from and what it is of,
@@ -102,9 +111,16 @@ pub struct Places {
     /// Each event a step waited for and was handed, with its data, by which
     /// it is known whose it is (`journal::Journal::whose`).
     pub heard: Vec<Event>,
-    /// Whether a step heard something that cannot be read as an event: not
-    /// taken for nothing heard, so nobody is told it.
+    /// Whether a step heard what cannot be read as an event. Its words are
+    /// in the run and nothing says whose they are, so it is not taken for
+    /// nothing heard: the run is kept from everybody (`api::handed`).
     pub unread: bool,
+    /// Why the run's own steps could not be read back, where they could not:
+    /// it is packed and its part does not read, or it has gone (card 1855).
+    /// Then nothing here says where it acted or what it heard, which is not
+    /// taken for nowhere and nothing: the run is kept from everybody but the
+    /// owner, elevated.
+    pub why: Option<String>,
 }
 
 impl Places {
@@ -151,11 +167,18 @@ impl Places {
 /// or once it has ended where it acted, `received::ACTED_IN`) and the
 /// table of a row it gave (`project` and `collection` beside an `id`), and
 /// the channel of a message it said (`channel` beside an `id`). And what each waited for and heard.
+///
+/// Of a packed run whose part cannot be read there is nothing to go by, and it says why ([`Places::why`]).
 pub fn places(run: &RunInfo) -> Places {
-    places_of(&run.steps)
+    Places { why: unread(run).map(str::to_string), ..places_of(&run.steps) }
 }
 
-/// The same, of `steps`.
+/// Why the steps of `run` could not be read back from its project's archive, where they could not.
+pub fn unread(run: &RunInfo) -> Option<&str> {
+    run.archived.as_ref().and_then(|archived| archived.unread.as_deref())
+}
+
+/// What [`places`] says of a run, of `steps` alone: that they are all of the run's is for the caller to know.
 pub fn places_of<'a>(steps: impl IntoIterator<Item = &'a StepInfo>) -> Places {
     let mut places = Places::default();
     // A step acted where it ended well, is in hand, or gave something however it ended (an agent's turn that failed

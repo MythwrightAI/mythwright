@@ -8,8 +8,9 @@
 //! asked takes back no more than asking gave. Nobody else: a turn is
 //! somebody's work, and one who may only read agents or talk in a channel
 //! does not end what another asked. A turn of an agent not shown to
-//! whoever asks is not there for them. Nothing of the turn is handed out
-//! but its agent and how it stands.
+//! whoever asks is not there for them, nor is one asked in a project they
+//! do not open or a channel they do not read. Nothing of the turn is
+//! handed out but its agent and how it stands.
 
 use axum::extract::{Path, State};
 use axum::routing::post;

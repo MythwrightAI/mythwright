@@ -970,6 +970,10 @@ The turn's error and standard error are searched for a filename and one
 of the phrases in `says` within the startup window, or a phrase in
 `renewal` at any time. A package without `retry` gets no such retry.
 
+One cause needs no package to name it. Where something the program was to be
+shown behind its wall is taken away as it is started, the program never began.
+It is started again at once, up to three times, and `agent.turn.again` says so.
+
 ### `wall`: what its program needs behind a wall
 
 An agent's program is started behind a wall unless its agent is told

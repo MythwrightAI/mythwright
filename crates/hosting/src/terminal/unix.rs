@@ -86,7 +86,7 @@ impl Hosting {
                 return Err("Choose a folder inside the project for this terminal.".into());
             }
             let fenced = self.for_actor(by, shows)?;
-            let held = self.held_with(&fenced, &base, &cwd, &path, &[token, program, &bin])?;
+            let held = self.held_with(&fenced, &base, &cwd, &path, &[token, program, &bin], None)?;
             held.dress(&mut command);
             command.args(held.args);
         } else {

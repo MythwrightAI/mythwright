@@ -319,6 +319,9 @@ pub(crate) async fn ask(
         Some(channel) => Some(agents.inner.studio.channels.writable(channel, cx.principal()).await?),
         None => None,
     };
+    // Kept by its id, whatever the step called it: once it has gone, another may be made under its name, and that one's
+    // readers are not who this was asked before, nor is its answer theirs.
+    let channel = into.as_ref().map(|(_, found)| found.id.clone());
     let (name, slot_up) = (slot.name.clone(), slot.active && !slot.leaving);
     let request = TurnRequest {
         slot: slot.name.clone(),
@@ -398,7 +401,7 @@ pub(crate) async fn ask(
     // One outside is told in its box, once whichever asking it is (`crate::seated`).
     if outside {
         let card = args.get("about").and_then(|about| about.get("card")).and_then(Value::as_str);
-        let place = card.map(str::to_string).or_else(|| text(args, "channel")).unwrap_or_default();
+        let place = card.map(str::to_string).or_else(|| into.map(|(_, found)| found.id)).unwrap_or_default();
         let work = text(args, "work");
         let told = crate::seated::Told {
             place,
@@ -704,7 +707,10 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             }
             // What it would activate, refused before anything of it is set up.
             if let Some(said) = args.get("activates") {
-                crate::reacting::may_activate(cx.engine(), cx.project(), Some(said), None).await?;
+                let slot = kernel::text::slug(&spec.name);
+                let limited = cx.labels().contains_key(runner::Engine::SHIPPED_ONLY);
+                let limited = limited.then(|| (cx.process(), slot.as_str()));
+                crate::reacting::may_activate(cx.engine(), cx.project(), Some(said), limited, None).await?;
             }
             agents.may_bring_now(&cx).await?;
             let slot = agents.brought(spec, cx.principal(), false, entering, Some(cx.process())).await?;
@@ -715,7 +721,8 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             // What it does beyond the hard rules, as its slot says (decision 0026).
             if args.contains_key("activates") {
                 let said = (slot.name.as_str(), args.get("activates"));
-                agents.activate(cx.engine(), cx.process(), cx.principal(), cx.project(), said).await?;
+                let under = (cx.process(), cx.labels());
+                agents.activate(cx.engine(), under, cx.principal(), cx.project(), said).await?;
             }
             let mut out = json!({ "name": slot.name, "adapter": slot.adapter, "project": slot.project });
             if !slot.role.is_empty() {

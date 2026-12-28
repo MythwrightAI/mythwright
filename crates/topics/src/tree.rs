@@ -287,7 +287,7 @@ impl Topics {
                 title = studio::models::Topic::read(&found.data).title
             )));
         }
-        let to = self.place_said(workspace, project).await?;
+        let to = self.place_said(workspace, project, by).await?;
         let page = found.id;
         let _turn = self.studio.collections.changing(ARRANGING).await;
         let (pages, lines) = self.pages(&table).await?;

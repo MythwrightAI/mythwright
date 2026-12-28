@@ -403,6 +403,41 @@ async fn a_factory_from_before_is_offered_the_workspace_once_and_given_it_only_o
     assert_eq!(parts(&rig).await["workspace"], "given");
 }
 
+/// A name kept for a project in the Trash makes no other (card 1875), the factory's own two among them: each is called
+/// what comes next, at the start that makes them, and not refused at every one.
+#[tokio::test]
+async fn the_factorys_own_projects_are_made_at_a_start_although_their_names_are_in_the_trash() {
+    let mut rig = Rig::with("api-parts-trashed", |config, _| config.makes_owner = true).await;
+    rig.token = rig.node().made.as_ref().expect("the start made the owner").token.clone();
+    let named = format!("{} internal", brand::DISPLAY);
+    for name in [brand::DISPLAY, &named] {
+        let made = rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
+        let path = format!("/api/projects/{}", made["id"].as_str().unwrap());
+        let (status, gone) = rig.call(Method::DELETE, &path, Some(&rig.token), None).await;
+        assert_eq!((status, gone["trash"].is_string()), (StatusCode::OK, true), "{gone}");
+    }
+    // As a stop leaves a factory whose workspace was begun and not finished.
+    let giving = json!({ "workspace": "giving" });
+    rig.node().app.journal.kv_set(shaped::NAMESPACE, "state", &giving).await.unwrap();
+    rig.stop().await;
+    rig.config.gives_workspace = true;
+    rig.start().await;
+
+    let given = parts(&rig).await;
+    assert_eq!(given["workspace"], "given", "{given}");
+    assert_eq!(
+        (given["application"].as_str(), given["internal"].as_str()),
+        (
+            Some(kernel::text::slug(&format!("{} application", brand::DISPLAY)).as_str()),
+            Some(kernel::text::slug(&format!("{named} 2")).as_str())
+        ),
+        "{given}"
+    );
+    let trash = rig.read("/api/trash").await;
+    let kept = trash["trash"].as_array().unwrap().iter().filter(|entry| entry["kind"] == "project").count();
+    assert_eq!(kept, 2, "what is in the Trash is as it was: {trash}");
+}
+
 #[tokio::test]
 async fn the_offer_says_what_it_would_make_and_takes_a_project_of_the_internal_kind_in_place_of_a_second() {
     let mut rig = Rig::with("api-parts-internal", |config, _| config.makes_owner = true).await;

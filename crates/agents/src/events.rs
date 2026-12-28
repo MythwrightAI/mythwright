@@ -196,13 +196,15 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("turn", String, "the turn it was refused in, where that is known"),
         turn(
             "agent.turn.again",
-            "The program could not read a file at startup or renew its sign-in. Its package asks for one retry.",
+            "The program could not read a file at startup or renew its sign-in, and its package asks for one retry. \
+             Or its wall refused the start for something taken away just then: it never began, and is started again.",
         )
         .maybe("project", String, "the project its agent is in, where it is in one")
         .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
         .maybe("card", String, "the card the conversation is about, where it is one of a card's")
         .maybe("renewal", Bool, "whether the program failed to renew its sign-in")
-        .field("file", String, "the file named by the package, or its shared sign-in for a renewal failure")
+        .maybe("gone", Bool, "whether `file` was taken away as the program was being started, which so never began")
+        .field("file", String, "the file named by the package, its shared sign-in for a renewal failure, or what was taken away")
         .field("after_ms", Int, "how long it waits before it is tried again")
         .field("error", String, "what the try that failed said"),
         turn("agent.output", "Something an agent's program printed as it worked.")
