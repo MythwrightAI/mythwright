@@ -3,42 +3,70 @@
 mod actions;
 mod apart;
 mod archived;
+mod attaching;
+#[path = "../../../hosting/tests/suite/behind.rs"]
+pub mod behind;
 mod branches;
 mod briefed;
 mod came;
+mod cardasked;
+mod cleared;
 mod commits;
 mod contended;
 mod conversation;
+mod costs;
 mod council;
 mod docsed;
 mod door;
+mod exact;
 mod extensions;
 mod external;
 mod filed;
+mod found;
+mod gitted;
 mod given;
 mod homes;
+#[cfg(unix)]
+mod inner;
 mod kept;
 mod keys;
+mod laid;
 mod leaving;
+mod ledon;
+mod linked;
+mod loaned;
 mod moved;
+mod namedinwords;
+#[cfg(unix)]
+mod oldergit;
+mod onlyread;
 mod outlives;
+mod path;
 mod picked;
 mod placed;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
+mod postedfiles;
 mod present;
 mod real;
+mod refused;
 mod reinstalled;
 mod removed;
+mod renewed;
 mod repositories;
 mod seats;
 mod seen;
+mod settled;
+mod shown;
 mod signins;
 mod slots;
 mod standin;
+mod standing;
 mod tasked;
 mod together;
+mod turned;
 mod walls;
+mod without;
 mod worded;
 
 /// The stand-in for a program that the tests here start
@@ -173,6 +201,7 @@ impl Adapter for FakeAdapter {
                 text,
                 session: Some(session),
                 model,
+                cost_total_usd: None,
                 cost_usd: (!*fake.says_no_cost.lock().unwrap()).then_some(0.01),
                 input_tokens: 100,
                 output_tokens: 20,
@@ -218,6 +247,9 @@ pub struct Rig {
     pub dir: PathBuf,
     /// The behaviours of the suite's own its tests make ([`plan`]).
     pub planned: Arc<plan::Planned>,
+    /// What the engine finds behaviours by: those, and what a test says
+    /// somebody loaded ([`loaned`]).
+    found: Arc<loaned::Found>,
     logs: Logs,
     pub hosting: hosting::Hosting,
     walls: hosting::Walls,
@@ -347,7 +379,7 @@ async fn build(
     (journal, logs, studio): (&Journal, &Logs, &Studio),
     dir: &std::path::Path,
     fake: &Arc<Fake>,
-    planned: &Arc<plan::Planned>,
+    found: &Arc<loaned::Found>,
     walls: &hosting::Walls,
     started: bool,
 ) -> (Agents, Engine, hosting::Hosting) {
@@ -424,7 +456,7 @@ async fn build(
         },
     );
     let engine = Engine::new(journal.clone(), logs.clone(), registry).await.unwrap();
-    engine.set_behaviours(planned.clone());
+    engine.set_behaviours(found.clone());
     studio.attach(&engine);
     agents.attach(&engine);
     if started {
@@ -466,10 +498,11 @@ impl Rig {
         .await
         .unwrap();
         let fake = Arc::new(Fake::default());
-        let planned = Arc::default();
+        let found: Arc<loaned::Found> = Arc::default();
+        let planned = found.planned.clone();
         let (agents, engine, hosting) =
-            build((&journal, &logs, &studio), &dir, &fake, &planned, &walls, true).await;
-        Rig { agents, studio, engine, journal, order, clock, fake, dir, planned, logs, hosting, walls }
+            build((&journal, &logs, &studio), &dir, &fake, &found, &walls, true).await;
+        Rig { agents, studio, engine, journal, order, clock, fake, dir, planned, found, logs, hosting, walls }
     }
 
     /// Stops the agents and the engine as a crash would, and starts new ones.
@@ -494,7 +527,7 @@ impl Rig {
 
     async fn build(&self, started: bool) -> (Agents, Engine, hosting::Hosting) {
         let kept = (&self.journal, &self.logs, &self.studio);
-        build(kept, &self.dir, &self.fake, &self.planned, &self.walls, started).await
+        build(kept, &self.dir, &self.fake, &self.found, &self.walls, started).await
     }
 
     /// And the second: new ones, on what the old ones kept.

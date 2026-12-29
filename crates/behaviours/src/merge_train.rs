@@ -46,7 +46,11 @@ pub const DESCRIPTION: &str =
 pub const KEEPER_DESCRIPTION: &str = "Keeps a stage's merge train: the cards waiting gathered, gated once and landed together, those that broke it sent back.";
 /// 2 is the first that lands the commit its gates ran on and no other
 /// (card 1563). A card's own instance begun under 1 goes on with a train of 1.
-pub const VERSION: &str = "2";
+/// 3 takes the commit a person who passed a card looked at (`seen`) and merges
+/// that for them ([`merge_each`], card 1827). It rides the train 2 does.
+pub const VERSION: &str = "3";
+/// The train's own.
+pub const KEEPER_VERSION: &str = "2";
 
 /// How many things a card's own instance hears at most while it waits on
 /// its train: what became of it, and each time somebody routed it.
@@ -57,11 +61,16 @@ pub struct MergeTrain {
 }
 
 /// The versions before this one, which instances may be on.
-pub fn was() -> (MergeTrain, Keeper) {
-    let (mut train, mut keeper) = (MergeTrain::default(), Keeper::default());
-    train.meta.version = "1".into();
+pub fn was() -> ([MergeTrain; 2], Keeper) {
+    let trains = ["1", "2"].map(|version| {
+        let mut train = MergeTrain::default();
+        train.meta.version = version.into();
+        train.meta.takes = merge_each::takes();
+        train
+    });
+    let mut keeper = Keeper::default();
     keeper.meta.version = "1".into();
-    (train, keeper)
+    (trains, keeper)
 }
 
 impl Default for MergeTrain {
@@ -72,7 +81,7 @@ impl Default for MergeTrain {
             name: NAME.into(),
             version: VERSION.into(),
             description: DESCRIPTION.into(),
-            takes: merge_each::takes(),
+            takes: merge_each::takes_seen(),
             does,
             ends: ["on", "back", "left", "nothing", "stuck", "merge"].map(str::to_string).to_vec(),
             ..Meta::default()
@@ -95,7 +104,7 @@ impl Behaviour for MergeTrain {
     }
 }
 
-/// What is next for a card's own instance, under `version`, which its train is of too.
+/// What is next for a card's own instance, under `version`, which says which train it rides.
 pub fn next(view: &View, version: &str) -> Value {
     let mut plan = Plan::new(view);
     // A card a person passed is merged for them at once, as each card is
@@ -119,8 +128,9 @@ fn card(plan: &mut Plan<'_>, version: &str) -> Option<Came> {
     let merging = merging::read(plan)?;
     let (here, _) = plan.columns();
     let train = train_of(&here);
+    let of = if version == "1" { version } else { KEEPER_VERSION };
     let keeper = json!({
-        "blueprint": behaviour::named(KEEPER, version),
+        "blueprint": behaviour::named(KEEPER, of),
         "key": train,
         "params": { "project": project, "here": here, "train": train },
         "wait": true,
@@ -301,7 +311,7 @@ impl Default for Keeper {
         let text = |name, sentence| setting(name, "text", Some(json!("")), sentence);
         let meta = Meta {
             name: KEEPER.into(),
-            version: VERSION.into(),
+            version: KEEPER_VERSION.into(),
             description: KEEPER_DESCRIPTION.into(),
             takes: vec![
                 setting("project", "text", None, "The project it works in."),

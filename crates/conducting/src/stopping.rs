@@ -270,16 +270,21 @@ pub async fn stop(
 /// A press: `project`'s work started again for `who`.
 pub async fn start(engine: &Engine, project: &str, (who, by): (&Principal, &By)) -> Result<Value> {
     may(who, project, START)?;
-    if engine.hold_of(project).is_none_or(|hold| hold.stands == Stands::GoingOn) {
+    let Some(answer) = engine.next_start(project).await else {
         let mut now = standing(engine, project).await;
         now["started"] = json!(false);
         return Ok(now);
-    }
+    };
     let params = json!({ "project": project, "does": "start", "by": by.actor, "by_name": by.name });
-    let going = |hold: Option<&Hold>| hold.is_none_or(|hold| hold.stands == Stands::GoingOn);
+    // The blueprint's deadline is for beginning the start. Once it has
+    // begun, wait for the conductor's answer even if that takes longer.
+    let going =
+        |hold: Option<&Hold>| answer().is_some() || hold.is_none_or(|hold| hold.stands == Stands::GoingOn);
     if !pressed(engine, project, params, going).await {
         engine.start_again(project, (&by.actor, &by.name)).await?;
     }
+    engine.until_held(project, |_| answer().is_some()).await;
+    answer().ok_or_else(|| Error::unavailable("the daemon stopped while starting the project"))??;
     let mut now = standing(engine, project).await;
     now["started"] = json!(true);
     Ok(now)

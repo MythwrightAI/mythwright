@@ -95,6 +95,7 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
         .deciding()
         .required("collection", T::String, "the table's name")
         .arg("project", T::String, "which project (default: this instance's)")
+        .arg("written_with", T::String, "require this scope of the reader, the table's writers and whoever authorized each row's cells")
         .arg("fill", T::Object, "what a cell that says nothing is taken to say, by cell: a value or a form. A cell with nothing here is filled by its kind: nothing for a number, false for a flag, none for a list, empty text otherwise")
         .within("fill", kernel::inside::GIVEN)
         .arg("once", T::String, "a cell in which each row is to say what no earlier row says: each row is given `again`, and those that say it again are listed")
@@ -132,6 +133,9 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
             let name = slug(&text(&args, "collection").unwrap_or_default());
             let collection = studio.collections.get(&project, &name).await?;
             let records = studio.records.list(&project, &name, cx.principal()).await?;
+            if let Some(scope) = text(&args, "written_with") {
+                studio.check_writers(&collection, &records, &scope, cx.principal()).await?;
+            }
             let records: Vec<(String, Map<String, Value>)> =
                 records.into_iter().map(|record| (record.id, record.data)).collect();
             let asked = asked_as(&args);

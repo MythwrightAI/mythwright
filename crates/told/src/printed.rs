@@ -218,7 +218,12 @@ pub fn ask(ask: &Value) -> String {
                 .collect();
             let takes =
                 if takes.is_empty() { String::new() } else { format!("; takes {}", takes.join(", ")) };
-            format!("  {}: {} -> {}{takes}", text(cell, "name"), cell["before"], cell["after"])
+            // The cards of a board whoever asks may not read are taken out of both.
+            let kept = match cell["withheld"].is_object() {
+                true => "; and cards you may not read, left out",
+                false => "",
+            };
+            format!("  {}: {} -> {}{kept}{takes}", text(cell, "name"), cell["before"], cell["after"])
         })
         .collect();
     // What changing the record at all takes, where whoever asks does not hold all of it.

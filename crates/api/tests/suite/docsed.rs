@@ -89,10 +89,8 @@ async fn a_channels_documents_are_added_and_taken_away_by_whoever_may_write_ther
     let (status, now) = add(&rig, &mira.token, "general", "shop-docs:overview").await;
     assert_eq!(status, StatusCode::OK, "{now}");
     let said = rig.event("channel.docs", move |event| event.seq > mark).await;
-    assert_eq!(
-        (said.data["doc"].as_str(), said.data["did"].as_str()),
-        (Some("shop-docs:overview"), Some("added"))
-    );
+    // Not which: whoever reads the channel reads the list again, each entry as they may read it.
+    assert_eq!((said.data.get("doc"), said.data["did"].as_str()), (None, Some("added")));
     assert_eq!(said.data["by"], mira.actor.as_str());
     let (status, now) = rig
         .call(
@@ -138,10 +136,7 @@ async fn a_channels_documents_are_added_and_taken_away_by_whoever_may_write_ther
     let (status, now) = remove(&rig, &mira.token, "general", "shop/notes.md").await;
     assert_eq!(status, StatusCode::OK, "{now}");
     let said = rig.event("channel.docs", move |event| event.seq > mark).await;
-    assert_eq!(
-        (said.data["doc"].as_str(), said.data["did"].as_str()),
-        (Some("shop/notes.md"), Some("removed"))
-    );
+    assert_eq!((said.data.get("doc"), said.data["did"].as_str()), (None, Some("removed")));
     assert_eq!(lines(&now), ["shop-docs:overview there Shop: overview docs/overview.md"]);
     // Taken away when it is not there, nothing is.
     assert_eq!(remove(&rig, &mira.token, "general", "shop/notes.md").await.0, StatusCode::OK);

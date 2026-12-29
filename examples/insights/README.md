@@ -100,6 +100,11 @@ Each is a mapping, said with `mw emit <topic> --data '<json>' --from
 that is not said is left empty. `--from` names what said it; the
 pipeline's first step shows it, with the device whose key said it.
 
+Every one also carries `project`, the id of the project whose tables it
+fills. One that names no project is heard only by the pipelines of
+somebody who opens every project ([docs/recording.md](../../docs/recording.md),
+*Say which project*).
+
 **`build.ran`**: a build ended. A row of Build-times.
 
 | Field | What it is |
@@ -170,6 +175,7 @@ key that may say `crate.measured` and nothing else:
 
 ```sh
 mw key crate-costs --scope emit:crate.measured     # printed once: keep it in a file only you can read
+export MW_PROJECT=shop                             # the project whose table the rows fill
 MW_TOKEN=$(cat ~/.config/crate-costs.key) cargo xtask crate-costs --emit
 MW_TOKEN=$(cat ~/.config/crate-costs.key) cargo xtask crate-costs --emit --last   # the last run said again
 cargo xtask crate-costs --last                                                     # the last run shown, said nowhere
@@ -179,7 +185,8 @@ Each run writes its rows to `docs/crate-history.csv` first and says them
 after, so a factory that was not there misses nothing: `--emit --last`
 says the last run again, and a row is known by its run and its crate
 (`measure`), so a run said twice is one row each. Where the rows go is the
-environment's (`MW_URL`, the key): the command never chooses an address.
+environment's (`MW_URL`, the key, and `MW_PROJECT`, which each row names):
+the command never chooses an address.
 
 The contract declares three charts, each a line per crate (`colour =
 "crate"`) along `at`, when the run began:
@@ -208,7 +215,7 @@ like beside like.
 
 ```sh
 MW_TOKEN=$(cat ~/.config/insights.key) mw emit build.ran --from build.sh \
-  --data '{"kind": "build", "built": "everything", "seconds": 201, "result": "passed", "worktree": "main"}'
+  --data '{"project": "shop", "kind": "build", "built": "everything", "seconds": 201, "result": "passed", "worktree": "main"}'
 ```
 
 ## A factory that runs the insights blueprint

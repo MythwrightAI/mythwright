@@ -5,19 +5,25 @@
 //! of the card's own review policy and where its worker's questions go is
 //! tried over what the card holds, so that what a change would do is seen
 //! before it is made; nothing is written. Read as it is each time it is
-//! asked, and nothing is kept for it. Each stay says the agents' turns
+//! asked, and nothing is kept for it. Why the card waits now is its
+//! `waits`, a word with who, which and since when, or `null` where it waits
+//! for nothing; what that rests on is read in `standing`. Each stay says the agents' turns
 //! taken there, as the card's cost lays them out. What `GET
 //! /api/board/items/{id}/path`, `mw board path` and a card's Stages tab
 //! say.
 
 use std::collections::BTreeMap;
 
-use deciding::path::{Ahead, ahead, answered, been, tried};
+use deciding::path::{Ahead, Facts, ahead, answered, been, tried, waiting};
+use deciding::rules::an_agent;
 use deciding::spent::{self, Said, Turn};
 use kernel::{Error, Principal, Result};
+use runner::Engine;
 use serde_json::{Map, Value, json};
 
 use crate::Agents;
+use crate::released::Keeps;
+use crate::seenon::Seen;
 
 /// The table of a board's rules, and the one of who is in each role.
 const STAGES: &str = "stages";
@@ -26,7 +32,13 @@ const AGENTS: &str = "agents";
 impl Agents {
     /// The path of the card `id` as `by` is shown it, with `over` tried over
     /// what it holds of how it is worked.
-    pub async fn path(&self, id: &str, over: &Map<String, Value>, by: &Principal) -> Result<Value> {
+    pub async fn path(
+        &self,
+        id: &str,
+        over: &Map<String, Value>,
+        engine: &Engine,
+        by: &Principal,
+    ) -> Result<Value> {
         by.require("board:read")?;
         let studio = &self.inner.studio;
         let card = studio.board.get(id).await?;
@@ -46,7 +58,8 @@ impl Agents {
             *roles.entry(role).or_default() += count;
         }
         let fields = tried(&card.card.data(), over).map_err(Error::invalid)?;
-        let lines = studio.collections.history(id).await?;
+        // A move's line is written a moment after the move: unwaited for, the new column came with the old holder.
+        let lines = studio.record_history(id).await?;
         let said: Vec<Said> = lines
             .iter()
             .map(|line| Said {
@@ -60,26 +73,48 @@ impl Agents {
             .collect();
         let assignee = card.card.assignee.clone().unwrap_or_default();
         let number = |name: &str| card.card.more.get(name).and_then(Value::as_i64).unwrap_or(0);
-        let asked = Ahead {
+        let turns = self.turns_in(&spent::conversations(id), by).await?;
+        // Given to an agent whoever reads this is not shown, it is given to a name nobody has, but where it is on the
+        // card (`crate::seenon`): a card that is worked is never said to have nobody on it.
+        let seen = match an_agent(&assignee) {
+            Some(name) => self.seen_on(name, id, &lines, by).await?,
+            None => Seen::Whole,
+        };
+        let keeps = if seen == Seen::Nobody { Keeps::Gone } else { self.keeps_card(&assignee).await? };
+        let current = if keeps == Keeps::Gone { "" } else { &assignee };
+        // A rung of the project's chain looks at a card because it waits, and so ends no wait of its own.
+        let at_work =
+            turns.iter().any(|(thread, turn)| turn.status == "running" && !thread.starts_with("chain:"));
+        let now = self.now_on(id, &turns, &lines, (current, by)).await?;
+        let answering = self.turns_in(&[format!("{}{id}", spent::ANSWERING)], by).await?;
+        let mut plans = self.card_plans(id, &assignee, &lines, turns.iter().chain(&answering)).await?;
+        // A plan says the project of the agent whose it is, which is not said of one they are not shown.
+        let hidden = self.hidden_from(by).await?;
+        for plan in &mut plans {
+            if plan["slot"].as_str().is_some_and(|slot| hidden.agent(slot)) {
+                plan["project"] = json!(project);
+            }
+        }
+        let times = crate::timeline::times_of(&columns, &lines, Self::of_card(id, turns.clone()));
+        let rounds = spent::rounds(&columns, &said, Self::of_card(id, turns));
+        let mut past = been(&columns, &said, &card.card.status, &assignee, &rounds);
+        let mut asked = Ahead {
             bot: studio.channels.speaker.name(),
             columns: columns.clone(),
             rows,
             roles,
             card: fields,
             status: card.card.status.clone(),
+            left: past.last().is_some_and(|stay| stay.column == card.card.status && stay.went == "left"),
             taken: card.card.more.get("taken").and_then(Value::as_str).unwrap_or_default().to_string(),
-            assignee: assignee.clone(),
+            assignee: current.to_string(),
+            stopped: keeps == Keeps::Stopped,
             sent: number("rounds"),
             given: card.card.given as i64,
             kinds: crate::assign::kinds_of(self, &card.card.more).await,
+            facts: Facts::default(),
         };
-        let turns = self.turns_in(&spent::conversations(id), by).await?;
-        let now = self.now_on(id, &turns, &lines, &assignee).await?;
-        let answering = self.turns_in(&[format!("{}{id}", spent::ANSWERING)], by).await?;
-        let plans = self.card_plans(id, &assignee, &lines, turns.iter().chain(&answering)).await?;
-        let times = crate::timeline::times_of(&columns, &lines, Self::of_card(id, turns.clone()));
-        let rounds = spent::rounds(&columns, &said, Self::of_card(id, turns));
-        let mut past = been(&columns, &said, &card.card.status, &assignee, &rounds);
+        asked.facts = self.facts(&card, &asked, at_work, engine, by).await?;
         // The turns agents took answering what was said on it, each with the stay it was asked in.
         answered(&mut past, &Self::of_card(id, answering));
         Ok(json!({
@@ -90,6 +125,7 @@ impl Agents {
             "past": past,
             "plans":plans,
             "expected": ahead(&asked),
+            "waits": waiting(&asked).map(|waits| waits.value()),
             "tried": over,
             "now": now,
             "times": times,

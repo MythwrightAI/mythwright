@@ -162,6 +162,12 @@ agent:
   # runs the daemon renews it by running the program themselves. One handed
   # a key the factory holds keeps no sign-in in a file, and is not so.
   #
+  # `.grok/config.toml` it may only read (`reads`): the person's own starts
+  # of the program go by the same file with no wall, and settings of such
+  # programs can name commands to run (its documentation names one in a
+  # variable, `GROK_AUTH_PROVIDER_COMMAND`). Not known here: whether a turn
+  # ever writes that file, and what it does where that is refused.
+  #
   # It says no `instructions`: what an agent is and how it stands is handed
   # to it with each turn (`--rules`). It also reads the project's own
   # (`AGENTS.md`, `CLAUDE.md`, `.grok/rules`, and others), which are the
@@ -170,7 +176,8 @@ agent:
   # home has none.
   wall:
     keeps: [".grok"]
-    signin: [".grok/auth.json", ".grok/config.toml"]
+    signin: [".grok/auth.json"]
+    reads: [".grok/config.toml"]
 
   # It lists its models (`grok models`), but in what was read without
   # saying what it prints, and the factory asks a program for them as

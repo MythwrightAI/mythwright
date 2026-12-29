@@ -59,11 +59,13 @@ agent:
     # joins several, so `npm test && rm -rf ~` is not let through by
     # `npm test`, as its documentation says (NOT tried against the
     # program). The rules are one argument, a list joined by commas, made
-    # of what holds of the three.
-    - when: ${ turn.permission != "full" && (turn.cli_path != null || turn.web == true || len(turn.commands) > 0) }
+    # of what holds for this turn. A whole path starts with a slash,
+    # and the second slash anchors it at the root. Name the place itself
+    # and everything under it, without adding a working directory.
+    - when: ${ turn.permission != "full" && (turn.cli_path != null || turn.web == true || len(turn.commands) > 0 || len(turn.reads) > 0 || len(turn.changes) > 0) }
       args:
         - "--allowedTools"
-        - '${ join((turn.cli_path != null ? ["Bash(" + turn.cli + " *)", "Bash(" + turn.cli_path + " *)"] : []) + (turn.web == true ? ["WebSearch", "WebFetch"] : []) + (len(turn.commands) > 0 ? ["Bash(" + join(turn.commands, " *),Bash(") + " *)", "Bash(" + join(turn.commands, "),Bash(") + ")"] : []), ",") }'
+        - '${ join((turn.cli_path != null ? ["Bash(" + turn.cli + " *)", "Bash(" + turn.cli_path + " *)"] : []) + (turn.web == true ? ["WebSearch", "WebFetch"] : []) + format_each(turn.commands, "Bash({} *)") + format_each(turn.commands, "Bash({})") + format_each(turn.reads, "Read(/{}),Read(/{}/**)") + format_each(turn.changes, turn.permission == "edit" ? "Read(/{}),Read(/{}/**),Edit(/{}),Edit(/{}/**)" : "Read(/{}),Read(/{}/**)"), ",") }'
     - when: ${ turn.model != null }
       args: ["--model", "${ turn.model }"]
     - when: ${ turn.session != null }
@@ -96,8 +98,8 @@ agent:
       each: ${ event.message.content }
       show: '${ item.type == "tool_use" ? "[" + item.name + "]" : null }'
     - when: ${ event.type == "result" }
-      reply: ${ event.result ?? "" }
-      cost_usd: ${ event.total_cost_usd }
+      answer: ${ event.result ?? "" }
+      cost_total_usd: ${ event.total_cost_usd }
       input_tokens: ${ (event.usage.input_tokens ?? 0) + (event.usage.cache_read_input_tokens ?? 0) + (event.usage.cache_creation_input_tokens ?? 0) }
       output_tokens: ${ event.usage.output_tokens }
       failed: ${ event.is_error == true }
@@ -214,16 +216,26 @@ agent:
   # kept channel's), and the rest of what the program keeps is that home's
   # own: its conversations and what it makes of them, and `.claude.json`,
   # which the program makes for itself in a home where there is none. One
-  # that draws a sign-in the factory holds is shown none of it. Written
-  # from the names of what the program keeps on Linux (2026-11-19); it has
-  # not been tried with the program in a home laid out so. A file that is
-  # shown is written where it is, and cannot have another file put in its
-  # place from behind the wall: if the program renews its sign-in that way,
-  # it will fail to renew it from any of an agent's homes, and its turns
-  # fail as those of a program that is not signed in, until whoever runs
-  # the daemon renews it by running the program themselves. An agent handed
-  # a key or a token the factory holds (`signin`, above) keeps no sign-in in
-  # a file, and is not so.
+  # that draws a sign-in the factory holds is shown none of it; handed a
+  # folder, it is shown those two files of that one, in a folder of its own.
+  # Written from the names of what the program keeps on Linux (2026-11-19);
+  # it has not been tried with the program in a home laid out so.
+  #
+  # The sign-in it may change, to renew it. The settings it may only read
+  # (`reads`): they can name commands for the program to run (its hooks),
+  # and the person's own starts of it go by the same file with no wall.
+  # That a turn does not write them as a rule is known by the file's date
+  # alone: last written two days before 2026-12-28, with many turns ended
+  # well since. Not known here: what a turn does where it tries to and is
+  # refused.
+  #
+  # The sign-in's file is written where it is, and cannot have another file
+  # put in its place from behind the wall: if the program renews its sign-in
+  # that way, it will fail to renew it from any of an agent's homes, and its
+  # turns fail as those of a program that is not signed in, until whoever
+  # runs the daemon renews it by running the program themselves. An agent
+  # handed a key or a token the factory holds (`signin`, above) keeps no
+  # sign-in in a file, and is not so.
   #
   # What it reads as its own standing instructions, in every project it is
   # run in, is `.claude/CLAUDE.md` in its home: the memory file of the
@@ -235,8 +247,11 @@ agent:
   # as before. Written from the program's documentation (2026-11-22); it
   # has not been tried with the program.
   wall:
+    # Rule delimiters, glob syntax and the escape character.
+    rule_excludes: ',()[]{}*?\'
     keeps: [".claude", ".claude.json"]
-    signin: [".claude/.credentials.json", ".claude/settings.json"]
+    signin: [".claude/.credentials.json"]
+    reads: [".claude/settings.json"]
     instructions: ".claude/CLAUDE.md"
 
   # The same list its own model picker shows, for the account it is signed

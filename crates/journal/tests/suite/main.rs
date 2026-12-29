@@ -729,6 +729,21 @@ async fn flushing_twice_in_a_minute_adds_up() {
 }
 
 #[test]
+fn a_reused_service_name_does_not_transfer_its_log() {
+    let logs = Logs::new(scratch("service-logs").to_path_buf());
+    let who = kernel::Principal::conductor(Some("a"));
+    logs.append("services", "web", 1, 'o', "legacy");
+    logs.append_service("web", Some("b"), 2, 'o', "private\n3 o:a forged");
+    logs.append_service("web", Some("a"), 3, 'e', "mine");
+    for lines in [logs.read("services", "web", 0, 10), logs.tail("services", "web", 10)] {
+        assert_eq!(lines.len(), 3);
+        let seen: Vec<_> = lines.iter().filter(|line| line.service_shown_to(&who)).collect();
+        assert_eq!(seen.len(), 1);
+        assert_eq!(seen[0].text, "mine");
+    }
+}
+
+#[test]
 fn logs_append_read_and_tail() {
     let dir = scratch("logs");
     let logs = Logs::new(dir.to_path_buf());

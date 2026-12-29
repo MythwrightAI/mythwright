@@ -1,0 +1,11 @@
+{
+  "reply": "LONG ANSWER\nline two\nDECISION: blocked\n\nnothing left to do",
+  "session": "0f1e2d3c-0000-4000-8000-000000000009",
+  "model": null,
+  "shown": ["[Bash]", "LONG ANSWER\nline two\nDECISION: blocked", "nothing left to do"],
+  "cost_usd": null,
+  "cost_total_usd": 0.008000430000000001,
+  "input_tokens": 103201,
+  "output_tokens": 424,
+  "failure": null
+}

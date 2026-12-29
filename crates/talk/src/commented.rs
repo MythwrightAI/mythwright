@@ -6,7 +6,8 @@
 //! their account's name comes to (`people::handle`, asked of what was
 //! installed: [`crate::Channels::names_with`], as a channel's message
 //! names somebody), and of an agent the factory does not start, by its
-//! name, as a person is told. An agent the factory starts is given no
+//! name, as a person is told, where whoever wrote it is shown that agent
+//! ([`Comment::writer`]). An agent the factory starts is given no
 //! line and no turn: what is said on a record is no conversation with it.
 //! Nobody is told who may not read the record as things stand, asked in
 //! the write that tells, of what they hold then and of what reading the
@@ -54,6 +55,12 @@ pub struct Comment {
     pub from: String,
     /// Whose doing that was, as an actor: for a key, its maker. Not told.
     pub by: String,
+    /// Whoever its words are looked up as, as an actor: the same, but of a behaviour's step whoever that runs as. An
+    /// agent they are not shown is a name nobody has, and is told nothing by it, but for one that is on the record.
+    pub writer: String,
+    /// The agents that are on the record, each an actor, with who put it there; nobody, for one that did something with
+    /// it itself. One that only somebody who is not shown it put there counts for nothing.
+    pub there: Vec<(String, Option<String>)>,
     pub body: String,
     /// What reading the record takes, every scope of it.
     pub takes: Vec<String>,
@@ -138,9 +145,9 @@ pub struct OnRecord {
 /// What keeps records answers for a line of something said on one: said
 /// by it, since nothing here knows a table ([`crate::Inbox::records_with`]).
 pub trait OnRecords: Send + Sync {
-    /// What reading `record` takes now, every scope of it; nothing where
+    /// The project and every scope reading `record` takes now; nothing where
     /// no table there is owns it. Asked in a write, of what is in memory.
-    fn takes(&self, record: &str) -> Option<Vec<String>>;
+    fn takes(&self, record: &str) -> Option<(String, Vec<String>)>;
 
     /// What reading the records of the table `name` of `project` takes now,
     /// every scope of it; nothing where there is no such table. Asked in a
@@ -183,6 +190,7 @@ impl Tell {
             parts: None,
             agent: None,
             noticed: None,
+            project: None,
         }
     }
 }
@@ -204,7 +212,15 @@ impl Channels {
         {
             return Ok(0);
         }
-        let (inbox, naming) = (self.inbox.clone(), self.naming.get().cloned());
+        let (inbox, naming, channels) = (self.inbox.clone(), self.naming.get().cloned(), self.clone());
+        let opens = |actor: &str| self.journal.opens_now(actor).unwrap_or(kernel::Opens::Every);
+        let writes = opens(&comment.writer);
+        let there: Vec<(String, kernel::Opens)> = comment
+            .there
+            .iter()
+            .cloned()
+            .map(|(agent, by)| (agent, by.map_or(kernel::Opens::Every, |by| opens(&by))))
+            .collect();
         let wrote = self.journal.write(move |writing| {
             let transaction = writing.transaction();
             let mut named: Vec<(String, Vec<String>, &str)> = match &naming {
@@ -216,7 +232,15 @@ impl Channels {
             };
             for name in &names {
                 let actor = format!("agent:{name}");
-                if inbox.memory.outside(&actor) && !named.iter().any(|(one, ..)| *one == actor) {
+                if !inbox.memory.outside(&actor) || named.iter().any(|(one, ..)| *one == actor) {
+                    continue;
+                }
+                // Shown to whoever wrote it, or to whoever put it on the record, where its name is read.
+                let mut shown = !channels.hidden_in(transaction, name, &writes)?;
+                for (_, by) in there.iter().filter(|(one, _)| *one == actor) {
+                    shown = shown || !channels.hidden_in(transaction, name, by)?;
+                }
+                if shown {
                     let held = inbox.held(transaction, &actor)?;
                     named.push((actor, held, NAMED));
                 }
@@ -248,7 +272,12 @@ impl Channels {
             let (follows, mut told) = crate::followed::tell_in(writing, &inbox, &comment.change())?;
             for (actor, held, why) in named {
                 let follows = follows.contains(&actor);
-                if follows || actor == comment.by || actor == comment.from || !reads(&held, &comment.takes) {
+                if follows
+                    || actor == comment.by
+                    || actor == comment.from
+                    || !reads(&held, &comment.takes)
+                    || !inbox.memory.opens_record(&actor, &comment.record)
+                {
                     continue;
                 }
                 let tell = match why {

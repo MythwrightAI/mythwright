@@ -124,7 +124,7 @@ async fn looked_again(rig: &mut Rig) -> u64 {
     rig.restart().await;
     rig.event("run.finished", move |event| {
         event.seq > before
-            && event.data["blueprint"] == "std/working@24"
+            && event.data["blueprint"] == "std/working@27"
             && event.data["flow"] == "on.started"
     })
     .await;
@@ -229,7 +229,7 @@ async fn a_move_written_with_nobody_told_is_said_late_before_a_stage_looking_tak
     // tree, whose word alone it takes (card 1645).
     let all = rig.read("/api/processes?live=true&project=shop").await;
     let mut pool = None;
-    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@11") {
         let id = one["id"].as_str().unwrap();
         if rig.read(&format!("/api/processes/{id}")).await["instance"]["params"]["name"] == "shop/ready" {
             pool = Some(id.to_string());
@@ -537,7 +537,7 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
     let turns = std::sync::atomic::AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
         let go =
-            event.seq > again && event.data["blueprint"] == "std/working@24" && event.data["flow"] == "on.go";
+            event.seq > again && event.data["blueprint"] == "std/working@27" && event.data["flow"] == "on.go";
         go && turns.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })
     .await;

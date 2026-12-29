@@ -40,7 +40,11 @@ async fn keep(
     ))
 }
 
+/// The agent it names (`agent`) is found here, before anything is read or begun: one whoever asks is not shown is a
+/// name nobody has, and neither is asked anything. With none named it is whichever is free.
 async fn ask(State(app): State<App>, Auth(who): Auth, body: Json<Value>) -> ApiResult<Json<Value>> {
+    Connects::may_ask(&who)?;
+    app.agents.may_name(body.get("agent").and_then(Value::as_str).unwrap_or_default(), &who).await?;
     Ok(Json(Connects::new(&app.studio, &app.engine).asked(&body, &who).await?))
 }
 

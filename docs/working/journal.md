@@ -347,8 +347,9 @@ each point and restarted, then compared with a run never stopped.
 - The history keeper stores its place in each journal's own `kv`
   (`history/seq`) and continues from the further of the two. Anything new
   that follows every journal and writes in project files does the same.
-- An earlier-version project that is removed and added again while the
-  factory's file still holds its rows gets a journal that keeps runs only
+- An earlier-version project that is removed and given back from the Trash
+  while the factory's file still holds its rows gets a journal that keeps
+  runs only
   (`studio::tables::held_here`, `agents::apart::held_here`, consulted by
   `Journal::own`).
 - What is alive and under way is kept by project in `alive` and

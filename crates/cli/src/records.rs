@@ -125,12 +125,13 @@ pub(crate) fn written(
     words: &[String],
     fields: &[Value],
     was: Option<&Value>,
+    literal: bool,
 ) -> Result<Map<String, Value>, String> {
     let pairs: Vec<_> = words.iter().map(String::as_str).collect();
     if pairs.is_empty() {
         return Err("missing what it holds: one or more of `field=value`, as in `title=November`".into());
     }
-    said(&pairs, fields, was)
+    said(&pairs, fields, was, literal)
 }
 
 /// The same, of a collection that is asked what it is made of first: for
@@ -143,9 +144,10 @@ pub async fn held_by(
     collection: &str,
     pairs: &[&str],
     was: Option<&Value>,
+    literal: bool,
 ) -> Result<Map<String, Value>, String> {
     let fields = fields_of(client, project, collection).await?;
-    let mut given = said(pairs, &fields, was)?;
+    let mut given = said(pairs, &fields, was, literal)?;
     named_by_title(client, project, &fields, &mut given).await?;
     Ok(given)
 }
@@ -181,11 +183,6 @@ async fn named_by_title(
     Ok(())
 }
 
-/// The things a list is written as after `=`: the words between commas.
-pub fn between_commas(value: &str) -> Vec<Value> {
-    value.split(',').map(str::trim).filter(|item| !item.is_empty()).map(|item| json!(item)).collect()
-}
-
 /// What a list comes to with `value` added to its end as one thing, as it
 /// is written, commas and all (`name+=value`): after what was said of
 /// the field before it among the same words, and where nothing was, after
@@ -211,6 +208,7 @@ pub(crate) fn said(
     pairs: &[&str],
     fields: &[Value],
     was: Option<&Value>,
+    literal: bool,
 ) -> Result<Map<String, Value>, String> {
     let mut given = Map::new();
     for pair in pairs {
@@ -237,7 +235,7 @@ pub(crate) fn said(
                 serde_json::from_str::<serde_json::Number>(value).map_or_else(|_| json!(value), Value::Number)
             }
             Some("flag") => value.parse::<bool>().map_or_else(|_| json!(value), Value::Bool),
-            Some("list") => Value::Array(between_commas(value)),
+            Some(kind @ ("list" | "records")) => kernel::text::field_list(name, value, kind, literal)?,
             _ => json!(value),
         };
         given.insert(name.to_string(), value);
@@ -331,7 +329,8 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             let (project, collection) = (args.need(2, "the project")?, args.need(3, "the collection")?);
             let over = over(args);
             let words = assignments(args, 4)?;
-            let fields = written(&words, &fields_of(client, project, collection).await?, None)?;
+            let fields =
+                written(&words, &fields_of(client, project, collection).await?, None, args.has("literal"))?;
             let path = format!("/api/collections/{}/{}/records{over}", encode(project), encode(collection));
             let added = client.post(&path, json!({ "fields": fields })).await?;
             show(client, &added, || {
@@ -355,7 +354,7 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             let path = format!("/api/records/{}", encode(id));
             let was = client.get(&path).await?;
             let declared = fields_of(client, text(&was, "project"), text(&was, "collection")).await?;
-            let fields = written(&words, &declared, Some(&was["data"]))?;
+            let fields = written(&words, &declared, Some(&was["data"]), args.has("literal"))?;
             let now = client
                 .call(Method::PATCH, &format!("{path}{over}"), Some(json!({ "fields": fields })))
                 .await?;

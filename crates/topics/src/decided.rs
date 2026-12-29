@@ -173,6 +173,7 @@ impl Topics {
                         parts: None,
                         agent: None,
                         noticed: None,
+                        project: None,
                     };
                     inbox.tell_in(writing, &tell, at)?;
                 }
@@ -187,6 +188,7 @@ impl Topics {
     /// Who is told of an answer to `block` of `page` by `by`: the page's maker, whoever the block asks and whoever
     /// said something on it before (a reply under the question reaches whoever asked it there, card 1290), each that
     /// has an inbox, once, but whoever answered. A word that names nobody tells nobody: the answer is kept all the same.
+    /// The words are not `by`'s, who is told nothing of whom they reach.
     async fn told_of(&self, page: &Record, block: &Decide, by: &Principal) -> Result<Vec<String>> {
         let mut told: Vec<String> = Vec::new();
         let (topic, id) = (page.id.clone(), block.id.clone());
@@ -203,7 +205,7 @@ impl Topics {
             .await?;
         let words = std::iter::once(page.created_by.clone()).chain(block.asks.iter().cloned()).chain(said);
         for word in words {
-            let Ok(found) = self.studio.channels.whom(by, &[word]).await else { continue };
+            let Ok(found) = self.studio.channels.whom_of_all(by, &[word]).await else { continue };
             for owner in found.told {
                 if owner != by.actor() && !told.contains(&owner) {
                     told.push(owner);

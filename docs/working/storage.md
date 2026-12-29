@@ -103,8 +103,8 @@ told, not looking* in `docs/architecture.md`.
 - **Known for what it is.** A count keeps the names it took as build
   output, and each project when it was made and the folder walked. Where
   the names changed since, no figure is served and the next ask walks
-  whatever the floor; a project made again under its id, or whose folder
-  moved, is "not counted yet".
+  whatever the floor; a project made again under its id, once the one
+  before is deleted for good, or whose folder moved, is "not counted yet".
 - **Whole or nothing.** A project's folder that is not there, a folder
   that cannot be listed, an entry of one that cannot be looked at, or a
   root that cannot be looked at makes the try incomplete: every look that

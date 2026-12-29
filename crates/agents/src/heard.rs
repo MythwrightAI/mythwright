@@ -3,10 +3,21 @@
 
 use behaviour::Labels;
 use journal::optional;
-use kernel::Event;
+use kernel::{Event, Principal};
 
 use crate::filed::NTH;
 use crate::{Agents, Slot, TurnRequest, prompts};
+
+/// Where an agent's turn in hand in a channel is ([`Agents::asking_in`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AskingIn {
+    /// The channel, by its id, or by its name where a step said so.
+    pub channel: String,
+    /// The message it answers.
+    answers: Option<String>,
+    /// The conversation it goes on with (`thread:<message>`, `channel:<id>`).
+    conversation: String,
+}
 
 impl Agents {
     /// What an agent asked in a channel that is not its project's own is
@@ -94,24 +105,37 @@ impl Agents {
         self.inner.studio.channels.message(reader, &asked).await.ok()?.thread
     }
 
-    /// The channel `slot` has a turn in hand in just now, the newest where
-    /// it has several: where what it asks for while it works is asked
+    /// Where `slot` has a turn in hand in a channel just now, the newest
+    /// where it has several: where what it asks for while it works is asked
     /// from, so that what comes of it is said there. Nothing where it has
-    /// none in a channel (a piece of work a step gave it).
-    pub async fn asking_in(&self, slot: &str) -> Option<String> {
+    /// none in a channel (a piece of work a step gave it). Read from the
+    /// turn's own row, which no agent writes: nothing it says is taken.
+    pub async fn asking_in(&self, slot: &str) -> Option<AskingIn> {
         let (lookup, held) = (slot.to_string(), self.may_hold(slot));
         let in_hand = move |connection: &mut rusqlite::Connection| {
             optional(connection.query_row(
                 &format!(
-                    "SELECT channel, {NTH} FROM turns WHERE slot = ?1 AND status = 'running' \
+                    "SELECT channel, reply_to, thread, {NTH} FROM turns WHERE slot = ?1 AND status = 'running' \
                      AND channel IS NOT NULL ORDER BY rowid DESC LIMIT 1"
                 ),
                 [&lookup],
-                |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)),
+                |row| {
+                    let turn = AskingIn { channel: row.get(0)?, answers: row.get(1)?, conversation: row.get(2)? };
+                    Ok((turn, row.get::<_, i64>(3)?))
+                },
             ))
         };
         let newest = self.of_each(held, in_hand).await.ok()?;
-        newest.into_iter().flatten().max_by_key(|(_, nth)| *nth).map(|(channel, _)| channel)
+        newest.into_iter().flatten().max_by_key(|(_, nth)| *nth).map(|(turn, _)| turn)
+    }
+
+    /// The thread what `turn` answers is said under, as its answer will be
+    /// (`crate::together`): nothing for one asked in the channel itself.
+    pub async fn asked_in_thread(&self, reader: &studio::Reader, turn: &AskingIn) -> Option<String> {
+        match &turn.answers {
+            Some(asked) => self.inner.studio.channels.message(reader, asked).await.ok()?.thread,
+            None => turn.conversation.strip_prefix("thread:").map(str::to_string),
+        }
     }
 
     /// The card `slot` has a turn in hand on just now, asked there in what
@@ -261,17 +285,25 @@ impl Agents {
         if author.starts_with("user:") || author.starts_with("agent:") {
             self.council_unheard(&channel, event, &mentioned).await;
         }
-        let Ok(slots) = self.slots().await else { return };
+        let Ok(mut slots) = self.slots().await else { return };
         let from_person = author.starts_with("user:");
+        // Named by somebody who is not shown it, an agent is a name nobody has (`crate::found`), but for one they read
+        // the name of here: one in the channel already, or one whose words this replies to.
+        let away: Vec<String> = mentioned.iter().filter(|name| !members.contains(name)).cloned().collect();
+        let unshown = match away.is_empty() {
+            true => Vec::new(),
+            false => self.unshown(&slots, &away, &self.writer_of(event).await).await,
+        };
+        slots.retain(|slot| !unshown.contains(&slot.name) || replied.as_ref() == Some(&slot.name));
         let saying = self.named_in_channel(&channel, event, replied.is_some() && mentioned.is_empty()).await;
         // One a person names that is not up to be asked is said so, and why (card 1245).
         if from_person {
             self.named_not_up(&slots, &saying).await;
         }
         // A person who names an agent that is up in an open channel it is not in brings it in, as
-        // their saying something brings them in, to say what it is asked there.
+        // their saying something brings them in, to say what it is asked there. Never one they are not shown.
         if from_person && !channel.kept {
-            let up = |slot: &&Slot| slot.active && !slot.leaving;
+            let up = |slot: &&Slot| slot.active && !slot.leaving && !unshown.contains(&slot.name);
             for slot in slots.iter().filter(up).filter(|slot| mentioned.contains(&slot.name)) {
                 if !members.contains(&slot.name)
                     && studio.channels.bring_asked(own, &channel.id, &slot.name).await.is_ok()
@@ -288,7 +320,7 @@ impl Agents {
         // starts nothing. What names nobody is said to it, as to an agent
         // the factory starts, where it is the one being talked to: in its
         // box, never as a turn (`crate::external::tell_heard`, card 1373).
-        let outside_slots: Vec<Slot> = slots.into_iter().filter(|slot| slot.external()).collect();
+        let outside_slots: Vec<Slot> = slots.iter().filter(|slot| slot.external()).cloned().collect();
         // What names it is put in its box, in the channel or not, where
         // it may read the channel: that is how it comes to hear of it.
         self.tell_named(&outside_slots, (&mentioned, replied.as_deref()), &channel, event).await;
@@ -309,7 +341,7 @@ impl Agents {
                     && Self::not_up(slot).is_none()
                     && !members.contains(&slot.name.as_str())
             };
-            for slot in self.slots().await.unwrap_or_default().iter().filter(kept_out) {
+            for slot in slots.iter().filter(kept_out) {
                 let why = "it is not in this channel, which is kept to its members";
                 self.say_not_asked(&saying, slot, why).await;
             }
@@ -350,9 +382,18 @@ impl Agents {
             matches!(kind, "bot" | "council" | "conductor")
                 && named.contains(&kernel::text::slug(&member.name))
         }) || spoken.contains(&speaker);
+        // An agent let in by Allow that what is said here reaches no more (it has left, or was moved): a person who
+        // names nobody is not talking to it, whatever it said here before.
+        let mut unreached: Vec<&str> = Vec::new();
+        for slot in outside_slots.iter().filter(|_| from_person) {
+            if self.out_of_reach(slot, &channel).await {
+                unreached.push(slot.name.as_str());
+            }
+        }
         // Nor is what names an agent this factory does not start said to
         // whoever else is there: it was said to that one.
-        let to_outside = mentioned.iter().chain(replied.iter()).any(|named| outside.contains(named));
+        let answered = replied.iter().filter(|name| !unreached.contains(&name.as_str()));
+        let to_outside = mentioned.iter().chain(answered).any(|named| outside.contains(named));
         // A council's thread is its session's: what a person says there naming nobody is a seat's answer.
         let held = thread.is_some() && held_by_a_council(&channel, &said);
         // A person's reply to what an agent in it said asks that agent as naming it would, credited to them; not
@@ -367,6 +408,8 @@ impl Agents {
             // With nobody named: in a thread, a person is talking to the
             // agent they were already talking to there, an external one
             // among them; in the channel, to its agent when it has only one.
+            let outside_here: Vec<&str> =
+                outside_here.iter().copied().filter(|name| !unreached.contains(name)).collect();
             let talking: Vec<&str> = members.iter().chain(&outside_here).copied().collect();
             let already = match (&thread, lead) {
                 (_, Some(lead)) => Some(lead),
@@ -385,7 +428,21 @@ impl Agents {
                 None => {
                     let outside_listening: Vec<&str> =
                         outside_here.iter().copied().filter(|name| listens(name)).collect();
-                    let listening = if listening.is_empty() { outside_listening } else { listening };
+                    let mut listening = if listening.is_empty() { outside_listening } else { listening };
+                    // A project's root agent takes the ordinary listener's place, and only while it is there to
+                    // hear: with none, or one out of reach, the ordinary listener hears as in any project.
+                    if thread.is_none()
+                        && !channel.kept
+                        && let Some(project) = channel.project.as_deref()
+                        && let Ok(team) = self.team(project).await
+                        && team["channel"] == channel.id
+                        && listening
+                            .iter()
+                            .all(|n| projects.iter().any(|(name, p)| name == n && p == project))
+                        && let Some(root) = outside_here.iter().copied().find(|n| team["root"] == *n)
+                    {
+                        listening = vec![root];
+                    }
                     let body = text("body");
                     let heard = self.listening(&listening, &projects).await;
                     let heard: Vec<kernel::shared::Listening> = heard
@@ -433,7 +490,7 @@ impl Agents {
         let attach = self.told(&prompts::ATTACH, whose, &[("cli", brand::CLI), ("channel", name)]);
         // How many earlier messages it is shown, as the channel says.
         let context = studio.channels.limits_of(&channel_id).await.shown.max(0) as usize;
-        let (mut prompt, history) = match &thread {
+        let (opening, history) = match &thread {
             Some(root) => {
                 let earlier: Vec<_> =
                     said.iter().filter(|message| message.id != message_id).cloned().collect();
@@ -459,54 +516,8 @@ impl Agents {
                     .unwrap_or_default(),
             ),
         };
-        // What is attached to a message is said with the command that
-        // reads it, as the agent may read the channel, since where it is on
-        // this device means nothing behind a wall or on another; a
-        // project's file posted as that file is said as one, with what
-        // reads it as the agent may.
-        let files = |attached: &[studio::Attachment]| -> String {
-            attached
-                .iter()
-                .map(|one| match &one.file {
-                    // A file of a project posted as that file: read as that project's file is.
-                    Some(file) => format!(
-                        "\n  attached: {} ({}), the file `{}` of `{}` (`{cli} file read {} {}`)",
-                        one.name,
-                        one.media,
-                        file.path,
-                        file.project,
-                        file.project,
-                        file.path,
-                        cli = brand::CLI
-                    ),
-                    // A copy is read through this program, as whoever the agent is, wherever it runs.
-                    None => format!(
-                        "\n  attached: {} ({}), read with `{cli} attachment {} --out <file>`",
-                        one.name,
-                        one.media,
-                        one.id,
-                        cli = brand::CLI
-                    ),
-                })
-                .collect()
-        };
-        if !history.is_empty() {
-            prompt.push_str(&format!(" {}\n", self.told(&prompts::EARLIER, whose, &[])));
-            for message in &history {
-                let attached = files(&message.attachments);
-                // A line of another project's than the channel's says whose it is.
-                let of = match &message.about {
-                    Some(about) if channel.project.as_ref() != Some(about) => format!(" · {about}"),
-                    _ => String::new(),
-                };
-                prompt.push_str(&format!("[{}{of}] {}{attached}\n", message.author_name, message.body));
-            }
-        }
         let newest = studio.channels.message(own, &message_id).await.map(|message| message.attachments);
-        let newest = format!("{}{}", text("body"), files(&newest.unwrap_or_default()));
-        let author = text("author_name");
-        let with = [("author", author.as_str()), ("message", newest.as_str())];
-        prompt.push_str(&format!("\n{}", self.told(&prompts::NEWEST, whose, &with)));
+        let (newest, author) = (newest.unwrap_or_default(), text("author_name"));
         // A thread is a conversation of its own, and remembered as one.
         let conversation = match &thread {
             Some(root) => format!("thread:{root}"),
@@ -529,6 +540,28 @@ impl Agents {
                 self.say_not_asked(&saying, &slot, &refused.message).await;
                 continue;
             }
+            // What was said, with what is attached to it as this one may read it. One there is no slot of opens
+            // nothing, and is refused below.
+            let reads = match self.slot(name).await {
+                Ok(slot) => self.principal_of(&slot),
+                Err(_) => Principal { opens: kernel::Opens::nothing(), ..Principal::system() },
+            };
+            let mut prompt = opening.clone();
+            if !history.is_empty() {
+                prompt.push_str(&format!(" {}\n", self.told(&prompts::EARLIER, whose, &[])));
+                for message in &history {
+                    let attached = self.files_told(&message.attachments, &reads).await;
+                    // A line of another project's than the channel's says whose it is.
+                    let of = match &message.about {
+                        Some(about) if channel.project.as_ref() != Some(about) => format!(" · {about}"),
+                        _ => String::new(),
+                    };
+                    prompt.push_str(&format!("[{}{of}] {}{attached}\n", message.author_name, message.body));
+                }
+            }
+            let said_now = format!("{}{}", text("body"), self.files_told(&newest, &reads).await);
+            let with = [("author", author.as_str()), ("message", said_now.as_str())];
+            prompt.push_str(&format!("\n{}", self.told(&prompts::NEWEST, whose, &with)));
             let request = TurnRequest {
                 slot: name.to_string(),
                 kind: "message".into(),

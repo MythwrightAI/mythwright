@@ -106,6 +106,27 @@ fn env(name: &str) -> Option<String> {
     std::env::var(brand::env_var(name)).ok().filter(|value| !value.is_empty())
 }
 
+/// The registry has always followed links in the data folder. Older
+/// daemons saved the spelling from the command line in the session.
+/// Check the token locally before associating it with a folder, since
+/// the same relative name can mean another factory on a later start.
+pub async fn keep_profile(node: &api::Node) -> Result<(), String> {
+    let Some(name) = node.profile() else { return Ok(()) };
+    let saved = saved_session(Some(name));
+    let (Some(old), Some(token)) = (saved["data"].as_str(), saved["token"].as_str()) else {
+        return Ok(());
+    };
+    let old = Path::new(old);
+    let data = &node.app.place.data;
+    if old == data || (old.is_absolute() && kernel::whole::whole(old).as_ref().ok() != Some(data)) {
+        return Ok(());
+    }
+    if node.app.studio.identity.authenticate(token).await.is_ok() {
+        write_session(&node.url(), Some(name), data, token)?;
+    }
+    Ok(())
+}
+
 /// Keeps the session of the owner a daemon made as it first started, for
 /// the command line of whoever started it (`serve`): where this home keeps
 /// no session for that factory's place, or one with that very factory.
@@ -124,6 +145,10 @@ pub fn keep_made(url: &str, profile: Option<&str>, data: &Path, token: &str) -> 
             brand::CLI
         ));
     }
+    write_session(url, profile, data, token)
+}
+
+fn write_session(url: &str, profile: Option<&str>, data: &Path, token: &str) -> Result<(), String> {
     let session = match profile {
         Some(_) => json!({ "url": url, "token": token, "data": data }),
         None => json!({ "url": url, "token": token }),

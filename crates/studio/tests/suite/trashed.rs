@@ -32,6 +32,22 @@ async fn a_card_deleted_leaves_its_board_for_the_trash_in_one_write_and_its_numb
     assert_eq!(kept.len(), 1);
 }
 
+#[tokio::test]
+async fn a_card_given_back_is_as_old_as_it_was_under_a_stamp_no_ask_of_it_from_before_was_made_against() {
+    let rig = Rig::new().await;
+    rig.board("shop").await;
+    let board = &rig.studio.board;
+    let card = board.add("shop", "Oak door", "", None, vec![], &ada()).await.unwrap();
+    board.remove(&card.id, &ada()).await.unwrap();
+    rig.clock.advance(std::time::Duration::from_secs(7 * 86_400));
+    let shop = rig.journal.records_of(Some("shop"));
+    let kept = studio::trash::rows(&shop, None).await.unwrap();
+    let whole = studio::trash::rows(&shop, Some(kept[0].id.clone())).await.unwrap();
+    rig.studio.collections.restore_record(&shop, &whole[0], &ada()).await.unwrap();
+    // What a table's keep and a sync's last round go by is its age; an ask is held to the very stamp.
+    assert_eq!(board.get(&card.id).await.unwrap().updated, card.updated + 1);
+}
+
 #[test]
 fn what_hearing_of_a_card_in_the_trash_takes_goes_by_the_boards_own_name() {
     // The Trash's rows are written below the studio (`projects::trashed`),

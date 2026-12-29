@@ -15,7 +15,7 @@
 use behaviour::View;
 use serde_json::{Value, json};
 
-use crate::stepped::{Stands, Steps, ended, meta, takes};
+use crate::stepped::{Stands, Steps, ended, meta, naming_in, takes};
 
 pub const NAME: &str = "std/project";
 /// What it is for, in a sentence: shown where blueprints are listed.
@@ -99,6 +99,7 @@ pub fn behaviour() -> Stands {
             "Whether the project was there before it is set up: what it has then counts.",
         ),
     ]);
+    let takes = naming_in(takes, "rows", &["blueprint"]);
     let mut meta = meta(NAME, VERSION, DESCRIPTION, takes, &["project.set_up"], &["blueprints"]);
     // Kept as it goes: a project stopped half set up is set up the rest of
     // the way, as the text's step was taken up.

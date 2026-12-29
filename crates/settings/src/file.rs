@@ -923,7 +923,8 @@ pub fn changes(said: &Table, collection: &Collection, records: &[studio::Record]
                         cells.insert(field.name.clone(), wanted.unwrap_or(Value::Null));
                     }
                 }
-                if !cells.is_empty() {
+                // Applying a team, or the watcher's rules, also confirms the writer of unchanged rows.
+                if !cells.is_empty() || studio::confirms(collection) {
                     let (table, line, id) = (collection.name.clone(), row.line, record.id.clone());
                     changes.push(Change::Change { table, line, id, cells });
                 }

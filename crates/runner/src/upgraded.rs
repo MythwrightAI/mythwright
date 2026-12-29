@@ -89,6 +89,7 @@ impl Engine {
         let Some((behaviour, version)) = behaviour::of_source(&source) else { return Ok(()) };
         let named = behaviour::named(behaviour, version);
         let definition = Definition {
+            labels: None,
             revision: kernel::text::revision(&source),
             source: source.clone(),
             params: info.params.clone(),

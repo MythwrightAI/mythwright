@@ -42,6 +42,7 @@ mod named;
 pub mod printed;
 pub mod printed_connect;
 pub mod ran;
+pub mod reminders;
 pub mod reports;
 pub mod retained;
 pub mod run_mode;
@@ -49,7 +50,7 @@ pub mod runs_kept;
 pub mod versions;
 
 pub use fills::Fills;
-pub use followed::{Following, NEVER, allowed};
+pub use followed::{Following, NEVER, allowed, followed_scopes};
 pub use kept::{Applied, Kept, Looked, NAMESPACE, Settings, Shown};
 pub use reports::Reports;
 

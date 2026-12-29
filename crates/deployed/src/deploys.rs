@@ -91,7 +91,7 @@ async fn say_deploy(
 ) -> ApiResult<Json<Value>> {
     environments::asked::may_change(&who)?;
     app.studio.projects.get(&id).await?;
-    crate::environs::seen(&app, &who, &id, &name).await?;
+    let environment = crate::environs::seen(&app, &who, &id, &name).await?;
     let behaviour = match body.get("blueprint") {
         None => return Err(Error::invalid("`blueprint` is needed: its name, or null for none").into()),
         Some(Value::Null) => None,
@@ -103,7 +103,9 @@ async fn say_deploy(
         if let Some(why) = runner::environs::deploy_refused(behaviour) {
             return Err(Error::invalid(why).into());
         }
-        if app.engine.behaviour_params_in(behaviour, Some(&id)).is_none() {
+        // A version is asked for whoever names it, but for the one the environment says already.
+        let hidden = environment.deploy.as_ref() != Some(behaviour) && app.engine.hides(behaviour, &who);
+        if hidden || app.engine.behaviour_params_in(behaviour, Some(&id)).is_none() {
             return Err(Error::not_found(format!(
                 "there is no blueprint `{behaviour}` for `{id}`: load one of your own (`{} blueprint load`), \
                  or name one that ships",
@@ -189,6 +191,8 @@ async fn run(
         project: Some(id.clone()),
         force: true,
         environment: Some(name.clone()),
+        // What the environment says goes on, whoever presses Run.
+        source: app.engine.source_written(&behaviour, Some(&id)).await,
         ..Apply::new(behaviour.clone(), who.clone())
     };
     let applied = app.engine.apply(request).await?;

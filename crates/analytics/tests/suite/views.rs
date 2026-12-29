@@ -28,7 +28,8 @@ async fn a_viewer_is_counted_once_a_page_a_half_hour_and_each_day_is_the_asker_s
             keep(connection, "shop", "notes", "", "user:bob", NOON)?;
             let hidden: HashSet<String> = ["user:hid".to_string()].into();
             // An asker two hours ahead: the builder's view at one in the morning is the next day.
-            let (viewers, days) = read(connection, "shop", "board", 0, i64::MAX, 2 * 3600 * 1000, &hidden)?;
+            let span = (0, i64::MAX, 2 * 3600 * 1000);
+            let (viewers, days) = read(connection, ("shop", "board"), span, &hidden, None)?;
             Ok((viewers, days, first && !again))
         })
         .await

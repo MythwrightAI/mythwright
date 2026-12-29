@@ -45,7 +45,7 @@ pub(crate) enum Shelved {
     Library(Collection),
     /// A folder of it, by where it is in the library (`guides`).
     Folder(Collection, String),
-    Document(Collection, Record),
+    Document(Collection, Box<Record>),
 }
 
 impl Shelved {
@@ -153,7 +153,7 @@ impl Topics {
     /// their documents.
     pub async fn page(&self, named: &str, by: &Principal) -> Result<Record> {
         match self.shelved(named, by).await? {
-            Some(Shelved::Document(_, record)) => Ok(record),
+            Some(Shelved::Document(_, record)) => Ok(*record),
             Some(other) => Err(other.refused("followed, answered, written in or given visuals")),
             None => self.find(named, by).await,
         }
@@ -214,7 +214,7 @@ impl Topics {
                 return Ok(None);
             }
             if let Ok((_, record)) = self.studio.collections.record(named).await {
-                return Ok(Some(Shelved::Document(library, record)));
+                return Ok(Some(Shelved::Document(library, Box::new(record))));
             }
             let documents = self.studio.collections.records(&library).await?;
             let holds = documents.iter().filter_map(|one| path_of(&library, &one.id));

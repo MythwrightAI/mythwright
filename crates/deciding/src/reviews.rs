@@ -190,6 +190,12 @@ pub fn owed(asked: &Owed) -> Result<OwedCame, String> {
     })
 }
 
+/// What whether anybody can look at an item is judged under, as one word:
+/// how many there are to look, how many look at each, how many approve.
+pub fn under(agents: i64, seats: i64, needed: i64) -> String {
+    format!("{agents}/{seats}/{needed}")
+}
+
 /// The sentence for an item nobody of the fleet is there to look at, or
 /// too few: it waits for a person, and why.
 fn person(asked: &Owed) -> String {
@@ -516,6 +522,7 @@ pub fn register(registry: &mut Registry) {
         .output("hold", "for `held`: which coming of it this is (`at`), what is still to be pressed (`waits`) and the sentence (`says`)")
         .output("rounds", "for `left`: how often it was sent back")
         .output("said", "for `left` and `person`: the sentence that says so")
+        .output("under", "how many there were to look, how many look at each and how many have to approve, as this was judged (`1/3/2`): for whoever asks to keep with an item that waits for a person, and to ask again once it is otherwise")
         .arg("row", T::String, "where in the things done here its looking is, where whoever says it is due said: the row")
         .arg("order", T::Int, "and the order")
         .output("row", "where its looking is among the things done here: as was said, or as whoever asks kept it for the looking that says another is to begin")
@@ -614,6 +621,7 @@ pub fn register(registry: &mut Registry) {
             }
             Ok(json!({
                 "came": came.word(), "rounds": rounds, "said": said, "row": first.row, "order": first.order,
+                "under": under(asked.agents, asked.seats, asked.needed),
                 "lists": first.lists, "usual": first.usual, "with": first.with,
                 "hold": hold.map(|hold| hold.value()).unwrap_or_default(),
             }))

@@ -11,7 +11,7 @@ use kernel::{ErrorKind, Principal, PrincipalKind, Source};
 use runner::{ProcessFilter, ProcessInfo};
 use serde_json::json;
 
-use crate::plan::{Plan, hearing, plan_taking, step};
+use crate::plan::{Plan, hearing, naming, plan_taking, step};
 use crate::{Rig, active, handled, user};
 
 /// What somebody applies: for each thing asked for it has `work` done,
@@ -316,6 +316,80 @@ async fn a_comparison_started_by_somebody_who_holds_less_than_an_instance_runs_w
     assert!(
         said.data["error"].as_str().unwrap().contains("does not hold everything this instance runs with")
     );
+}
+
+/// Somebody who holds everything and opens `projects` alone.
+fn opening(projects: &[&str]) -> Principal {
+    let projects = projects.iter().map(|project| project.to_string()).collect();
+    let opens = kernel::Opens::Only { projects, workspaces: Default::default() };
+    Principal { id: "grace".into(), name: "Grace".into(), opens, ..user() }
+}
+
+#[tokio::test]
+async fn a_version_kept_for_a_project_somebody_does_not_open_is_compared_as_one_nobody_has() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    rig.planned.add_for("shop", mine());
+    let refused = async |asked: Compare| {
+        let refused = rig.compared.compare(asked, &opening(&["yard"])).await.unwrap_err();
+        (refused.kind, refused.message.replace("@9", "@1"))
+    };
+    // What is compared, and what a way starts, by its whole name and by its name and its version apart.
+    let of = |named: &str| Compare { of: named.into(), ..tones(vec![way("a")]) };
+    let whole = |named: &str| tones(vec![Way { behaviour: Some(named.into()), ..handing("a", "loud") }]);
+    let apart = |version: &str| {
+        let started = Some("test/my-work".to_string());
+        tones(vec![Way { behaviour: started, version: Some(version.into()), ..way("a") }])
+    };
+    for (hidden, nobodys) in [
+        (of("test/my-work@1"), of("test/my-work@9")),
+        (whole("test/my-work@1"), whole("test/my-work@9")),
+        (apart("1"), apart("9")),
+    ] {
+        let said = refused(hidden).await;
+        assert_eq!(said.0, ErrorKind::NotFound, "{}", said.1);
+        assert_eq!(said, refused(nobodys).await);
+    }
+    assert!(rig.compared.comparisons(None).await.is_empty(), "nothing was started");
+
+    // Whoever opens the shop compares it.
+    rig.compared.compare(whole("test/my-work@1"), &opening(&["shop", "yard"])).await.unwrap();
+}
+
+#[tokio::test]
+async fn a_hidden_version_a_way_hands_to_a_setting_that_names_blueprints_is_one_nobody_has() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    rig.planned.add_for("shop", mine());
+    rig.plan(naming(plan_taking("crew", &[("begins", json!([]))], Vec::new(), json!({})), "begins"));
+    let crews = |name: &str, begins: &str| Compare {
+        name: name.into(),
+        of: "test/crew".into(),
+        ..tones(vec![Way { with: json!({ "begins": [begins] }).as_object().unwrap().clone(), ..way("a") }])
+    };
+    let grace = opening(&["yard"]);
+    let hidden = rig.compared.compare(crews("crews", "test/my-work@1"), &grace).await.unwrap_err();
+    let nobodys = rig.compared.compare(crews("crews", "test/my-work@9"), &grace).await.unwrap_err();
+    assert_eq!(hidden.kind, nobodys.kind);
+    assert_eq!(hidden.message, nobodys.message.replace("@9", "@1"));
+    assert!(hidden.message.contains("names `test/my-work@1`, which is no blueprint here"), "{hidden}");
+    assert!(rig.compared.comparisons(None).await.is_empty(), "nothing was started");
+
+    // One hidden from nobody is handed, and whoever opens the shop hands the shop's.
+    rig.compared.compare(crews("open", "test/work@1"), &grace).await.unwrap();
+    rig.compared.end_comparison("open", None).await.unwrap();
+    let asked = Compare { asked: true, ..crews("crews", "test/my-work@1") };
+    let kept = rig.compared.compare(asked, &opening(&["shop", "yard"])).await.unwrap();
+    // The way that is kept goes on as somebody else asks again and adds one; the one added is asked of them.
+    let adding = |begins: &str| {
+        let with = json!({ "begins": [begins] }).as_object().unwrap().clone();
+        let ways = vec![kept.ways[0].clone(), Way { with, ..way("b") }];
+        Compare { asked: true, ways, ..crews("crews", "test/my-work@1") }
+    };
+    let refused = rig.compared.compare(adding("test/my-work@1"), &grace).await.unwrap_err();
+    assert_eq!(refused.message, hidden.message);
+    let grown = rig.compared.compare(adding("test/work@1"), &grace).await.unwrap();
+    assert_eq!(grown.ways.len(), 2);
 }
 
 pub(crate) fn count(name: &str, topic: &str, by: &[&str]) -> Counted {

@@ -28,8 +28,9 @@ use kernel::{Fields, git};
 use runner::{ActionError, ActionResult};
 use serde_json::json;
 
+use super::exact::{Goes, seen_of};
 use super::styled::{self, Style};
-use super::{Place, Said, flag, follows, text};
+use super::{Place, Said, flag, follows, gathered, text};
 
 /// How often at most the item's branch is brought up to date and merged
 /// again, in one asking: more than once only where the project's branch
@@ -64,8 +65,10 @@ pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
     let branch = it.branch();
     // One worked in the project itself has no branch of its own, and its
     // work is there already.
+    // Unless a commit of it was looked at, which was there then.
+    let seen = seen_of(args)?;
     let head = format!("refs/heads/{branch}");
-    if !it.ask(&it.project, &["rev-parse", "--verify", "--quiet", &head]).await?.ok() {
+    if seen.is_none() && !it.ask(&it.project, &["rev-parse", "--verify", "--quiet", &head]).await?.ok() {
         return came("nothing", "", "");
     }
     let _own = it.own_turn().await?;
@@ -82,7 +85,26 @@ pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
         // branch is brought into the item's place: what is in the way there
         // is looked at again each time it is taken.
         let turn = it.turn().await?;
-        if let Some((said, why)) = in_the_way(it, style, &branch).await? {
+        let way = in_the_way(it, style, &branch, seen.as_deref()).await?;
+        // What goes in is said by its id where somebody looked at it, and is looked for with the turn held: whatever
+        // the branch is given from here on is not in it (`exact`).
+        let what = match &seen {
+            None => branch.clone(),
+            Some(seen) => match it.goes(style, &branch, seen).await? {
+                Goes::In(commit) => commit,
+                Goes::Later(answer) => return Ok(answer),
+                Goes::Already { was, after } => {
+                    let mut made = came("merged", "it went in already", "")?;
+                    made["was"] = json!(was);
+                    if !after.is_empty() {
+                        let after = after.iter().map(|(id, says)| json!({ "commit": id, "subject": says }));
+                        made["after"] = after.collect();
+                    }
+                    return Ok(made);
+                }
+            },
+        };
+        if let Some((said, why)) = way {
             return came("stuck", &said, &why);
         }
         // Where the project's branch is before the item's work goes in: what
@@ -90,9 +112,10 @@ pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
         let was = it.ask(&it.project, &["rev-parse", "--verify", "--quiet", "HEAD"]).await?;
         let was = if was.ok() { was.out.trim().to_string() } else { String::new() };
         let merged = match style {
-            Style::Merge => into_project(it, &message, &item, &branch).await?,
-            Style::Squash => styled::squash(it, &message, &item, &branch).await?,
-            Style::Rebase => styled::rebase(it, &item, &branch).await?,
+            Style::Merge => into_project(it, &message, &item, &what).await?,
+            Style::Squash => styled::squash(it, &message, &item, &what).await?,
+            Style::Rebase if seen.is_some() => styled::rebase_seen(it, &item, &what).await?,
+            Style::Rebase => styled::rebase(it, &item, &what).await?,
         };
         drop(turn);
         let said = match merged {
@@ -140,8 +163,14 @@ pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
 
 /// What is in the project's folder that a merge into its branch would go
 /// over, said and why, where there is anything; a merge of the item's own
-/// branch a stop cut off is called off first, as is a squash of it.
-async fn in_the_way(it: &Place, style: Style, branch: &str) -> Result<Option<(String, String)>, ActionError> {
+/// branch a stop cut off is called off first, as is a squash of it: of the
+/// branch as it is, or of the commit `seen` that it has moved on from since.
+async fn in_the_way(
+    it: &Place,
+    style: Style,
+    branch: &str,
+    seen: Option<&str>,
+) -> Result<Option<(String, String)>, ActionError> {
     let project = &it.project;
     let under_way = ["rev-parse", "--verify", "--quiet", "MERGE_HEAD"];
     // A merge already under way in the project's folder is somebody
@@ -152,7 +181,11 @@ async fn in_the_way(it: &Place, style: Style, branch: &str) -> Result<Option<(St
     if theirs.ok() {
         let own =
             it.ask(project, &["rev-parse", "--verify", "--quiet", &format!("refs/heads/{branch}")]).await?;
-        let cut_off = own.ok() && own.out.trim() == theirs.out.trim();
+        let cut_off = own.ok() && own.out.trim() == theirs.out.trim()
+            || match seen {
+                Some(seen) => it.only_brought_up(theirs.out.trim(), seen).await?,
+                None => false,
+            };
         if !cut_off || !it.ask(project, &["merge", "--abort"]).await?.ok() {
             let why = "a merge is already under way in the project's folder: finish it, or call it off with \
                        `git merge --abort`";
@@ -163,7 +196,8 @@ async fn in_the_way(it: &Place, style: Style, branch: &str) -> Result<Option<(St
         );
     }
     if style == Style::Squash {
-        styled::cut_off_squash(it, branch).await?;
+        // What git wrote for it names each commit it was of, the one seen among them.
+        styled::cut_off_squash(it, seen.unwrap_or(branch)).await?;
     }
     // What somebody has put forward in the project's folder and not
     // committed is theirs, and git would refuse to merge over it. It is
@@ -181,7 +215,20 @@ async fn in_the_way(it: &Place, style: Style, branch: &str) -> Result<Option<(St
 /// where it does not go in, the project's files and index are as they
 /// were.
 async fn into_project(it: &Place, message: &str, item: &str, branch: &str) -> Result<Merged, ActionError> {
-    let project = &it.project;
+    let beside = it.beside().await?;
+    let merged = merged_in(it, beside.as_deref().unwrap_or(&it.project), message, item, branch).await?;
+    it.brought_in(beside, merged).await
+}
+
+/// What [`into_project`] does in the checkout of the project's branch at
+/// `project`.
+async fn merged_in(
+    it: &Place,
+    project: &Path,
+    message: &str,
+    item: &str,
+    branch: &str,
+) -> Result<Merged, ActionError> {
     let under_way = ["rev-parse", "--verify", "--quiet", "MERGE_HEAD"];
     let mut waited = git::Waited::default();
     loop {
@@ -255,6 +302,9 @@ async fn bring_up(it: &Place) -> Result<Brought, ActionError> {
         return Ok(Brought::Not(format!("{place} holds changes that were never committed")));
     }
     let message = format!("Merge {onto} into {branch}");
+    if it.joined_beside(&at).await? {
+        return bring_up_beside(it, &at, &head, &message).await;
+    }
     let mut waited = git::Waited::default();
     loop {
         let mut merged: Said = it.ask_once(&at, &["merge", "--no-edit", "-m", &message, &head]).await?;
@@ -282,6 +332,34 @@ async fn bring_up(it: &Place) -> Result<Brought, ActionError> {
         }
         return Ok(Brought::Not(merged.words().trim().to_string()));
     }
+}
+
+/// The same where it is not to be merged in the item's place (`inside`): made
+/// in a checkout beside it, and the item's branch then moved on to it. One
+/// that conflicts is called off: nobody works beside the place to put it
+/// right, and to have it under way in the place git would have to merge
+/// there. Nothing is changed, and what is needed is said for a person.
+async fn bring_up_beside(it: &Place, at: &Path, head: &str, message: &str) -> Result<Brought, ActionError> {
+    let _turn = it.turn().await?;
+    let tip = it.does(at, &["rev-parse", "HEAD"]).await?.out.trim().to_string();
+    let beside = it.aside(&tip).await?;
+    let made = match gathered::merge(it, &beside, head, message, None).await? {
+        Ok(()) => Ok(it.does(&beside, &["rev-parse", "HEAD"]).await?.out.trim().to_string()),
+        Err((_, why)) => Err(why),
+    };
+    it.no_aside().await?;
+    let made = match made {
+        Ok(made) => made,
+        Err(why) if why.is_empty() => {
+            let old = it.too_old_for(at).await?;
+            return Ok(Brought::Not(format!(
+                "the two conflict, and that is not left to be put right there: {old}"
+            )));
+        }
+        Err(why) => return Ok(Brought::Not(why.trim().to_string())),
+    };
+    let moved = it.ask(at, &["merge", "--quiet", "--ff-only", &made]).await?;
+    Ok(if moved.ok() { Brought::Made } else { Brought::Not(moved.words().trim().to_string()) })
 }
 
 impl Place {

@@ -17,6 +17,7 @@ use rusqlite::{Connection, params_from_iter};
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::history::Placed;
 use crate::kinds;
 
 /// The table a line of history is of, as its record's id says: a card's
@@ -56,6 +57,9 @@ pub struct Held {
     pub since: Option<i64>,
     /// Only what happened at or before this time.
     pub until: Option<i64>,
+    /// Only what happened to a row at one of these places, where the
+    /// table's rows are each held to theirs.
+    pub placed: Option<Placed>,
 }
 
 /// Where a window begins: after the line at this time and number, newest first.
@@ -172,6 +176,11 @@ pub fn statement(
         let uses = condition.matches("?last").count();
         sql.push_str(&format!(" AND ({})", condition.replace("?last", "?")));
         bound.extend((0..uses).map(|_| last.map_or(Sql::Null, |last| Sql::Text(last.to_string()))));
+    }
+    if let Some(placed) = &held.placed {
+        let (condition, places) = placed.condition("record_history.record");
+        sql.push_str(&format!(" AND {condition}"));
+        bound.extend(places);
     }
     sql.push_str(" ORDER BY ts DESC, seq DESC LIMIT ?");
     bound.push(Sql::Integer(limit as i64 + 1));

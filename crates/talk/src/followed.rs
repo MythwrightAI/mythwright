@@ -104,6 +104,7 @@ impl Tell {
             parts: None,
             agent: None,
             noticed: None,
+            project: None,
         }
     }
 }
@@ -133,7 +134,9 @@ pub(crate) fn tell_in(
             continue;
         }
         handled.insert(follower.clone());
-        if !reads(&inbox.held(writing.transaction(), follower)?, &change.takes) {
+        if !reads(&inbox.held(writing.transaction(), follower)?, &change.takes)
+            || !inbox.memory.opens_record(follower, &change.record)
+        {
             continue;
         }
         match follow.as_ref().map_or(Often::Once, |follow| follow.often) {

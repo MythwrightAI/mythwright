@@ -9,6 +9,7 @@ mod inside;
 mod labels;
 mod laidout;
 mod named;
+mod naming;
 mod passed;
 mod read;
 mod shipped;

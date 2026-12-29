@@ -8,11 +8,12 @@ use behaviour::{ActionSpec, ValueType as T};
 use kernel::{BoxFut, Fields, Principal, Result};
 use runner::{ActionCx, ActionResult, Apply, Registry};
 use serde_json::{Value, json};
+use settings::Settings;
+use settings::reminders::{Rules, SHIPPED, TABLE, WATCHER};
 use studio::{Studio, models::Moved};
 
 const NAME: &str = "std/keep-moving";
 const KEY: &str = "keep-moving";
-const RULES: &str = "reminders";
 const LOG: &str = "stalls";
 pub const PROMPT: &str = "prompts/keep-moving.md";
 type Parts = Arc<OnceLock<(shaped::Reading, std::sync::Weak<modules::Kept>)>>;
@@ -29,6 +30,10 @@ pub async fn install(app: &crate::state::App, conducting: &conducting::Conductin
     let Some(project) = app.shaped.application() else { return Ok(()) };
     let tables = &app.studio.collections;
     let system = Principal::system();
+    // A table somebody made under this name is theirs: the watcher has no rules there, and the daemon starts without it.
+    if tables.find(&project, TABLE).await?.is_some_and(|table| table.owner.as_deref() != Some(NAME)) {
+        return Ok(());
+    }
     app.settings.ensure_reminders(&project, &system).await?;
     if tables.find(&project, LOG).await?.is_none() {
         let table = json!({
@@ -45,15 +50,7 @@ pub async fn install(app: &crate::state::App, conducting: &conducting::Conductin
     }
     let kind = settings::file::kind(KEY).unwrap();
     if app.settings.kept(&project, kind).await?.is_none() {
-        app.settings
-            .apply(
-                &project,
-                kind,
-                Some(include_str!("../../../behaviours/std/keep-moving.toml")),
-                &system,
-                false,
-            )
-            .await?;
+        app.settings.apply(&project, kind, Some(SHIPPED), &system, false).await?;
     }
     let mut apply = Apply::new(NAME, grant());
     apply.key = Some(KEY.into());
@@ -112,8 +109,9 @@ pub fn register(
                 let (reading, kept) = parts.get().ok_or("The application is unavailable.")?;
                 let shaped = reading.get().ok_or("The application is unavailable.")?;
                 let project = shaped.application().ok_or("There is no application project.")?;
+                let mut read_then = Value::Null;
                 if matches!(action.as_str(), "turn.queue" | "board.return") {
-                    permitted(&cx, &studio, &shaped, &project, &action, &args).await?;
+                    read_then = permitted(&cx, &studio, &shaped, &project, &action, &args).await?;
                 }
                 match action.as_str() {
                     "activity.read" => {
@@ -148,6 +146,17 @@ pub fn register(
                         let slot = agents.slot(&word(&args, "agent")).await?;
                         if !slot.active || slot.leaving || slot.external() || !covered(&studio, &slot) {
                             return Err("The agent is no longer available to the reminder writer.".into());
+                        }
+                        // Which rules may ask it was read with the rest: asked again, and the same.
+                        let rules = Settings::new(&studio).rules(&project).await?;
+                        let (_, words_by) = words(&studio, &shaped, &project).await?;
+                        let slots = read_then["slots"].as_array().into_iter().flatten();
+                        let was = slots.clone().find(|one| one["name"] == slot.name.as_str());
+                        let now = json!(not_for(&agents, &slot, &rules, &words_by).await);
+                        if was.is_none_or(|was| was["not_for"] != now) {
+                            return Err(
+                                "What the reminder writer opens has changed since this round began.".into()
+                            );
                         }
                         let turn = agents
                             .enqueue(TurnRequest {
@@ -225,8 +234,10 @@ async fn read(
     project: &str,
     args: &Fields,
 ) -> ActionResult {
-    let rules = instructions(studio, project).await?;
-    if !enabled(&rules) {
+    let rules = Settings::new(studio).rules(project).await?;
+    let owner = studio.identity.owner().await?;
+    let notices = notices(studio, project, &rules).await?;
+    if !rules.on() {
         let cursor: Fields = cx
             .engine()
             .journal()
@@ -234,11 +245,14 @@ async fn read(
             .into_iter()
             .map(|journal| (journal.name().to_owned(), json!(journal.last_seq())))
             .collect();
-        return Ok(json!({"rules":rules,"cursor":cursor,"cards":[],"events":[],"slots":[]}));
+        return Ok(json!({"rules":rules.rows,"cursor":cursor,"cards":[],"events":[],"slots":[],
+            "owner":owner,"notices":notices}));
     }
+    let (prompt, words_by) = words(studio, shaped, project).await?;
     let mut cards = Vec::new();
     for card in studio.board.all().await? {
-        if rules.iter().any(|row| row.get("find").and_then(Value::as_str) == Some(card.status.as_str())) {
+        if rules.rows.iter().any(|row| row.get("find").and_then(Value::as_str) == Some(card.status.as_str()))
+        {
             let moves = Moved::read(&card.moved).map_or(0, |m| m.count);
             cards.push(json!({
                 "id": card.id, "status": card.status, "project": card.project,
@@ -246,19 +260,16 @@ async fn read(
             }));
         }
     }
-    let slots = agents.slots().await?;
-    let busy = agents.in_hand(slots.iter().map(|s| s.name.as_str())).await?;
-    let slots: Vec<_> = slots
-        .iter()
-        .filter(|s| s.active && !s.leaving && covered(studio, s))
-        .map(|s| {
-            json!({
-                "name": s.name, "project": s.project, "role": s.role,
-                "outside": s.external(), "busy": busy.get(&s.name).copied().unwrap_or(0) > 0
-            })
-        })
-        .collect();
-    let owner = studio.identity.owner().await?;
+    let all = agents.slots().await?;
+    let busy = agents.in_hand(all.iter().map(|s| s.name.as_str())).await?;
+    let mut slots = Vec::new();
+    for s in all.iter().filter(|s| s.active && !s.leaving && covered(studio, s)) {
+        slots.push(json!({
+            "name": s.name, "project": s.project, "role": s.role,
+            "outside": s.external(), "busy": busy.get(&s.name).copied().unwrap_or(0) > 0,
+            "not_for": not_for(agents, s, &rules, &words_by).await
+        }));
+    }
     let mut owners = Fields::new();
     for p in studio.projects.list().await? {
         if p.made_by.starts_with("user:") {
@@ -320,10 +331,54 @@ async fn read(
         }
         cursor.insert(journal.name().into(), json!(end));
     }
-    let prompt = words(cx, shaped, project).await?;
-    Ok(
-        json!({"rules":rules,"cards":cards,"slots":slots,"events":events,"cursor":cursor,"owner":owner,"owners":owners,"prompt":prompt,"now":cx.clock().now_ms()}),
-    )
+    Ok(json!({"rules":rules.rows,"cards":cards,"slots":slots,"events":events,"cursor":cursor,"owner":owner,
+        "owners":owners,"prompt":prompt,"now":cx.clock().now_ms(),"notices":notices}))
+}
+
+/// What the factory's owner is told once of the rules themselves: that a
+/// version which guards them found them as anybody could write them, so
+/// the watcher is off; and, once it is on, which of them it does not use.
+async fn notices(studio: &Studio, project: &str, rules: &Rules) -> Result<Vec<Value>> {
+    let cli = brand::CLI;
+    let named: Vec<String> = rules.held.iter().map(|(id, title)| format!("“{title}” (`{id}`)")).collect();
+    let held = format!(
+        "These rows were not written by anybody who holds every right the watcher's rules take, so it does not use \
+         them: {}. Read each, then save it as it is with `{cli} settings apply {project} {KEY}`, or take it away.",
+        named.join(", ")
+    );
+    let journal = studio.collections.journal_of(project);
+    let guarded = journal.kv_get(WATCHER, &format!("{project}/guarded")).await?;
+    Ok(match (rules.switch.filter(|_| rules.on()), guarded) {
+        (Some(_), _) if named.is_empty() => Vec::new(),
+        (Some((_, saved)), _) => {
+            vec![json!({"key":"held","once":format!("watcher held {saved} {}", named.join(" ")),"says":held})]
+        }
+        (None, Some(at)) => {
+            let more = if named.is_empty() { String::new() } else { format!(" {held}") };
+            vec![json!({"key":"guarded","once":format!("watcher guarded {at}"),"says":format!(
+                "The watcher (`{NAME}`) is off since this version, in every project: it gives agents paid turns about \
+                 work that has waited, and is on only once somebody who holds every right says so. To turn it on: \
+                 `{cli} record add {project} {TABLE} title=Watcher find=watcher on=true`.{more}"
+            )})]
+        }
+        (None, None) => Vec::new(),
+    })
+}
+
+/// Which rules, by their places among those in use, may not ask `slot`'s
+/// agent: an agent is asked only by whoever opens every project it opens
+/// (decision 0012, `Agents::may_be_asked`), and here that is each who has a
+/// word in it: whoever wrote the rule, turned the watcher on, or wrote the
+/// words it asks in.
+async fn not_for(agents: &Agents, slot: &agents::Slot, rules: &Rules, words_by: &str) -> Vec<usize> {
+    let mut may: std::collections::BTreeMap<&str, bool> = Default::default();
+    for by in rules.by.iter().map(String::as_str).chain([words_by]) {
+        if !may.contains_key(by) {
+            may.insert(by, agents.may_be_asked(slot, by).await.is_ok());
+        }
+    }
+    let everywhere = may[words_by] && rules.switch.is_some_and(|(at, _)| may[rules.by[at].as_str()]);
+    (0..rules.by.len()).filter(|at| !everywhere || !may[rules.by[*at].as_str()]).collect()
 }
 
 // Every writer holds at least these scopes. Check the current slot again
@@ -335,33 +390,34 @@ fn covered(studio: &Studio, slot: &agents::Slot) -> bool {
         && writer.lacks_for(&grouped, false).is_none()
 }
 
-async fn instructions(studio: &Studio, project: &str) -> Result<Vec<Fields>> {
-    let table = studio.collections.get(project, RULES).await?;
-    if !settings::Settings::guarded_reminders(&table) {
-        return Err(kernel::Error::denied("The watcher's rules are not protected."));
-    }
-    Ok(studio.collections.records(&table).await?.into_iter().map(|row| row.data).collect())
+/// Vouches for `content`, written as the application project's prompt by
+/// `by`, who was asked whether they may direct the watcher as it was
+/// written. An edit on the disk has nobody to vouch for it.
+pub async fn vouch(studio: &Studio, project: &str, content: &[u8], by: &Principal) -> Result<()> {
+    let by = by.key.as_ref().map_or_else(|| by.actor(), |key| format!("key:{key}"));
+    let said = json!({"hash":modules::hash(content),"by":by});
+    studio.collections.journal_of(project).kv_set(WATCHER, &format!("{project}/prompt"), &said).await
 }
 
-fn enabled(rules: &[Fields]) -> bool {
-    let mut switches = rules.iter().filter(|r| r.get("find").and_then(Value::as_str) == Some("watcher"));
-    switches.next().and_then(|r| r.get("on")).and_then(Value::as_bool) == Some(true)
-        && switches.next().is_none()
-}
-
-async fn words(cx: &ActionCx, shaped: &shaped::Shaped, project: &str) -> Result<String> {
+/// The words agents are asked in, and who wrote them: the application
+/// project's own, where whoever wrote them may direct the watcher still,
+/// and those that ship otherwise.
+async fn words(studio: &Studio, shaped: &shaped::Shaped, project: &str) -> Result<(String, String)> {
     let shipped = include_str!("../../../behaviours/std/prompts/keep-moving.md");
-    if let Some(text) = shaped.file(PROMPT)
-        && text != shipped
-        && cx.engine().journal().kv_get(PROMPT, project).await? == Some(json!(modules::hash(text.as_bytes())))
-    {
-        return Ok(text);
+    if let Some(text) = shaped.file(PROMPT).filter(|text| text != shipped) {
+        let journal = studio.collections.journal_of(project);
+        let vouched = journal.kv_get(WATCHER, &format!("{project}/prompt")).await?.unwrap_or_default();
+        let by = vouched["by"].as_str().unwrap_or_default();
+        if vouched["hash"] == modules::hash(text.as_bytes()) && studio.records.directs_watcher(by).await? {
+            return Ok((text, by.into()));
+        }
     }
-    Ok(shipped.into())
+    Ok((shipped.into(), "system".into()))
 }
 
 // Only a completed activity.read of this run can grant an effect. Bind
 // each to one step key so a replacement cannot repeat it under new keys.
+// What that read gave is handed back.
 async fn permitted(
     cx: &ActionCx,
     studio: &Studio,
@@ -369,7 +425,7 @@ async fn permitted(
     project: &str,
     action: &str,
     args: &Fields,
-) -> Result<()> {
+) -> Result<Value> {
     let run = cx.engine().run(cx.run()).await?;
     let read = run
         .steps
@@ -381,17 +437,17 @@ async fn permitted(
         })
         .ok_or_else(|| kernel::Error::denied("No activity read for this reminder."))?;
     let data = &read.output;
-    let rules = instructions(studio, project).await?;
-    if enabled(&rules)
-        && data["rules"] == json!(rules)
-        && data["prompt"] == words(cx, shaped, project).await?
+    let rules = Settings::new(studio).rules(project).await?;
+    if rules.on()
+        && data["rules"] == json!(rules.rows)
+        && data["prompt"] == words(studio, shaped, project).await?.0
         && data["permitted"].as_array().is_some_and(|steps| {
             steps.iter().any(|step| {
                 step["key"] == cx.step() && step["do"] == action && step["with"].as_object() == Some(args)
             })
         })
     {
-        return Ok(());
+        return Ok(json!(data));
     }
     Err(kernel::Error::denied("The current reminder rules do not permit this step."))
 }

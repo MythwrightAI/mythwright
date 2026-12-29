@@ -84,7 +84,7 @@ version:
 | Field | What it says | Checked at load |
 |---|---|---|
 | `name`, `version` | What it is called and which meaning this is. A script's version is its content's hash unless it says one | A version is one text: loading other text under a version is refused |
-| `takes` | Its settings: each a name, a kind (`text`, `number`, `flag`, `list`, `table`), a default, a sentence and the words a person reads it as (`label`, card 1572; its name where none) | Kinds known; every default fits |
+| `takes` | Its settings: each a name, a kind (`text`, `number`, `flag`, `list`, `table`), a default, a sentence and the words a person reads it as (`label`, card 1572; its name where none); one whose words are blueprints it has begun says `offers: "blueprints"` (card 1865); one handed rows whole says which of their cells do, `offers_in: ["does"]` (card 1892); words said there for something else are listed, `words: { does: ["work"] }` | Kinds known; every default fits; `offers` is a word known, `offers_in` a list of names, `words` a list for the setting or a cell. A version named in either is asked for whoever hands it (security.md) |
 | `takes_more` | That it may be handed settings beside those it names, and is shown only those it names (below) | A flag |
 | `hears` | For a behaviour that stands (a stage, a keeper): what it is begun for, each `{ on, where, turn }` (a topic, plain equalities on the event's fields, the key it takes turns by) | Topics are events the program emits; `where` is equalities only |
 | `does` | The actions it may decide, by name; one written `"code.run?"` it uses only where it is here (`Meta::optional`) | Each is an action of the registry, but for one it uses only where it is; the principal it will run as holds what each needs; what one it uses only where it is takes is granted by the rest of what it holds (`Engine::needs_of`), since it may come after whoever loaded it vouched; deciding one not here fails that decision with `behaviour::not_here` |
@@ -761,9 +761,13 @@ tests see its merge and those before it, never one after it; a merge
 after one that broke the tests and was kept still fails them, as before.
 Version 1 is kept registered, without the hold, for instances begun
 under it (`MergeEach::unheld`), and so are the texts' versions it stood
-in for then (`std/merge@6`, `std/pass-by-hand@5`); a row from before the
-merge cells now starts `std/merge@7` and `std/pass-by-hand@6`, which
-hold. `std/merge-train@1` merges a card passed by hand as version 1
+in for then (`std/merge@6`, `std/pass-by-hand@5`). Version 2 holds, and
+stood in as `std/merge@7` and `std/pass-by-hand@6`. Version 3 also takes
+`seen`, the commit whoever passed the card looked at (`fleet.md`, *Reviews
+and councils*); a row from before the merge cells now starts it as
+`std/merge@8` and `std/pass-by-hand@7`. **Not raced**: with no `seen`,
+version 3 decides what 2 decided, and with one, 2 refuses it. The train's is
+`std/merge-train@3`, on the keeper it had. `std/merge-train@1` merges a card passed by hand as version 1
 does. Raced first: the API suite's `mergeheld.rs` races `@1` against
 `@2` per card on cards merged one after another, where version 1 was
 right, and every card comes to the same; and holds the fault itself,
@@ -3032,7 +3036,9 @@ version, by key. `GET /api/projects/{id}/blueprints` gives each behaviour
 each instance its version and `from`; the client's Behaviours page says
 "This project's own" beside the version and, where new work runs another
 than what runs now, which. `GET /api/blueprints/{name}?project=p` says
-`finds` too, and each kept version the projects that run it.
+`finds` too, and each kept version the projects that run it, of those
+whoever asks opens ([security.md](security.md) says which versions are
+there for whom).
 
 **Forking a behaviour that ships in Rust: no JavaScript copy** (core
 behaviour can be changed in JavaScript without one). A copy of
@@ -4251,6 +4257,10 @@ Keep the returned record ID. Use `mw record set <id> on=false` to stop wakes and
 `mw record set <id> on=true` to resume. The watcher needs exactly one `find=watcher`
 row with its switch on. Missing or duplicate switches leave it off.
 
+The switch's own `asks` is the most it asks in a day, over every rule and project: add `asks=20`
+to the command above, or set it later. A day begins at midnight UTC. With none, there is no limit.
+Once it is reached the owner is told once that day, and what still waits is asked about the next.
+
 The factory conductor keeps the timer running even while off, checking every 15 minutes.
 The next round takes up the switch. While off, the watcher skips mentions, sends no
 requests or notices and returns no cards. Existing cards retain their age.
@@ -4258,8 +4268,20 @@ Each queued turn or delivered outside request sends the factory owner a `wake` i
 line naming the agent and the work. Escalations remain separate.
 
 Use the owner's full session to edit the application project's `reminders` rows or apply its
-`keep-moving` settings file. Review old rows before enabling an upgraded watcher.
-The next round reads the new rules. Automatic file following lacks the authority to apply them.
+`keep-moving` settings file. The next round reads the new rules. Automatic file following lacks
+the authority to apply them.
+
+Each row keeps who wrote it last (`written_by`), who is asked about at every round
+(`Settings::rules`, `crates/settings/src/reminders.rs`). A row is used where it is one that ships,
+unchanged, or where its writer may still direct the watcher. Any other is held back.
+A rule also asks no agent that opens a project its writer does not. The same holds for whoever
+turned the watcher on, and for whoever wrote the prompt.
+
+An upgrade guards a table from before: its switch goes off, and rows changed before have no
+writer, so they are held. The owner's inbox says so once, names them and gives the command that
+turns the watcher on. Turned on with rows still held, the next round names them again.
+Read each, then run `mw settings apply <application> keep-moving` as the owner, or save one row
+as it is. Whoever saves a row stands for it from then.
 
 Save `prompts/keep-moving.md` through the application project's file editor. Only the exact text
 saved by an authorized writer replaces the shipped prompt. Load a replacement blueprint by hand

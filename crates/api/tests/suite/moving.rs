@@ -102,6 +102,13 @@ async fn the_next_round_reads_the_limit_and_returns_a_stalled_visit_to_the_pool(
     let card = fleets::detailed(&rig, "A shelf").await;
     patch(&rig, &format!("/api/board/items/{card}"), json!({"assignee":"agent:stalled"})).await;
     lanes::move_card(&rig, &card, "doing", None).await;
+    // The clock has stood still through three changes of the card, each stamped a millisecond after the one before
+    // (`studio::whole::changed_at`, card 1811): time goes past them here, as it does by itself in a factory.
+    clock.advance(Duration::from_secs(1));
+    // Four rounds make the hour after which the rule that ships has a card owed. Short of it, neither what is asked
+    // next, that a watcher nobody turned on asks nobody, nor the 90 minutes after that would show anything.
+    // The second and these rounds are also what a late change of the card, set off by its move, does not get past
+    // (card 1911): one written in any of them still leaves the card older than the 30 minutes it is then asked after.
     for _ in 0..4 {
         tick(&rig, &clock).await;
     }
@@ -378,21 +385,262 @@ function next(v) {
     untouched(&rig, &card).await;
 }
 
-#[tokio::test]
-async fn an_unguarded_opt_in_is_not_carried_over_by_an_upgrade() {
-    let (mut rig, clock, app) = factory().await;
-    let card = unattended(&rig).await;
+/// The rules as version 1 kept them: rows of a table whoever may write records may write.
+async fn unguarded(rig: &Rig, app: &str) {
     let tables = &rig.node().app.studio.collections;
-    let table = tables.get(&app, "reminders").await.unwrap();
+    let table = tables.get(app, "reminders").await.unwrap();
     let mut fields = table.fields;
     for field in &mut fields {
         field.takes = Default::default();
     }
     let spec = typed::Spec::of(fields, table.views, table.store).anew(true);
     tables
-        .ensure(&app, "reminders", spec, Some("std/keep-moving"), &kernel::Principal::system())
+        .ensure(app, "reminders", spec, Some("std/keep-moving"), &kernel::Principal::system())
         .await
         .unwrap();
+}
+
+/// The rule that asks about cards in Doing: where it is read and changed.
+async fn doing_rule(rig: &Rig, app: &str) -> String {
+    let rules = rows(rig, app, "reminders").await;
+    let rule = rules.iter().find(|r| r["data"]["find"] == "doing").unwrap();
+    format!("/api/records/{}", rule["id"].as_str().unwrap())
+}
+
+/// What the owner was told of the watcher itself, each line once however often it was told.
+async fn told(rig: &Rig) -> Vec<String> {
+    let lines = crate::tells::lines(rig, &rig.token, "watcher").await;
+    assert!(lines.iter().all(|(_, times)| *times == 1), "{lines:?}");
+    lines.into_iter().map(|(says, _)| says).collect()
+}
+
+/// Each database the application's tables may be in, of a factory that is stopped.
+fn databases(rig: &Rig, app: &str) -> Vec<rusqlite::Connection> {
+    let data = &rig.config.data_dir;
+    let files = [data.join("journal.db"), data.join(format!("journals/{app}.db"))];
+    files.iter().filter(|file| file.exists()).map(|file| rusqlite::Connection::open(file).unwrap()).collect()
+}
+
+#[tokio::test]
+async fn a_rule_from_before_the_guard_is_not_used_until_the_owner_saves_it() {
+    let (mut rig, clock, app) = factory().await;
+    let card = unattended(&rig).await;
+    unguarded(&rig, &app).await;
+    let rule = doing_rule(&rig, &app).await;
+    let token = crate::held::key(&rig, &["records"]).await;
+    let theirs = json!({"fields":{"minutes":1,"work":"hand over what you hold"}});
+    let (status, answer) = rig.call(Method::PATCH, &rule, Some(&token), Some(theirs)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let id = rule.rsplit('/').next().unwrap();
+    rig.restart().await;
+    // Turned on, it uses the rules that ship and not that one, and says which it leaves.
+    enable(&rig, &app).await;
+    for _ in 0..2 {
+        tick(&rig, &clock).await;
+    }
+    untouched(&rig, &card).await;
+    assert!(rows(&rig, &app, "stalls").await.is_empty());
+    let said = told(&rig).await;
+    let held: Vec<&String> = said.iter().filter(|line| line.contains("does not use them")).collect();
+    assert!(held.iter().any(|line| !line.contains("is off")), "said again as it is on: {said:?}");
+    assert!(held.iter().all(|line| line.contains(&format!("“Doing” (`{id}`)"))), "{said:?}");
+    assert!(
+        held.iter().all(|line| !line.contains("“Review”")),
+        "one that ships takes nobody's word: {said:?}"
+    );
+    // Saved by the owner as it stands, it is theirs, and used at the next round.
+    let mark = rig.mark();
+    patch(&rig, &rule, json!({"fields":{"minutes":1}})).await;
+    tick(&rig, &clock).await;
+    rig.event("agent.turn.finished", move |e| e.seq > mark && e.data["slot"] == "stalled").await;
+    assert!(fleets::given(&rig, "stalled").await.last().unwrap().contains("hand over what you hold"));
+}
+
+#[tokio::test]
+async fn applying_the_rules_file_as_the_owner_takes_on_every_rule_from_before_the_guard() {
+    let (mut rig, _, app) = factory().await;
+    unguarded(&rig, &app).await;
+    patch(&rig, &doing_rule(&rig, &app).await, json!({"fields":{"minutes":1}})).await;
+    rig.restart().await;
+    let rules = async || rig.node().app.settings.rules(&app).await.unwrap();
+    assert_eq!(rules().await.held.len(), 1, "even the owner's own, written while anybody might have");
+    rig.send(&format!("/api/projects/{app}/settings/keep-moving/apply"), json!({})).await;
+    let now = rules().await;
+    assert_eq!((now.held.len(), now.rows.len()), (0, 4));
+}
+
+/// The daemon stops with the old switch off and the table not yet guarded: nothing is guarded by halves.
+#[tokio::test]
+async fn an_upgrade_stopped_half_way_is_done_again_and_never_leaves_the_watcher_on() {
+    let (mut rig, clock, app) = factory().await;
+    let card = unattended(&rig).await;
+    unguarded(&rig, &app).await;
+    let token = crate::held::key(&rig, &["records"]).await;
+    let path = format!("/api/collections/{app}/reminders/records");
+    let switch = json!({"fields":{"title":"Watcher","find":"watcher","on":true}});
+    let (status, answer) = rig.call(Method::POST, &path, Some(&token), Some(switch.clone())).await;
+    assert!(status.is_success(), "{answer}");
+    rig.stop().await;
+    let on = |rig: &Rig| -> Vec<i64> {
+        let mut found = Vec::new();
+        for db in databases(rig, &app) {
+            let asked = "SELECT json_extract(data, '$.on') FROM records WHERE collection = 'reminders' \
+                         AND json_extract(data, '$.find') = 'watcher'";
+            let mut rows = db.prepare(asked).unwrap();
+            found.extend(rows.query_map([], |row| row.get::<_, i64>(0)).unwrap().map(Result::unwrap));
+        }
+        found
+    };
+    assert_eq!(on(&rig), [1]);
+    for db in databases(&rig, &app) {
+        for how in ["INSERT", "UPDATE"] {
+            db.execute_batch(&format!(
+                "CREATE TRIGGER stopped_{how} BEFORE {how} ON collections \
+                 WHEN NEW.name = 'reminders' AND NEW.takes = 'admin' \
+                 BEGIN SELECT RAISE(ABORT, 'stopped half way'); END;"
+            ))
+            .unwrap();
+        }
+    }
+    let why = rig.try_start().await.unwrap_err();
+    assert!(why.contains("stopped half way"), "{why}");
+    assert_eq!(on(&rig), [0], "off before anything else");
+    for db in databases(&rig, &app) {
+        db.execute_batch("DROP TRIGGER stopped_INSERT; DROP TRIGGER stopped_UPDATE;").unwrap();
+        // What somebody could still write of a table left so.
+        db.execute(
+            "UPDATE records SET data = json_set(data, '$.on', json('true')) WHERE collection = 'reminders' \
+             AND json_extract(data, '$.find') = 'watcher'",
+            [],
+        )
+        .unwrap();
+    }
+    rig.start().await;
+    assert!(!rig.node().app.settings.rules(&app).await.unwrap().on());
+    let rules = rows(&rig, &app, "reminders").await;
+    assert_eq!(rules.iter().find(|r| r["data"]["find"] == "watcher").unwrap()["data"]["on"], false);
+    let (status, answer) = rig.call(Method::POST, &path, Some(&token), Some(switch)).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{answer}");
+    for _ in 0..5 {
+        tick(&rig, &clock).await;
+    }
+    untouched(&rig, &card).await;
+    assert_eq!(told(&rig).await.len(), 1);
+}
+
+/// A factory that ran version 1, which had no switch and asked agents from its first start.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_factory_that_ran_version_1_has_the_watcher_off_and_its_owner_is_told_once_how_to_turn_it_on() {
+    let (mut rig, clock, app) = factory().await;
+    let card = unattended(&rig).await;
+    unguarded(&rig, &app).await;
+    rig.stop().await;
+    let before = "behaviour = replace(behaviour, '@4', '@1'), source = replace(source, '@4', '@1')";
+    assert_eq!(crate::upgraded::left_as(&rig, "keep-moving", before), 1);
+    rig.start().await;
+    for _ in 0..5 {
+        tick(&rig, &clock).await;
+    }
+    untouched(&rig, &card).await;
+    rig.restart().await;
+    tick(&rig, &clock).await;
+    let said = told(&rig).await;
+    let how = format!("{} record add {app} reminders title=Watcher find=watcher on=true", brand::CLI);
+    assert!(matches!(said.as_slice(), [one] if one.contains("is off") && one.contains(&how)), "{said:?}");
+    // And that is how it is turned on: the card, owed for over an hour, is asked about.
+    let mark = rig.mark();
+    enable(&rig, &app).await;
+    tick(&rig, &clock).await;
+    rig.event("agent.turn.finished", move |e| e.seq > mark && e.data["slot"] == "stalled").await;
+}
+
+#[tokio::test]
+async fn a_new_factory_is_told_nothing_of_a_watcher_it_never_had() {
+    let (rig, clock, _) = factory().await;
+    tick(&rig, &clock).await;
+    assert!(told(&rig).await.is_empty());
+}
+
+#[tokio::test]
+async fn an_agent_is_asked_only_where_whoever_wrote_the_rule_opens_all_it_opens() {
+    let (rig, clock, app) = factory().await;
+    let card = unattended(&rig).await;
+    // Grace holds every right there is, and opens the application project alone.
+    let grace = crate::kept::person(&rig, "Grace").await;
+    let id = grace.actor.strip_prefix("user:").unwrap();
+    for scope in kernel::principal::watcher_scopes() {
+        rig.node().app.studio.identity.give(id, &scope, &kernel::Principal::system()).await.unwrap();
+    }
+    let put = async |path: String, body: Value| {
+        let (status, answer) = rig.call(Method::PUT, &path, Some(&rig.token), Some(body)).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {answer}");
+    };
+    put(format!("/api/projects/{app}/members/{}", grace.actor), json!({})).await;
+    let members = rig.read("/api/members").await;
+    for (workspace, of) in members["workspaces"].as_object().unwrap() {
+        if of.get(&grace.actor).is_some() {
+            put(format!("/api/workspaces/{workspace}/members/{}", grace.actor), json!({"reach":"named"}))
+                .await;
+        }
+    }
+    enable(&rig, &app).await;
+    let rule = doing_rule(&rig, &app).await;
+    let hers = json!({"fields":{"minutes":1,"work":"do as Grace says"}});
+    let (status, answer) = rig.call(Method::PATCH, &rule, Some(&grace.token), Some(hers)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    for _ in 0..3 {
+        tick(&rig, &clock).await;
+    }
+    untouched(&rig, &card).await;
+    // The same words, once somebody who opens the shop stands for them.
+    let mark = rig.mark();
+    patch(&rig, &rule, json!({"fields":{"minutes":1}})).await;
+    tick(&rig, &clock).await;
+    rig.event("agent.turn.finished", move |e| e.seq > mark && e.data["slot"] == "stalled").await;
+    assert!(fleets::given(&rig, "stalled").await.last().unwrap().contains("do as Grace says"));
+}
+
+#[tokio::test]
+async fn a_limit_for_a_day_on_the_switch_leaves_the_rest_for_the_next() {
+    let (rig, clock, app) = factory().await;
+    unattended(&rig).await;
+    patch(&rig, &doing_rule(&rig, &app).await, json!({"fields":{"minutes":1}})).await;
+    let switch = json!({"fields":{"title":"Watcher","find":"watcher","on":true,"asks":1}});
+    rig.send(&format!("/api/collections/{app}/reminders/records"), switch).await;
+    let mark = rig.mark();
+    tick(&rig, &clock).await;
+    rig.event("agent.turn.finished", move |e| e.seq > mark && e.data["slot"] == "stalled").await;
+    for _ in 0..2 {
+        tick(&rig, &clock).await;
+    }
+    assert_eq!(rows(&rig, &app, "stalls").await.len(), 1);
+    assert!(matches!(told(&rig).await.as_slice(), [one] if one.contains("1 is its limit for a day")));
+    // The next day it asks the second time, which the first day had no room for.
+    let mark = rig.mark();
+    clock.advance(Duration::from_secs(24 * 60 * 60));
+    finished(&rig, mark).await;
+    assert_eq!(rows(&rig, &app, "stalls").await.len(), 2);
+}
+
+#[tokio::test]
+async fn a_table_somebody_made_and_called_reminders_does_not_keep_the_daemon_from_starting() {
+    let (mut rig, _, app) = factory().await;
+    rig.stop().await;
+    let changed: usize = databases(&rig, &app)
+        .iter()
+        .map(|db| db.execute("UPDATE collections SET owner = NULL WHERE name = 'reminders'", []).unwrap())
+        .sum();
+    assert_eq!(changed, 1);
+    rig.start().await;
+    assert_eq!(rows(&rig, &app, "reminders").await.len(), 4);
+}
+
+#[tokio::test]
+async fn an_unguarded_opt_in_is_not_carried_over_by_an_upgrade() {
+    let (mut rig, clock, app) = factory().await;
+    let card = unattended(&rig).await;
+    unguarded(&rig, &app).await;
     let token = crate::held::key(&rig, &["records"]).await;
     let path = format!("/api/collections/{app}/reminders/records");
     let switch = json!({"fields":{"title":"Watcher","find":"watcher","on":true}});

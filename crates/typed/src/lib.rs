@@ -5,8 +5,8 @@
 //! (`fieldsaid`) and which of its earlier words a change keeps
 //! (`earlier`), what a behaviour says a collection is and
 //! what reading or changing one takes (`declared`), the rows a row
-//! waits on and those it blocks (`depends`), its views (`views`)
-//! and whose each is (`whose`),
+//! waits on and those it blocks (`depends`), its views (`views`), the
+//! names one may say where it is sent (`sent`) and whose each is (`whose`),
 //! how it is shown (`shown`), what somebody chose of its columns
 //! (`chosen`) and where they stand (`placed`), what acts on its rows by itself (`automations`), what a
 //! column that is pressed does (`button`), what fills its rows from
@@ -15,7 +15,7 @@
 //! columns a filter is asked of (`held`), what a behaviour's step did to a
 //! row and who the row is credited to (`through`), who alone writes the rows of
 //! a table kept by what keeps it (`kept`), what a change to a row was in words
-//! (`came`), the icon a field declares (`icons`), the
+//! (`came`), the blueprints a row names to be begun (`begins`), the icon a field declares (`icons`), the
 //! colours of a choice's options (`hues`), what a column and its options
 //! say of themselves (`described`), what a number may be (`within`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
@@ -29,6 +29,7 @@
 //! `studio::models`, `studio::shown`).
 
 pub mod automations;
+pub mod begins;
 pub mod boarded;
 pub mod button;
 pub mod came;
@@ -67,6 +68,7 @@ pub mod reshaped;
 pub mod rows;
 pub mod run_mode;
 pub mod runs_kept;
+pub mod sent;
 pub mod shipped;
 pub mod shown;
 pub mod stood;

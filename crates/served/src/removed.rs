@@ -463,6 +463,9 @@ impl Removed {
                 seq: owed["seq"].as_u64().unwrap_or_default(),
                 from: text("from"),
                 by: text("by"),
+                // It names people alone: an agent an edit names is told nothing.
+                writer: text("by"),
+                there: Vec::new(),
                 body: names.join(" "),
                 takes: collection.reading(),
                 at: owed["at"].as_i64().unwrap_or_default(),

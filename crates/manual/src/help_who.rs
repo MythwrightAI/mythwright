@@ -11,6 +11,7 @@ pub fn topic(name: &str) -> Option<String> {
             "{cli} agent list | adapters | add <name> [--template T] [...] | templates | try <name> | stop <name> [--idle|--queue W] | remove <name> [--look]
 {cli} agent move <name> <project>|--none     another project to work in, and nothing else of it changed
 {cli} agent invite <name> [...] | join [<invitation>] [--model ID] --url ADDRESS | leave | connect     one this factory does not start
+{cli} agent root <project> [<name>]     who leads a project from outside this factory, or that agent made to (`{cli} help invite`)
 
 An agent lives in a slot: a name, a project to work in, channels to listen in,
 and an adapter that runs it. `{cli} agent adapters` lists what this device can
@@ -157,12 +158,13 @@ behind a wall, and of this device it is shown:
   its credential and this command                  to read: it acts on the factory by asking it
   what its program signs in with                   the sign-in it draws, or what its package
       says is its sign-in in the home, where it is (`{cli} help packages`)
+  its program's settings in that home              to read, where its package names them
 
 It inherits nothing else of the daemon's environment. The network is the
 device's: it reaches the daemon, and whatever else this device reaches.
 
-What its program keeps of what it is asked (its settings, its history,
-its conversations) is that home's own, and in a channel kept to its
+What its program keeps of what it is asked (its history, its
+conversations) is that home's own, and in a channel kept to its
 members it has another home of its own for that channel, laid out the same
 way, so that what it keeps of what it was asked there is found by no piece
 of work asked anywhere else. Its sign-in goes with it: a key or a token the
@@ -170,16 +172,24 @@ factory holds is handed to it each time (`{cli} help signin`), and one
 that signs in as whoever runs the daemon is shown, in each of its homes,
 only what its package says is its sign-in (`agent.wall.signin` in its
 manifest: a folder or a file of what its program keeps; `{cli} help
-extensions`). Where its package names the file its program reads as its
-own standing instructions, what the agent is and how it stands is written
-there before each piece of work. An agent whose package says no sign-in,
-which signs in as whoever runs the daemon, is shown what its program keeps
-in that person's home whole, keeps what it is asked beside its sign-in,
-where every agent signed in that way finds it, and is told what it is
-ahead of what it is asked: it is in no kept channel, and neither is an
-agent with no wall. A package installed before it said so says it once
-the one that came with this installation is taken (`{cli} package update
-<name>`). `{cli} agent try <name> --channel <kept channel>` starts its
+extensions`) and, to read and never to change, its settings
+(`agent.wall.reads`): the person's own program goes by the same settings
+with no wall. A folder its program is told to use in place of its usual
+one (a sign-in that is a folder, or a variable the daemon was started with)
+is shown the same way: at its path is a folder of the agent's own, with
+the sign-in and the settings of the real one in it, and nothing else the
+agent writes there reaches the real one. Where its package names the file
+its program reads as its own standing instructions, what the agent is and
+how it stands is written there before each piece of work.
+
+Only an agent whose package says no sign-in is shown such a folder whole.
+Signed in as whoever runs the daemon, it is shown all its program keeps in
+that person's home, keeps what it is asked beside its sign-in, where every
+agent signed in that way finds it, may change the program's settings there,
+and is told what it is ahead of what it is asked: it is in no kept channel,
+and neither is an agent with no wall. A package installed before it said so
+says it once the one that came with this installation is taken (`{cli}
+package update <name>`). `{cli} agent try <name> --channel <kept channel>` starts its
 program as a piece of work asked there would, in the home it has for that
 channel, and asks it nothing: whether it starts and is signed in there.
 
@@ -191,12 +201,18 @@ What it may do with the project's repository is said of the agent, with
            committed for it when its work is done
   commit   it may commit its own work: in a card's worktree, on the card's
            branch and not on the project's own
-  write    all of it: branches, tags, merges
+  write    all of it: branches, tags, merges; but no worktree is its to
+           make or take away, which the factory does
 
 Whichever it is, the repository's settings and hooks are not the agent's to
 change: git runs them for whoever asks next, and the factory asks with no
-wall. For the same reason the factory's own git runs no hooks at all. To
-send anything to a remote an agent also needs what the remote takes: a key
+wall. For the same reason the factory's own git runs no hooks at all. They
+are held only where they are the project's own: where `.lanes`, `.builds` or
+`.git/hooks` is a link, more is only there to read, and whoever is stopped by
+that is told what is in the way. To have the lanes on another disk, mount a
+folder of it at `.lanes` (`mount --bind`) instead of linking to it.
+
+To send anything to a remote an agent also needs what the remote takes: a key
 of the remote's own, kept by the factory and handed to the agent
 (`--secret REMOTE_TOKEN=remote-bot`; `{cli} help secret`). What that key allows
 is the remote's to say, and holds whatever is said here. The fleet sends a
@@ -237,12 +253,22 @@ Makefile, a test) runs in them. Such a command is shown the system and the
 path to read, the toolchains found as the factory started (rustup's and
 cargo's homes, nvm's and where node was installed, and the like, each
 where it is), its project's folder to change (its repository but the
-settings and hooks git runs), and a home of its own, where a build keeps
-its caches; and nothing of the factory's data folder, the home of whoever
-runs the daemon or `~/.config` there: the installation's secret signs in
-as the owner. It reaches the network as the device does. A toolchain is
-there to read: a build that fetches what is not there yet (a new crate)
-is shown where that goes to change by the project's setting.
+settings and hooks git runs, and the worktrees of cards and builds that are
+there as it starts: one made after that it reads, until it is started again),
+and a home of its own, where a build keeps its caches; and nothing of the
+factory's data folder, the home of whoever runs the daemon or `~/.config`
+there: the installation's secret signs in as the owner. It reaches the
+network as the device does. A toolchain is there to read: a build that
+fetches what is not there yet (a new crate) is shown where that goes to
+change by the project's setting.
+
+Where a project has no git repository, neither its commands nor its agents
+can make one at the top of its folder: whoever writes a repository's
+settings can have git run something, and the factory asks git with no wall.
+A person makes it once, with `git init` in the project's folder, in a
+terminal of the machine; nothing is started again for it but what was
+already running. The log of a step that failed for it says so. In a folder
+inside the project a command makes or clones what it likes.
 
 What a project's commands are shown besides is its setting, the row of
 its table `command-wall`, beside its board, and of its `commands` settings
@@ -252,6 +278,14 @@ file ({cli} help settings):
   reads = [\"~/tools\", \"/opt/sdk\"]     shown to read
   changes = [\"~/.cargo/registry\"]     shown to change
   wall = \"off\"                        the owner's own run with no wall
+
+A command works in its project's folder. A step or a service that says
+another (`cwd`) works in one inside the project, or in one that this setting
+names: under `changes` to change it, under `reads` only to read it. Anywhere
+else, by a link or `..` too, it is not started, and says which folder that
+was. Add the folder to the setting to have it work there; one in the data
+folder, where the projects the factory made are kept, cannot be added. A
+step of no project works in a home of its own.
 
 A folder is written from the top or from `~`. Showing more, or no wall,
 takes `shell`; `wall = \"off\"` counts only where the owner said it, and
@@ -363,10 +397,11 @@ can be given one (`agent.signin` in its manifest; `{cli} help packages`).
 In a channel kept to its members an agent's program has a home of its own
 for that channel (`{cli} help wall`). A key or a token is a value it is
 handed and keeps nowhere, so an agent that draws one is at home in any such
-channel. A folder is where its program keeps everything it is asked, beside
-its sign-in, for every agent that is handed the folder: an agent that may be
-handed one is in no kept channel. Tell it to draw a key or a token by its
-name, and no folder."
+channel. A folder is a place on this device, shared by every agent that is
+handed it: an agent that may be handed one is in no kept channel. Tell it to
+draw a key or a token by its name, and no folder. Behind a wall an agent
+changes nothing in such a folder but the sign-in in it, where the package
+says which that is (`{cli} help wall`)."
         ),
         "device" | "devices" => format!(
             "{cli} device list | invite <name> [--expires 3d] [--at http://host:port]... | remove <name>
@@ -626,9 +661,15 @@ and its home folder. Its address is `project:<id>` (`{cli} help resource`).
 
 `project list --who` says who made each project, when, and through which
 door (the client, the command line, the API, the bot or a blueprint). A
-name that is a project's already is refused, saying which project has it.
+name that is a project's already is refused, saying which project has it to
+whoever opens that one. To the owner it also says which project was made over
+another of its name that is in the Trash, and what to do about it.
 
 `project forget` puts a project in the Trash and stops nothing it runs.
+Its name and its folder stay its own there, and make no other project: give
+it back (`{cli} trash restore <id>`) or delete it for good first (`{cli} trash
+forget <id>`). Its folder stays on the disk after that too, and a new project
+of the name takes it up only where whoever makes it holds `admin`.
 `project remove` takes all of it away: it stops what runs for it, takes its
 agents away, archives its channels and puts it in the Trash. `--look` says
 what would go and changes nothing. Given back from the Trash, its channels
@@ -686,12 +727,21 @@ there, and what is left out says why.
 A new project's first steps are each one command, and the same asked of
 the factory's bot in a channel, of the API (`POST /api/begin/<step>`) or by
 a process such as an interview's gates. Each takes `projects:begin` and
-nothing more, and is done as you, credited to you:
+is done as you. Applying a team also takes `agents:write`.
 
   project brief      a project from a brief: its board, library and channel,
                      no team yet; `--brief` is its first page, `Brief`
   project interview  its interview started: `std/guided` unless `--blueprint`
                      names another, its steps worked by `--agent`
+                     Only the shipped `std/guided` and `std/guided-step` pair
+                     borrows rights. For another blueprint or a replacement,
+                     you need `run:<name>` for each blueprint or `blueprints:run`,
+                     plus what its steps use. The bot follows the same rule.
+                     A table other than `steps` takes both `records:write` and
+                     `projects:write`. Defaults alone take `records:write`.
+                     An existing `steps` needs `projects:write` unless a
+                     shipped `std/guided` process declared it.
+                     Another channel takes `channels:write`.
   project team       `propose <file>` writes the team a file of the project
                      says as a draft, which changes nothing; `apply` applies
                      it, giving the project a fleet where it has none
@@ -908,7 +958,11 @@ another, take managing the factory (`admin`) as well: who opens a project
 by being a member of its workspace changes with it, and is said. Removing
 one that holds channels of its own moves them, and takes what saying what
 each belongs to takes as well. Saying what a
-channel belongs to takes what changing a channel takes (`channels:write`)."
+channel belongs to takes what changing a channel takes (`channels:write`).
+
+Renaming, arranging and removing one is for its people. Somebody who only
+opens a project of it asks one of them to let them in; and what is in a
+workspace goes, as it is removed, only to one whoever removes it opens."
         ),
         // The first things anybody types have a file of their own.
         _ => return crate::help_first::topic(name),

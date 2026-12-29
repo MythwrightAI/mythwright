@@ -445,9 +445,10 @@ mw project environment shop prod branches main release/*     # the branches it r
   run that holds a go-ahead one of them gave: a step of `approval.ask`
   with `environment: prod` before the step that starts it. Someone not
   named who presses Run, or applies under it directly, is refused, since
-  there is nobody to wait for. The go-ahead belongs to the run and is
-  read, not used up: a run taken up after the daemon was stopped finds it
-  again, and nothing else can use it.
+  there is nobody to wait for. Somebody the rule names who does not open
+  the project is not asked, and may not decide. The go-ahead belongs to
+  the run and is read, not used up: a run taken up after the daemon was
+  stopped finds it again, and nothing else can use it.
 - **Branches.** Anything handed a branch (Run's, or a step's
   `with: { branch: … }`) is refused for a branch the rule does not name.
   A branch is named whole, as it is chosen (`main`, or as a remote holds

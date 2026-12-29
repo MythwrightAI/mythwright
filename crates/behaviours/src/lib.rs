@@ -255,6 +255,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/agent-reactions", "1"),
     ("std/agent-reactions", "2"),
     ("std/profile", "2"),
+    ("std/starter", "1"),
 ];
 
 /// Adds every behaviour that ships in Rust to `into`.
@@ -292,19 +293,24 @@ pub fn register(into: &mut Shipped) {
     }
     into.add(Arc::new(merge_each::MergeEach::default()));
     into.add(Arc::new(merge_each::MergeEach::unheld()));
-    for (name, version, holds) in merge_each::STANDS_IN {
-        into.add(Arc::new(merge_each::MergeEach::standing_in(name, version, *holds)));
+    into.add(Arc::new(merge_each::MergeEach::unseen()));
+    for (name, version, kind) in merge_each::STANDS_IN {
+        into.add(Arc::new(merge_each::MergeEach::standing_in(name, version, *kind)));
     }
     into.add(Arc::new(merge_train::MergeTrain::default()));
     into.add(Arc::new(merge_train::Keeper::default()));
-    let (train, keeper) = merge_train::was();
-    into.add(Arc::new(train));
+    let (trains, keeper) = merge_train::was();
+    for train in trains {
+        into.add(Arc::new(train));
+    }
     into.add(Arc::new(keeper));
     into.add(Arc::new(gating::Gates::default()));
     into.add(Arc::new(reroute::Reroute::default()));
     into.add(Arc::new(routes::NextColumn::default()));
     into.add(Arc::new(pool::behaviour()));
-    into.add(Arc::new(pool::was()));
+    for was in pool::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(cards::behaviour()));
     into.add(Arc::new(cards::was()));
     into.add(Arc::new(agent::behaviour()));

@@ -6,7 +6,7 @@
 //! holds what is asked by the one rule ([`crate::principal::covers`]).
 //!
 //! Nothing here keeps or makes anything. How an ask stands is worked out
-//! where it is read or acted on, and never by a timer ([`stands`]): it
+//! when its record changes, its time runs out or somebody reads or decides it ([`stands`]): it
 //! lasts [`LASTS_MS`], and is stale once its record was changed at all
 //! since it was asked.
 

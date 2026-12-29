@@ -170,7 +170,7 @@ impl Engine {
 
     /// Writes how a project is turned down, or that it is back on, and says it, in one write.
     async fn keep_quiet(&self, quiet: Option<&Quieted>, topic: &'static str, data: Value) -> Result<()> {
-        let kept = quiet.map(|quiet| json!(quiet));
+        let (one, quiet) = (self.clone(), quiet.cloned());
         // Back on at its time, it is the project's conductor that says so.
         let by = data["by"].as_str().filter(|by| !by.is_empty()).map(str::to_string);
         let source = Source::actor(
@@ -179,17 +179,20 @@ impl Engine {
         self.inner
             .own
             .write(move |writing| {
-                match &kept {
-                    Some(kept) => writing.keep(KEPT.0, KEPT.1, kept)?,
+                match &quiet {
+                    Some(quiet) => writing.keep(KEPT.0, KEPT.1, &json!(quiet))?,
                     None => writing.forget(KEPT.0, KEPT.1)?,
                 }
+                writing.once_kept(move || {
+                    let holding = &one.inner.holding;
+                    *holding.quiet.lock().expect("holding lock") = quiet;
+                    holding.quiet_writes.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    holding.told.notify_waiters();
+                    one.inner.set.told.notify_waiters();
+                });
                 writing.say(topic, source, data)
             })
             .await?;
-        *self.inner.holding.quiet.lock().expect("holding lock") = quiet.cloned();
-        self.inner.holding.quiet_writes.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        self.inner.holding.told.notify_waiters();
-        self.inner.set.told.notify_waiters();
         Ok(())
     }
 }

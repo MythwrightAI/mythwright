@@ -12,6 +12,139 @@ from those headings.
 What is on the line since 0.5.3 and in no release yet. It becomes the
 next release's notes when that is made.
 
+- **Security.** A live page, a project's site and the code of a project's
+  document are handed only to those who open the project. Anybody else, an
+  agent of another project among them, is answered as for a project that is
+  not there. Up to now, whoever could read the files of one project could
+  read those of another this way. A site, live or published, also no longer
+  shows the title of a page that whoever draws or publishes it does not open.
+- A card's path says why the card waits as a field, `waits`: work stopped,
+  other cards, an empty role, its turn or a person, with who, which and
+  since when. A stopped project is no longer said to lack a worker
+  (*Why a card waits* in [the guide to the fleet](fleet.md)).
+- **Security.** A project's file posted in a channel is read only by those who
+  open that project, one posted before this release too. To anybody else it is
+  `kept`, with its name alone; `mw post --attach <file> --copy` hands a copy to
+  everybody who reads the channel. The events of a channel no longer say a
+  file's project and path, nor which document was added to it or taken away,
+  and a run that kept such an event is shown without them.
+- **Security.** A blueprint somebody loaded begins only the versions its own
+  project has, those the factory keeps and those that ship, whoever it runs
+  as. A version of another project is answered as one that is not there, also
+  where it is handed to a blueprint that ships or named in a followed
+  settings file. A name with no version is asked too, where it is begun in
+  another project than the blueprint's own.
+  - **This narrows the hole and does not close it yet.** A step of such a
+    blueprint can still write another project's version into a row, or give it
+    to an agent, and it is then begun from there. Until that is closed, load
+    only blueprints whose writer you trust with every project you open.
+- **This stops working, on purpose:** a blueprint loaded in one project that
+  begins another project's version by its number (`recipe@2`), or that
+  project's own by its name alone there, also where you open both. So does a
+  project's own copy of a shipped blueprint that takes such a number from a
+  row. Load that version in the project that uses it: `mw blueprint load
+  <name> <file> --project <project>`. What is running already goes on.
+- **Security: an agent behind its wall can no longer change the settings of
+  your own program.** Such settings can name commands, which your program then
+  ran with no wall. It was open for agents signed in as whoever runs the
+  daemon. It was open too in a folder that `mw signin` hands out, or that a
+  variable named to the daemon (such as `CLAUDE_CONFIG_DIR`). Settings are now
+  only read, and the sign-in is still renewed
+  ([extensions.md](extensions.md), *`reads`*).
+  - **A factory that is upgraded stays open until its packages are taken
+    again**: `mw package update claude`, and the same for `codex`, `grok` and
+    `kimi`, whichever you have.
+  - `cursor-agent` is still open, unless it is handed a key: its package does
+    not say what its sign-in is.
+  - In a folder handed out or named by a variable, an agent begins each
+    conversation anew once, and keeps its own from then on. It no longer sees
+    what else is in that folder.
+  - There, as in a home, a sign-in can be written in place and not be replaced
+    by another file. A program that renews it by replacing it has to be signed
+    in again outside the factory.
+  - A package of your own that names `reads` needs `signin` too.
+  - Each `codex` agent has an installation id of its own, and no longer yours.
+- **Security: an agent can no longer have another of your files shown through a
+  sign-in that is a link.** If your program's sign-in is a link into a folder an
+  agent works in, that agent could put a link of its own there, to a key of
+  yours. The next agent to start was then shown the key.
+  - One link is followed now, and no second. A sign-in is refused too where it
+    leads into a folder the agent may change, or to what it may only read
+    ([extensions.md](extensions.md), *`signin`*).
+  - **An agent that worked with such a sign-in may now not start.** Its turn says
+    which link it is and what to do: link to the file itself, or keep it where
+    no agent works.
+  - An agent can also no longer have an empty file made in your home by a link in
+    its own, nor get at what it is asked in a private channel it joins later.
+  - An empty file that an agent's program made read-only in its own home is no
+    longer taken away at its next start.
+- **Security: a git repository inside a card's worktree can no longer have the
+  factory run a command.** The settings of one that an agent made or cloned
+  there, or of a submodule, were gone by when its card was committed, merged or
+  shown. They no longer are.
+  - Your own git still goes by them. Look at such a repository before you use
+    git, or an editor that does, in a card's worktree.
+  - Work in one is no longer lost without a word: the card goes back to its
+    agent with the folder's name, until it is said what the folder is to be
+    ([the guide to the fleet](fleet.md)).
+  - A submodule that was moved forward is kept and merged as before. The factory
+    no longer fetches or pushes submodules with the project, nor puts your own
+    uncommitted changes away before a merge, whatever your git settings say.
+  - It holds with any git. With one older than 2.45, a card whose worktree holds
+    such a repository is merged in a checkout beside it, and one that conflicts
+    is left for you and not for its agent. `mw status` says where git is older.
+    Everything else goes as before.
+- **Security.** An agent of a project you do not open is a name nobody has
+  when you name it with `@` in a channel, on a page or on a card. Up to now the
+  factory brought it into the channel, or said why it was not asked, and so
+  said what its project is called.
+  - One that is in the channel already, or on the page or card, may still be
+    named there. If it is refused you, the reason names no project.
+  - A card you give to such an agent reads as one given to a name nobody has.
+    A card its owner gave it shows that it works there, and what it said and
+    spent, and not its program, its model or what its program printed.
+- **Security.** On a card, an agent now answers only those who open every
+  project it opens, as in a channel and on a page. Up to now it answered
+  anybody who could comment there and held what it holds, with what it could
+  read itself. This goes for naming it, for replying to it and for going on in
+  the card's conversation. The card says that it was not asked, once for each
+  person.
+  - On a page, a key is now held to what its maker opens.
+  - If a fleet was set up by somebody who opens less than the agent leading a
+    card, that agent no longer answers the fleet's worker there, and a person
+    has to. Narrow the agent to its project (`mw agent narrow <name>`), or have
+    somebody who opens as much set the fleet up.
+- **Security.** What a pipeline's older rounds wrote is told to the same people
+  as when they were new: those who read the table and may hear what set the
+  round off. Up to now, a round packed into the archive could be told to
+  somebody who does not open the channel its words were said in, or kept from
+  somebody who may read it. Who set the latest round off is told with that
+  round, and no longer to somebody it is kept from.
+- A project's commands, services and terminals can no longer make a git
+  repository at the top of a project that has none, as an agent already
+  could not. A person makes it once, with `git init` in the project's
+  folder, in a terminal of the machine. In a folder inside the project a
+  command still makes or clones what it likes.
+- **Security, and to be read before you upgrade.** A step or a service that
+  says which folder it works in (`cwd`) works in its project's folder, or in
+  one that the project's `command-wall` setting names. Up to now its wall
+  showed it any folder it named, to change: another project's, one in your
+  home, one in the factory's own data.
+  - A pipeline or a service of yours that works in a folder elsewhere is not
+    started until that folder is in the setting. Add it first, under `changes`,
+    or under `reads` where it is only read:
+    `mw record set <project>-command-wall-1 changes=<folder>` (`mw help wall`).
+    It replaces what the setting listed there, so name those folders too.
+  - One that is already running goes on, and is asked the next time it starts.
+    A service that has a health check is said to be unhealthy at once.
+  - A folder in the factory's own data cannot be added. The projects the factory
+    made are kept there unless you said where (`--projects`), so one project's
+    pipeline no longer works in another such project: have both use a folder
+    that is kept elsewhere, and add that.
+  - A step with no project, and one a hub sends of a project your device does
+    not have, works in a home of its own, never where the factory was started.
+  - Your own commands are held too, unless you said `wall = "off"`.
+
 ## 0.5.3: toward headless, and processes a person guides
 
 A version of the 0.5 line, and still a preview, with what landed since

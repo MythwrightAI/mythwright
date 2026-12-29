@@ -53,9 +53,20 @@ impl Store {
         &self,
         project: Option<String>,
         limit: usize,
+        opened: Option<String>,
     ) -> impl Future<Output = Result<Vec<Called>>> + Send + use<> {
-        self.db.call(move |connection| match project {
-            None => collect(
+        self.db.call(move |connection| match (project, opened) {
+            (None, Some(opened)) => collect(
+                connection,
+                &format!(
+                    "SELECT id, behaviour, key, project, created FROM instances
+                     WHERE parent IS NULL AND (project IS NULL OR project IN (SELECT value FROM json_each(?1)))
+                     ORDER BY rowid DESC LIMIT {limit}"
+                ),
+                [opened],
+                read_called,
+            ),
+            (None, None) => collect(
                 connection,
                 &format!(
                     "SELECT id, behaviour, key, project, created FROM instances
@@ -64,7 +75,7 @@ impl Store {
                 [],
                 read_called,
             ),
-            Some(project) => collect(
+            (Some(project),_) => collect(
                 connection,
                 &format!(
                     "SELECT id, behaviour, key, project, created FROM instances
@@ -83,15 +94,27 @@ impl Store {
         &self,
         project: Option<String>,
         limit: usize,
+        opened: Option<String>,
     ) -> impl Future<Output = Result<Vec<RunCalled>>> + Send + use<> {
-        self.db.call(move |connection| match project {
-            None => collect(
+        self.db.call(move |connection| match (project, opened) {
+            (None, Some(opened)) => collect(
+                connection,
+                &format!(
+                    "SELECT id, instance, started FROM runs
+                     WHERE instance IN (SELECT id FROM instances WHERE project IS NULL
+                        OR project IN (SELECT value FROM json_each(?1)))
+                     ORDER BY rowid DESC LIMIT {limit}"
+                ),
+                [opened],
+                read_run_called,
+            ),
+            (None, None) => collect(
                 connection,
                 &format!("SELECT id, instance, started FROM runs ORDER BY rowid DESC LIMIT {limit}"),
                 [],
                 read_run_called,
             ),
-            Some(project) => collect(
+            (Some(project), _) => collect(
                 connection,
                 &format!(
                     "SELECT id, instance, started FROM runs

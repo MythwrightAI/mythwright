@@ -23,7 +23,7 @@ const PIXEL: &[u8] = &[
 
 /// Runs the program in the home `dir`, handed `bytes` on standard input
 /// as they are, and gives back what it printed as it is.
-async fn fed(dir: &Path, url: &str, args: &[&str], bytes: &[u8]) -> (Ran, Vec<u8>) {
+pub(super) async fn fed(dir: &Path, url: &str, args: &[&str], bytes: &[u8]) -> (Ran, Vec<u8>) {
     let mut command = command_in(dir, url, args);
     command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = command.spawn().unwrap();

@@ -14,6 +14,10 @@ gives, not lines the program printed. Whoever first installs it and signs it
 in checks it by asking an agent on it something in a channel (see *What to
 check first*, below).
 
+The package treats `total_cost_usd` as the cost of one turn. Whether
+Grok Build includes earlier turns when resuming a conversation is unverified.
+If it does, card costs and spend limits count earlier turns more than once.
+
 ## Installing and signing in
 
 In xAI's own words (its user guide, *Getting started* and *Authentication*,
@@ -77,8 +81,10 @@ runs `grok`.
   sign-in it keeps itself is used before a key, so with a key `GROK_HOME`
   is a folder of the slot's own. Not tried.
 - **Behind a wall** it is shown, besides its work and its program file,
-  only its sign-in, `.grok/auth.json`, and what it is set up with,
-  `.grok/config.toml`, from the home of whoever runs the daemon. The rest
+  only its sign-in, `.grok/auth.json`, to change, and what it is set up
+  with, `.grok/config.toml`, to read (`wall.reads`: the person's own starts
+  go by that file with no wall), from the home of whoever runs the daemon.
+  Whether a turn ever writes `config.toml` is not known. The rest
   of what it keeps is the agent's own home's, so a conversation it held
   before is begun afresh once. It renews its sign-in itself: if it renews
   it by putting another file in place of `auth.json`, it cannot from behind

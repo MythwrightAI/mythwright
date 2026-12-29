@@ -47,3 +47,35 @@ pub fn read(place: &str) -> Result<Places> {
 pub fn said(place: Option<&str>) -> Result<Option<Places>> {
     place.filter(|place| !place.trim().is_empty()).map(read).transpose()
 }
+
+/// Journal names can contain a project's id. Only hand out positions the reader opens.
+pub fn for_reader(journal: &crate::Journal, place: &Places, who: &kernel::Principal) -> String {
+    let mut kept = place.clone();
+    // Pin even unnamed places before the floor rises, using the original
+    // place to resolve journals moved apart since the reader last came.
+    for one in journal.every() {
+        if place.named(one.name()).is_none() {
+            kept.name(one.name(), journal.place_in(place, &one));
+        }
+    }
+    kept.retain(|name| visible(journal, name, who));
+    at(&kept)
+}
+
+/// Only the factory and the reader's projects may cause a refresh notice.
+pub fn visible(journal: &crate::Journal, name: &str, who: &kernel::Principal) -> bool {
+    name == crate::FACTORY
+        || who.opens.every()
+        || journal.project_named(name).is_some_and(|id| who.opens(&id))
+}
+
+/// A named cursor predating a grant has no reliable position for that project.
+/// A bare sequence number carries no evidence of which projects were open.
+pub fn needs_refresh(journal: &crate::Journal, place: &Places, who: &kernel::Principal) -> bool {
+    place.has_names()
+        && journal.every().iter().any(|one| {
+            one.name() != crate::FACTORY
+                && visible(journal, one.name(), who)
+                && place.named(one.name()).is_none()
+        })
+}

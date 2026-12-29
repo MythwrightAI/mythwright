@@ -36,6 +36,8 @@ async fn channel_bring_in(
     // From a template, where one is named: a template of no project makes one of none here too.
     let template = body.get("template").and_then(Value::as_str);
     let (asked, more) = app.shaped.from_template(template, asked, more).await?;
+    // Whether one of that name may be seen, before its groups are counted in what is asked of them below.
+    super::agented::visible_if_there(&app, &who, &asked.name).await?;
     let project = asked.project.clone().or(channel.project.clone());
     let spec = SlotSpec { project, channel: Some(channel.id.clone()), ..asked };
     // In the groups said and its template's (card 1065), asked before it is made.

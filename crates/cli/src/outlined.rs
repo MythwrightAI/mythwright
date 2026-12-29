@@ -86,7 +86,10 @@ fn folder_needed(outline: &Value, path: &str, id: &str) -> Result<String, String
 /// Says, or changes, how a project's things are arranged.
 pub async fn outline(client: &Client, args: &Args) -> Result<(), String> {
     let id = args.need(2, "which project")?.to_string();
-    let things = args.words_from(3);
+    // `--put` is a switch and what is put are words, so that several follow it: one given it as `--put=<thing>` is
+    // the first of them.
+    let things: Vec<String> =
+        args.values("put").into_iter().map(str::to_string).chain(args.words_from(3)).collect();
     let (making, putting, top, inside) =
         (args.value("folder"), args.has("put"), args.has("top"), args.value("in"));
     let (before, renaming, to) = (args.value("before"), args.value("rename"), args.value("to"));

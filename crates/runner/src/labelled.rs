@@ -62,15 +62,13 @@ impl Engine {
         remove: &[String],
         by: &Principal,
     ) -> Result<Vec<String>> {
+        let keeper = self.keeper(id).await;
+        let row = keeper.process_for(id, by).await?;
         if let Some(wrong) = add.iter().chain(remove).find(|one| !a_label(one)) {
             return Err(Error::invalid(format!(
                 "`{wrong}` is no label: a label is a word of lowercase letters, digits and dashes, such as `pipeline`"
             )));
         }
-        let keeper = self.keeper(id).await;
-        let Some(row) = keeper.inner.store.process(id).await? else {
-            return Err(Error::not_found(format!("there is no process `{id}`")));
-        };
         let now = row.labelled.with(add, remove);
         if now == row.labelled {
             return Ok(self.labels_of(&row));

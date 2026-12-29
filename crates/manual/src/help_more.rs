@@ -72,6 +72,14 @@ it waits for a person, who is expected to move it to the next column. A
 review says how many look it over and how many are to pass it, the card's
 own over its column's (`{cli} board review <card>`).
 
+The first of those steps says why the card waits, where it does: the
+project's work is stopped, by whom and since when (help work); the cards
+it is behind; a role with nobody in it; its turn, with how many are worked
+at a time and which are; or a person, and what for. Where several hold at
+once, work stopped is said before all others. With --json the same is a
+field, `waits`, whose `for` is one word: the guide to the fleet lists
+them, under Why a card waits.
+
 A field of its review policy or of where its worker's questions go,
 given as `seats=3` or `asks_first=channel`, is tried over the card: what
 is expected is said as it would be, and nothing is changed. An empty value
@@ -515,6 +523,7 @@ rows and nothing else. Use the folder name for <kind>, except for
                                       its application project
                                       Off by default. To allow paid turns, run
                                       {cli} record add <application> reminders title=Watcher find=watcher on=true
+                                      with asks=<number> for the most in a day
   {folder}/teams/<project>.toml       agents; `channel`, where its fleet
                                       reports where not its own
   {folder}/boards/<project>.toml      the board's columns and their colours
@@ -556,11 +565,13 @@ changed it; a file refused as written from an earlier one says the same.
 
 `follow` has each file applied as it changes (an editor's save, a card's
 work merged into the project's folder), as you, with nobody running
-`apply`; never with what lets a program at this device, uses a secret or
-manages the factory (`shell`, `secrets:use`, `environments:secrets`,
+`apply`; never with what lets a program at this device, uses a secret, changes
+agents or manages the factory (`shell`, `secrets:use`, `environments:secrets`, `agents:write`,
 `admin`): a row that takes one of those is refused, said in the project's
 channel, and applied by hand. Whoever turns it on vouches for what lands
 in the folder within those bounds. Only a person does, as themselves.
+A team file edited by hand needs someone with `agents:write` to run
+`{cli} settings apply <project> team` even when following is on.
 
 What is changed is in effect when the command answers, for the next card:
 a card already under way keeps what it began with (help record). Without

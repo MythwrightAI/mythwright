@@ -2,15 +2,16 @@
 //! Trash together, or each given the same values, as one request that a
 //! person's choice of rows in the client makes.
 //!
-//! Every row is checked as it would be by itself (who may change the
-//! table, the row's own checks, the cells it would be given), with every
-//! row's turn held (`Collections::changing_all`) from before the first
-//! check to the end of the write, and nothing is written unless every one
-//! passes: a choice partly refused is refused whole, in the sentence the
-//! row refused says, so that nobody is left to find out which half of it
-//! happened. Then all of it is one write of the journal's, each row's
-//! event in it (`record.removed`, `record.updated`, each saying `batch`,
-//! how many went together).
+//! Every row is found for whoever asks (`opened`: one of a place they do
+//! not open is no row of the table) and checked as it would be by itself
+//! (who may change the table, the row's own checks, the cells it would be
+//! given), with every row's turn held (`Collections::changing_all`) from
+//! before the first check to the end of the write, and nothing is written
+//! unless every one passes: a choice partly refused is refused whole, in the
+//! sentence the row refused says, so that nobody is left to find out which
+//! half of it happened. Then all of it is one write of the journal's, each
+//! row's event in it (`record.removed`, `record.updated`, each saying
+//! `batch`, how many went together).
 //!
 //! Taken away, they are one thing in the Trash: the first row, with the
 //! others kept beside it as the pages under a page are (`with`), and
@@ -84,29 +85,16 @@ fn together(collection: &Collection, doing: &str) -> Result<()> {
 
 impl Records {
     /// The table `project`'s `table`, with each of `ids` as a row of it, in
-    /// the order asked: any that is not refuses all of them.
+    /// the order asked: any that is not, or that `by` does not open, refuses
+    /// all of them.
     async fn rows_of(
         &self,
         (project, table): (&str, &str),
         ids: &[String],
+        by: &Principal,
     ) -> Result<(Collection, Vec<Record>)> {
         let collection = self.collections.get(project, &kernel::text::slug(table)).await?;
-        let mut rows = Vec::with_capacity(ids.len());
-        for id in ids {
-            let found = self
-                .collections
-                .record(id)
-                .await
-                .ok()
-                .filter(|(of, _)| of.project == collection.project && of.name == collection.name);
-            let Some((_, record)) = found else {
-                return Err(Error::not_found(format!(
-                    "{id} is not a row of `{}` of `{}`: nothing was done to any of the rows",
-                    collection.name, collection.project
-                )));
-            };
-            rows.push(record);
-        }
+        let rows = self.collections.all_of(&collection, ids, by).await?;
         Ok((collection, rows))
     }
 
@@ -124,8 +112,8 @@ impl Records {
         let collection = self.collections.get(project, &kernel::text::slug(table)).await?;
         together(&collection, "taken away")?;
         collection.may_change(by)?;
-        let _turns = self.collections.turns_of_many(&collection, &ids).await?;
-        let (collection, records) = self.rows_of((project, table), &ids).await?;
+        let _turns = self.collections.turns_of_many(&collection, &ids, by).await?;
+        let (collection, records) = self.rows_of((project, table), &ids, by).await?;
         for record in &records {
             ::typed::models::not_removed_held(&collection, &record.id, &record.data)?;
             self.collections.not_its_own(&collection, &record.id, by).await?;
@@ -176,7 +164,7 @@ impl Records {
             )));
         }
         let _turns = self.collections.changing_all(&[], &ids).await;
-        self.rows_of((project, table), &ids).await?;
+        self.rows_of((project, table), &ids, by).await?;
         let mut changes = Vec::new();
         for id in &ids {
             if let Checking::Change(checked) = self.checked(id, fields.clone(), by).await? {
@@ -213,14 +201,33 @@ impl Records {
 }
 
 impl Collections {
+    /// Each of `ids` as a row of `collection` that `by` opens, in the order
+    /// asked: the first that is none refuses all of them, and one they do
+    /// not open in the words of one that is not there.
+    async fn all_of(&self, collection: &Collection, ids: &[String], by: &Principal) -> Result<Vec<Record>> {
+        let found = self.rows_for(collection, ids, by).await?;
+        let each = ids.iter().zip(found).map(|(id, record)| {
+            record.ok_or_else(|| {
+                Error::not_found(format!(
+                    "{id} is not a row of `{}` of `{}`: nothing was done to any of the rows",
+                    collection.name, collection.project
+                ))
+            })
+        });
+        each.collect()
+    }
+
     /// The turns of rows `ids` of `collection`, taken in the order taking one
     /// row away takes them: the turn its model's keeper arranges its records
     /// under first, where it has one, then each row's and each that goes with
-    /// it (`trash::arranging`).
+    /// it (`trash::arranging`). What goes with a row is asked only of rows
+    /// `by` opens; what goes with a page is of the page's own place always
+    /// (`topics::tree`), so nothing else is asked of it.
     async fn turns_of_many(
         &self,
         collection: &Collection,
         ids: &[String],
+        by: &Principal,
     ) -> Result<Vec<tokio::sync::OwnedMutexGuard<()>>> {
         let keeper = self.keeper_of(collection);
         let Some((keeper, arranging)) =
@@ -230,8 +237,7 @@ impl Collections {
         };
         let mut turns = vec![self.changing(arranging).await];
         let mut all = ids.to_vec();
-        for id in ids {
-            let Some(record) = self.record(id).await.ok().map(|(_, record)| record) else { continue };
+        for record in self.all_of(collection, ids, by).await? {
             let (keeper, table) = (keeper.clone(), collection.clone());
             let asked =
                 move |connection: &mut rusqlite::Connection| keeper.goes_with(connection, &table, &record);

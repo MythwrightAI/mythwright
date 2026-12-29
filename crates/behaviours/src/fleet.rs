@@ -13,11 +13,14 @@
 //! for a person is told by what is attached to it (`std/told`,
 //! `std/chain`), as the text attached them.
 
-use behaviour::{Meta, Use, View};
+use behaviour::{Meta, Setting, Use, View};
 use serde_json::{Map, Value, json};
 
 use crate::stage::{Handler, handler, heard, heard_or, heard_text};
-use crate::stepped::{Did, Stands, Steps, ended, one_of, shown, takes};
+use crate::stepped::{
+    ACTIVATES_WORDS, Did, SEGMENT_CELLS, STAGE_CELLS, STAGE_WORDS, Stands, Steps, ended, naming, naming_in,
+    one_of, shown, takes, wording,
+};
 use crate::tables;
 
 pub const NAME: &str = "std/fleet";
@@ -124,6 +127,15 @@ const SAYS: &[&str] = &[
     "train.landed",
 ];
 
+/// `settings` saying which of them name blueprints that the fleet, or what it lays in its tables, begins.
+fn named(settings: Vec<Setting>) -> Vec<Setting> {
+    let settings = naming(naming(settings, "review"), "proposal");
+    let settings = naming_in(naming_in(settings, "agents", &["activates"]), "stages", STAGE_CELLS);
+    let settings = wording(settings, "agents", "activates", ACTIVATES_WORDS);
+    let settings = wording(settings, "stages", "does", STAGE_WORDS);
+    naming_in(naming_in(settings, "segments", SEGMENT_CELLS), "gate", SEGMENT_CELLS)
+}
+
 pub fn behaviour() -> Stands {
     let mut all = vec![
         ("project", "text", None, "The project whose board this works."),
@@ -190,7 +202,7 @@ pub fn behaviour() -> Stands {
         name: NAME.into(),
         version: VERSION.into(),
         description: DESCRIPTION.into(),
-        takes: one_of(takes(&all), "planned", &["backlog", "ready"]),
+        takes: named(one_of(takes(&all), "planned", &["backlog", "ready"])),
         hears: heard_by().iter().map(Handler::hears).collect(),
         does: does.iter().map(|one| one.to_string()).collect(),
         requires: holds

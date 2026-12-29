@@ -54,6 +54,10 @@ pub struct Record {
     pub edited: i64,
     #[serde(default)]
     pub edited_by: Option<String>,
+    /// Who authorized the cells of a guarded row, independent of comments
+    /// and the person or agent credited for an approved change.
+    #[serde(skip)]
+    pub written_by: Option<String>,
     /// How many of the ids it names are kept from whoever it was read for,
     /// by field: cards of another board they may not read (card 1119).
     /// Nothing of a row read whole.
@@ -83,10 +87,9 @@ pub fn is_record_id(project: &str, collection: &str, id: &str) -> bool {
 }
 
 /// The columns a record is read by, in the order [`read_record`] reads them.
-pub const RECORD: &str =
-    "id, project, collection, number, data, position, created_by, created, updated, edited, edited_by";
+pub const RECORD: &str = "id, project, collection, number, data, position, created_by, created, updated, edited, edited_by, written_by";
 /// How many those are: what a statement reads after them begins here.
-pub const READ: usize = 11;
+pub const READ: usize = 12;
 
 /// A record from a row read by [`RECORD`].
 pub fn read_record(row: &rusqlite::Row<'_>) -> rusqlite::Result<Record> {
@@ -102,6 +105,7 @@ pub fn read_record(row: &rusqlite::Row<'_>) -> rusqlite::Result<Record> {
         updated: row.get(8)?,
         edited: row.get::<_, Option<i64>>(9)?.unwrap_or_else(|| row.get(8).unwrap_or_default()),
         edited_by: row.get(10)?,
+        written_by: row.get(11)?,
         withheld: BTreeMap::new(),
     })
 }
@@ -111,7 +115,7 @@ pub fn read_record(row: &rusqlite::Row<'_>) -> rusqlite::Result<Record> {
 pub fn put_record(connection: &rusqlite::Connection, row: &Record, over: bool) -> rusqlite::Result<usize> {
     let how = if over { "INSERT OR REPLACE" } else { "INSERT" };
     connection.execute(
-        &format!("{how} INTO records ({RECORD}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"),
+        &format!("{how} INTO records ({RECORD}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)"),
         rusqlite::params![
             row.id,
             row.project,
@@ -123,22 +127,27 @@ pub fn put_record(connection: &rusqlite::Connection, row: &Record, over: bool) -
             row.created,
             row.updated,
             row.edited,
-            row.edited_by
+            row.edited_by,
+            row.written_by
         ],
     )
 }
 
-/// The newest rows of a table kept here, at most `most`, the newest first.
+/// The newest rows of a table kept here, at most `most`, the newest first:
+/// those older than the row of number `before`, where one is given.
 pub fn newest(
     connection: &rusqlite::Connection,
     project: &str,
     table: &str,
+    before: Option<i64>,
     most: usize,
 ) -> rusqlite::Result<Vec<Record>> {
     let mut asked = connection.prepare_cached(&format!(
-        "SELECT {RECORD} FROM records WHERE project = ?1 AND collection = ?2 ORDER BY number DESC LIMIT ?3"
+        "SELECT {RECORD} FROM records WHERE project = ?1 AND collection = ?2 AND number < ?3
+         ORDER BY number DESC LIMIT ?4"
     ))?;
-    asked.query_map(rusqlite::params![project, table, most as i64], read_record)?.collect()
+    let before = before.unwrap_or(i64::MAX);
+    asked.query_map(rusqlite::params![project, table, before, most as i64], read_record)?.collect()
 }
 
 /// Where a window is read from, as it is asked.

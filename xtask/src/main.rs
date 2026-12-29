@@ -8,7 +8,8 @@
 //!                              the same, for what changed since where this
 //!                              checkout left REV, committed or not
 //! cargo xtask check --only GATE one gate by its name, as `offline`
-//! cargo xtask check --nightly  every gate, `size` and `budget` said but not failing (decision 0020)
+//! cargo xtask check --nightly  every gate, `size` and `budget` said but not failing, and a test that failed
+//!                              run once more, named at the end where it then passed (decision 0020)
 //! cargo xtask rename --display "New Name" [--id new-name] [--cli nn]
 //! cargo xtask timings          how long each gate has been taking, and
 //!                              which tests were the slowest in the last run
@@ -267,8 +268,12 @@ fn check(repo: &Repo, args: &[String]) -> ExitCode {
             Err(problem) => return fail(&problem),
         },
     };
-    // A nightly release's check: the gates held for a version are said, and do not fail it (decision 0020).
+    // A nightly release's check: the gates held for a version are said, and do not fail it, and a test that failed
+    // is run once more (decision 0020).
     let nightly = args.iter().any(|arg| arg == "--nightly");
+    if nightly {
+        suites::try_again();
+    }
     // One gate by its name, as `--only offline`: for running a slow gate alone, never in place of the whole check.
     let only =
         args.iter().position(|arg| arg == "--only").and_then(|at| args.get(at + 1)).map(String::as_str);
@@ -338,10 +343,28 @@ fn check(repo: &Repo, args: &[String]) -> ExitCode {
             held.join(", ")
         );
     }
+    // Whether or not the check passes: a test that failed is never passed over without a word.
+    let again = suites::passed_again();
+    if !again.tests.is_empty() {
+        println!("what was said by the tests that failed and then passed:");
+        for line in again.said.iter().take(SAID_FIRST) {
+            println!("         {line}");
+        }
+        if again.said.len() > SAID_FIRST {
+            println!("         ... and {} more", again.said.len() - SAID_FIRST);
+        }
+        for test in &again.tests {
+            println!("{}{test}", xtask::again::SAID);
+        }
+    }
     if failed.is_empty() {
         println!(
             "{}",
-            if held.is_empty() { "all gates passed" } else { "every gate a nightly needs passed" }
+            if held.is_empty() && again.tests.is_empty() {
+                "all gates passed"
+            } else {
+                "every gate a nightly needs passed"
+            }
         );
         ExitCode::SUCCESS
     } else {
@@ -349,6 +372,9 @@ fn check(repo: &Repo, args: &[String]) -> ExitCode {
         ExitCode::FAILURE
     }
 }
+
+/// How many lines are printed of what tests said that failed and then passed.
+const SAID_FIRST: usize = 200;
 
 /// How many of the slowest tests `timings` names.
 const SLOWEST: usize = 15;

@@ -187,8 +187,9 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             let project = project_of(&cx, &args)?;
             let name = text(&args, "name").unwrap_or_default();
             let spec = studio::declared(&args, cx.behaviour())?;
-            let collection =
-                studio.collections.ensure(&project, &name, spec, Some(cx.process()), cx.principal()).await?;
+            let previous=cx.labels().get(runner::Engine::SHIPPED_ONLY).and_then(|limit|limit.strip_prefix(studio::collections::NEW_OR_MINE));
+            let spec=if previous.is_some(){spec.anew(true)}else{spec};
+            let collection = studio.collections.ensure_from(&project,&name,spec,Some(cx.process()),cx.principal(),previous.filter(|id| !id.is_empty())).await?;
             // The instance whose behaviour said so is the one that has it, and is kept running for it: but one that
             // only works with it as it goes, which ends with what called it (card 1488).
             if args.get("holds").and_then(Value::as_bool) != Some(false) {

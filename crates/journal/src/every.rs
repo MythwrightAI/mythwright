@@ -42,7 +42,7 @@ use crate::{EventQuery, Follow, Journal};
 /// A place among the events of every journal of a factory: for each
 /// journal it names, by what the journal is called, the number of the
 /// last of its events that was dealt with; and for every other journal
-/// one number, which is nought unless it was made from a number alone.
+/// one number, also used for journals hidden from a reader.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Places {
     /// The place in a journal that is not named.
@@ -51,6 +51,22 @@ pub struct Places {
 }
 
 impl Places {
+    pub(crate) fn has_names(&self) -> bool {
+        !self.each.is_empty()
+    }
+
+    /// Cover the places left out so that reconnecting does not replay them.
+    /// The caller must first name every place it wants to keep, even at the old floor.
+    pub(crate) fn retain(&mut self, keep: impl Fn(&str) -> bool) {
+        self.each.retain(|name, seq| {
+            let kept = keep(name);
+            if !kept {
+                self.floor = self.floor.max(*seq);
+            }
+            kept
+        });
+    }
+
     /// The place after every event numbered `seq` or below, in whichever
     /// journal: what a single number means.
     pub fn above(seq: u64) -> Places {
@@ -221,7 +237,7 @@ pub struct FollowEvery {
     /// Which part is looked at first next time, so that one journal
     /// with a great deal to say does not keep another from being heard.
     turn: usize,
-    /// Which part the event last handed over came from.
+    /// Which part the event or gap last handed over came from.
     last: Option<usize>,
     /// Completes when a journal is made, and gives back what says so:
     /// kept across the times this is asked, since what waits to be told
@@ -413,15 +429,20 @@ impl Journal {
 }
 
 impl FollowEvery {
-    /// Takes up each journal there is that it does not follow yet, from
-    /// its place: its beginning, for one the place says nothing of.
+    /// Takes up each journal it does not follow yet. The floor can come
+    /// from another hidden journal with a higher block of numbers. Stop
+    /// at this one's end so its next event is heard if access changes.
     fn join(&mut self) {
         for journal in self.journal.every() {
             if self.parts.iter().all(|(name, _)| name != journal.name()) {
-                let from = self.journal.place_in(&self.places, &journal);
-                if from != self.places.of(journal.name()) {
-                    self.places.name(journal.name(), from);
-                }
+                let from = match self.places.named(journal.name()) {
+                    Some(seq) => seq,
+                    None => {
+                        let seq = self.journal.place_in(&self.places, &journal).min(journal.last_seq());
+                        self.places.name(journal.name(), seq);
+                        seq
+                    }
+                };
                 let follow = journal.follow(from, self.topics.clone());
                 self.parts.push((journal.name().to_string(), Part::Ready(Box::new(follow))));
             }
@@ -446,6 +467,22 @@ impl FollowEvery {
     /// and not kept is gone, and is read another way by whoever needs it.
     pub async fn next_or_behind(&mut self) -> Result<Option<Arc<Event>>> {
         Ok(self.next_or_why().await?.ok())
+    }
+
+    /// Follow all journals so a grant takes effect live, but only report gaps
+    /// in a journal this reader can see. Events still need their own checks.
+    pub async fn next_for(
+        &mut self,
+        who: &kernel::Principal,
+    ) -> Result<std::result::Result<Arc<Event>, crate::Behind>> {
+        loop {
+            let next = self.next_or_why().await?;
+            if next.is_ok()
+                || self.heard_in().is_some_and(|name| crate::cursor::visible(&self.journal, name, who))
+            {
+                return Ok(next);
+            }
+        }
     }
 
     /// The next matching event of any journal, or why following one of them is behind ([`crate::Follow::next_or_why`]):
@@ -482,7 +519,7 @@ impl FollowEvery {
                         self.places.put(name, follow.cursor());
                         *part = Part::Ready(follow);
                         self.turn = (at + 1) % many;
-                        if matches!(next, Ok(Ok(_))) {
+                        if next.is_ok() {
                             self.last = Some(at);
                         }
                         return Poll::Ready(next);
@@ -514,7 +551,7 @@ impl FollowEvery {
         places
     }
 
-    /// What the journal the event last handed over came from is called.
+    /// What the journal the event or gap last handed over came from is called.
     pub fn heard_in(&self) -> Option<&str> {
         self.last.and_then(|at| self.parts.get(at)).map(|(name, _)| name.as_str())
     }

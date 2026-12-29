@@ -391,3 +391,74 @@ async fn the_hub_hears_when_what_a_member_runs_changes() {
     told(2).await;
     assert_eq!(rig.hub.gateway.devices().await.unwrap()[0].info.as_ref().unwrap().instances, 1);
 }
+
+#[tokio::test]
+async fn hub_reach_survives_a_device_restart_but_a_removed_local_actor_has_none() {
+    let mut rig = Rig::linked().await;
+    let identity = &rig.member.studio.identity;
+    let opener = identity.opener();
+    let engine = rig.member.engine.downgrade();
+    rig.member.journal.opened_with(journal::Opened {
+        actor: Arc::new(move |actor| opener.opens_of_actor(actor)),
+        process: Arc::new(move |id| engine.upgrade().and_then(|engine| engine.whose_now(id))),
+    });
+    // A local actor once named on shop has lost their last membership.
+    let members = identity.membered().clone();
+    rig.member
+        .journal
+        .write(move |writing| {
+            let by = kernel::Source::actor("system");
+            members.name_on(writing, "shop", "user:ada", &by)?;
+            members.take_off(writing, "shop", "user:ada", &by)
+        })
+        .await
+        .unwrap();
+    assert_eq!(identity.opens_of_actor("user:ada"), kernel::Opens::nothing());
+    let child = plan(
+        "resident",
+        &[],
+        vec![step_of("first", "test.where", json!({})), step_of("second", "test.hold", json!({}))],
+        json!({}),
+    );
+    let name = child.named();
+    rig.shared.planned.add(child);
+    let mut local = runner::Apply::new(name.clone(), ada());
+    local.project = Some("shop".into());
+    local.params.insert("hub".into(), json!(true));
+    assert!(rig.member.engine.apply(local).await.err().unwrap().to_string().contains("there is no project"));
+    for round in 0..2 {
+        for (action, args) in [
+            ("instance.start", json!({"blueprint":name,"key":"resident"})),
+            ("instance.stop", json!({"key":"resident"})),
+        ] {
+            let plan = plan(
+                &format!("dispatch-{round}-{}", if action == "instance.start" { "start" } else { "stop" }),
+                &[],
+                vec![step_of("there", action, args).on("builder-1")],
+                json!({}),
+            );
+            let mut request = runner::Apply::new(plan.named(), ada());
+            request.project = Some("shop".into());
+            rig.shared.planned.add(plan);
+            let applied = rig.hub.engine.apply(request).await.unwrap();
+            let run = rig.hub.finished(&applied).await;
+            assert_eq!(run.status, RunStatus::Ok, "{run:?}");
+            let out = &step(&run, "there").output;
+            if action == "instance.stop" {
+                assert_eq!(out["stopped"], true);
+            } else {
+                assert_eq!(out["status"], "ok", "{out}");
+                if round == 0 {
+                    rig.member.restart().await;
+                    rig.until_unlinked().await;
+                    rig.member.engine.resume().await.unwrap();
+                    let saved = rig.member.engine.process(out["instance"].as_str().unwrap()).await.unwrap();
+                    assert_eq!(serde_json::json!(saved.principal.kind), "hub");
+                    assert_eq!(saved.principal.actor(), "user:ada");
+                    rig.member.gateway.start().await.unwrap();
+                    rig.until_linked().await;
+                }
+            }
+        }
+    }
+}

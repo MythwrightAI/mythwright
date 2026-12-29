@@ -241,6 +241,7 @@ async fn somebody_named_in_a_channel_finds_it_in_their_inbox_which_nobody_else_r
         parts: None,
         agent: None,
         noticed: None,
+        project: None,
     };
     let told = keeper.tell(build("run_1/tell")).await.unwrap().unwrap();
     assert_eq!(keeper.tell(build("run_1/tell")).await.unwrap(), None, "the same telling done twice");
@@ -521,6 +522,7 @@ async fn a_key_that_only_changes_a_box_has_each_change_made_and_answered_and_one
             parts: None,
             agent: None,
             noticed: None,
+            project: None,
         };
         keeper.tell(tell).await.unwrap().unwrap().id
     };

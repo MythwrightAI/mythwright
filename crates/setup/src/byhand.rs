@@ -52,9 +52,14 @@ pub async fn add(
     mut more: Fields,
     who: &Principal,
 ) -> Result<Slot> {
+    // Before anything is said of the agent there is: the right, and then whether one from outside is there for `who`.
+    who.require("agents:write")?;
     taken_in(&mut spec, &mut more)?;
     let name = kernel::text::slug(&spec.name);
     let existing = agents.find(&name).await?;
+    if let Some(slot) = &existing {
+        agents::external::may_change(slot, who)?;
+    }
     if spec.adapter.as_deref() == Some(EXTERNAL) || existing.as_ref().is_some_and(Slot::external) {
         if more.contains_key("activates") {
             return Err(Error::invalid(format!(
@@ -98,12 +103,20 @@ pub async fn add(
         })
         .unwrap_or_default();
     // What it is to activate, refused before anything is applied (card 1204).
-    if let Some(said) = more.get("activates") {
-        agents::reacting::may_activate(engine, project.as_deref(), Some(said)).await?;
-    }
+    // Nothing lends to one added by hand: were its own text limited, the step that sets it up asks.
     let mut params = base(&brought, existing.as_ref());
-    params.extend(said(&spec));
-    params.extend(more);
+    if let Some(said) = more.get("activates") {
+        let names = (who, params.get("activates"));
+        agents::reacting::may_activate(engine, project.as_deref(), Some(said), None, Some(names)).await?;
+    }
+    // Its text is handed on as found below, and so is asked nothing: a project's own may have other settings that name
+    // blueprints, and what is newly said of those is asked here. What the agent has goes on, whoever changes the rest.
+    let mut new = said(&spec);
+    new.extend(more);
+    if let Some(text) = engine.source_named(TEXT, project.as_deref()).await {
+        engine.may_name_in(&text, project.as_deref(), &new, Some(&params), who).await?;
+    }
+    params.extend(new);
     may_apply(who, Some(&params))?;
     // Added by hand, it holds what it is given and nothing unless it is
     // given something: a new one told no scopes holds none.
@@ -541,7 +554,10 @@ async fn applied(
     environment: String,
     who: &Principal,
 ) -> Result<()> {
-    let applied = engine.apply(request(name, params, project, environment, who)).await?;
+    // Found here and given: what it is newly to activate was asked of whoever says it (`add`), and what it activates
+    // already goes with it to another project or environment, where nothing of it is there yet to go by.
+    let source = engine.source_named(TEXT, project.as_deref()).await;
+    let applied = engine.apply(Apply { source, ..request(name, params, project, environment, who) }).await?;
     let Some(run) = applied.run else { return Ok(()) };
     let finished = engine.wait_run(&run).await?;
     if finished.status == RunStatus::Ok {

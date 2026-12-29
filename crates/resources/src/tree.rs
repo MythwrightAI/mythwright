@@ -440,6 +440,21 @@ pub fn apply(kept: Option<&Tree>, seen: &[String], op: &Op) -> Result<Applied, S
     Ok(Applied { tree, changed, done })
 }
 
+/// `items`, as they are drawn, without each folder that holds no thing at any depth: what whoever does not open the
+/// workspace is handed, whom a folder's name alone would tell of what they may not see.
+pub fn without_empty(items: Vec<Node>) -> Vec<Node> {
+    items
+        .into_iter()
+        .filter_map(|node| match node {
+            Node::Folder { id, name, items } => {
+                let items = without_empty(items);
+                (!items.is_empty()).then_some(Node::Folder { id, name, items })
+            }
+            thing => Some(thing),
+        })
+        .collect()
+}
+
 /// What the panel draws of a tree handed to a reader: its nodes that are there now (an implied node that still is,
 /// every link and folder), and the implied nodes it does not name after them at the top, in the order handed.
 pub fn drawn(tree: &Tree, implied: &[String]) -> Vec<Node> {

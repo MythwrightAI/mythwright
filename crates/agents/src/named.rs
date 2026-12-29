@@ -2,7 +2,8 @@
 //! somebody wrote is read for whom it asks (a channel's message, a page's or a document's reply or comment, a card's
 //! comment). Asked, it is said in the write that queues the agent's turn, so that no turn is queued for a name with
 //! nobody told whose name it was, and none is said to have been asked that was not; not asked, it is said with why, so
-//! that a name dropped is something that happened too, which the factory's Agent requests keep as a row.
+//! that a name dropped is something that happened too, which the factory's Agent requests keep as a row. Nothing is said
+//! of a name that found nobody, and one of an agent whoever wrote it is not shown is such a name (`crate::found`).
 
 use journal::Writing;
 use kernel::{Result, Source};
@@ -109,6 +110,10 @@ impl Agents {
             Ok(found) if found.store != studio::Store::Documents => {}
             _ => return,
         }
+        let Ok(mut slots) = self.slots().await else { return };
+        // One whoever wrote it is not shown is a name nobody has (`crate::found`).
+        let unshown = self.unshown(&slots, &mentioned, &by).await;
+        slots.retain(|slot| !unshown.contains(&slot.name));
         let named = Named {
             by,
             from: "row",
@@ -122,7 +127,6 @@ impl Agents {
             workspace: None,
             takes: event.source.takes.clone(),
         };
-        let Ok(slots) = self.slots().await else { return };
         for slot in slots.iter().filter(|slot| !slot.external() && mentioned.contains(&slot.name)) {
             let why =
                 "a comment on a row of a table asks no agent: name it on a card, a page or in a channel";

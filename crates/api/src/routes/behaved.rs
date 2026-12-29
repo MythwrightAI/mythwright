@@ -12,6 +12,11 @@
 //! and what runs a version goes on with it; taken away, the name finds
 //! what ships again for what begins from then.
 //!
+//! A request that names a project is that project's before it is anything
+//! else ([`held`]): the layer of the paths (`doors`) sees none of these
+//! names, which are in a query or a body. Which versions somebody is shown
+//! is `modules::known`'s, by the projects they open.
+//!
 //! What a behaviour is and how it is read is `behaviour`'s; loading one and
 //! running it held to its fuel, memory and time is `modules`', which keeps
 //! each version (`modules::Kept`). These routes are the door to it, as the
@@ -22,8 +27,8 @@ use std::collections::BTreeMap;
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
-use behaviour::Kind;
-use kernel::Error;
+use behaviour::{Behaviours, Kind};
+use kernel::{Error, Principal};
 use runner::ProcessFilter;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -54,13 +59,29 @@ impl For {
     }
 }
 
-async fn list(State(app): State<App>, Auth(who): Auth, Query(asked): Query<For>) -> ApiResult<Json<Value>> {
-    who.require("blueprints:read")?;
-    let mut listed = json!({ "blueprints": app.behaviours.list() });
-    if let Some(project) = asked.of() {
+/// Holds a request to the project it is for, where it is for one, and to
+/// `scope`: a project `who` does not open is answered as one that is not
+/// there, before anything of it is looked up and before anything of the
+/// request is read, compiled or refused.
+async fn held(app: &App, who: &Principal, scope: &str, project: Option<&str>) -> Result<(), Error> {
+    if let Some(project) = project
+        && !who.opens(project)
+    {
+        return Err(Error::not_found(format!("there is no project `{project}`")));
+    }
+    who.require(scope)?;
+    if let Some(project) = project {
         app.studio.projects.get(project).await?;
+    }
+    Ok(())
+}
+
+async fn list(State(app): State<App>, Auth(who): Auth, Query(asked): Query<For>) -> ApiResult<Json<Value>> {
+    held(&app, &who, "blueprints:read", asked.of()).await?;
+    let mut listed = json!({ "blueprints": app.behaviours.list_for(&who) });
+    if let Some(project) = asked.of() {
         listed["project"] = json!(project);
-        listed["own"] = json!(app.behaviours.list_own(project));
+        listed["own"] = json!(app.behaviours.list_own_for(project, &who));
     }
     Ok(Json(listed))
 }
@@ -95,7 +116,8 @@ pub(crate) use deployed::vouch_as;
 /// started that, as a project's own text ran only as somebody vouched
 /// for it.
 async fn load(State(app): State<App>, Auth(who): Auth, Json(asked): Json<Load>) -> ApiResult<Json<Value>> {
-    who.require("blueprints:run")?;
+    let project = asked.project.as_deref().filter(|project| !project.is_empty());
+    held(&app, &who, "blueprints:run", project).await?;
     let kind = match (&asked.kind, &asked.file) {
         (Some(word), _) => modules::kind_of(word).map_err(Error::invalid)?,
         (None, Some(file)) => modules::kind_of_file(file).ok_or_else(|| {
@@ -106,10 +128,6 @@ async fn load(State(app): State<App>, Auth(who): Auth, Json(asked): Json<Load>) 
         })?,
         (None, None) => Kind::Script,
     };
-    let project = asked.project.as_deref().filter(|project| !project.is_empty());
-    if let Some(project) = project {
-        app.studio.projects.get(project).await?;
-    }
     let vouch = vouch_as(&app.engine, &who);
     let loading = modules::Loading {
         kind,
@@ -137,17 +155,13 @@ async fn show(
     Path(name): Path<String>,
     Query(asked): Query<For>,
 ) -> ApiResult<Json<Value>> {
-    who.require("blueprints:read")?;
-    let mut versions = app.behaviours.versions(&name).unwrap_or_default();
+    held(&app, &who, "blueprints:read", asked.of()).await?;
     let shipped = shipped_meta(&app, &name);
-    if versions.is_empty() && shipped.is_none() {
-        return Err(app
-            .behaviours
-            .versions(&name)
-            .err()
-            .unwrap_or_else(|| Error::not_found(name.clone()))
-            .into());
-    }
+    let mut versions = match app.behaviours.versions_for(&name, &who) {
+        Ok(versions) => versions,
+        Err(_) if shipped.is_some() => Vec::new(),
+        Err(why) => return Err(why.into()),
+    };
     let factory = app.behaviours.list().into_iter().any(|one| one["name"] == name);
     if let Some(meta) = &shipped {
         versions.push(json!({
@@ -174,7 +188,6 @@ async fn show(
         }
     }
     if let Some(project) = asked.of() {
-        app.studio.projects.get(project).await?;
         answer["project"] = json!(project);
         answer["finds"] = finds(&app, project, &name);
     }
@@ -226,21 +239,18 @@ async fn source(
     Path(name): Path<String>,
     Query(asked): Query<For>,
 ) -> ApiResult<Json<Value>> {
-    who.require("blueprints:read")?;
-    let mut answer = source_of(&app, &name, asked.of()).await?;
+    held(&app, &who, "blueprints:read", asked.of()).await?;
+    let mut answer = source_of(&app, &who, &name, asked.of())?;
     // What it is held to as it is loaded, where it says: a script's cases.
-    let found = app.engine.behaviour_found(asked.of(), &name, answer["version"].as_str());
+    let found = app.behaviours.found_by(&who).find_for(asked.of(), &name, answer["version"].as_str());
     answer["cases"] = found.map_or(json!([]), |found| json!(found.meta().cases));
     Ok(Json(answer))
 }
 
-async fn source_of(app: &App, name: &str, project: Option<&str>) -> Result<Value, Error> {
-    if let Some(project) = project {
-        app.studio.projects.get(project).await?;
-        if let Some(version) = app.behaviours.own_of(project, name) {
-            let text = app.behaviours.source(name, Some(&version))?;
-            return Ok(json!({ "name": name, "version": version, "written": "javascript", "source": text }));
-        }
+fn source_of(app: &App, who: &Principal, name: &str, project: Option<&str>) -> Result<Value, Error> {
+    if let Some(version) = project.and_then(|project| app.behaviours.own_of(project, name)) {
+        let text = app.behaviours.source_for(name, Some(&version), who)?;
+        return Ok(json!({ "name": name, "version": version, "written": "javascript", "source": text }));
     }
     if let Some((_, text)) = behaviours::SCRIPTS.iter().find(|(called, _)| *called == name) {
         let version = shipped_meta(app, name).map(|meta| meta.version);
@@ -259,7 +269,7 @@ async fn source_of(app: &App, name: &str, project: Option<&str>) -> Result<Value
             "models": MODELS,
         }));
     }
-    let text = app.behaviours.source(name, None)?;
+    let text = app.behaviours.source_for(name, None, who)?;
     let version = app.engine.behaviour_meta(name).map(|meta| meta.version);
     Ok(json!({ "name": name, "version": version, "written": "javascript", "source": text }))
 }
@@ -272,10 +282,7 @@ async fn removed(
     Path(name): Path<String>,
     Query(asked): Query<For>,
 ) -> ApiResult<Json<Value>> {
-    who.require("blueprints:run")?;
-    if let Some(project) = asked.of() {
-        app.studio.projects.get(project).await?;
-    }
+    held(&app, &who, "blueprints:run", asked.of()).await?;
     let was = app.behaviours.remove(asked.of(), &name, &who).await?;
     let now = match asked.of() {
         Some(project) => finds(&app, project, &name),
@@ -310,11 +317,8 @@ async fn current(
     Path(name): Path<String>,
     Json(asked): Json<Current>,
 ) -> ApiResult<Json<Value>> {
-    who.require("blueprints:run")?;
     let project = asked.project.as_deref().filter(|project| !project.is_empty());
-    if let Some(project) = project {
-        app.studio.projects.get(project).await?;
-    }
+    held(&app, &who, "blueprints:run", project).await?;
     app.behaviours.make_current_in(project, &name, &asked.version, &who).await?;
     Ok(Json(json!({ "name": name, "current": asked.version, "project": project })))
 }
@@ -333,21 +337,22 @@ struct Tried {
 /// Asks a behaviour once with a view: its answer and whether it is read,
 /// or why its asking failed. Nothing is done of it. Any behaviour may be
 /// asked, one that ships among them, so that one of somebody's own can be
-/// set beside it on the same view.
+/// set beside it on the same view; but a version loaded only where whoever
+/// asks opens nothing is one nobody has.
 async fn tried(
     State(app): State<App>,
     Auth(who): Auth,
     Path(name): Path<String>,
     Json(asked): Json<Tried>,
 ) -> ApiResult<Json<Value>> {
-    who.require("blueprints:read")?;
+    let project = asked.project.as_deref().filter(|project| !project.is_empty());
+    held(&app, &who, "blueprints:read", project).await?;
     let view = match asked.view {
         Value::Null => json!({}),
         view => view,
     };
-    let project = asked.project.as_deref().filter(|project| !project.is_empty());
-    let found =
-        app.engine.behaviour_found(project, &name, asked.version.as_deref()).map_err(Error::not_found)?;
+    let kept = app.behaviours.found_by(&who);
+    let found = kept.find_for(project, &name, asked.version.as_deref()).map_err(Error::not_found)?;
     Ok(Json(modules::kept::asked(found, &view).await?))
 }
 

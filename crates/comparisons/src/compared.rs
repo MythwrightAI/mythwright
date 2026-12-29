@@ -145,12 +145,21 @@ impl Comparisons {
     /// Starts a comparison, as `by`: from now, what a step starts under
     /// the name `of` is started one of `ways`.
     pub async fn compare(&self, asked: Compare, by: &Principal) -> Result<Comparison> {
+        if let Some(project) = asked.project.as_deref().filter(|p| !p.is_empty())
+            && !by.opens(project)
+        {
+            return Err(Error::not_found(format!("there is no project `{project}`")));
+        }
         // Whoever starts one may apply what it starts, each by its name, before anything is read or kept.
         crate::shaped::may_apply(&asked.of, &asked.ways, &asked.also, by)?;
         // An asked comparison asked for again is answered as it is, with
         // the ways that are new added ([`Comparisons::ask_again`]).
         let _one = self.kept.starting.lock().await;
         if let Some(kept) = self.compared().await.into_iter().find(|one| one.name == asked.name) {
+            // Names are shared. Check the stored project under the same lock as creation.
+            if kept.project.as_deref().is_some_and(|p| !by.opens(p)) {
+                return Err(Error::not_found(format!("there is no comparison called `{}`", kept.name)));
+            }
             return self.ask_again(kept, asked, by).await;
         }
         let one = self.begun(asked, by).await?;
@@ -254,7 +263,12 @@ impl Comparisons {
                 other.name, other.name
             )));
         }
-        let Some(written) = self.engine.source_named(&of, seen).await else {
+        // A version is asked for whoever names it, but where the comparison there is says it already.
+        let found = match all.iter().any(|one| one.name == name && one.of == of) {
+            true => self.engine.source_named(&of, seen).await,
+            false => self.engine.source_named_by(&of, seen, by).await,
+        };
+        let Some(written) = found else {
             return Err(Error::not_found(format!("there is no blueprint called `{of}` to compare ways of")));
         };
         if ways.is_empty() {
@@ -311,7 +325,7 @@ impl Comparisons {
                 (Some(other), version) => {
                     let named =
                         version.as_ref().map_or(other.clone(), |version| behaviour::named(other, version));
-                    let text = self.engine.source_named(&named, seen).await.ok_or_else(|| {
+                    let text = self.engine.source_named_by(&named, seen, by).await.ok_or_else(|| {
                         Error::not_found(format!(
                             "the way `{}` starts `{named}`, and there is none",
                             way.name
@@ -330,6 +344,9 @@ impl Comparisons {
                     way.name
                 )));
             }
+            // What it hands may name blueprints too, which are begun as whoever compares. Only a new way
+            // comes here: one that is kept is asked again, given another share or a rule with no word of this.
+            self.engine.may_name_in(&text, seen, &way.with, None, by).await?;
             // Held to the version it found as it began, whatever is loaded since.
             if way.behaviour.is_some() {
                 way.version = behaviour::of_source(&text).map(|(_, version)| version.to_string());

@@ -266,6 +266,9 @@ pub struct Channels {
     /// What says who a word after an `@` names among the people
     /// ([`Channels::names_with`]).
     pub(crate) naming: Arc<std::sync::OnceLock<Arc<crate::inboxed::Naming>>>,
+    /// What says whether an agent is kept from somebody who names it
+    /// ([`Channels::hides_with`]).
+    pub(crate) hides: Arc<std::sync::OnceLock<Arc<crate::telling::Hides>>>,
     /// What reads which cards a column of a board holds, for a told
     /// line's part to keep ([`Channels::columns_with`]).
     pub(crate) columns: Arc<std::sync::OnceLock<Arc<crate::telling::Columns>>>,
@@ -326,7 +329,7 @@ pub(crate) fn said_of(channel: &Channel, message: &Message) -> serde_json::Value
         "reply_to": message.reply_to,
         "model": message.model,
         "thread": message.thread,
-        "attachments": message.attachments,
+        "attachments": message.attachments.iter().map(|one| one.said()).collect::<Vec<_>>(),
         "mentions": mentions(&message.body),
         "said_by": message.said_by,
         "mark": message.mark,
@@ -434,6 +437,7 @@ impl Channels {
             placing,
             inbox,
             naming,
+            hides: Arc::default(),
             columns,
             place,
             discussed,
@@ -556,7 +560,10 @@ impl Channels {
                 )?;
                 writing.say_here("channel.joined", source(&member.actor), joined_of(&row, member))?;
             }
-            let data = json!({ "channel": row.id, "name": row.name, "project": row.project });
+            let mut data = json!({ "channel": row.id, "name": row.name, "project": row.project });
+            if row.conversation {
+                data["conversation"] = json!(true);
+            }
             writing.say_here("channel.created", source(&maker.actor), data)?;
             // One that is no project's is given its place, with what is
             // said of that: all of it or none.
@@ -670,6 +677,7 @@ impl Channels {
             "channel": channel.id,
             "name": channel.name,
             "project": channel.project,
+            "workspace": self.journal.channels_workspace(&channel.id),
             "messages": messages,
             "attachments": attachments,
         });

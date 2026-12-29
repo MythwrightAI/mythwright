@@ -224,7 +224,7 @@ static SAVING: std::sync::LazyLock<
 
 /// What either way of writing a file does, and answers. A design file written from what it was (`base`) is merged by
 /// node id with what anybody else saved of it since (`design::merged::together`), and kept in the design's history.
-async fn written(
+pub(super) async fn written(
     app: &App,
     id: &str,
     path: &str,
@@ -274,9 +274,7 @@ async fn written(
         false => app.studio.projects.write(id, path, content, who).await?,
     };
     if app.studio.projects.is_application(id) && written.path == crate::moving::PROMPT {
-        // Vouch only for the bytes supplied by this writer. A subsequent
-        // edit on disk has no authenticated writer.
-        app.journal.kv_set(crate::moving::PROMPT, id, &json!(modules::hash(content))).await?;
+        crate::moving::vouch(&app.studio, id, content, who).await?;
     }
     if let (true, Some(text)) = (library, text) {
         app.studio.records.file_written(id, &written.path, was.as_deref(), text, who).await;

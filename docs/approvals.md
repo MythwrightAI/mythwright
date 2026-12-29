@@ -41,7 +41,7 @@ writing anything. Then one of three things happens:
 |---|---|
 | Nothing | The change is made there and then, as any change by the asker is. No ask is kept. |
 | Only scopes (a cell that takes `shell`, a table that takes `admin`) | An ask is kept, unmade, and people who could make it are told. |
-| Anything else (a value that does not fit, a record that is not there, a table kept from the asker) | It is refused, in the same sentence the change itself would be refused with. Nothing is kept. |
+| Anything else (a value that does not fit, a record that is not there or that the asker may not read, a table kept from the asker, a version of a blueprint the asker has none of) | It is refused, in the same sentence the change itself would be refused with. Nothing is kept. |
 
 Rules for an ask:
 
@@ -95,7 +95,8 @@ mw decline <ask> --why "count it per role instead"
 ```
 
 `mw asked` prints each cell from what it held to what it is to hold, with
-what it takes and whether you hold it.
+what it takes and whether you hold it. Where a card waits on cards of a board
+you may not read, they are left out, and the line says that they are.
 
 ### In a channel
 
@@ -126,6 +127,14 @@ command it would take, and nothing is done.
   not given.
 - A key may approve, within what it was given. The event then names the
   key (`key:<id>`).
+- Whatever is asked (a change, a run's go-ahead, a take), only somebody who
+  opens its project. For anybody else there is no such ask: it is not
+  listed, naming it answers so, and a line that told them of it is hidden
+  until they open the project again.
+- A page is held by where it is, its project or its workspace. Asking about
+  one you do not open answers as for a number no page has.
+- The asker must still open where the record is. Where they do not, the
+  change can be declined and not approved.
 
 ### What approving does
 
@@ -179,11 +188,14 @@ differ:
 
 | Where it asked from | How it is told what came of it |
 |---|---|
-| An agent in a turn in a channel | The factory's bot says it in that thread, naming the agent (`@shop-worker-1 Ada approved your change of shop-segments-1, and it is made.`), which gives the agent a turn. Only while the agent may still write there; otherwise in its inbox. |
-| A person, or an agent with no turn in hand | The bot says it in the channel and thread `--channel` and `--thread` named, where given and while they may write there; otherwise a line in their inbox. |
+| An agent in a turn in a channel | The factory's bot says it in that thread, naming the agent (`@shop-worker-1 Ada approved your change of shop-segments-1, and it is made.`), which gives the agent a turn. It takes no `channels:write`: only that the agent is still in the channel and opens its project, and that it is not archived. Otherwise in its inbox. |
+| A person, an agent with no turn in hand, or one that names another channel or thread | The bot says it in the channel and thread `--channel` and `--thread` named, where given and while they may write there; otherwise a line in their inbox. |
 | An agent the factory does not start | A line in its inbox. |
 
-Stale and expired asks are told the same way, saying to ask again.
+An expired ask is told the same way, saying to ask again. An agent's ask that
+went stale, or that it took back itself, is said in the channel only where it
+holds `channels:write`; otherwise its inbox is told. It can bring both about
+itself, and each message there gives it a turn.
 
 ## A run that waits for a go-ahead
 
@@ -226,7 +238,8 @@ function next(view) {
 **Who may decide:**
 
 - a person, never an agent;
-- holding `blueprints:run`;
+- opening the run's project, where it is of one;
+- holding `blueprints:run`, themselves or by a group;
 - where the environment says who approves what goes under it, one of
   them. That list is kept with the environment:
   `mw project environment shop prod approve grace ada`;
@@ -277,7 +290,8 @@ mw blueprint take tally --project shop
 **Who may decide:**
 
 - a person, never an agent, and never the agent that asked;
-- holding `blueprints:run`;
+- opening the project;
+- holding `blueprints:run`, themselves or by a group;
 - whoever applied what it moves, where that is a person (or a key of
   theirs). Nobody else approves the take of a person's own;
 - where the factory, a conductor or another agent applied it, a person who
@@ -402,9 +416,12 @@ holds that the change is made once and the asker told once.
 becomes the actor of anything else: no blueprint runs as the approver,
 nothing is said as them, no turn is given.
 
-**Limits are worked out, not timed.** Twenty waiting, and seven days, are
-worked out where an ask is read or acted on, from when it was asked. No
-timer runs for them.
+**What still waits.** The factory follows record and board changes and closes waiting asks when their record changes or goes away.
+Giving a record back from the Trash leaves those asks closed. Only asks that still wait count towards twenty.
+
+One timer wakes when the next change or take reaches seven days. With none waiting there is no timer.
+At startup the factory closes asks that went stale or expired while it was away.
+Each decision ends the inbox request and tells the asker where they asked.
 
 **Whom to tell is not a channel's people.** A record belongs to no
 channel, and asking which channel an agent was in to decide who may change

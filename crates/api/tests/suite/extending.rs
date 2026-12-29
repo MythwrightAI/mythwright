@@ -9,7 +9,7 @@ use crate::Rig;
 
 /// A factory whose start made its owner, signed in as them, that gives its workspace (where its words are files of
 /// its application project), with the agent `builder` up, on a program that says back what it is told.
-async fn factory(label: &str) -> Rig {
+pub(crate) async fn factory(label: &str) -> Rig {
     let mut rig = Rig::with(label, |config, _| {
         config.makes_owner = true;
         config.gives_workspace = true;

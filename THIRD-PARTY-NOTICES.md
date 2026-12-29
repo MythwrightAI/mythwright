@@ -12,7 +12,7 @@ this file, and nothing here is about them.
 
 <!--
 Made by `cargo xtask notices` and never by hand. What it was made from:
-  crates  09569aaad6b50d0dd0665b0d3de1ea8c876bec69e1fb8f931f7205814be85bee
+  crates  ddd7cc4a669c905f68d6ea6ef6f76131f1b6c4c4a845b9ac2f8f0e2226291125
   about.toml  859dc2e6ea4d042e9d9a556e493c45ec4bc465b76b11f695050c1dbb0114b3c0
   about.hbs  fdacbc38123737b5b5681631748e90db740bb6c1e27ed355deabea6f69036a87
   kept-whole  9dfa9ca0ce230fb349abe76de9929092faa1fed9841b96924a7cc28ec7eb7681
@@ -22,7 +22,7 @@ run that command again.
 
 ## What is here
 
-The programs are built from 267 crates, for Linux, macOS and Windows
+The programs are built from 262 crates, for Linux, macOS and Windows
 together: a crate that is one system's is here too. By the licence each is
 taken under, a crate that is under two of them at once counted under each:
 
@@ -30,7 +30,7 @@ taken under, a crate that is under two of them at once counted under each:
 - `BSD-3-Clause`: 4
 - `CC0-1.0`: 2
 - `ISC`: 6
-- `MIT`: 212
+- `MIT`: 207
 - `Unicode-3.0`: 19
 - `Zlib`: 1
 
@@ -52,24 +52,24 @@ licence their manifests name, and each is the work of those its manifest names.
 
 - `aws-lc-sys` 0.47.0, https://github.com/aws/aws-lc-rs
   By: AWS-LC
-- `cranelift-assembler-x64` 0.138.1
-- `cranelift-assembler-x64-meta` 0.138.1
-- `cranelift-bitset` 0.138.1, https://github.com/bytecodealliance/wasmtime
+- `cranelift-assembler-x64` 0.138.2
+- `cranelift-assembler-x64-meta` 0.138.2
+- `cranelift-bitset` 0.138.2, https://github.com/bytecodealliance/wasmtime
   By: The Cranelift Project Developers
-- `cranelift-isle` 0.138.1, https://github.com/bytecodealliance/wasmtime/tree/main/cranelift/isle
+- `cranelift-isle` 0.138.2, https://github.com/bytecodealliance/wasmtime/tree/main/cranelift/isle
   By: The Cranelift Project Developers
-- `cranelift-srcgen` 0.138.1, https://github.com/bytecodealliance/wasmtime
+- `cranelift-srcgen` 0.138.2, https://github.com/bytecodealliance/wasmtime
   By: The Wasmtime Project Developers
-- `pulley-interpreter` 51.0.1, https://github.com/bytecodealliance/wasmtime/tree/main/pulley
+- `pulley-interpreter` 51.0.2, https://github.com/bytecodealliance/wasmtime/tree/main/pulley
   By: The Pulley Project Developers
-- `pulley-macros` 51.0.1, https://github.com/bytecodealliance/wasmtime/tree/main/pulley/macros
-- `wasmtime-internal-component-util` 51.0.1, https://github.com/bytecodealliance/wasmtime
+- `pulley-macros` 51.0.2, https://github.com/bytecodealliance/wasmtime/tree/main/pulley/macros
+- `wasmtime-internal-component-util` 51.0.2, https://github.com/bytecodealliance/wasmtime
   By: The Wasmtime Project Developers
-- `wasmtime-internal-core` 51.0.1
+- `wasmtime-internal-core` 51.0.2
   By: The Wasmtime Project Developers
-- `wasmtime-internal-jit-icache-coherence` 51.0.1, https://github.com/bytecodealliance/wasmtime
+- `wasmtime-internal-jit-icache-coherence` 51.0.2, https://github.com/bytecodealliance/wasmtime
   By: The Wasmtime Project Developers
-- `wasmtime-internal-versioned-export-macros` 51.0.1, https://github.com/bytecodealliance/wasmtime
+- `wasmtime-internal-versioned-export-macros` 51.0.2, https://github.com/bytecodealliance/wasmtime
   By: The Wasmtime Project Developers
 
 ````text
@@ -148,20 +148,20 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-- `cranelift-bforest` 0.138.1, https://github.com/bytecodealliance/wasmtime
-- `cranelift-codegen` 0.138.1, https://github.com/bytecodealliance/wasmtime
-- `cranelift-codegen-meta` 0.138.1, https://github.com/bytecodealliance/wasmtime
-- `cranelift-codegen-shared` 0.138.1, https://github.com/bytecodealliance/wasmtime
-- `cranelift-control` 0.138.1, https://github.com/bytecodealliance/wasmtime
-- `cranelift-entity` 0.138.1, https://github.com/bytecodealliance/wasmtime
-- `cranelift-frontend` 0.138.1, https://github.com/bytecodealliance/wasmtime
-- `cranelift-native` 0.138.1, https://github.com/bytecodealliance/wasmtime
+- `cranelift-bforest` 0.138.2, https://github.com/bytecodealliance/wasmtime
+- `cranelift-codegen` 0.138.2, https://github.com/bytecodealliance/wasmtime
+- `cranelift-codegen-meta` 0.138.2, https://github.com/bytecodealliance/wasmtime
+- `cranelift-codegen-shared` 0.138.2, https://github.com/bytecodealliance/wasmtime
+- `cranelift-control` 0.138.2, https://github.com/bytecodealliance/wasmtime
+- `cranelift-entity` 0.138.2, https://github.com/bytecodealliance/wasmtime
+- `cranelift-frontend` 0.138.2, https://github.com/bytecodealliance/wasmtime
+- `cranelift-native` 0.138.2, https://github.com/bytecodealliance/wasmtime
 - `regalloc2` 0.15.3, https://github.com/bytecodealliance/regalloc2
 - `target-lexicon` 0.13.6, https://github.com/bytecodealliance/target-lexicon
-- `wasmtime` 51.0.1, https://github.com/bytecodealliance/wasmtime
-- `wasmtime-environ` 51.0.1, https://github.com/bytecodealliance/wasmtime
-- `wasmtime-internal-cranelift` 51.0.1, https://github.com/bytecodealliance/wasmtime
-- `wasmtime-internal-unwinder` 51.0.1, https://github.com/bytecodealliance/wasmtime
+- `wasmtime` 51.0.2, https://github.com/bytecodealliance/wasmtime
+- `wasmtime-environ` 51.0.2, https://github.com/bytecodealliance/wasmtime
+- `wasmtime-internal-cranelift` 51.0.2, https://github.com/bytecodealliance/wasmtime
+- `wasmtime-internal-unwinder` 51.0.2, https://github.com/bytecodealliance/wasmtime
 
 ````text
                                  Apache License
@@ -2927,14 +2927,6 @@ licence their manifests name, and each is the work of those its manifest names.
 - `objc2-io-kit` 0.3.2, https://github.com/madsmtm/objc2
 - `winapi-x86_64-pc-windows-gnu` 0.4.0, https://github.com/retep998/winapi-rs
   By: Peter Atashian <retep998@gmail.com>
-- `windows-targets` 0.52.6, https://github.com/microsoft/windows-rs
-  By: Microsoft
-- `windows_aarch64_msvc` 0.52.6, https://github.com/microsoft/windows-rs
-  By: Microsoft
-- `windows_x86_64_gnu` 0.52.6, https://github.com/microsoft/windows-rs
-  By: Microsoft
-- `windows_x86_64_msvc` 0.52.6, https://github.com/microsoft/windows-rs
-  By: Microsoft
 
 ````text
 MIT License
@@ -4324,7 +4316,6 @@ SOFTWARE.
 - `windows-numerics` 0.3.1, https://github.com/microsoft/windows-rs
 - `windows-result` 0.4.1, https://github.com/microsoft/windows-rs
 - `windows-strings` 0.5.1, https://github.com/microsoft/windows-rs
-- `windows-sys` 0.52.0, https://github.com/microsoft/windows-rs
 - `windows-sys` 0.61.2, https://github.com/microsoft/windows-rs
 - `windows-threading` 0.2.1, https://github.com/microsoft/windows-rs
 
@@ -4947,7 +4938,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 ````
 
-- `moonglass` 0.252.0
+- `moonglass` 0.252.5
 
 ````text
 MIT License

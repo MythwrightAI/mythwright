@@ -21,6 +21,7 @@ use kernel::{Error, Principal, Result};
 use serde_json::Value;
 
 use crate::collections::{Collection, Collections, Record, Store, files};
+use crate::declared::keeps_writer;
 
 /// What else the write that keeps a record does, and says, in its
 /// transaction: where it fails, nothing of the write is kept (an approval spent with
@@ -29,6 +30,12 @@ pub type Also = Box<dyn for<'a, 'b> FnOnce(&'a mut journal::Writing<'b>) -> rusq
 
 /// Something to be said of a record in the write that keeps it: a plain value (`typed::fieldsaid`).
 pub use ::typed::fieldsaid::Say;
+
+// An ask keeps this stamp as the revision it was made against. Two
+// changes within one clock tick must still have distinct revisions.
+pub(crate) fn changed_at(previous: i64, now: i64) -> i64 {
+    now.max(previous.saturating_add(1))
+}
 
 impl Collections {
     /// [`Collections::put_saying`], with what else the write does.
@@ -41,7 +48,7 @@ impl Collections {
     ) -> Result<Record> {
         record.data = crate::fields::check(collection, record.data)?;
         self.pointed(collection, &record.data, Some(&record.id)).await?;
-        record.updated = self.factory().now_ms();
+        record.updated = changed_at(record.updated, self.factory().now_ms());
         let said = say(&record);
         edited(collection, &mut record, &said);
         // What it holds where a reverse keeps it, as the write found it.
@@ -234,7 +241,7 @@ impl Collections {
         for mut record in records {
             record.data = crate::fields::check(collection, record.data)?;
             self.pointed(collection, &record.data, Some(&record.id)).await?;
-            record.updated = now;
+            record.updated = changed_at(record.updated, now);
             written.push(record);
         }
         let mut said: Vec<Vec<Say>> = written.iter().map(|_| Vec::new()).collect();
@@ -311,6 +318,31 @@ impl Collections {
     }
 }
 
+/// Fleet rows are checked again when acted on. Keep the key whose
+/// authority was used, even when a step made the change for its owner.
+pub(crate) fn editor(table: &Collection, by: &Principal) -> String {
+    match &by.key {
+        Some(key) if keeps_writer(table) => format!("key:{key}"),
+        _ => by.actor(),
+    }
+}
+
+/// Direct changes are attributed to the key. For a protected row the
+/// same applies to a step, which remains named in the event data.
+pub(crate) fn update_source(
+    table: &Collection,
+    by: &Principal,
+    direct: bool,
+    mut source: kernel::Source,
+) -> kernel::Source {
+    if let Some(key) = &by.key
+        && (direct || keeps_writer(table))
+    {
+        source.actor = Some(format!("key:{key}"));
+    }
+    source
+}
+
 /// Says `record` was edited as it is written, where what is said of the
 /// write is news of it (`typed::changed::not_news`): a change of what it
 /// holds that its history tells, a move, a press; by whoever the first
@@ -320,17 +352,35 @@ impl Collections {
 pub(crate) fn edited(collection: &Collection, record: &mut Record, said: &[Say]) {
     if let Some(news) = said.iter().find(|one| !typed::changed::not_news(collection, &one.data)) {
         record.edited = record.updated;
+        // Written while its table keeps no writer, a row has none: guarded later, nobody is taken to vouch for it.
+        record.written_by = keeps_writer(collection)
+            .then(|| {
+                let approved = news.data["approved_by"].as_str().map(str::to_owned);
+                approved.or_else(|| news.source.actor.clone())
+            })
+            .flatten();
         // The factory's, where it was its own doing (`typed::through`).
-        record.edited_by = kernel::worded::credited(&news.data).or_else(|| news.source.actor.clone());
+        record.edited_by = if keeps_writer(collection)
+            && news.source.actor.as_deref().is_some_and(|actor| actor.starts_with("key:"))
+        {
+            news.source.actor.clone()
+        } else {
+            kernel::worded::credited(&news.data).or_else(|| news.source.actor.clone())
+        };
     }
 }
 
 /// Says `record` was made, and last edited, by the factory, where what is
 /// said of its making says it was the factory's own doing for something
 /// (`typed::through`); by whoever made it otherwise, as it was given.
-pub(crate) fn made(record: &mut Record, said: &[Say]) {
+pub(crate) fn made(collection: &Collection, record: &mut Record, said: &[Say]) {
+    if keeps_writer(collection) {
+        record.written_by = record.edited_by.clone();
+    }
     if let Some(credited) = said.first().and_then(|one| kernel::worded::credited(&one.data)) {
-        record.edited_by = Some(credited.clone());
+        if !record.edited_by.as_deref().is_some_and(|actor| actor.starts_with("key:")) {
+            record.edited_by = Some(credited.clone());
+        }
         record.created_by = credited;
     }
 }

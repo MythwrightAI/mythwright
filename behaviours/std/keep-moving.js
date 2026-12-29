@@ -83,13 +83,18 @@ function plan(data, old) {
   var seen = observe(old, data), open = {}, jobs = [], activity = {};
   var items = data.cards.concat(Object.keys(seen.names).map(function (k) { return seen.names[k]; }));
   var interval = 0;
-  data.rules.forEach(function (r) {
+  // The switch's own `asks` is the most it asks in a day (UTC), over every rule. With none, there is no limit.
+  var most = switches[0].asks, day = Math.floor(data.now / 86400000), planned = 0, reached = false;
+  var spent = { day: day, count: old.spent && old.spent.day === day ? old.spent.count : 0 };
+  data.rules.forEach(function (r, at) {
     if (!r.on || r.find === "watcher") return;
+    // An agent is asked only by those who open every project it opens.
+    var slots = data.slots.filter(function (s) { return (s.not_for || []).indexOf(at) < 0; });
     var every = Math.max(1, Math.floor(r.every || 15));
     interval = interval ? Math.min(interval, every) : every;
     items.forEach(function (item) {
       if (r.find !== item.status) return;
-      var slot = choose(r, item, data.slots, old.open || {});
+      var slot = choose(r, item, slots, old.open || {});
       if (!slot) return;
       var who = "agent:" + slot.name;
       var key = JSON.stringify([r.title, item.id, item.moves, who]);
@@ -102,6 +107,8 @@ function plan(data, old) {
       if (slot.busy || episode.ended || data.now - since < (r.minutes == null ? 60 : r.minutes) * 60000 ||
           (episode.last != null && data.now - episode.last < every * 60000)) return;
       var ask = episode.count < (r.asks == null ? 2 : r.asks);
+      if (ask && most != null && spent.count + planned >= most) { reached = true; return; }
+      if (ask) planned++;
       var action = ask ? "asked" : item.status === "doing" ? "returned" : "told";
       var to = ask ? who : (!r.tell || r.tell === "owner" ? data.owners[item.project] || data.owner : r.tell);
       var once = "reminder " + key + "/" + since + "/" + episode.count;
@@ -140,7 +147,12 @@ function plan(data, old) {
     if (same && !open[key]) return;
     pending.push(Object.assign({}, row, { action: "moved", recipient: "", moved: data.now }));
   });
-  return { jobs: jobs, interval: interval || 15, state: { pending: pending, names: seen.names, activity: activity, open: open, cursor: data.cursor } };
+  var notice = reached && { key: "limit", once: "watcher limit " + day,
+    says: "Keep-moving has asked " + (spent.count + planned) + " times today, and " + most + " is its limit for a day. " +
+      "What still waits is asked about from midnight UTC." };
+  return { jobs: jobs, interval: interval || 15, notice: notice, state: {
+    pending: pending, names: seen.names, activity: activity, open: open, cursor: data.cursor, spent: spent
+  } };
 }
 
 function next(view) {
@@ -186,7 +198,19 @@ function next(view) {
     steps.push(step("log-" + i, "activity.append", { fields: job.fields }));
     if (!done["log-" + i] || done["log-" + i].status !== "ended") waiting = true;
     result.state.open[job.key] = job.next;
+    if (job.fields.action === "asked") result.state.spent.count++;
   });
+  // What the owner is told of the watcher itself, each once.
+  var owner = done.read.output.owner, told = Object.assign({}, old.told);
+  (done.read.output.notices || []).concat(result.notice || []).forEach(function (notice) {
+    if (!owner || told[notice.key] === notice.once) return;
+    var key = "notice-" + notice.key;
+    steps.push(step(key, "inbox.tell",
+      { to: [owner], why: "watcher", once: notice.once, says: notice.says }, true));
+    if (!done[key] || done[key].status === "in hand") waiting = true;
+    else if (done[key].status === "ended") told[notice.key] = notice.once;
+  });
+  result.state.told = told;
   result.state.pending.splice(0, 40).forEach(function (fields, i) {
     var key = "progress-" + i;
     steps.push(step(key, "activity.append", { fields: fields }));
@@ -240,6 +264,43 @@ function examples() {
         answer: { do: answer } });
     });
   });
+  // Two cards wait on two agents: what the switch's `asks` leaves, whom a rule may not ask, and what is said once.
+  function two(name, kept, switched, more, acts) {
+    var cards = ["ann", "bob"].map(function (who, i) {
+      return { id: "shop-" + (i + 1), status: "doing", project: "shop", agent: "agent:" + who, moves: 1, since: 0 };
+    });
+    var output = Object.assign({ now: 3600000, prompt: "{where}", owner: "user:a", owners: {}, cursor: {}, events: [],
+      slots: [{ name: "ann", project: "shop" }, { name: "bob", project: "shop" }], cards: cards,
+      rules: [Object.assign({ find: "watcher", on: true }, switched), { title: "doing", find: "doing", ask: "assignee",
+        on: true }] }, more);
+    cases.push({ name: name,
+      view: { kept: kept, done: [{ key: "read", do: "activity.read", status: "ended", output: output }] },
+      answer: { do: [read, timer(15, 1)].concat(acts) } });
+  }
+  function asks(i, who, id) {
+    return step("act-" + i, "turn.queue", { agent: who, thread: id, prompt: id }, true);
+  }
+  function limit(count, most) {
+    return step("notice-limit", "inbox.tell", { to: ["user:a"], why: "watcher", once: "watcher limit 0",
+      says: "Keep-moving has asked " + count + " times today, and " + most + " is its limit for a day. What still " +
+        "waits is asked about from midnight UTC." }, true);
+  }
+  var ann = asks(0, "ann", "shop-1");
+  two("a millisecond before the limit nobody is asked", {}, {}, { now: 3599999 }, []);
+  two("no limit for a day asks both", {}, {}, {}, [ann, asks(1, "bob", "shop-2")]);
+  two("a limit for a day leaves the second", {}, { asks: 1 }, {}, [ann, limit(1, 1)]);
+  two("a limit reached today asks nobody", { spent: { day: 0, count: 3 } }, { asks: 3 }, {}, [limit(3, 3)]);
+  two("a limit reached on another day is over", { spent: { day: 9, count: 3 } }, { asks: 3 }, {},
+    [ann, asks(1, "bob", "shop-2")]);
+  two("a limit is said once", { spent: { day: 0, count: 3 }, told: { limit: "watcher limit 0" } }, { asks: 3 }, {}, []);
+  two("an agent its rule's writer may not ask is passed over", {}, {}, { slots: [
+    { name: "ann", project: "shop", not_for: [0, 1] }, { name: "bob", project: "shop", not_for: [] }
+  ] }, [asks(0, "bob", "shop-2")]);
+  var notices = [{ key: "guarded", once: "watcher guarded 1", says: "It is off." }];
+  two("the owner is told why it is off", {}, { on: false }, { notices: notices }, [step("notice-guarded",
+    "inbox.tell", { to: ["user:a"], why: "watcher", once: "watcher guarded 1", says: "It is off." }, true)]);
+  two("the owner is told once why it is off", { told: { guarded: "watcher guarded 1" } }, { on: false },
+    { notices: notices }, []);
   var named = { topic: "agent.named", slot: "ann", place: "channel:shop", at: "m1", ts: 0, turn: "t1" };
   var answered = { topic: "agent.turn.finished", turn: "t1", ok: true };
   cases.push({ name: "an answered mention is cleared before asking", view: { done: [

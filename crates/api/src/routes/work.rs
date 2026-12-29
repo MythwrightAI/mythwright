@@ -3,7 +3,7 @@
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use kernel::Error;
+use kernel::{Error, ErrorKind};
 use runner::{Apply, ProcessFilter};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -47,15 +47,24 @@ async fn projects(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Val
     // The projects whoever asks opens, and no other (decision 0012, D8).
     let mut listed = app.studio.projects.list().await?;
     listed.retain(|project| who.opens(&project.id));
+    // One made over another of its id, from before that was refused: said to whoever opens everything, and nobody else.
+    let twice = match who.opens.every() {
+        true => app.studio.projects.twice().await?,
+        false => projects::Twice::default(),
+    };
     let listed: Vec<Value> = listed
         .into_iter()
         .map(|project| {
             // Its work stopped for a while is said with it, wherever it is shown (decision 0048).
             let stopped =
                 app.engine.hold_of(&project.id).filter(|hold| hold.stands != runner::Stands::GoingOn);
+            let mixed = twice.mixed(&project.id);
             let mut said = json!(project.seen_by(&who));
             if let Some(stopped) = stopped {
                 said["stopped"] = json!(stopped);
+            }
+            if let Some(mixed) = mixed {
+                said["mixed"] = mixed;
             }
             said
         })
@@ -81,12 +90,14 @@ async fn project_create(
     }
     let documents = crate::usual::documents(asked.as_deref());
     // And the workspace it is to be in, where one was said: a project is
-    // not made for one there is not. With none said it is in the usual
-    // one. Either way its place is written with its row.
+    // not made for one there is not, nor for one whoever asks does not
+    // open (card 1854). With none said it is in the usual one. Either way
+    // its place is written with its row.
     let workspace = match text(&body, "workspace") {
         Some(workspace) => {
             who.require("projects:write")?;
-            Some(app.studio.workspaces.get(workspace).await?.id)
+            let said = studio::Belongs::Workspace(workspace);
+            studio::whereto::opened(&app.studio, studio::whereto::Goes::Project, said, &who).await?
         }
         None => None,
     };
@@ -380,7 +391,7 @@ async fn fleet_init(
 ) -> ApiResult<Json<Value>> {
     who.require("projects:write")?;
     let project = app.studio.projects.get(&id).await?;
-    Ok(Json(setup::given::fleet_for(&app.engine, &project, &who).await?))
+    Ok(Json(setup::given::fleet_for(&app.engine, &app.studio, &project, &who).await?))
 }
 
 /// What each row a project may be set up with may be handed as the
@@ -399,7 +410,7 @@ async fn starts_settings(
         Some(setup) => crate::usual::of_setup(&app.engine, &setup).await?,
         None => crate::usual::the_usual(&app.engine).await?,
     };
-    Ok(Json(crate::usual::settings(&app.engine, &rows)))
+    Ok(Json(crate::usual::settings(&app.engine, &rows, &who)))
 }
 
 #[derive(Deserialize)]
@@ -449,23 +460,21 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
 /// the one an offer of a conductor's message is taken through
 /// ([`super::offered`]), so a person's apply is one thing however it is asked.
 pub(crate) async fn applying(app: &App, who: kernel::Principal, body: &Value) -> kernel::Result<Value> {
-    // Before anything is read or said: applying takes applying any blueprint, or one by its name (`run:<name>`),
-    // which is asked as soon as the name is read, before anything is said of the project.
-    who.require_applying()?;
-    if let Some(name) = text(body, "blueprint") {
-        who.require_apply(name)?;
-    }
     let project = text(body, "project").map(str::to_string);
     // A project that is not there is said so now. Applied all the same,
     // the instance was started under a name nothing answers to: a
     // misspelt project ran, and what it did went nowhere anybody looks.
     if let Some(project) = &project
-        && app.studio.projects.get(project).await.is_err()
+        && (!who.opens(project) || app.studio.projects.get(project).await.is_err())
     {
         return Err(Error::not_found(format!(
             "there is no project `{project}`, so nothing was applied; `{} project list` says which there are",
             brand::CLI
         )));
+    }
+    who.require_applying()?;
+    if let Some(name) = text(body, "blueprint") {
+        who.require_apply(name)?;
     }
     let asks = who.clone();
     // A behaviour, by its name. What a program from before was handed as a
@@ -492,6 +501,11 @@ pub(crate) async fn applying(app: &App, who: kernel::Principal, body: &Value) ->
     };
     let mut params = body.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
     let name = setup::given::named(name.to_string(), project.as_deref(), &mut params);
+    if kernel::text::unversioned(&name) == deciding::setups::FLEET_SHIPS
+        && let Some(id) = params.get("project").and_then(Value::as_str).or(project.as_deref())
+    {
+        setup::given::may_start(&app.studio, id, &who).await?;
+    }
     let request = Apply {
         supervisor: None,
         behaviour: name,
@@ -586,6 +600,10 @@ async fn processes(
         project,
         parent: query.parent.clone(),
         nobodys: false,
+        opened: match &who.opens {
+            kernel::Opens::Every => None,
+            kernel::Opens::Only { projects, .. } => Some(projects.clone()),
+        },
         roots_only: query.roots.unwrap_or(false),
         behaviour: query.behaviour.clone(),
         environment: query.environment.clone(),
@@ -594,6 +612,12 @@ async fn processes(
         limit: listed + 1,
     };
     let mut named = named(said);
+    if !named.is_empty() {
+        named.retain(|id| who.opens(id));
+        if named.is_empty() {
+            return Ok(Json(json!({"instances":[],"more":false})));
+        }
+    }
     let found = match named.len() {
         0 | 1 => app.engine.processes(of(named.pop())).await?,
         // Several projects' are each one's put together as a list of
@@ -639,10 +663,11 @@ async fn processes(
 /// One instance with what is needed to show it: its recent runs, its
 /// children and what the behaviour it runs says of itself.
 async fn process(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    let info = app.engine.process_for(&id, &who).await?;
     who.require("blueprints:read")?;
-    let info = app.engine.process(&id).await?;
-    let children =
+    let mut children =
         app.engine.processes(ProcessFilter { parent: Some(id.clone()), ..ProcessFilter::default() }).await?;
+    children.retain(|one| one.project.as_deref().is_none_or(|project| who.opens(project)));
     // An instance is shown by what its behaviour says of itself, what it hears filled from its own params as the
     // runner fills it (`runs::holes::hears_filled`): the event it hears, not what its behaviour writes for it.
     let behaviour =
@@ -671,8 +696,8 @@ async fn process_versions(
     Auth(who): Auth,
     Path(id): Path<String>,
 ) -> ApiResult<Json<Value>> {
+    app.engine.process_for(&id, &who).await?;
     who.require("blueprints:read")?;
-    app.engine.process(&id).await?;
     Ok(Json(json!({ "versions": app.engine.versions(&id, 100).await? })))
 }
 
@@ -689,21 +714,36 @@ async fn process_apply(
     Path(id): Path<String>,
     body: Option<Json<Value>>,
 ) -> ApiResult<Json<Value>> {
+    let process = app.engine.process_for(&id, &who).await?;
     let body = body.map(|Json(body)| body).unwrap_or_default();
     let flag = |name: &str| body.get(name).and_then(Value::as_bool).unwrap_or(false);
     // An agent's take of what somebody else applied is asked of them, and runs as them once approved (`told::taken`).
     if flag("take")
         && who.kind == kernel::PrincipalKind::Agent
-        && let Ok(one) = app.engine.process(&id).await
-        && one.principal.actor() != who.actor()
-        && let (Some(project), Some((name, _))) = (one.project.as_deref(), behaviour::of_source(&one.source))
+        && process.principal.actor() != who.actor()
+        && let (Some(project), Some((name, _))) =
+            (process.project.as_deref(), behaviour::of_source(&process.source))
     {
         let asks = told::Asks::new(&app.journal, &app.studio).reading(&app.engine);
         return Ok(Json(asks.take(&who, (project, name), Some(&id), json!({})).await?));
     }
     let asks = who.clone();
     let changed = body.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
-    let applied = app.engine.apply_again_changed(&id, who, (flag("force"), flag("take")), changed).await?;
+    who.require_applying()?;
+    if kernel::text::unversioned(&process.behaviour) == deciding::setups::FLEET_SHIPS {
+        who.require_apply(&process.behaviour)?;
+        // A changed parameter must not bypass the check on the original team.
+        let original = process.params.get("project").and_then(Value::as_str).or(process.project.as_deref());
+        if let Some(project) = original {
+            setup::given::may_start(&app.studio, project, &who).await?;
+        }
+        if let Some(project) = changed.get("project").and_then(Value::as_str)
+            && Some(project) != original
+        {
+            setup::given::may_start(&app.studio, project, &who).await?;
+        }
+    }
+    let applied = app.engine.apply_again_by_caller(&id, who, (flag("force"), flag("take")), changed).await?;
     let mut answer = json!(applied);
     if flag("wait")
         && let Some(run) = &applied.run
@@ -718,8 +758,9 @@ async fn process_stop(
     Auth(who): Auth,
     Path(id): Path<String>,
 ) -> ApiResult<Json<Value>> {
+    app.engine.process_for(&id, &who).await?;
     who.require("blueprints:run")?;
-    app.engine.stop(&id).await?;
+    app.engine.stop_by(&id, &who).await?;
     Ok(Json(json!({ "ok": true })))
 }
 
@@ -732,6 +773,7 @@ async fn process_labels(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    app.engine.process_for(&id, &who).await?;
     who.require("blueprints:run")?;
     let words = |key: &str| -> Vec<String> {
         let all = body.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
@@ -758,9 +800,17 @@ async fn runs(
     who.require("blueprints:read")?;
     let limit = query.limit.unwrap_or(50).min(500);
     let mut named = named(said);
+    if !named.is_empty() {
+        named.retain(|id| who.opens(id));
+        if named.is_empty() {
+            return Ok(Json(json!({"runs":[]})));
+        }
+    }
     let runs = match (query.instance, named.len()) {
+        (Some(ref process), _) if app.engine.process_for(process, &who).await.is_err() => Vec::new(),
+        (None, 0) => app.engine.recent_runs_for(limit, &who).await?,
         (Some(process), _) => app.engine.runs(&process, limit).await?,
-        (None, 0 | 1) => app.engine.recent_runs(limit, named.pop()).await?,
+        (None, 1) => app.engine.recent_runs(limit, named.pop()).await?,
         // The most recent of several projects': each one's most recent
         // put together, the latest begun first, as those of everything are.
         (None, _) => {
@@ -777,8 +827,9 @@ async fn runs(
 }
 
 async fn run(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    let run = app.engine.run_for(&id, &who).await?;
     who.require("blueprints:read")?;
-    Ok(Json(handed::run(&app, &who, app.engine.run(&id).await?).await))
+    Ok(Json(handed::run(&app, &who, run).await))
 }
 
 /// `tail` is the last so many lines, for a page that draws a long output
@@ -796,15 +847,21 @@ async fn step_log(
     Path((run, step)): Path<(String, String)>,
     Query(query): Query<LogQuery>,
 ) -> ApiResult<Json<Value>> {
+    // Only an unrestricted reader can read a log with no surviving run. One
+    // whose run is there and cannot be read just now is nobody's to read.
+    let of = match app.engine.run_for(&run, &who).await {
+        Ok(one) => Some(one),
+        Err(gone) if gone.kind == ErrorKind::NotFound && who.opens.every() => None,
+        Err(err) => return Err(err.into()),
+    };
     who.require("blueprints:read")?;
     // What a step printed is of what set its run off, as what it gave
     // is: kept from whoever may not be told that, in the words for a run
-    // that is not there. A log with no run to ask is read as it was.
-    let of = app.engine.run(&run).await.ok();
+    // that is not there.
     if let Some(of) = &of
         && !app.tells_of(&who, of).await
     {
-        return Err(Error::not_found(format!("there is no run `{run}`")).into());
+        return Err(app.keeps_logs(&who, of).await.into());
     }
     let (after, limit) = (query.after.unwrap_or(0), query.limit.unwrap_or(2000).min(10_000));
     let lines = match query.tail {
