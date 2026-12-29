@@ -10,7 +10,9 @@
 //! `wall` are said, and what is added to the sentence of a turn that
 //! failed behind one.
 
+use std::ffi::OsString;
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
 
 use hosting::repository::{Git, Unheld};
 use hosting::{Shown, Walls};
@@ -258,6 +260,36 @@ pub struct Behind {
     /// is pointed at ([`Needs::folder`]). A program from before showed that
     /// one whole, so what a turn it began keeps is there and not here.
     pub in_place: bool,
+    /// Why its program is not to be started behind this wall after all, where
+    /// something in the way of planning it could not be put right.
+    pub cannot: Option<String>,
+    /// What is done right before what holds the wall is started, told all it
+    /// will show.
+    pub readies: Option<Readies>,
+}
+
+/// Readies a home for a wall that shows this, or says why that cannot be.
+type Readying = dyn Fn(&Shown) -> std::result::Result<(), String> + Send + Sync;
+
+/// What readies a home for a wall that is about to be made over it. Where it
+/// says why that cannot be, nothing is started.
+#[derive(Clone)]
+pub struct Readies(pub Arc<Readying>);
+
+impl Behind {
+    /// What to start in place of the program so that it runs behind this wall,
+    /// which shows `shown`: said last, with the home readied and everything
+    /// that is shown looked up once more. The sentence says why not.
+    pub fn held(&self, shown: &Shown) -> std::result::Result<Vec<OsString>, String> {
+        if let Some(why) = &self.cannot {
+            return Err(why.clone());
+        }
+        self.walls.can()?;
+        if let Some(Readies(readies)) = &self.readies {
+            readies(shown)?;
+        }
+        self.walls.behind(shown)
+    }
 }
 
 /// Where something a slot was told of is: written from the top, or from

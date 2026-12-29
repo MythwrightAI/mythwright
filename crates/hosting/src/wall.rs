@@ -25,6 +25,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
 
+pub mod laid;
+pub mod led;
 pub mod refused;
 
 /// Where a system keeps the program that holds a wall. By where it is kept
@@ -195,8 +197,10 @@ struct Shared {
     home: PathBuf,
     /// The name it has there, and behind the wall.
     at: PathBuf,
-    /// Where that leads, every link followed.
+    /// Where that led when it was said, every link followed ([`led`]).
     from: PathBuf,
+    /// Whether it is shown to be changed or to be read.
+    access: Access,
 }
 
 /// What a program behind a wall is shown, besides the system.
@@ -229,10 +233,17 @@ pub struct Shown {
     mark: Option<PathBuf>,
 }
 
-/// The path as the system has it, links followed; as written, where there
-/// is nothing there to follow.
+/// The path as the system has it, links followed. Where nothing is there yet,
+/// as it will be: the links of what is there followed, and the rest behind
+/// that as it is written.
 fn real(path: &Path) -> PathBuf {
-    kernel::whole::whole(path).unwrap_or_else(|_| path.to_path_buf())
+    let around = path.ancestors().filter(|part| !part.as_os_str().is_empty());
+    let mut there = around.filter_map(|part| {
+        let rest = path.strip_prefix(part).ok()?;
+        let whole = kernel::whole::whole(part).ok()?;
+        Some(if rest.as_os_str().is_empty() { whole } else { whole.join(rest) })
+    });
+    there.next().unwrap_or_else(|| path.to_path_buf())
 }
 
 /// Whether `path` is what the holder of a wall made to lay a file on, in a
@@ -349,7 +360,8 @@ impl Shown {
     /// the device for the source only. The replacement home need not
     /// have those links and may have an old file at the original name.
     /// Where it leads is not said by whoever named the entry, so one that
-    /// leads to what is never shown is refused when the wall is made.
+    /// leads to what is never shown is refused when the wall is made, and so
+    /// is one that an agent may have led there ([`led`]).
     pub fn share_in(&mut self, home: &Path, relative: &Path) {
         self.share(home, relative, Access::Change);
     }
@@ -367,22 +379,10 @@ impl Shown {
     fn share(&mut self, home: &Path, relative: &Path, access: Access) -> bool {
         let home = real(home);
         let at = home.join(relative);
-        let Ok(from) = kernel::whole::whole(&at) else { return false };
+        let Ok(led::Led { to: from, .. }) = led::led(&at) else { return false };
         self.given.push(Given { at: at.clone(), from: Some(from.clone()), access });
-        self.shared.push(Shared { home, at, from });
+        self.shared.push(Shared { home, at, from, access });
         true
-    }
-
-    /// Whether something is shown over `file` of this device, wherever in the
-    /// view it is seen: in a home of the program's own, at the name it has
-    /// where that home is shown.
-    pub fn lays_on(&self, file: &Path) -> bool {
-        let file = real(file);
-        let mut seen = self.given.iter().filter_map(|given| {
-            let within = file.strip_prefix(given.from.as_ref().unwrap_or(&given.at)).ok()?;
-            Some(given.at.join(within))
-        });
-        seen.any(|seen| self.given.iter().any(|over| over.at == seen))
     }
 
     /// What holds an entry that is only read where the folder it is in is
@@ -434,7 +434,8 @@ impl Shown {
 
     /// Why an entry of a home, or of a folder a program is pointed at, cannot
     /// be shown, where one leads to what is never shown: to a folder that is
-    /// never shown whole or to one that holds it, as with any other; and to
+    /// never shown whole or to one that holds it, as with any other; to the
+    /// home itself, whoever said that it is never shown whole; and to
     /// anything in the factory's own data or in the settings of whoever runs
     /// the daemon. Being in the home is no reason, whichever of these the
     /// entry is of, since that is where a sign-in ordinarily is. As
@@ -451,6 +452,7 @@ impl Shown {
                     && !replaced().any(|place| place.starts_with(never) && from.starts_with(place))
             };
             self.holds_what_is_never(from)
+                || home.starts_with(from)
                 || settings.starts_with(from)
                 || self
                     .never
@@ -554,12 +556,12 @@ impl Walls {
             if given.from.is_none() && given.access != Access::Hidden && shown.holds_what_is_never(&given.at)
             {
                 return Err(format!(
-                    "`{}` cannot be shown behind a wall: it is, or it holds, a folder that is never shown whole (the home of whoever runs the daemon, the factory's own data)",
+                    "`{}` cannot be shown behind a wall: it is, or it holds, a folder that is never shown whole (the home of whoever runs the daemon, the factory's own data). Name the folder or file in it that is needed",
                     given.at.display()
                 ));
             }
         }
-        if let Some(why) = shown.leads_to_what_is_never() {
+        if let Some(why) = shown.leads_to_what_is_never().or_else(|| shown.led_astray()) {
             return Err(why);
         }
         let ways = shown.ways_to_what_is_read()?;

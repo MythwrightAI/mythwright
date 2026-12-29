@@ -64,8 +64,7 @@ impl Agents {
             (None, None) => self.inner.config.home.join(&slot.name),
             (None, Some(kept)) => {
                 let place = self.place_for(&slot.name, kept);
-                std::fs::create_dir_all(&place).map_err(|err| format!("{}: {err}", place.display()))?;
-                place
+                self.of_its_own(&slot.name, &place)?
             }
         };
         let Some(cwd) = cwd else { return Ok(base) };
@@ -700,7 +699,7 @@ impl Agents {
                 (holds, turn.kept.as_deref(), &turn.hidden),
             );
             let taken_up = outliving.as_ref().is_some_and(|kept| kept.taken_up);
-            let _there = self.enters(&slot, turn.kept.as_deref(), &turn.id, behind.as_ref(), taken_up);
+            let _there = self.enters(&slot, turn.kept.as_deref(), &turn.id, behind.as_mut(), taken_up);
             let marked = self.mark_of(&slot, behind.as_mut(), taken_up);
             let walled = behind.is_some();
             let without = handed.as_ref().map(|handed| handed.loses.clone()).unwrap_or_default();

@@ -70,6 +70,7 @@ pub mod paired;
 pub use installed::Over;
 mod kept;
 pub mod keys;
+mod laid;
 pub mod lead;
 mod letgo;
 pub use slotted::moved;

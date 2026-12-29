@@ -2485,15 +2485,41 @@ An id does not say whose something in the Trash is where two projects have had i
   entries its package names as its sign-in, to change (`Shown::share_in`).
   An entry that is a link is shown as what it leads to, looked up anew at
   each start. Whoever named the entry did not say where that is, so it is
-  checked as the wall is made (`Shown::leads_to_what_is_never`):
+  checked as the wall is made (`Shown::leads_to_what_is_never`,
+  `Shown::led_astray` in `crates/hosting/src/wall/led.rs`):
   - Refused: what is, holds or is in the factory's data folder or the
-    settings home; and what is or holds the home.
-  - Shown: any other file or folder, in the home or outside it. A link to
-    another program's credential in the home is shown: whoever may write in
-    that home is trusted with it.
+    settings home, there yet or not; and what is or holds the home.
+  - Refused: a second link on the way, settings that are only read included.
+    The first is the person's. What it leads to may be in a project an agent
+    changes, which could put a link to a key of the person's there.
+  - A link only the system's owner could have made is not counted: `/home` is
+    one on some systems. It and its folder are that owner's, and nobody else
+    may write there (`only_the_systems`). A daemon run as that owner counts all.
+  - Refused for a sign-in, which is shown to be changed: a link that is in, or
+    leads into, a folder this wall gives to change (its work, its row's
+    `changes`); and one that leads to what this wall shows only to be read, or
+    hides (the installed program, the agent's key, its row's `reads`, `/usr`).
+  - Shown: any other file or folder, in the home or outside it, linked once.
   - A home kept inside the data folder, as a test's is, counts as a home.
-  - The turn ends with a sentence that names the link and where it leads.
-    Nothing was started, and it is not tried again.
+  - The turn ends with a sentence that names the link, where it leads and what
+    to do with it, and never that the agent could work with no wall. Nothing
+    was started, and it is not tried again.
+- Where such a link leads is asked twice: as the wall is planned, and right
+  before its holder is started (`Walls::behind`). A start is refused where the
+  two differ. This is left open:
+  - **The moment between the second asking and the holder's own.** The holder
+    is told a path and follows it once more. An agent that may change the
+    folder a sign-in is linked into, and is at work in that moment, could put a
+    link there. The file it leads to is then shown to the agent that starts, to
+    be changed. A sign-in that is no link, or that leads where no agent may
+    change anything, is not open to it.
+  - bubblewrap 0.11 takes an open file in place of a path (`--bind-fd`), which
+    would close it. An older one does not, and `hosting::kept`'s wrapper hands
+    on no open file but the three every program has.
+  - **A first link an agent made itself.** One given the very folder the sign-in
+    is in to change (`~/.tool` under `changes`) can put a link in the file's
+    place. Its own next start is refused. Another agent's is not: it finds one
+    link, as a person makes. Give no agent that folder.
 - The settings of the person's own program are only read behind a wall
   (`agent.wall.reads`, `Shown::share_in_to_read`). They can name commands,
   and the person's own starts of the program go by them with no wall. A
@@ -2511,15 +2537,38 @@ An id does not say whose something in the Trash is where two projects have had i
 - To lay a file over an agent's own home, the wall's holder makes an empty one
   there that nobody may write (0444), and leaves it. Before a program is
   started, each one that nothing is laid on this time is taken away
-  (`crates/agents/src/cleared.rs`), or the program could not make its own.
+  (`crates/agents/src/laid.rs`), or the program could not make its own.
+  - Only one the factory wrote down is taken away. An empty file of the same
+    mode that a program made itself is its own, and stays.
+  - It is written down before the holder is started, so a daemon stopped in
+    between has written down too much and never too little. A line goes with its
+    file, and also once a program has made the file its own.
+  - Each home has a record: the ordinary one and each kept channel's
+    (`<data>/slots/.laid/<agent>/home.json`, `kept/<channel>.json`). A folder
+    shown in place of one a program is pointed at is a folder of that home, and
+    in its record. No agent is shown one: what it says, the daemon takes away.
+  - A home from before there were records has none until its next start. Every
+    such file in the folders its package names is written down then, once.
   - Never while a program of that agent is at work in that home, a turn taken
-    up or a try included. What is laid on the file would go from that
-    program's view with it: its sign-in, say.
+    up or a try included (`crates/agents/src/cleared.rs`). What is laid on the
+    file would go from that program's view with it: its sign-in, say.
   - Never by way of a link, which the agent may have put there and which may
     lead into the person's home. Never one with anything in it.
-  - Nothing tells such a file from an empty one of the same mode that a
-    program made there itself: that one is taken away too. No program with a
-    package here is known to keep one.
+- The holder follows a link in the place of what it lays something on. As it
+  sets a wall up it has the whole device at `/oldroot`. A link an agent wrote
+  so in its home had an empty file made in the person's, under any name. So
+  each link on the way to such a place is taken away before a start
+  (`without_links`), that name included.
+  - Also while another program of the agent is at work there: what was laid in
+    its view is on the file, and not on the link.
+  - Left open: such a program can put one back in the moment until the holder
+    comes to it. An empty file, or empty folders, may then be made where the
+    person may write. Nothing is shown by it and nothing is written over.
+- An agent of no project works in the folder that its kept channels' homes are
+  in (`kept`). At each start that is not of such a channel that folder is
+  hidden, and made first where it is not there. Otherwise the agent could make
+  it, and leave something for a channel to come. What one left in a real folder
+  there before this rule stays.
 - A folder a program is pointed at in place of its usual one is shown as the
   home is (`pointed_at` in `crates/agents/src/walled.rs`,
   `Shown::put_in_place_of`). It is one a variable names to the daemon, or one
@@ -2529,8 +2578,9 @@ An id does not say whose something in the Trash is where two projects have had i
     makes there is found by the person's program or by another agent.
   - The agent may put a link where that folder of its home is. Bound from the
     device, it would show whatever it leads to. So a link on the way is taken
-    away before each start (`folder_in`). Whatever else is bound from an
-    agent's home needs the same.
+    away before each start (`folder_in`), also where the agent shut its home
+    against writing. Where it cannot be, nothing is started. Whatever else is
+    bound from an agent's home needs the same.
   - Being in the home is no reason to refuse where a link there leads, as for
     the home itself (`Shown::leads_to_what_is_never`).
 - Only an agent on a package that names no `signin`, or whose `signin` is the

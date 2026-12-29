@@ -624,6 +624,11 @@ A fleet already under one environment cannot name another.
   mounts it under the name the package declared. Resolving both ends would
   leave a stale file visible in the agent's home (`homes.rs`). Where it leads
   is checked as the wall is made (`security.md`, *Other rules*).
+- A home is readied right before the start and not as the wall is planned
+  (`Behind::readies`, set by `Agents::enters`): only then is all that will be
+  shown known, the program among it. It takes links and files left by a wall
+  away and writes down what this one will lay (`laid.rs`). `Behind::cannot` is
+  why a wall that was planned is not to be used after all.
   `Agents::renewal_error` names the sign-in drawn on the last attempt or
   tells the daemon's user which program to run to sign in again.
 - Settings of the program are declared apart from the sign-in
