@@ -129,6 +129,8 @@ mod carded;
 mod cardreleases;
 mod cardsclosed;
 mod cardsnamed;
+#[cfg(unix)]
+mod cardsraced;
 mod chained;
 mod channeltold;
 mod checked;

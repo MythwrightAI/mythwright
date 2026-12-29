@@ -101,7 +101,9 @@ board writes nothing there, since the project's own board does the work.
 
 What was so before the upgrade, and is not known to the program that comes after it:
 
-- A setting changed by hand before it is not known to have been: such a part speaks.
+- A setting changed by hand before it is not known to have been: such a part speaks. Of its settings only `done`, the
+  column a card is finished in, matters then: set to an earlier column, it lets go too early what waits on a card, and a
+  turn may be begun and paid for, until the board is applied again (`mw apply --process <board> --force`).
 - The same goes for a part that a loaded text began before it. If the board above it is later the one that ships, the
   part speaks with what that text told it.
 - A card that waited on others that are done is taken as the new program starts, with nobody doing anything. Each start

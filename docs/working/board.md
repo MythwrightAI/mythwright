@@ -313,6 +313,11 @@ the details, column and review unchanged.
     part of a second board writes nothing on a card.
   - An answer is said before its question is taken off the card (from
     version 10), so one that is refused leaves the question standing.
+  - 10 was raced against 9 (the API suite's `cardsraced.rs`) on a card that is
+    freed, one that is answered and one that a person passes. The rows, the
+    events, the histories and what the worker was told are the same, in as many
+    runs and steps. Only the order differs: 10 says `card.freed` and
+    `card.answered` before it empties the row, and 9 after.
 - A new thing a card can do starts as a handler in `std/cards` that says
   `turn` by the card. What the handler decides is a block
   (`studio::cards`: `board.came`, `board.said`, `board.waits`,
