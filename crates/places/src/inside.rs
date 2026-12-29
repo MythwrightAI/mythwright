@@ -79,22 +79,109 @@ impl Place {
     ///
     /// `.gitmodules` is read here and again by that git. So where somebody may write it meanwhile, which is in the
     /// project's own folder, nothing is merged with one inside ([`Place::beside`]).
+    ///
+    /// A git too old to be told to fetch nothing is not asked at all where there is one to look in: whoever joins two
+    /// histories asks first whether it is to be done beside the worktree ([`Place::joined_beside`]), and what did not
+    /// ask is refused here. Moving a branch on (`only_on`) joins nothing, and looks for no commit in one.
     pub(super) fn kept_out<'a>(
         &'a self,
         at: &'a Path,
         git: &'a mut std::process::Command,
+        only_on: bool,
     ) -> Pin<Box<dyn Future<Output = Result<(), ActionError>> + Send + 'a>> {
         Box::pin(async move {
+            let told = self.fetches_nothing_when_told().await;
+            if !told && !only_on && self.holds_one(at).await? {
+                return Err(ActionError::new(self.too_old_for(at).await?));
+            }
             for name in self.told_to_look(at).await? {
                 // Said by a variable, as a name may have an `=` in it.
                 git.arg(format!("--config-env={name}={}", git::LEFT_ALONE.0));
                 git.env(git::LEFT_ALONE.0, git::LEFT_ALONE.1);
             }
-            if !self.may_fetch(at).await? {
+            // One that does not know it is not told: it is asked only where there is nothing to fetch for.
+            if told && !self.may_fetch(at).await? {
                 git.env(git::NO_FETCHING.0, git::NO_FETCHING.1);
             }
             Ok(())
         })
+    }
+
+    /// Whether git here is one that fetches nothing where it is told so; one that did not say which it is, is not.
+    async fn fetches_nothing_when_told(&self) -> bool {
+        self.git.version().await.is_some_and(|git| git.fetches_nothing_when_told())
+    }
+
+    /// Whether two histories are to be joined beside the worktree at `at` and not in it: where git is too old to be
+    /// told to fetch nothing, or did not say which it is, and there is a repository inside for it to look in.
+    pub(super) async fn joined_beside(&self, at: &Path) -> Result<bool, ActionError> {
+        Ok(!self.fetches_nothing_when_told().await && self.holds_one(at).await?)
+    }
+
+    /// Why a merge is not left under way in the worktree at `at`, or made there, by a git that is too old: which is
+    /// needed, and what else can be done.
+    pub(super) async fn too_old_for(&self, at: &Path) -> Result<String, ActionError> {
+        let of_the_project = |path: &Path| match path.strip_prefix(&self.project) {
+            Ok(within) if within.as_os_str().is_empty() => "the project's folder".to_string(),
+            Ok(within) => within.display().to_string(),
+            Err(_) => path.display().to_string(),
+        };
+        let here = match self.git.version().await {
+            Some(version) => format!("git here is {}", version.said),
+            None => "git here did not say which version it is".to_string(),
+        };
+        // Its files are in its folder, and what git knows of one checked out as a submodule is among git's own.
+        let among = match self.among_gits_own(at).await? {
+            Some(kept) => format!(", and take `{}` away", of_the_project(&kept)),
+            None => String::new(),
+        };
+        let (major, minor) = git::KNOWS_NO_FETCHING;
+        Ok(format!(
+            "{} holds a git repository of its own, and {here}: a merge in a place that holds one needs git \
+             {major}.{minor} or newer. Install that and start the daemon again; or, once what was done in that \
+             repository is somewhere else too, empty its folder and leave the folder there{among}",
+            of_the_project(at)
+        ))
+    }
+
+    /// Where git keeps the repositories of the worktree at `at` that are checked out as submodules, where it has any:
+    /// it looks there for one whose own folder has none.
+    async fn among_gits_own(&self, at: &Path) -> Result<Option<PathBuf>, ActionError> {
+        let kept = self.ask(at, &["rev-parse", "--git-path", "modules"]).await?;
+        let kept = at.join(kept.out.trim());
+        let any = std::fs::read_dir(&kept).is_ok_and(|mut kept| kept.next().is_some());
+        Ok(any.then_some(kept))
+    }
+
+    /// Whether git, joining two histories in the worktree at `at`, could look for a commit in a repository inside:
+    /// one that is there, recorded or not and ignored or not, by itself or behind a link, since an older commit may
+    /// record what the newest does not; or one git keeps for the worktree among its own files. A folder that is
+    /// recorded with none in it is nothing to look in, and neither is another worktree of the project.
+    async fn holds_one(&self, at: &Path) -> Result<bool, ActionError> {
+        let placed = self.ask(at, &["rev-parse", "--show-cdup"]).await?;
+        let top = at.join(placed.out.trim());
+        let project = self.ask(at, &["rev-parse", "--show-prefix"]).await?.out.trim().to_string();
+        let apart = match at == self.project {
+            true => vec![format!("{project}{}/", super::UNDER), format!("{project}{}/", git::BUILDS)],
+            false => Vec::new(),
+        };
+        for which in ["--cached", "--others"] {
+            let listed = self.listing(&top, &["ls-files", which, "-z"]).await?;
+            // Every file is looked at, a build's among them: not on a thread that everything else waits for.
+            let (top, apart) = (top.clone(), apart.clone());
+            let looked = tokio::task::spawn_blocking(move || {
+                entries(&listed)
+                    .filter(|entry| !apart.iter().any(|all| entry.starts_with(all)))
+                    .any(|entry| std::fs::symlink_metadata(top.join(entry).join(".git")).is_ok())
+            });
+            if looked
+                .await
+                .map_err(|err| ActionError::new(format!("{at:?} could not be looked at: {err}")))?
+            {
+                return Ok(true);
+            }
+        }
+        Ok(self.among_gits_own(at).await?.is_some())
     }
 
     /// The settings by which `.gitmodules` of the worktree at `at` says how closely git looks at each it names:
@@ -139,8 +226,7 @@ impl Place {
         if !*self.in_part.get_or_try_init(asked).await? {
             return Ok(false);
         }
-        let others = self.listing(at, &["ls-files", "--others", "-z"]).await?;
-        Ok(!self.records_any(at).await? && !entries(&others).any(|entry| entry.ends_with('/')))
+        Ok(!self.records_any(at).await? && !self.holds_one(at).await?)
     }
 
     async fn records_any(&self, at: &Path) -> Result<bool, ActionError> {
@@ -152,7 +238,7 @@ impl Place {
     /// repository inside, in a checkout beside the item's place, which has none of them in it and which nobody writes
     /// in. What came of it there is then brought into the folder by moving the branch on ([`Place::brought_in`]).
     pub(super) async fn beside(&self) -> Result<Option<PathBuf>, ActionError> {
-        if !self.records_any(&self.project).await? {
+        if !self.records_any(&self.project).await? && !self.joined_beside(&self.project).await? {
             return Ok(None);
         }
         let head = self.does(&self.project, &["rev-parse", "HEAD"]).await?.out.trim().to_string();

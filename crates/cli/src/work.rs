@@ -186,6 +186,8 @@ pub async fn status(client: &Client) -> Result<(), String> {
                 "Walls are held here: an agent's program is shown its work and little else.".to_string(),
             );
         }
+        // A git too old to be kept out of a repository inside a worktree, or that did not say which it is.
+        lines.extend(fleet["device"]["git"]["says"].as_str().map(str::to_string));
         if fleet["device"]["runs"] == "nothing" {
             lines.push(format!(
                 "It runs no programs on this machine (`--runs nothing`): each is refused, or a step's sent to a linked \

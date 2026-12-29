@@ -309,7 +309,7 @@ impl Place {
     ) -> Result<std::process::Command, ActionError> {
         let mut git = self.git_in(dir, address)?;
         if git::joins(asked) {
-            self.kept_out(dir, &mut git).await?;
+            self.kept_out(dir, &mut git, asked.contains(&"--ff-only")).await?;
         }
         Ok(git)
     }

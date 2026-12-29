@@ -895,6 +895,16 @@ A fleet already under one environment cannot name another.
     moved, and fetches what is missing as that one says. It is told to fetch
     nothing (`NO_FETCHING`, set there too), but where the project was itself
     cloned in part and has none inside.
+  - Git older than 2.45 does not go by that, and says nothing of it. So git is
+    asked its version once (`Asking::version`). Where it is older or did not say,
+    whatever joins two histories asks `Place::joined_beside` first, and is made
+    beside a worktree that holds one. A join that did not ask is refused.
+    - A merge that conflicts there is called off, with what is needed said
+      (`Place::too_old_for`): there is nobody beside the lane to end it.
+    - `mw status` says it from `kernel::git::too_old`. The suite's `oldergit.rs`
+      plays it with a stand-in for the version alone (`version_said_by`).
+  - The daemon looks, and then asks git. What else writes in the lane in between
+    is a limit (`security.md`, card 1927).
   - What a person's own settings would do there is off (`APART_FROM`): recursing
     in a checkout, a fetch or a push, and putting changes away before a merge.
   - The agents suite's `inner.rs` holds each action of `places` to it. A test's

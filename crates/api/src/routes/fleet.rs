@@ -156,6 +156,17 @@ fn same_name(runs: &str, of: &str) -> bool {
     runs == of || behaviour::split(runs).is_some_and(|(named, _)| named == of)
 }
 
+/// Which git the daemon asks, and what that means for the work here where it
+/// is older than is needed or did not say (`kernel::git::too_old`). Asked of
+/// it the first time and kept, as for the places it is asked in.
+async fn git_here(app: &App) -> Value {
+    let version = app.agents.worked_in().git_version().await;
+    json!({
+        "version": version.as_ref().map(|version| version.said.as_str()),
+        "says": kernel::git::too_old(version.as_ref()),
+    })
+}
+
 /// Everything the fleet is (this device and the others, what runs, who
 /// works here), in one read. Whatever draws it from this follows the event
 /// stream after it, and reads this again only when an event says the shape
@@ -213,6 +224,7 @@ async fn fleet(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>
             "data": who.can("admin").then_some(&app.place.data),
             "address": app.addr.to_string(),
             "walls": held.await.unwrap_or_default(),
+            "git": git_here(&app).await,
             // Whether it starts programs on its own machine at all (`hosting::elsewhere`).
             "runs": app.hosting.runs().word(),
             "packages_behind": if who.can("agents:read") { app.agents.behind_what_came() } else { Vec::new() },

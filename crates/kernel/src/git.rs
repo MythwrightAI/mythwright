@@ -51,7 +51,8 @@
 //!   one setting keeps git out of it. So what goes there because a person's
 //!   settings say so is turned off ([`APART_FROM`]); a question that looks at
 //!   a worktree's files goes through [`outside`]; what joins two histories is
-//!   told to fetch nothing ([`NO_FETCHING`]); and what was changed is put
+//!   told to fetch nothing ([`NO_FETCHING`]), or where git is too old to be
+//!   told ([`version`]) is made where there is none; and what was changed is put
 //!   forward with each such repository named by itself (`places::inside`).
 //!   Nothing else here may ask `add` or `commit` of a whole worktree.
 //!
@@ -146,8 +147,62 @@ pub const LEFT_ALONE: (&str, &str) = ("FACTORY_LEFT_ALONE", "dirty");
 /// The variable that has git fetch nothing it finds missing. Where both of
 /// two histories moved a repository inside, git looks for their commits in
 /// it, and one that says it was cloned in part is fetched from wherever and
-/// however its own settings say. A git from before 2.45 does not know it.
+/// however its own settings say. A git from before [`KNOWS_NO_FETCHING`]
+/// does not know it, and says nothing of that.
 pub const NO_FETCHING: (&str, &str) = ("GIT_NO_LAZY_FETCH", "1");
+
+/// The first version of git that goes by [`NO_FETCHING`], whatever it is asked.
+pub const KNOWS_NO_FETCHING: (u32, u32) = (2, 45);
+
+/// Which git is here, by what it says of itself.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Version {
+    /// As git says it: `2.39.5`.
+    pub said: String,
+    /// The first two of its numbers, which is what a version is held to.
+    pub at: (u32, u32),
+}
+
+impl Version {
+    /// Whether it can be told to fetch nothing.
+    pub fn fetches_nothing_when_told(&self) -> bool {
+        self.at >= KNOWS_NO_FETCHING
+    }
+}
+
+/// What git is asked for its version, of no repository. Read by [`version`].
+pub fn asking_version() -> Command {
+    let mut git = Command::new("git");
+    git.arg("--version").stdin(Stdio::null());
+    git
+}
+
+/// The version in what git answered [`asking_version`] with (`git version
+/// 2.39.5 (Apple Git-154)`); nothing where that does not read as one, which
+/// is held to be older than any.
+pub fn version(answered: &str) -> Option<Version> {
+    let said = answered.trim().strip_prefix("git version ")?.split_whitespace().next()?;
+    let mut numbers = said.split('.');
+    let mut number = || numbers.next().and_then(|number| number.parse::<u32>().ok());
+    let at = (number()?, number()?);
+    Some(Version { said: said.to_string(), at })
+}
+
+/// What is said where git is older than is needed, or did not say which it
+/// is: nothing of one that is new enough.
+pub fn too_old(version: Option<&Version>) -> Option<String> {
+    let which = match version {
+        Some(version) if version.fetches_nothing_when_told() => return None,
+        Some(version) => format!("Git here is {}, which is older than", version.said),
+        None => "Git here did not say which version it is, and is taken to be older than".to_string(),
+    };
+    let (major, minor) = KNOWS_NO_FETCHING;
+    Some(format!(
+        "{which} {major}.{minor}. Where a card's worktree holds a git repository of its own, a merge is made in a \
+         checkout beside it, and one that conflicts is left for a person. Install git {major}.{minor} or newer, and \
+         start the daemon again."
+    ))
+}
 
 /// Whether what is asked joins two histories, and so may look for the
 /// commits of a repository inside. Calling one off joins nothing.

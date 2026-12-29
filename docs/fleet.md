@@ -734,6 +734,10 @@ After as many tries as the stage allows, the card is left for a person. A
 worktree that holds such a repository, or a submodule that is checked out, is
 kept when the card is done, and the channel is told.
 
+Where git is older than 2.45, a card whose worktree holds one and whose branch
+no longer merges is left for a person too, and not given back to its agent.
+`mw status` says when git is older.
+
 #### Passed by a person
 
 A person may move a card on from the stage's column themselves. The card

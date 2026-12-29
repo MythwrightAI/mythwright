@@ -358,6 +358,43 @@ fn what_looks_at_a_worktrees_files_is_held_out_of_the_repositories_inside_it() {
 }
 
 #[test]
+fn which_git_is_here_is_read_from_what_it_says_and_one_that_is_older_or_does_not_say_is_said_to_be() {
+    let cases = [
+        ("git version 2.53.0\n", Some(("2.53.0", (2, 53))), true),
+        ("git version 2.45.0", Some(("2.45.0", (2, 45))), true),
+        ("git version 2.45.0-rc0", Some(("2.45.0-rc0", (2, 45))), true),
+        ("git version 3.0.1", Some(("3.0.1", (3, 0))), true),
+        ("git version 2.44.9", Some(("2.44.9", (2, 44))), false),
+        // As Debian, a Mac and Git for Windows write it.
+        ("git version 2.39.5", Some(("2.39.5", (2, 39))), false),
+        ("git version 2.39.5 (Apple Git-154)", Some(("2.39.5", (2, 39))), false),
+        ("git version 2.45.1.windows.1", Some(("2.45.1.windows.1", (2, 45))), true),
+        // What does not read as a version is none.
+        ("git version 1", None, false),
+        ("git version new", None, false),
+        ("git", None, false),
+        ("", None, false),
+    ];
+    for (answered, wanted, new_enough) in cases {
+        let version = kernel::git::version(answered);
+        let read = version.as_ref().map(|version| (version.said.as_str(), version.at));
+        assert_eq!(read, wanted, "{answered}");
+        let says = kernel::git::too_old(version.as_ref());
+        assert_eq!(says.is_none(), new_enough, "{answered}: {says:?}");
+        let Some(says) = says else { continue };
+        let here = match wanted {
+            Some((said, _)) => format!("Git here is {said}, which is older than 2.45."),
+            None => {
+                "Git here did not say which version it is, and is taken to be older than 2.45.".to_string()
+            }
+        };
+        assert!(says.starts_with(&here) && says.contains("Install git 2.45 or newer"), "{says}");
+    }
+    let asking = kernel::git::asking_version();
+    assert_eq!((asking.get_program().to_str(), asking.get_args().count()), (Some("git"), 1));
+}
+
+#[test]
 fn git_is_told_where_a_repository_of_its_own_is_and_finds_any_other_by_itself() {
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("git-{}", kernel::id::secret()));
     let told = |dir: &std::path::Path| {
