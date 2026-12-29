@@ -73,13 +73,22 @@ async fn needs_refresh(
     holder: &kernel::Principal,
 ) -> bool {
     let Some(project) = arrangement.project.as_deref() else { return false };
-    // Older working stages never look for cards whose worker went away.
-    // Reapply their arrangement so that its own rows and grants survive.
-    if instances.iter().any(|one| {
-        one.parent.as_ref() == Some(&arrangement.id)
-            && is(one, behaviours::working::NAME)
-            && one.behaviour.rsplit_once('@').is_some_and(|(_, v)| v.parse::<u32>().is_ok_and(|v| v < 26))
-    }) {
+    // Older working stages never look for cards whose worker went away, and
+    // no older stage finds a card that was due as its role emptied, where
+    // somebody was back at once. Reapply their arrangement so that its own
+    // rows and grants survive.
+    let looks_since = [
+        (behaviours::working::NAME, 27),
+        (behaviours::reviewing::NAME, 24),
+        (behaviours::planning::NAME, 10),
+    ];
+    let older = |one: &ProcessInfo| {
+        let version = one.behaviour.rsplit_once('@').and_then(|(_, version)| version.parse::<u32>().ok());
+        looks_since
+            .iter()
+            .any(|(name, since)| is(one, name) && version.is_some_and(|version| version < *since))
+    };
+    if instances.iter().any(|one| one.parent.as_ref() == Some(&arrangement.id) && older(one)) {
         return true;
     }
     for role in instances

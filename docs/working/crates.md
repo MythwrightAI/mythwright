@@ -388,6 +388,8 @@ ceilings, one test binary per crate) are at the end.
 - **`studio`**: a project's tables, records, histories, board, views,
   columns and documents (`Collections`, `Records`, `Board`). What is of
   a project's tables, records, board and files is the studio's.
+  Whether whoever asks opens the place a channel, a page or a project is to
+  go to is `whereto`'s, asked by every crate above that is told one.
   The board is a file for each thing it does (`board/adding.rs`,
   `changing.rs`, `moving.rs`, `legacy.rs`; pressing is `pressed.rs`). What a behaviour can do with
   them as actions is `acting`'s.
@@ -735,7 +737,8 @@ ceilings, one test binary per crate) are at the end.
   (`workspaces::TREE`, which `Workspaces::remove` forgets in its write and
   `settle` sweeps) and changed one operation at a time in a write that
   says `workspace.arranged` (`events`), read as the reader may follow
-  each node, its links to what is gone for good told to whoever arranges
+  each node, once the workspace itself is asked (`Workspaces::asked`), its
+  links to what is gone for good told to whoever opens it and arranges
   it; `GET`/`POST /api/workspaces/{id}/tree` (`trees`). Its cases are one
   table with the client's (`crates/resources/tests/cases/treecases.json`).
   A project's ready-made insights (cards 949, 950; `insights`,
@@ -764,8 +767,9 @@ ceilings, one test binary per crate) are at the end.
   asking on the request for `resources` (`resources::Caller`); a refusal
   is `resources::Refused`. `trashed` is the Trash as every route that
   deletes asks it, `api`'s own included. `opened` is what a route asks of the
-  project or workspace a channel is to go to, `paging`'s too, and its cases
-  are the crate's own suite. The API suite plays its routes.
+  project or workspace a channel is to go to, `paging`'s too: the studio's
+  question (`studio::whereto`), and what a channel is told is the crate's own
+  suite. The API suite plays its routes.
 - **`deployed`** (card 954): the routes of a project's environments, their
   variables, secrets, rules, members, builders and deploys, the factory's
   own secrets and feature flags, out of `api` likewise (`routes::environs`);

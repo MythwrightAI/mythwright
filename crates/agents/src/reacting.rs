@@ -12,7 +12,9 @@
 //! under what brings the agent up, keyed by the agent and the blueprint,
 //! applied as whoever applied that and handed `slot`, the agent's name:
 //! it stops with it, and one no longer named is stopped as it is applied
-//! again. Nothing of what one does is decided here.
+//! again. It carries what its parent is under, so that where the agent is
+//! brought up on rights lent for what ships alone, it runs what ships
+//! alone too. Nothing of what one does is decided here.
 //!
 //! **Whose a reaction is.** `agent.react` puts the agent's own emoji,
 //! credited to it (decision 0024), on what one of its turns answers: the
@@ -26,8 +28,8 @@
 
 use std::collections::BTreeMap;
 
-use behaviour::ActionSpec;
 use behaviour::ValueType as T;
+use behaviour::{ActionSpec, Labels};
 use kernel::{Error, Principal, Result};
 use runner::{ActionError, Apply, Engine, ProcessFilter, ProcessInfo, Registry};
 use serde_json::{Value, json};
@@ -91,17 +93,70 @@ pub fn named(said: Option<&Value>) -> Result<Vec<String>> {
 /// agent of `project`: `none` beside others, or a blueprint found by no
 /// name here. Asked before the agent is set up, so that nothing of it is
 /// changed for a list that would fail (card 1204).
-pub async fn may_activate(engine: &Engine, project: Option<&str>, said: Option<&Value>) -> Result<()> {
+///
+/// `names` is who says the list and what the agent's said until now, where
+/// somebody does: a version that is not there for them is no blueprint
+/// here either, but for one the agent activates already. A step that
+/// brings an agent up says nobody: its list is a row's, asked of whoever
+/// wrote it.
+///
+/// `limited` is the instance that brings the agent up and the agent's name,
+/// where that instance runs what ships alone, on rights it was lent
+/// ([`Engine::SHIPPED_ONLY`]): a blueprint somebody loaded is then refused
+/// too, unless the agent has the one that ships of that name running, which
+/// goes on ([`goes_on`]).
+pub async fn may_activate(
+    engine: &Engine,
+    project: Option<&str>,
+    said: Option<&Value>,
+    limited: Option<(&str, &str)>,
+    names: Option<(&Principal, Option<&Value>)>,
+) -> Result<()> {
+    let had = names.map(|(_, had)| named(had)).transpose()?.unwrap_or_default();
+    let there = match limited {
+        Some((under, slot)) => activated_under(engine, under, slot).await?,
+        None => BTreeMap::new(),
+    };
     for name in activated(said)? {
-        if engine.source_named(&name, project).await.is_none() {
+        let hidden = names.is_some_and(|(who, _)| !had.contains(&name) && engine.hides(&name, who));
+        let found = if hidden { None } else { engine.source_named(&name, project).await };
+        let Some(found) = found else {
             return Err(Error::invalid(format!(
                 "`activates` names `{name}`, which is no blueprint here: `{cli} blueprint list` says which there are, \
                  `{USUAL}` is those that ship for every agent, and `{NONE}` alone is nothing",
                 cli = brand::CLI
             )));
+        };
+        if let Some((under, _)) = limited
+            && engine.loaded_source(&found)
+            && !there.get(&name).is_some_and(|had| goes_on(engine, had, &found))
+        {
+            return Err(engine.refuses_loaded(&name, under, project).await);
         }
     }
     Ok(())
+}
+
+/// What runs under the instance `under` for the agent `slot`, by the
+/// blueprint `activates` names.
+async fn activated_under(engine: &Engine, under: &str, slot: &str) -> Result<BTreeMap<String, ProcessInfo>> {
+    let keyed = format!("{KEYED}{slot}:");
+    let filter = ProcessFilter {
+        live_only: true,
+        parent: Some(under.to_string()),
+        limit: 1000,
+        ..ProcessFilter::default()
+    };
+    let children = engine.processes(filter).await?.into_iter();
+    Ok(children.filter_map(|child| Some((child.key.strip_prefix(&keyed)?.to_string(), child))).collect())
+}
+
+/// Whether `had`, activated under a limit to what ships, goes on with the
+/// version it runs: its name finds one somebody loaded since, which the
+/// limit does not let it be carried to, as a stage at work is not
+/// (`Engine::held_to`).
+fn goes_on(engine: &Engine, had: &ProcessInfo, found: &str) -> bool {
+    engine.loaded_source(found) && !engine.loaded_source(&had.source)
 }
 
 impl Agents {
@@ -144,41 +199,40 @@ impl Agents {
 
     /// Gives the agent `slot`, brought up by the instance `under` (applied
     /// for `project` by `by`), what `said` says it activates: each applied
-    /// under it, and those it no longer names stopped.
+    /// under it, and those it no longer names stopped. Each is given
+    /// `labels`, what `under` is itself under, as a step that starts another
+    /// hands them on: a limit to what ships goes down with them, and one
+    /// applied with none here would be let out of it, as its parent asks.
     pub(crate) async fn activate(
         &self,
         engine: &Engine,
-        under: &str,
+        (under, labels): (&str, &Labels),
         by: &Principal,
         project: Option<&str>,
         (slot, said): (&str, Option<&Value>),
     ) -> Result<()> {
         let wanted = activated(said)?;
-        let keyed = format!("{KEYED}{slot}:");
-        let filter = ProcessFilter {
-            live_only: true,
-            parent: Some(under.to_string()),
-            limit: 1000,
-            ..ProcessFilter::default()
-        };
-        let mut there = BTreeMap::new();
-        for child in engine.processes(filter).await? {
-            let Some(named) = child.key.strip_prefix(&keyed) else { continue };
-            if !wanted.iter().any(|one| one == named) {
-                engine.stop(&child.id).await?;
-            } else {
-                there.insert(named.to_string(), child);
-            }
+        let there = activated_under(engine, under, slot).await?;
+        for (_, child) in there.iter().filter(|(named, _)| !wanted.contains(named)) {
+            engine.stop(&child.id).await?;
         }
+        let limited = labels.contains_key(Engine::SHIPPED_ONLY);
         for name in wanted {
             let mut apply = Apply::new(&name, by.clone());
-            apply.key = Some(format!("{keyed}{name}"));
+            apply.key = Some(format!("{KEYED}{slot}:{name}"));
             apply.parent = Some(under.to_string());
             apply.target = Some(under.to_string());
             apply.project = project.map(str::to_string);
+            apply.labels = labels.clone();
             // What a person told it (`apply --process`) is kept as the agent is brought up again, while it runs
             // the version its name finds now; one carried to another starts from what that one says (card 1312).
-            let current = engine.source_named(&name, project).await;
+            let mut current = engine.source_named(&name, project).await;
+            if let (true, Some(had), Some(found)) = (limited, there.get(&name), &current)
+                && goes_on(engine, had, found)
+            {
+                current = Some(had.source.clone());
+                apply.source = current.clone();
+            }
             if let Some(had) = there.get(&name).filter(|had| current.as_deref() == Some(had.source.as_str()))
             {
                 apply.params.extend(had.params.iter().map(|(key, value)| (key.clone(), value.clone())));
@@ -199,7 +253,9 @@ impl Agents {
     /// carries it to that one with that one's settings (card 1312: an
     /// agent's `std/agent-reactions` 2, which put 👍, carried to 3, which
     /// puts none); one named with its version stays on it. One that cannot
-    /// be given them is left as it is.
+    /// be given them is left as it is. Under a limit to what ships, one that
+    /// goes on with its version ([`goes_on`]) is there, and one without the
+    /// limit is not: it is applied again, which gives it that.
     pub async fn activate_owed(&self, engine: &Engine) {
         let filter = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
         let Ok(live) = engine.processes(filter).await else { return };
@@ -219,20 +275,24 @@ impl Agents {
                         engine.source_named(blueprint, one.project.as_deref()).await,
                     );
                 }
+                let limited = one.labels.contains_key(Engine::SHIPPED_ONLY);
                 let there = |blueprint: &String| {
                     let now = current.get(blueprint).cloned().flatten();
                     live.iter().any(|child| {
                         child.parent.as_deref() == Some(one.id.as_str())
                             && child.key.strip_prefix(&keyed) == Some(blueprint.as_str())
-                            && now.as_deref().is_none_or(|now| now == child.source)
+                            && (!limited || child.labels.contains_key(Engine::SHIPPED_ONLY))
+                            && now.as_deref().is_none_or(|now| {
+                                now == child.source || limited && goes_on(engine, child, now)
+                            })
                     })
                 };
                 if wanted.iter().all(there) {
                     continue;
                 }
-                let given = (name, said);
+                let (under, given) = ((one.id.as_str(), &one.labels), (name, said));
                 let holder = engine.holder_now(one);
-                let _ = self.activate(engine, &one.id, &holder, one.project.as_deref(), given).await;
+                let _ = self.activate(engine, under, &holder, one.project.as_deref(), given).await;
             }
         }
     }

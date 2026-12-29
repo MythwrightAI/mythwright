@@ -13,6 +13,8 @@ mod holders;
 mod judged;
 mod lent;
 mod letgo;
+mod named;
+mod partgone;
 mod plays;
 mod refused;
 mod spared;

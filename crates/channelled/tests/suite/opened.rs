@@ -1,6 +1,7 @@
-//! Where a channel is to be made or moved, as whoever asks may say it (`channelled::opened`): a project they do not
-//! open and a workspace they are not shown are answered as one nobody has, status and words; a workspace they are
-//! only shown is refused; and where nobody says, the same is asked of where it would go.
+//! Where a channel is to be made or moved, as whoever asks may say it (`channelled::opened`, which asks
+//! `studio::whereto`; the studio's suite asks that for a page and a project): a project they do not open and a
+//! workspace they are not shown are answered as one nobody has, status and words; a workspace they are only shown is
+//! refused; and where nobody says, the same is asked of where it would go.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -9,6 +10,7 @@ use std::sync::Arc;
 use journal::{Db, Journal};
 use kernel::{ErrorKind, ManualClock, Opens, Principal, PrincipalKind};
 use serde_json::json;
+use studio::whereto::{self, Goes};
 use studio::{Belongs, Studio};
 
 /// The workspaces `front`, the usual one, with the project `yard`, and `back-office` (called `Back Office`), with the
@@ -169,8 +171,8 @@ fn where_a_conversation_is_already_is_asked_as_it_is_opened_as_a_channel_with_no
         (Belongs::Project("shop"), false),
         (Belongs::Workspace("back-office"), false),
     ] {
-        assert!(channelled::unsaid(place, &ada()).is_ok(), "{place:?}");
-        let answered = channelled::unsaid(place, &grace).map_err(|refused| refused.kind);
+        assert!(whereto::unsaid(Goes::Channel, place, &ada()).is_ok(), "{place:?}");
+        let answered = whereto::unsaid(Goes::Channel, place, &grace).map_err(|refused| refused.kind);
         assert_eq!(answered, if open { Ok(()) } else { Err(ErrorKind::Denied) }, "{place:?}");
     }
 }

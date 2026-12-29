@@ -390,14 +390,7 @@ async fn asks(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -
     let row = working_row(&app, &card, &who).await?.unwrap_or_default();
     let cells = deciding::asks::effective(&row, &card.card.data());
     let said = deciding::asks::says(&cells);
-    let (talk, _) = app.agents.following(&card).await;
-    let slots = app.agents.slots().await.unwrap_or_default();
-    let up: Vec<String> = slots
-        .iter()
-        .filter(|slot| slot.active && !slot.leaving && !slot.external())
-        .map(|slot| slot.name.clone())
-        .collect();
-    let (lead, why) = agents::lead::lead(&talk.following, card.card.assignee.as_deref(), &up, "");
+    let (lead, why) = app.agents.lead_of(&card, "", &who).await?;
     let cells: Vec<Value> = cells
         .iter()
         .map(|cell| json!({ "name": cell.name, "value": cell.value, "from": cell.from, "wrong": cell.wrong }))

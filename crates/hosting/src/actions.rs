@@ -79,7 +79,7 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
                  given and `{name}` what it is called, for a program that takes those as arguments",
             )
             .arg("cli", T::List, crate::shell::CLI_ARG)
-            .arg("cwd", T::String, "directory to run in, relative to the project")
+            .arg("cwd", T::String, crate::shell::CWD_ARG)
             .arg("env", T::Object, "extra environment variables")
             .arg("port", T::Int, "the port it listens on (default: a free one)")
             .arg("port_env", T::String, "the variable the port is passed in (default PORT)")
@@ -140,7 +140,7 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
             // each time it is started.
             let fence = hosting.fence(by, cx.project()).await.map_err(ActionError::new)?;
             spec.walled = fence.walled(|said| cx.log('s', said));
-            let workdir = crate::fenced::working(spec.walled.as_ref(), workdir, cx.project());
+            let workdir = crate::fenced::working(spec.walled.as_ref(), workdir, &cx);
             if let Some(walled) = spec.walled.as_mut() {
                 walled.base = Some(workdir.clone());
             }
@@ -148,6 +148,12 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
                 Some(relative) => workdir.join(relative),
                 None => workdir,
             };
+            // What it may only read, and why; why it cannot be started is said as it is.
+            if let Ok(Some(held)) = hosting.walled(spec.walled.as_ref(), &cwd, &spec.env)
+                && let Some(said) = held.says()
+            {
+                cx.log('s', &said);
+            }
             let service = hosting.start_service(&name, cx.process(), cx.project(), spec, cwd).await?;
             cx.hold(&format!("service:{name}")).await?;
             let info = service.info();

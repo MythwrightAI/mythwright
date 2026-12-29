@@ -588,3 +588,7 @@ the test program in `crates/hosting/standin`.
   board. A card and a move cost the same beside a large table of runs as
   beside a small one: what looks for a factory at rest asks what is under
   way, never the newest runs.
+- That move is measured five times beside each table, each time of a card
+  not moved before, and the middle figures are compared. The steps of the
+  test's own looks are taken out. A failure says every figure of each side,
+  the steps by journal and the pieces of work by whose they were.

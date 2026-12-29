@@ -97,9 +97,16 @@ impl Engine {
 
     /// Whether `source` names a version somebody loaded (a project's own or
     /// the factory's), and not one of what ships.
-    pub(crate) fn loaded_source(&self, source: &str) -> bool {
+    pub fn loaded_source(&self, source: &str) -> bool {
         let Some((name, version)) = behaviour::of_source(source) else { return false };
         self.inner.behaviours.get().is_some_and(|behaviours| behaviours.loaded(name, version))
+    }
+
+    /// Whether this name finds a shipped version for `project`, or for the
+    /// factory where none is said. What decides whom something runs as says
+    /// the project: with none, its own replacement is not seen.
+    pub fn ships_for(&self, name: &str, project: Option<&str>) -> bool {
+        self.behaviour_source_in(name, project).is_some_and(|source| !self.loaded_source(&source))
     }
 
     /// The source a name finds for what begins in `project`: a behaviour of
@@ -107,6 +114,40 @@ impl Engine {
     /// else the factory's current, else the latest that ships).
     pub async fn source_named(&self, name: &str, project: Option<&str>) -> Option<String> {
         self.behaviour_source_in(name, project)
+    }
+
+    /// Whether `name` names a version (`name@version`) that is not there for
+    /// `who`: one loaded for projects they do not open. Asked wherever
+    /// somebody names what is to begin, or writes it down to be begun, and
+    /// then answered as a name nobody has. A name alone hides nothing: it
+    /// finds what the project it is begun in has.
+    pub fn hides(&self, name: &str, who: &kernel::Principal) -> bool {
+        let name = name.strip_prefix(behaviour::SOURCE).unwrap_or(name);
+        let Some((name, version)) = behaviour::split(name) else { return false };
+        self.inner.behaviours.get().is_some_and(|behaviours| behaviours.hidden_from(name, version, who))
+    }
+
+    /// [`Engine::source_named`], for `who`, who names it: nothing, where it
+    /// is a version that is not there for them ([`Engine::hides`]).
+    pub async fn source_named_by(
+        &self,
+        name: &str,
+        project: Option<&str>,
+        who: &kernel::Principal,
+    ) -> Option<String> {
+        match self.hides(name, who) {
+            true => None,
+            false => self.source_named(name, project).await,
+        }
+    }
+
+    /// The source of a version that is written down already (in a row, an
+    /// environment, a project in the Trash), for `Apply::source`: what was
+    /// written goes on, whoever has it begun. Nothing for a name alone,
+    /// which is found as it is begun.
+    pub async fn source_written(&self, name: &str, project: Option<&str>) -> Option<String> {
+        behaviour::split(name)?;
+        self.source_named(name, project).await
     }
 
     /// What an instance of the behaviour named `name` keeps as its source,
@@ -398,6 +439,14 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
     let mut settled: BTreeMap<String, StepResult> = BTreeMap::new();
     let none = |halt| Steps { settled: BTreeMap::new(), views: Fields::new(), halt: Some(halt) };
     let Some(asked) = cx.flow().asked.clone() else { return none(Halt::Failed("it asks nothing".into())) };
+    // An unfinished handler can run a different version from the live one.
+    if cx.labels.contains_key(Engine::SHIPPED_ONLY)
+        && cx.engine.loaded_source(&format!("behaviour:{}@{}", asked.name, asked.version))
+    {
+        let project = cx.live.meta().project;
+        let why = cx.engine.shipped_refusal(&asked.name, Some(&cx.live.id), project.as_deref(), false).await;
+        return none(Halt::Failed(why.message));
+    }
     let behaviour = match cx.engine.behaviour(&asked.name, Some(&asked.version)) {
         Ok(behaviour) => behaviour,
         Err(why) => return none(Halt::Failed(why)),

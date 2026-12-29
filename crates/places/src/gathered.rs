@@ -121,7 +121,7 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
     if !it.ask(project, &["rev-parse", "--verify", "--quiet", "HEAD"]).await?.ok() {
         return came("none", &[], &[], &nothing, "", "");
     }
-    it.ignored().await;
+    it.ignored()?;
     // All of it is done in the item's own place, on its own branch.
     let _turn = it.own_turn().await?;
     if let Some(kept) = it.half_made(&place).await? {
@@ -149,11 +149,8 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
                     }
                     onto = start;
                 }
-                it.add_worktree(
-                    &place,
-                    crate::turns::Onto::New { branch: &branch, from: Some(&onto), follows: false },
-                )
-                .await?
+                it.add_worktree(&place, crate::turns::Onto::New { branch: &branch, from: Some(&onto) })
+                    .await?
             }
             _ => return Err(ActionError::new(format!("{branch} could not be looked for"))),
         };

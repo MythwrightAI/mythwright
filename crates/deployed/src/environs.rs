@@ -483,13 +483,28 @@ async fn say_rules(
     Ok(Json(json!({ "environment": shown, "changed": changed })))
 }
 
-/// The people and agents here, as a member is named among them
-/// (`environments::members::named`).
-async fn known(app: &App) -> kernel::Result<(Vec<(String, String, String)>, Vec<String>)> {
+/// The people here and the agents `who` is shown, as a member is named
+/// among them ([`named`]).
+async fn known(app: &App, who: &Principal) -> kernel::Result<(Vec<(String, String, String)>, Vec<String>)> {
     let accounts = app.studio.identity.accounts().await?;
     let people = accounts.into_iter().map(|one| (one.id, one.name, one.email)).collect();
-    let agents = app.agents.slots().await?.into_iter().map(|slot| slot.name).collect();
+    let agents = app.agents.slots_for(who).await?.into_iter().map(|slot| slot.name).collect();
     Ok((people, agents))
+}
+
+/// Who `word` names among those `known`. One of `now`, written whole as the
+/// list shows it, is itself whoever it is: a list sent back as it was read,
+/// or somebody taken off it, is never refused for an agent whoever sends it
+/// is not shown.
+fn named(
+    word: &str,
+    (people, agents): &(Vec<(String, String, String)>, Vec<String>),
+    now: &[String],
+) -> kernel::Result<String> {
+    match now.iter().find(|one| *one == word) {
+        Some(there) => Ok(there.clone()),
+        None => environments::members::named(word, people, agents),
+    }
 }
 
 /// Says who the project's environments as a whole are kept to: `members`
@@ -504,9 +519,8 @@ async fn say_page(
 ) -> ApiResult<Json<Value>> {
     who.require(SECRETS)?;
     project(&app, &id).await?;
-    let (people, agents) = known(&app).await?;
-    let named = |word: &str| environments::members::named(word, &people, &agents);
-    let change = |now: &[String]| environments::members::said(&body, now, named);
+    let known = known(&app, &who).await?;
+    let change = |now: &[String]| environments::members::said(&body, now, |word| named(word, &known, now));
     let members = app.engine.say_environments_page(&id, change, &who, Source::actor(who.actor())).await?;
     Ok(Json(json!({ "project": id, "members": members })))
 }
@@ -520,10 +534,10 @@ async fn say_members(
 ) -> ApiResult<Json<Value>> {
     who.require(SECRETS)?;
     project(&app, &id).await?;
-    let (people, agents) = known(&app).await?;
-    let named = |word: &str| environments::members::named(word, &people, &agents);
+    let known = known(&app, &who).await?;
     let change = |listed: &mut Environment| {
-        let now = environments::members::said(&body, &listed.members, named)?;
+        let was = &listed.members;
+        let now = environments::members::said(&body, was, |word| named(word, &known, was))?;
         listed.say_members(&now)
     };
     let (listed, changed) =

@@ -15,7 +15,7 @@ is design, not built.
 | What | Folder it runs in | Environment | When the daemon stops |
 |---|---|---|---|
 | An agent's program | Its project, or a card's own worktree; else the agent's own folder (`<data>/slots/<agent>`) | Behind a wall: only what any program needs, its credential, its sign-in and the keys its slot hands it | Ended, unless its slot `outlives` the daemon; its turn is begun again or taken up |
-| A `shell` step | The project's folder (`cwd:` under it) | Behind a wall, from a clean environment: `FACTORY_CLI`, `FACTORY_URL`, `FACTORY_PROFILE` and the blueprint's and step's `env:` | Left running, and found again |
+| A `shell` step | The project's folder (`cwd:` under it, or in a folder its `command-wall` setting names) | Behind a wall, from a clean environment: `FACTORY_CLI`, `FACTORY_URL`, `FACTORY_PROFILE` and the blueprint's and step's `env:` | Left running, and found again |
 | A service | The same | The same, plus its port as `PORT` | Left running on purpose, and found again |
 | A health check's `cmd:` | The service's folder | Behind the service's wall, as the service | Ended |
 | A package's declared action | The project's folder | A clean one, with the variables its manifest declares; no wall | Ended; done again if it is `repeatable` |
@@ -44,7 +44,8 @@ project. So it is started behind a wall, held on Linux by bubblewrap
 | Where it works: its project, or a card's worktree with the rest of the project | To change; to read only for an agent held to `read` |
 | A home of its own, where the home of whoever runs the daemon is | To change |
 | Its credential and the `mw` command | To read |
-| What its program signs in with | As its package says (`agent.wall.signin`) |
+| What its program signs in with | To change, as its package says (`agent.wall.signin`) |
+| Its program's settings, where its package names them (`agent.wall.reads`) | To read |
 | Folders its slot adds (`reads`, `changes`) | To read, or to change |
 
 Nothing else of the device is there, and it inherits nothing else of the

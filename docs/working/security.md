@@ -377,6 +377,84 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   ready (`setup::started`). Each step is done as whoever asks, holding for
   that step, in a project they open, what its actions take (`HOLDS`) and
   no more, so the bot's ceiling holds it without `projects:write`.
+  Only the shipped `std/guided` and `std/guided-step` pair borrows rights
+  for an interview. A project or factory replacement, or another blueprint,
+  runs with the caller's rights alone, including `run:<name>` for each
+  blueprint started or `blueprints:run` for all.
+
+  The loan covers those two names, declaring the table (`projects:write`),
+  reading rows and files, reading and posting to the channel and telling
+  an external agent in its inbox. The runner checks each resolved version
+  again under the inherited `_shipped_only` label, including after restart.
+
+  Without the caller's own `projects:write`, `steps` must be new or last
+  declared by a shipped `std/guided` process of this project. Setup checks
+  the recorded process before starting. The declaration checks the exact
+  predecessor or the current process again in the database write.
+
+  Naming a `params.table` other than `steps` requires both `records:write`
+  and `projects:write` from the caller, since declaring it can change its columns.
+  Defaults alone take `records:write`. A channel other than the project's own
+  takes `channels:write`. Agent turns still require `agents:write`.
+
+  For `project.brief` and `team.apply`, setup checks `std/project` and
+  each selected row before creating anything. A replacement or custom
+  blueprint requires the caller's `run:<name>` or `blueprints:run` and
+  receives none of the extra scopes. A project the caller does not open
+  is not looked into: only the factory's own replacements are asked about,
+  so the answer does not tell which blueprints a hidden project has.
+
+  A brief, and `project.begin`, go on only in a project the caller opens.
+  A hidden project of the name counts as not found, so making a new one is
+  refused as for any taken name, with `anew` or without. What the step
+  lends is scopes, never what is opened. The one exception is the project
+  this very asking made before it was stopped: its row names this caller
+  (a key by its id) and this door, and its maker opens it now. Being a
+  member now is not enough alone, since a key held to one project would
+  then pass by its person's others.
+
+  A loan carries `_shipped_only` through setup, each row and its children.
+  The factory keeps this limit when it refreshes a process as its recorded
+  holder, even when it forces the steps to run again at startup or after
+  a row changes. Only a person or key with its own `blueprints:run` and
+  the required rights can lift the limit by applying the process again
+  with `mw apply --process <id> --force` or the equivalent process API.
+  The process and the children it reapplies then run with that caller's
+  rights. A failed update restores the previous holder and restriction.
+  What they do not name keeps the limit: the role of a row taken away, an
+  agent no longer counted, and a card's round already under way, until it
+  ends. Each is let out when it is named again.
+
+  What an agent's slot activates carries the limit too, both as the agent
+  is brought up and as the daemon starts. A blueprint somebody loaded, named
+  in `activates` under the limit, is refused before the agent is set up or
+  changed, and the refusal says how the limit is lifted. What already runs
+  goes on with the version that ships where somebody loads their own of its
+  name. Lifting the limit lifts it from what is activated as well.
+
+  A step under the limit begins no project, team or interview. The steps
+  `project.begin`, `project.brief`, `interview.start`, `team.propose`,
+  `team.apply` and `workspace.set_up` are refused there before anything is
+  read or written (`begun::not_lent`), since what they begin would keep the
+  lent rights and lose the limit. The refusal says how the limit is lifted.
+  `build.start` is let through: it moves cards and begins nothing itself.
+  Somebody who asks at a door is under no limit.
+
+  Before resuming work, the factory checks each journal that had live
+  processes when it was upgraded. It does this once. Journals created
+  after the upgrade skip this check.
+  If a live project setup, usual setup row or guided interview recorded
+  `blueprints:run` and its current holder lacks that right, the process
+  and its live descendants are limited to shipped blueprints. A missing
+  key or account holds nothing. When a hub started a process on a linked
+  device, the device recorded a person it does not know. That person
+  counts as holding nothing, so the same limit applies. The command
+  above lifts it there too. The check covers fallback definitions
+  and the versions unfinished handlers use. A project blueprint already
+  running on the loan stops. The project channel names the blueprint
+  and gives the command above for the highest surviving limited process.
+  If that process ended, start it anew with the required rights.
+
   Applying a team requires the caller's own `agents:write` before the
   step borrows anything. The fleet and its arrangement require it too.
   Following settings files and application blueprints never grants it,
@@ -547,20 +625,108 @@ gives nothing in a project not opened.
   them, with those projects). Every route is classified by how it is held
   (`classified.rs` in the API suite), and a route added later fails there
   until it says so.
+- **A workspace somebody asks for** is found by `Workspaces::asked` and by
+  nothing else, before anything of it is read or changed (card 1872). One they
+  are not shown is refused as one nobody has, in the word it was asked by,
+  since its id beside its name would say that it is there. `Workspaces::get`
+  asks nobody, and is for what the daemon looks up itself.
+  - One somebody is only shown, because they open a project of it, hands them
+    nothing of its own: no page in its graph, and in its tree no folder in
+    which they may see nothing, nor its links that are gone for good.
+  - Arranging, renaming and removing one is for whoever opens it
+    (`Workspaces::asked_to_change`). Whoever is only shown it is refused
+    plainly, before the operation is read, so that a folder they guess answers
+    as one there is not.
+  - A name is the whole factory's, so that one is taken is said to anybody.
+    Which workspace has it, and what that one is called now, is said only to
+    whoever is shown it.
+  - A link of its tree that is gone for good can be followed by nobody, and is
+    unlinked by whoever may arrange the tree. One that is there and hidden from
+    them is still nothing there.
+  - Tests: `hiddenspaces.rs` in the API suite, `hidden.rs` in the suites of
+    `studio`, `resources` and `analytics`, and `graphed.rs` in that of `topics`.
 - **A place named in a body** is not seen by that layer, so the route asks
   itself, before it makes or moves anything and before any other answer that
-  could tell a hidden place from a missing one. The four routes that say where
-  a channel goes ask `channelled::opened` (card 1847): `POST /api/channels`,
-  `PUT /api/channels/{id}/belongs`, `POST /api/inbox/conversations/{id}/channel`
-  and `POST /api/packages/create`. A project or a workspace is to be opened,
-  and one that is hidden is refused as one nobody has, in the words it was
-  asked by. A workspace somebody sees only because they open a project of it is
-  not opened (`Opens::workspace_opened`): it is refused plainly, since they know
-  it is there. With no place said, the same is asked of where the channel would
-  go (`channelled::unsaid`): the usual workspace, or what a conversation belongs
-  to already. The refusal does not name it.
-  `Workspaces::place_channel` does not ask it: it asks only who may write in
-  the channel. Tests in the API suite's `outsideplaces.rs`.
+  could tell a hidden place from a missing one. All ask one question,
+  `studio::whereto::opened` (cards 1847 and 1854).
+  - A channel: `POST /api/channels`, `PUT /api/channels/{id}/belongs`,
+    `POST /api/inbox/conversations/{id}/channel` and `POST /api/packages/create`.
+  - A page: `POST /api/pages` and `POST /api/pages/{id}/place`. The keeper of
+    the pages asks it (`Topics::place_said`), so a blueprint's `page.make` is
+    held by it too.
+  - A project: `POST /api/projects` and `PUT /api/projects/{id}/workspace`, of
+    the `workspace` each says. Moving one takes `admin`, which is asked first:
+    whoever lacks it is told so, whatever workspace they name.
+  - What is in a workspace that is removed: `DELETE /api/workspaces/{id}`, of
+    `to`, once the workspace itself has been asked for (card 1872).
+- **What it answers.** A project or a workspace is to be opened, and one that
+  is hidden is refused as one nobody has, in the words it was asked by. A
+  workspace somebody sees only because they open a project of it is not opened
+  (`Opens::workspace_opened`): it is refused plainly, since they know it is there.
+- **With no place said**, the same is asked of where a channel or a page would
+  go (`whereto::unsaid`): the usual workspace, or what a conversation belongs
+  to already. The refusal does not name it. A project with no workspace said
+  is not asked: it goes to the usual one, whoever makes it.
+- `Workspaces::place_channel` does not ask it: it asks only who may write in
+  the channel. Tests in the API suite's `outsideplaces.rs`, and in the suites
+  of `studio` (`whereto.rs`) and `topics` (`outside.rs`).
+- **A file being connected and an agent written to** are named in a query, a
+  body or by an instance's id, and their doors ask the same (card 1888).
+  `sources::Connects` answers for a project not opened as for one nobody has,
+  before it looks for the file, and for a connect of it as for an instance
+  nobody has (`Engine::process_for`). Whoever asked for a connect decides it
+  only while they open its project. `Agents::converse_on` writes to an agent
+  only where it is shown to whoever writes. Tests: `outside.rs` in `sources`,
+  `external.rs` in `agents`, and the API suite's `outsideconnects.rs`.
+- **An agent named by somebody** is looked for by one finder,
+  `agents::found`, handed whoever asks: `slot_for` and `find_for` one by its
+  name, `slots_for` all they are shown, `somebody` a word as a card's
+  assignee is found, `may_name` the agent of work about to begin. One they
+  are not shown (`Slot::shown_to`) answers as a name nobody has, and no
+  refusal lists it. A name it shares with a person is the person's.
+- `talk` knows no slot, so it is handed the same rule (`telling::Hides`):
+  `Channels::whom` and `tell` leave such an agent out before a word is
+  matched, for automations, buttons and a behaviour's own telling.
+  `Channels::hides_agent` answers for one asked by name.
+- **An agent named in words** (`@name`, card 1904) is looked up as whoever
+  wrote them, by the same finder: `unshown`, asked by each listener (`heard`,
+  `topical`, `carded`, `named_on_a_row`) before it does anything with a name.
+  One they are not shown is taken for no name. It is not brought in, asked or
+  told, nothing is said back, and no `agent.named` is said of it. What a
+  behaviour's step says is looked up as whoever the step runs as.
+- **One whose name they read there is still named**: an agent in the channel
+  already, or whose message theirs answers; and on a page or a card, one that
+  did something there or that somebody who is shown it put there
+  (`studio::done::there`). The box of an agent from outside asks the same
+  (`talk::commented`, `Comment::writer` and `there`).
+- **A name in a history is not the agent's doing**, unless the journal's actor
+  is the agent and no step said it. A step's `decided`, a question it asks in
+  an agent's name, and a round said to be worked (`card.worked`, which anybody
+  with `emit` may say) put the agent there as whoever said it, for a step as
+  whoever it runs as.
+- **A refusal names no project** (`Agents::may_be_asked`): what the agent opens
+  beyond its asker is "projects you do not open". On a card, what it holds is
+  named only to somebody who is shown it.
+- **`agent.named` is heard** only by whoever opens the agent's own project
+  beside the place it was said in (`journal::told`), as its row in Agent
+  requests is read.
+- **What a card shows of an agent** is asked as whoever reads the card
+  (`agents::seenon`). Given to one they are not shown, a card's Members, path
+  and lead answer as for a name nobody has. Where the agent had a turn there,
+  did something there, or was put there by somebody who is shown it, its
+  readers see its name, what it does there and what it spent there. They do not
+  see its program, its model, the models offered, what it holds, or what its
+  program printed (`turn_log`).
+- **Where those two part, what is true wins**: a card its owner gave to such an
+  agent never reads as nobody's, so a reader learns that an agent of that name
+  is there. Tests: `namedinwords.rs` in `agents`, `commented.rs` in `talk`,
+  `told.rs` in `journal`, and the API suite's `namedhidden.rs`.
+- **Nothing is hidden at a door that takes `admin`**, which uses
+  `somebody_of_all` (the members of a project, a workspace and a group) or
+  `whom_of_all` (whom the factory's notices go to). A new door uses
+  `Agents::slot` or `slots` only for what the factory does by itself. Tests:
+  `found.rs` in `agents`, `telling.rs` in `talk`, `hiddenagents.rs` in
+  `automations`, and `outsideconnects.rs`.
 - **Rows** (D2, D5). A table of a project not opened is answered as one
   that is not there (`Collection::open_to`). The pages are rows of the
   factory's own table at `@`, each held to its place: a window of them is
@@ -644,8 +810,34 @@ gives nothing in a project not opened.
   row's place and what its table is kept private under; the scope to read or
   to change it is asked beside it. Several rows done to at once
   (`studio::batch`) and a window about a row or of rows named (`around` and
-  `ids`, `studio::window`) are found so; not every route is yet
-  (mythwright-1850). Tests: the studio suite's `byplace.rs`, and `leaks.rs`.
+  `ids`, `studio::window`) are found so. No gate asks it of a route added
+  later yet (mythwright-1850). Tests: the studio suite's `byplace.rs`, and
+  `leaks.rs`.
+- **What is attached, named, counted or tried** goes by the same rule. A file
+  attached to a record is there where its record is
+  (`Collections::record_opened`), and a field that names a row takes none its
+  writer does not open. The rows that name a record, how many rows a table
+  has, a table's Analytics, everything's history and what an automation is
+  tried on leave out rows not opened. So does a row's address (`resources`).
+  An automation or a button tells of a row only those of its recipients who
+  open it (`Automations::opening`). An ask that names a card its asker may not
+  read is refused as one that names a card nobody has, before it is said
+  whether the row holds it already (`Collections::names_only_seen`).
+  Tests: `hiddenrows.rs` in the suites of `studio`, `analytics`,
+  `automations`, `resources`, `served`, `told` and `api`.
+- **A project's file a message names, or a channel keeps to hand**, is read by
+  exactly those who could read it in the project. `Projects::may_read_path`
+  asks only whether a folder is kept from somebody, never whether they open
+  the project. Code that takes a project from anything but the path of a route
+  under `/api` asks `who.opens(project)` first (mythwright-1889). Somebody who
+  does not open it is told `kept` and the file's own name; a copy is how a file
+  is handed to everybody (*Attachments* in [channels.md](channels.md)). Tests:
+  `postedfiles.rs` in the suites of `talk`, `agents` and `served`, and the API
+  suite's `postedkept.rs`.
+- **A file for a record is read after the record is asked for.** `record.attach`
+  asks `Records::may_attach` before it looks at the file, so a hidden record is
+  refused as a missing one whatever file is named. Test: `attaching.rs` of the
+  `agents` suite.
 - **Channels, addresses, the Trash, pins and what is told** (D4, D9 to
   D11). A project's channel is there for whoever opens the project, and a
   workspace's own channel for the workspace's members; a conversation is
@@ -653,7 +845,8 @@ gives nothing in a project not opened.
   and what is kept from somebody, which the workspaces and the search's
   message hits leave out). An address of something of a project not
   opened resolves to nothing, a page's by its place (`resources`). The
-  Trash lists nothing of a project not opened, and a page deleted from the
+  Trash lists nothing of a project not opened, nor what may be another
+  project's of the same id (`projects::Twice`), and a page deleted from the
   factory's own place, which says no place any more, only to whoever opens
   everything; a pin of a project not opened is not there. A told line, or
   a notice, of a project or a channel is told only to whoever opens it
@@ -1096,20 +1289,25 @@ session. So whoever could have a command run could be the owner.
   told the variables that said where each is; what the project's setting
   adds (below); the program `$FACTORY_CLI` names, to read, with no
   credential; the step's project folder to change (or, for a step of no
-  project, its home), its repository with `config`, `hooks` and `modules`
-  to read only (the daemon's git and the owner's terminal run what is
-  there with no wall), and each card worktree's `.git` file to read; a
-  home of its own (`<data>/run/homes/<actor>`) where the home of whoever
-  runs the daemon is, which is where a build's caches go (`~/.npm`,
-  `~/.cache`); nothing of the data folder, that home or the settings
-  home, which `Shown::never` refuses to show whole. What a table of the
-  project keeps private from them is hidden, in the project and each
-  worktree, and the repository then is not there, as for an agent. It
-  inherits nothing of the daemon's environment but `wall::INHERITED`, and
-  is told its home. The network is the device's, as before. A toolchain
-  is shown to read so that nothing a step writes reaches what the owner's
-  own builds run (a crate's source in `~/.cargo/registry`): a build that
-  fetches something new fails there until the setting shows where it goes.
+  project, its home), its repository with what git goes by there to read
+  only (`config`, `hooks`, `modules` and the rest that `agents.md`,
+  *Repositories and keys*, names: the daemon's git and the owner's terminal
+  run what is there with no wall), and each worktree of a card or a build
+  that is there as it starts to change but for its `.git` file. `.lanes`,
+  `.builds` and `.git/worktrees` themselves are only read, so a worktree made
+  while the command runs is too, with all that git goes by in it; a home of
+  its own
+  (`<data>/run/homes/<actor>`) where the home of whoever runs the daemon
+  is, which is where a build's caches go (`~/.npm`, `~/.cache`); nothing
+  of the data folder, that home or the settings home, which
+  `Shown::never` refuses to show whole. What a table of the project keeps
+  private from them is hidden, in the project and each worktree, and the
+  repository then is not there, as for an agent. It inherits nothing of
+  the daemon's environment but `wall::INHERITED`, and is told its home. The
+  network is the device's, as before. A toolchain is shown to read so that
+  nothing a step writes reaches what the owner's own builds run (a crate's
+  source in `~/.cargo/registry`): a build that fetches something new fails
+  there until the setting shows where it goes.
 - **The project's setting** (`kernel::fenced`, the one row of its table
   `command-wall`, model `command-wall` in `typed::models`, given beside
   the board by `setup::fenced::follow_boards`, mirrored in its `commands`
@@ -1128,6 +1326,76 @@ session. So whoever could have a command run could be the owner.
   says so in its log, and why (`Fence::walled`). A record changed to what
   it says already is no change and stamps nobody: the owner says `on`,
   then `off`.
+- **Where a command says that it works shows it nothing** (card 1912). A `cwd`
+  is a folder in the project's, or in one that the project's setting names, and
+  is shown as that says: one under `reads` is only read there too. Links and
+  `..` are followed before it is asked.
+  - Anywhere else the command is not started, and the sentence names the folder
+    and says that somebody with `shell` can add it to the setting. Up to card
+    1912 a folder written from the top was shown to change, wherever it was:
+    another project's, one in the home, one in the factory's data.
+  - No setting can name a folder in the factory's data, and the sentence says so
+    there. Projects the factory made are in it (`<data>/projects`) unless
+    `--projects` says elsewhere.
+  - It is asked in one place, `fenced::works_in`, as each wall is planned: for a
+    `shell` step, for a service at every start and at each health check, for a
+    terminal, and for a step a hub sent to this device.
+  - A step of no project works in its home and nowhere outside it. So does one
+    of a project this device does not have, which a hub may send: the folder the
+    daemon was started in is nobody's to be shown.
+  - The owner's walled command is held the same. One with no wall is not, as
+    nothing else here holds it.
+- **A repository's settings are held until somebody outside writes them.**
+  Nothing the daemon asks of git does. A person's own `git config`, `git push
+  -u` or `git branch -d` there puts a new `.git/config` in place of the one
+  the wall holds. `git config --worktree` does the same with `config.worktree`.
+  - From then on, what is already running in that project may change the
+    settings: an agent whose `git` is `write`, or `commit` in the project
+    itself, and any command or service. The next start of each holds them again.
+  - So change a repository's settings while nothing of its project runs. If
+    something did run, start it again, and read `git config --local --list`
+    before you go on.
+- **What git goes by is held only where it is a folder or a file of the
+  project's own.** Where `.lanes` or `.builds` is a link, or a link is in a
+  worktree in the place of what git goes by, no lane or build is made, no
+  command of the project is started, and agents only read the project. Whoever
+  is stopped is told what is in the way (`agents.md`, *Repositories and keys*).
+  - The same is so where a lane's `.git` file leads into the project, to a
+    repository that a program could have made there. One that leads anywhere
+    else than to the project's own repository is asked nothing by the daemon.
+    Your own git goes by it: look at that file before you use git in the lane.
+  - To have the lanes on another disk, mount a folder of that disk at `.lanes`
+    (`mount --bind`) instead of linking to it.
+  - Where `.git/hooks` is a link, agents and commands only read the repository.
+    Hooks you keep in the project itself are any program's to change that may
+    change the project, whether by a link or by `core.hooksPath`.
+- **A person's own git is not told where the repository is,** as the daemon's
+  is. `.git/commondir` says it, and is made and held as a program is started.
+  With it git passes over `core.worktree` and `core.bare`; a repository that
+  sets either, or whose settings cannot be read, is only read behind a wall
+  instead.
+- **A project whose folder is no repository of its own is given none by what
+  runs in it** (card 1896). Whoever writes a repository's settings can have git
+  run a command, and the daemon asks git with no wall. So the wall shows a
+  command, a service, a terminal and an agent an empty `.git`, only to read.
+  - A person makes the repository once, with `git init` in the project's folder,
+    in a terminal of the machine. It is heard with no restart, and the next
+    command commits in it. What was running still sees none until it is started
+    again.
+  - A step that failed for it says so in its log, with what to do
+    (`hosting::without`). It is known by what the command printed: the project's
+    `.git`, or that there is no repository. A service and a terminal say it as
+    they start.
+  - The empty `.git` stays in the project's folder. It is no repository to
+    anything that asks (`kernel::git::is_repository`): one has a `HEAD`, or is a
+    worktree or a submodule, whose `.git` is a file.
+  - Where that folder cannot be made, the whole project is only there to read,
+    and the log says why.
+  - A command may make or clone a repository in a folder inside the project, in
+    its scratch folder, and in the home of a step with no project.
+  - It does not hold a command with no wall: the owner's, where the project's
+    setting says `wall = "off"` or no wall can be held, and everybody's under
+    `--walls off`. What such a command makes there, the daemon goes by.
 - **What still runs with no wall** (from a clean environment all the same,
   below): the factory's own upkeep (`system`),
   which runs what the program says and nothing a project wrote; the
@@ -1208,9 +1476,21 @@ A new invitation, stopping or removing the agent, its own `leave`, or putting it
 
 Only the agent itself, or whoever may change agents and opens its project, changes, moves, stops, removes or invites again an agent from outside. Anybody else is answered as for a name that is nobody's. What changes its slot or ends its place asks it under the routes, holding the turn at choosing (`agents::external::may_change`), and a new door that does so asks it there. `hears`, `role`, `program` and `grace` are asked at the route alone. The factory stopping or forgetting an agent by itself asks nothing (`Agents::deactivate`, `forget_project`).
 
-A route that changes, stops or tries an agent asks for the right first (`agents:write`), and then whether the agent may be seen (`visible_slot` in `agented.rs`). One that is hidden and one that is not there are refused by the same line. In any other order the status, or a sentence said on the way, tells somebody that a hidden agent exists. Reading what an agent is at (`working`) or its turns goes the same way for every agent; the turns of a hidden one are an empty list, as a missing one's are.
+A route that changes, stops or tries an agent asks for the right first (`agents:write`), and then whether the agent may be seen (`visible_slot` in `agented.rs`). One that is hidden and one that is not there are refused by the same line. In any other order the status, or a sentence said on the way, tells somebody that a hidden agent exists. Reading what an agent is at (`working`) or its turns goes the same way for every agent; the turns of a hidden one are listed as a missing one's are.
 
-The two routes that add an agent (`POST /api/agents` and `POST /api/channels/{id}/agents`) ask the right first too, and then whether an agent of that name may be seen (`visible_if_there`, beside `visible_slot`). Only then do they ask about its project and groups, since those refusals name projects and people. A hidden agent's name is refused as not found, where a name nobody has is added. So adding still says that a name is taken, since names are the whole factory's, and says nothing else of the agent. `setup::byhand::add` asks both again, for whoever else calls it.
+The three routes that add an agent (`POST /api/agents`, `POST /api/channels/{id}/agents` and `POST /api/agent/invite`) ask the right first too, and then whether an agent of that name may be seen (`visible_if_there`, beside `visible_slot`). Only then do they ask about its project and groups, since those refusals name projects and people. Inviting says that an agent is one the factory starts only after that as well, so a hidden one is refused alike, whichever sort it is. A hidden agent's name is refused as not found, where a name nobody has is added. So adding still says that a name is taken, since names are the whole factory's, and says nothing else of the agent. `setup::byhand::add` and `Agents::invite` ask both again, for whoever else calls them.
+
+Each of an agent's turns is shown only to whoever opens the project it was asked for, also once the agent was moved or taken away, and to anybody else it is not there (`agents::kept::opened`). Its list of turns, what it has in hand, what it is at (`working`) and stopping a turn all ask that. An agent not shown to whoever asks is to its list of turns as a name nobody has.
+
+A turn of no project goes by the channel it was asked in: it is there for whoever reads that channel, and once the channel is gone, for whoever opens every project. That is asked by the channel's id, which a turn keeps: an older turn that keeps a name is there only for whoever opens every project, since another channel may have the name by now. One asked in no channel goes by its agent, and once that is gone it takes opening every project. One of a channel kept to its members also goes by its agent, and is without its words to somebody who does not read the channel.
+
+A turn that is not there for somebody is not theirs to stop. `POST /api/turns/{id}/stop` answers "there is no turn", as for an id nobody has, before it says anything of rights or of the turn having ended.
+
+The names of projects are the whole factory's too. Making a project, or calling one something else, says to whoever does not open the project that has the name only that it is taken (`projects::created::only_taken`). Its id, its maker and that the name is an id it had are said to whoever opens it. The `projects` crate asks it of whoever does it, so a loan of scopes changes nothing of it.
+
+What is kept for a project that was taken away is given to nobody by its name. Its id and its folder make no other project while it is in the Trash, whoever asks. That it is there is said to whoever opens everything; anybody else is told only that the name is taken. A folder left on the disk is taken up only with `admin`, by a name as by a path. A door that gives a project an id or a folder goes through `Projects::create_given`, or asks `projects::claimed` itself.
+
+An id does not say whose something in the Trash is where two projects have had it. There, who opens the id decides nothing, and only whoever opens everything is shown it (`projects::Twice::others`). Anything new that asks who may see an entry of the Trash asks that too.
 
 ## Keys
 
@@ -1401,6 +1681,50 @@ The two routes that add an agent (`POST /api/agents` and `POST /api/channels/{id
   taken up. Something new that has an instance start another by name
   calls as that instance (`Engine::apply_within`, or `apply_from` with the
   step), never `Engine::apply`, which is somebody asking.
+- Where a person or an agent names a version (`recipe@soup-1`) to begin
+  it, the version is asked for them (card 1865). One that is not there
+  for them is answered as one nobody has, in the same words, before
+  anything else is said of it. `Behaviours::hidden_from` says it, and
+  `Engine::hides` and `Engine::source_named_by` ask it. Every apply comes
+  to one check, `Engine::may_name`, called in `apply_once`.
+- What is begun by another way than an apply asks for itself: a
+  comparison's `of` and each way (`comparisons::compared`), an
+  environment's deploy (`deployed::deploys`), and what an agent activates
+  (`agents::reacting::may_activate`). The settings a new project's setup
+  shows leave a hidden version's out (`setup::usual::settings`).
+- A row is begun later by the factory, which asks nobody, so the version
+  is asked of whoever writes the row (`Collections::may_begin`), in the
+  cells `typed::begins` lists. Settings files ask the same
+  (`settings::named`). For somebody who does not open every project, a
+  hidden version and one nobody has are refused alike. A new cell that
+  names a blueprint to begin says `offers: blueprints`, or is added to
+  that list.
+- A setting may name blueprints too, which what takes it begins and asks
+  nobody: `activates` of `std/agent` and `std/role`. Such a setting says
+  `offers: "blueprints"` (`Setting::offers`), and each version named in it
+  is asked of whoever hands it, before anything is made
+  (`Engine::may_name_in`). A comparison's way asks the same of its `with`.
+  A name the instance has in that setting already goes on. A setting that
+  names a blueprint and does not say so is not asked (card 1892).
+- A change somebody asks for and another approves is written as whoever
+  asked, so what its cells name is asked of the asker twice: as it is
+  asked, before anybody else's rights are (`told::Asks::ask`), and as it
+  is approved (`Asks::decide`). A check of the row as the approver answers
+  for the approver alone. Refused at the approval, the ask goes on waiting
+  and can be declined.
+- A settings file heard changed is applied as whoever follows the files
+  (`settings::followed`), and so are the versions its rows name. Nobody
+  can say who saved the file: whoever turns following on answers for
+  everybody who can write in the folder.
+- What names a version already goes on, whoever has it begun: an instance
+  that runs, a row or a setting written before, a row given back from the
+  Trash. Such a door hands the apply its source, found by the factory
+  (`Engine::source_written`). The factory's own programs are asked
+  nothing. Neither is a `call`: it finds every version kept, by what its
+  text names, and runs with the rights of whoever applied the caller.
+  Tests: the API suite's `ownbegun.rs`, and the small suites of `runner`
+  (`named.rs`), `comparisons`, `modules`, `studio` (`begins.rs`) and
+  `told` (`names.rs`).
 
 ## A block's hidden tests
 
@@ -1534,14 +1858,19 @@ The two routes that add an agent (`POST /api/agents` and `POST /api/channels/{id
   taken up as after a stop; to such a reader it is cut to its key and
   action, as every step is once it has ended (`runs::asked::key_and_action`;
   card 906, `toldinhand.rs`).
+- A run handed whole is handed without the place of a project's file, or the
+  name of a channel's document, that an event it kept from before says: what set
+  it off and what a `wait` heard are put through
+  `studio::attachments::unnamed`, as the event routes do, for every reader
+  (`runs::handed::retold`). The rows are not written again.
 - A run of a pipeline that fills a table (`std/fill`) keeps the rows it
   wrote (its diff, the row its key named), and one of a file connected
   (`std/connect`) what it read of the file and the agent's proposal. Such
   a run is whole only to whoever may also read the table it fills
-  (`settings::fills::reads_rounds`), or, for a file, whoever may read the
-  file and of them the person who asked and whoever may read records and
-  the table made of it (`sources::reads_whole`; a key of the asker that
-  may not read the file is not the asker): `Inner::tells_of` asks both, so a public
+  (`settings::fills::reads_rounds`), or, for a file, whoever opens its
+  project and may read the file, and of them the person who asked and whoever
+  may read records and the table made of it (`sources::reads_whole`; a key of
+  the asker that may not read the file is not the asker): `Inner::tells_of` asks both, so a public
   event that set a round off tells nobody what went into a private table.
   The Pipelines page (`/api/fills`) says a round's counts, what it left
   out and why it failed by the same two questions, and a connect is
@@ -1584,7 +1913,8 @@ The two routes that add an agent (`POST /api/agents` and `POST /api/channels/{id
   (`App::may_hear`), beside the questions above; anybody else is handed it as
   a run kept from them. One that timed out heard nothing and is kept from
   nobody by it. An event that cannot be read is not taken for nothing heard:
-  its run is kept from everybody.
+  its run is kept from everybody, the owner elevated too (`Places::unread`).
+  Its words are in the steps, and nothing says whose they are.
   - `runs::handed::places` finds what was heard: by the step's action, in
     each output of a `wait` done for a list, and among the decisions done for
     each of a list (`each`), where it goes by what only a wait gives. Another
@@ -1594,6 +1924,57 @@ The two routes that add an agent (`POST /api/agents` and `POST /api/channels/{id
   - What a blueprint hands on by its own words (its outputs, an event, a
     message, a row) is its applier's to have said, and so is what a wait for
     children (`ended`) gives of theirs. `toldwaited.rs` plays it.
+  - A wait whose `where` cannot be tested of what it heard fails, and keeps
+    no event by which its reader could be asked (card 1855). So its error
+    names the event, by topic and number, and quotes neither the expression's
+    own error, which may hold a word of it, nor the `where`.
+- **A run whose steps cannot be read** (card 1855). A packed run whose part
+  of the archive does not read back says neither where it acted nor what it
+  heard. That is never taken for nothing (`Places::why`): it is kept from
+  everybody, its owner too, and its logs with it.
+  - Whoever may read the project's runs still reads why
+    (`archived.unread`), alone and in a list. One such run marks itself
+    alone, and the rest of the list is answered.
+  - What is left of it (what it came to, why it failed, its logs) is shown to
+    a person's session that is elevated now, holds every scope there is and
+    opens everything (`Principal::holds_all`). Every scope, since which
+    private tables it touched cannot be read either. What set it off is
+    still asked.
+  - That is the owner alone. A member may be given `elevated:read`, and opens
+    no more by it. A key, an agent and a read asked inside another
+    (`/together`) are never elevated.
+  - What is left may hold words a step heard from somebody's own inbox, which
+    elevation does not open otherwise. Nothing can tell once the steps cannot
+    be read.
+  - To the owner at rest the run says so in `once_elevated`, and its logs are
+    refused in the elevate kind.
+  - Nothing is deleted: once its part reads again, so does the run, whole.
+- **A packed run in a list** (card 1869). Packing takes the data out of the
+  event a run's row keeps, and that data says whose the event was.
+  `Journal::whose` cannot answer from the row: it goes by the process that
+  said the event, or by nothing.
+  - So a packed run is judged by the event as its archive keeps it, which
+    `Engine::places` has in hand and carries (`Places::event`). `api::handed`
+    asks `Places::whole_for`, and never the row.
+  - The answer of a list still says no more of that event than that there
+    was one.
+  - A list reads its rows first and its steps after. `Store::acted_in` reads
+    each run's steps together with whether the run is there and not packed.
+    One packed since is read from the archive. One deleted since says so
+    (`Places::why`), and is kept as one whose steps cannot be read.
+  - `packedtold.rs` plays the first of these over the routes, and the
+    runner's `partgone.rs` the rest.
+  - The rounds of a pipeline (`/api/fills`, card 1909) are held to this too.
+    `settings::fills` hands those it shows, and no others, to one question
+    (`fills::Told`, which is `handed::ToldRounds`). A page names the twenty
+    latest and at most twenty that failed, and a window of its Runs holds
+    200 at most.
+  - Only the event is asked for there, not where the round's steps acted. A
+    round whose part cannot be read is said to everybody as one that is kept:
+    when it was and how it went. `packedrounds.rs` plays it.
+  - Packed runs that are together in the archive are read from it once
+    (`Store::acted_in_packed`). One that is not found so is read alone, which
+    looks for it again and says why where it does not read.
 - **Bringing an agent into a channel from a blueprint** (`channel.bring`,
   card 1076 P3) takes `agents:write` of whoever applied it, as the route
   that brings one in does (`Agents::bring_in`, `POST
@@ -1940,6 +2321,29 @@ The two routes that add an agent (`POST /api/agents` and `POST /api/channels/{id
   It is no credential either: tested in `crates/api/tests/suite/livepages.rs`
   and, in a browser, by the classic client's `scripts/livepages.mjs` (the page's own
   `fetch('/api/me')` is refused before it is sent).
+- **A live page, a site and a page's code ask who opens the project first**
+  (decision 0012, mythwright-1900). The project is named in a body, a query
+  or an address outside `/api`, where the layer before the routes
+  (`api::doors`) does not see it, and `Projects::may_read_path` never asks.
+  So `served::pages::open`, `served::sites::design_of` and `Ran::page` ask
+  `Projects::dir_for` before anything is read, written or looked for. A
+  project not opened is answered as one that is not there. A file a site
+  runs in a frame or draws as a model is asked the same of its own project
+  (`sitetopics::framed`), and a mockup is found as any row is
+  (`Collections::record_for`).
+- **A site names no page whoever draws it does not open** (mythwright-1900).
+  `sitetopics::wiki_of` reads a wiki's tree of the pages its reader opens
+  by place (`Collection::opens_row`), and a published one of those both its
+  publisher and the public may read. A page left out answers at its address
+  as one that is not there, and pages under it go with it. A route that
+  names one stays, with no title. Tests: `sitetitles.rs` in the suite of
+  `served`.
+- **A way in already open may last out its hour** (`ways::LASTS_MS`). It
+  holds its reader as they were when it was opened, so somebody taken out of
+  the project may read through it, and send a live site's forms, until then.
+  Asked to be kept on, it is
+  asked for as a new one is, and refused. Tests: `unopened.rs` in the suites
+  of `served` and `ran`, and the API suite's `liveopened.rs`.
 - The program's own model viewer (`_app/model/index.html`, card 910, C8)
   is the one page under a way in whose policy differs from a frame's
   (`ways::policy_viewer`): framed by anything, as a frame's page is, and
@@ -2077,6 +2481,67 @@ The two routes that add an agent (`POST /api/agents` and `POST /api/channels/{id
   only a folder it wrote (`.exported` lists it); `studio::site::put` never
   deletes anything not on that list, and a test that writes into an
   exported folder expects the next export to be refused.
+- An agent signed in as whoever runs the daemon is shown, of their home, the
+  entries its package names as its sign-in, to change (`Shown::share_in`).
+  An entry that is a link is shown as what it leads to, looked up anew at
+  each start. Whoever named the entry did not say where that is, so it is
+  checked as the wall is made (`Shown::leads_to_what_is_never`):
+  - Refused: what is, holds or is in the factory's data folder or the
+    settings home; and what is or holds the home.
+  - Shown: any other file or folder, in the home or outside it. A link to
+    another program's credential in the home is shown: whoever may write in
+    that home is trusted with it.
+  - A home kept inside the data folder, as a test's is, counts as a home.
+  - The turn ends with a sentence that names the link and where it leads.
+    Nothing was started, and it is not tried again.
+- The settings of the person's own program are only read behind a wall
+  (`agent.wall.reads`, `Shown::share_in_to_read`). They can name commands,
+  and the person's own starts of the program go by them with no wall. A
+  package names nothing under `signin` but what a sign-in is renewed in.
+  - In a home of an agent's own, the file is bound there to be read. What an
+    agent makes at that name some other way is its own home's.
+  - In a folder a slot adds under `changes`, the file is covered where it is.
+    Each folder on the way to it is bound over itself
+    (`Shown::ways_to_what_is_read`): a folder that only holds something bound
+    can be renamed, and one that is bound itself cannot. One that is not
+    there yet can be made.
+  - A link on that way ends the turn. The wall covers what a link leads to,
+    never the link, which an agent could replace. It could also make one
+    itself, at a name that is not there yet, to be shown what it leads to.
+- To lay a file over an agent's own home, the wall's holder makes an empty one
+  there that nobody may write (0444), and leaves it. Before a program is
+  started, each one that nothing is laid on this time is taken away
+  (`crates/agents/src/cleared.rs`), or the program could not make its own.
+  - Never while a program of that agent is at work in that home, a turn taken
+    up or a try included. What is laid on the file would go from that
+    program's view with it: its sign-in, say.
+  - Never by way of a link, which the agent may have put there and which may
+    lead into the person's home. Never one with anything in it.
+  - Nothing tells such a file from an empty one of the same mode that a
+    program made there itself: that one is taken away too. No program with a
+    package here is known to keep one.
+- A folder a program is pointed at in place of its usual one is shown as the
+  home is (`pointed_at` in `crates/agents/src/walled.rs`,
+  `Shown::put_in_place_of`). It is one a variable names to the daemon, or one
+  handed out as a sign-in.
+  - At its path is a folder of the agent's home, and in that only the real
+    one's sign-in, to change, and its settings, to read. So no file an agent
+    makes there is found by the person's program or by another agent.
+  - The agent may put a link where that folder of its home is. Bound from the
+    device, it would show whatever it leads to. So a link on the way is taken
+    away before each start (`folder_in`). Whatever else is bound from an
+    agent's home needs the same.
+  - Being in the home is no reason to refuse where a link there leads, as for
+    the home itself (`Shown::leads_to_what_is_never`).
+- Only an agent on a package that names no `signin`, or whose `signin` is the
+  whole folder, is shown such a folder whole. Nothing here stops it from
+  changing the program's settings, which the person's own program then goes
+  by, or from leaving words there that another agent finds. A package that
+  names `reads` and no `signin` is refused, since that could not be held; so
+  is one whose `reads` lies in a folder its `signin` names.
+- What an agent is given to change stays so. Settings that are a link into a
+  project it works on, or into a folder its slot adds under `changes`, are
+  changed there, at their own place.
 - A page's block of code (`ran`) runs as whoever asked, behind a wall
   that reaches no network (`Shown::offline`: not the daemon either) and
   shows neither the factory's data nor the home of whoever runs the

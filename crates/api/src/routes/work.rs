@@ -3,7 +3,7 @@
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use kernel::Error;
+use kernel::{Error, ErrorKind};
 use runner::{Apply, ProcessFilter};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -47,15 +47,24 @@ async fn projects(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Val
     // The projects whoever asks opens, and no other (decision 0012, D8).
     let mut listed = app.studio.projects.list().await?;
     listed.retain(|project| who.opens(&project.id));
+    // One made over another of its id, from before that was refused: said to whoever opens everything, and nobody else.
+    let twice = match who.opens.every() {
+        true => app.studio.projects.twice().await?,
+        false => projects::Twice::default(),
+    };
     let listed: Vec<Value> = listed
         .into_iter()
         .map(|project| {
             // Its work stopped for a while is said with it, wherever it is shown (decision 0048).
             let stopped =
                 app.engine.hold_of(&project.id).filter(|hold| hold.stands != runner::Stands::GoingOn);
+            let mixed = twice.mixed(&project.id);
             let mut said = json!(project.seen_by(&who));
             if let Some(stopped) = stopped {
                 said["stopped"] = json!(stopped);
+            }
+            if let Some(mixed) = mixed {
+                said["mixed"] = mixed;
             }
             said
         })
@@ -81,12 +90,14 @@ async fn project_create(
     }
     let documents = crate::usual::documents(asked.as_deref());
     // And the workspace it is to be in, where one was said: a project is
-    // not made for one there is not. With none said it is in the usual
-    // one. Either way its place is written with its row.
+    // not made for one there is not, nor for one whoever asks does not
+    // open (card 1854). With none said it is in the usual one. Either way
+    // its place is written with its row.
     let workspace = match text(&body, "workspace") {
         Some(workspace) => {
             who.require("projects:write")?;
-            Some(app.studio.workspaces.get(workspace).await?.id)
+            let said = studio::Belongs::Workspace(workspace);
+            studio::whereto::opened(&app.studio, studio::whereto::Goes::Project, said, &who).await?
         }
         None => None,
     };
@@ -399,7 +410,7 @@ async fn starts_settings(
         Some(setup) => crate::usual::of_setup(&app.engine, &setup).await?,
         None => crate::usual::the_usual(&app.engine).await?,
     };
-    Ok(Json(crate::usual::settings(&app.engine, &rows)))
+    Ok(Json(crate::usual::settings(&app.engine, &rows, &who)))
 }
 
 #[derive(Deserialize)]
@@ -732,7 +743,7 @@ async fn process_apply(
             setup::given::may_start(&app.studio, project, &who).await?;
         }
     }
-    let applied = app.engine.apply_again_changed(&id, who, (flag("force"), flag("take")), changed).await?;
+    let applied = app.engine.apply_again_by_caller(&id, who, (flag("force"), flag("take")), changed).await?;
     let mut answer = json!(applied);
     if flag("wait")
         && let Some(run) = &applied.run
@@ -836,10 +847,11 @@ async fn step_log(
     Path((run, step)): Path<(String, String)>,
     Query(query): Query<LogQuery>,
 ) -> ApiResult<Json<Value>> {
-    // Only an unrestricted reader can read a log with no surviving run.
+    // Only an unrestricted reader can read a log with no surviving run. One
+    // whose run is there and cannot be read just now is nobody's to read.
     let of = match app.engine.run_for(&run, &who).await {
         Ok(one) => Some(one),
-        Err(_) if who.opens.every() => None,
+        Err(gone) if gone.kind == ErrorKind::NotFound && who.opens.every() => None,
         Err(err) => return Err(err.into()),
     };
     who.require("blueprints:read")?;
@@ -849,7 +861,7 @@ async fn step_log(
     if let Some(of) = &of
         && !app.tells_of(&who, of).await
     {
-        return Err(Error::not_found(format!("there is no run `{run}`")).into());
+        return Err(app.keeps_logs(&who, of).await.into());
     }
     let (after, limit) = (query.after.unwrap_or(0), query.limit.unwrap_or(2000).min(10_000));
     let lines = match query.tail {

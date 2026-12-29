@@ -34,6 +34,7 @@ mod away;
 mod calledoff;
 pub mod carded;
 mod chosen;
+mod cleared;
 pub mod connected;
 mod passing;
 mod released;
@@ -58,6 +59,7 @@ pub mod events;
 pub mod external;
 mod filed;
 pub mod forgotten;
+mod found;
 mod given;
 mod grace;
 mod heard;
@@ -93,6 +95,7 @@ pub mod repository;
 pub mod rule;
 mod seated;
 mod seating;
+pub mod seenon;
 pub mod shown;
 pub mod signins;
 mod standing;
@@ -214,6 +217,8 @@ struct Inner {
     draining: std::sync::atomic::AtomicBool,
     /// The turns in hand that are of a channel kept to its members.
     hand: Arc<kept::Hand>,
+    /// Whose program is at work in each agent's homes (`cleared`).
+    at_work: Arc<cleared::AtWork>,
     /// The agents whose programs go on without the daemon, as their
     /// slots say now (`running::Outliving`).
     outliving: Arc<running::Outliving>,
@@ -272,7 +277,9 @@ impl Agents {
         // agent's key opens that channel for, from here: asked by the
         // channels each time an agent reads one (`kept`).
         let hand = Arc::new(kept::Hand::default());
+        let at_work = Arc::new(cleared::AtWork::default());
         for (turn, slot, kept) in &left {
+            at_work.left(slot, kept.as_deref(), turn);
             if let Some(kept) = kept {
                 hand.takes(turn, slot, kept);
             }
@@ -280,6 +287,7 @@ impl Agents {
         let asked = hand.clone();
         studio.channels.asked_with(Arc::new(move |channel, actor| asked.has(channel, actor)));
         studio::assigned::install(&journal, &studio);
+        found::install(&studio);
         // And which agents are started by nobody here, each of a kept
         // channel it is in as a person is: asked the same way.
         let outside = journal.db().call(|connection| {
@@ -382,6 +390,7 @@ impl Agents {
                 left_in_hand: Mutex::new(left_in_hand),
                 draining: Default::default(),
                 hand,
+                at_work,
                 outliving,
                 queues,
                 piped: Mutex::default(),
@@ -695,7 +704,7 @@ impl Agents {
     }
 
     pub async fn slot(&self, name: &str) -> Result<Slot> {
-        self.find(name).await?.ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))
+        self.find(name).await?.ok_or_else(|| found::no_agent(name))
     }
 
     pub async fn slots(&self) -> Result<Vec<Slot>> {

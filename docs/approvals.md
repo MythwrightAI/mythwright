@@ -41,7 +41,7 @@ writing anything. Then one of three things happens:
 |---|---|
 | Nothing | The change is made there and then, as any change by the asker is. No ask is kept. |
 | Only scopes (a cell that takes `shell`, a table that takes `admin`) | An ask is kept, unmade, and people who could make it are told. |
-| Anything else (a value that does not fit, a record that is not there, a table kept from the asker) | It is refused, in the same sentence the change itself would be refused with. Nothing is kept. |
+| Anything else (a value that does not fit, a record that is not there or that the asker may not read, a table kept from the asker, a version of a blueprint the asker has none of) | It is refused, in the same sentence the change itself would be refused with. Nothing is kept. |
 
 Rules for an ask:
 
@@ -95,7 +95,8 @@ mw decline <ask> --why "count it per role instead"
 ```
 
 `mw asked` prints each cell from what it held to what it is to hold, with
-what it takes and whether you hold it.
+what it takes and whether you hold it. Where a card waits on cards of a board
+you may not read, they are left out, and the line says that they are.
 
 ### In a channel
 

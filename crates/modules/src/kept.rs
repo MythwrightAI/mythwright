@@ -772,4 +772,8 @@ impl Behaviours for Kept {
     fn loaded(&self, name: &str, version: &str) -> bool {
         self.keeps(name, version)
     }
+
+    fn hidden_from(&self, name: &str, version: &str, who: &Principal) -> bool {
+        self.rows.lock().expect("behaviours lock").hides(name, version, who)
+    }
 }

@@ -9,6 +9,7 @@ use rusqlite::{Connection, params_from_iter};
 use serde::Serialize;
 
 use crate::feed::{BY_TABLE, CREDITED, KEPT};
+use crate::history::Placed;
 use crate::kinds;
 
 /// What one person or agent did, counted.
@@ -34,14 +35,16 @@ pub const COUNTED: &[&str] = &["made", "moved", "finished", "changed", "commente
 
 /// What each person and agent did to the table `kept` between `since` and
 /// `until`, read once over the lines of that span by the table's index.
-/// `last` is the column a card is finished in, for a board. In the order of
-/// who did anything last, newest first; that is no ranking.
+/// `last` is the column a card is finished in, for a board; `placed`, where
+/// a row is to be for what was done to it to count, of a table whose rows
+/// are each held to their place. In the order of who did anything last,
+/// newest first; that is no ranking.
 pub fn counted(
     connection: &Connection,
     kept: &str,
-    since: Option<i64>,
-    until: Option<i64>,
+    (since, until): (Option<i64>, Option<i64>),
     last: Option<&str>,
+    placed: Option<&Placed>,
 ) -> rusqlite::Result<Vec<Counted>> {
     let sums: Vec<String> = COUNTED
         .iter()
@@ -54,18 +57,24 @@ pub fn counted(
         .collect();
     // Who and when are those of each one's newest line: SQLite takes a bare
     // column of a group from the row its one `max` was found in.
-    let sql = format!(
-        "SELECT {CREDITED} AS credited, who, ts, max(seq), {}, count(*) \
-         FROM record_history INDEXED BY {BY_TABLE} \
-         WHERE {KEPT} = ?1 AND ts >= ?3 AND ts <= ?4 GROUP BY credited ORDER BY 3 DESC",
-        sums.join(", ")
-    );
-    let bound = [
+    let mut bound = vec![
         Sql::Text(kept.to_string()),
         last.map_or(Sql::Null, |last| Sql::Text(last.to_string())),
         Sql::Integer(since.unwrap_or(i64::MIN)),
         Sql::Integer(until.unwrap_or(i64::MAX)),
     ];
+    // Each `?` of it is bound after the last by number.
+    let held = placed.map_or(String::new(), |placed| {
+        let (condition, places) = placed.condition("record_history.record");
+        bound.extend(places);
+        format!(" AND {condition}")
+    });
+    let sql = format!(
+        "SELECT {CREDITED} AS credited, who, ts, max(seq), {}, count(*) \
+         FROM record_history INDEXED BY {BY_TABLE} \
+         WHERE {KEPT} = ?1 AND ts >= ?3 AND ts <= ?4{held} GROUP BY credited ORDER BY 3 DESC",
+        sums.join(", ")
+    );
     let mut statement = connection.prepare_cached(&sql)?;
     statement
         .query_map(params_from_iter(bound), |row| {

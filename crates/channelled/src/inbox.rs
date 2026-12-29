@@ -247,7 +247,8 @@ async fn reply(
     }
     let mut agents = Vec::new();
     for name in talk::channels::addressed(&asked.body) {
-        if app.agents.find(&name).await?.is_some() && who.actor() != format!("agent:{name}") {
+        // An agent they are not shown is plain words, as a name nobody has is.
+        if app.agents.find_for(&name, &who).await?.is_some() && who.actor() != format!("agent:{name}") {
             agents.push(name);
         }
     }

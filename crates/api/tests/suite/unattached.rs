@@ -161,8 +161,8 @@ async fn whoever_said_a_message_or_manages_its_channel_takes_an_attachment_off_i
     );
     let heard = rig.event("channel.attachment.removed", move |event| event.seq > mark).await;
     assert_eq!(
-        (heard.data["message"].as_str(), heard.data["path"].as_str()),
-        (Some(said.as_str()), Some("docs/distribution.md"))
+        (heard.data["message"].as_str(), heard.data["file_name"].as_str(), heard.data.get("path")),
+        (Some(said.as_str()), Some("distribution.md"), None)
     );
     // Taken off once, it is not there to take off again, and no longer said to attach the file.
     assert_eq!(take_off(&rig, &mira.token, &said, &file).await.0, StatusCode::NOT_FOUND);

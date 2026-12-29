@@ -438,7 +438,7 @@ impl Store {
             })
             .await?;
         match found {
-            Some((run, project)) if run.archived.is_some() => Ok(Some(self.unpacked(run, project).await?)),
+            Some((run, project)) if run.archived.is_some() => self.unpacked(run, project).await,
             found => Ok(found.map(|(run, _)| run)),
         }
     }

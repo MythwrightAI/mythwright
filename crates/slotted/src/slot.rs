@@ -171,6 +171,12 @@ pub struct Slot {
     pub placed: bool,
 }
 
+/// Whether an agent of `project`, or of none, is shown to whoever opens `opens`: [`Slot::shown_to`], for what reads
+/// the project of a slot's row and no more.
+pub fn shown(project: Option<&str>, opens: &Opens) -> bool {
+    project.filter(|project| !project.is_empty()).is_none_or(|project| opens.project_opened(project))
+}
+
 impl Slot {
     /// The principal this slot's agent acts as, opening its own project alone: what it opens besides is what its rows
     /// say (decision 0012), which `Agents::principal_of` reads.
@@ -186,7 +192,7 @@ impl Slot {
     /// Whether it is listed to `who`: an agent of a project they open, or of no project, which is the factory's
     /// (decision 0012, D8).
     pub fn shown_to(&self, who: &Principal) -> bool {
-        self.project.as_deref().filter(|project| !project.is_empty()).is_none_or(|project| who.opens(project))
+        shown(self.project.as_deref(), &who.opens)
     }
 
     /// The same, opening `opens`.

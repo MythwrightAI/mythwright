@@ -727,6 +727,10 @@ async fn a_project_let_go_of_and_taken_up_again_has_its_fleet_back() {
     }
     let (status, gone) = rig.call(Method::DELETE, "/api/projects/theirs", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{gone}");
+    // For good: in the Trash it keeps its folder for itself.
+    let trash = format!("/api/trash/{}", gone["trash"].as_str().unwrap());
+    let (status, gone) = rig.call(Method::DELETE, &trash, Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{gone}");
     // Its folder is as it was.
     assert!(!kept.exists() && !theirs.join(brand::text_file("fleet")).exists());
 

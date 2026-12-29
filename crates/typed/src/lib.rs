@@ -15,7 +15,7 @@
 //! columns a filter is asked of (`held`), what a behaviour's step did to a
 //! row and who the row is credited to (`through`), who alone writes the rows of
 //! a table kept by what keeps it (`kept`), what a change to a row was in words
-//! (`came`), the icon a field declares (`icons`), the
+//! (`came`), the blueprints a row names to be begun (`begins`), the icon a field declares (`icons`), the
 //! colours of a choice's options (`hues`), what a column and its options
 //! say of themselves (`described`), what a number may be (`within`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
@@ -29,6 +29,7 @@
 //! `studio::models`, `studio::shown`).
 
 pub mod automations;
+pub mod begins;
 pub mod boarded;
 pub mod button;
 pub mod came;

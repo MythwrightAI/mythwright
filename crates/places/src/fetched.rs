@@ -22,7 +22,7 @@ const FETCHING: Duration = Duration::from_secs(300);
 /// project's folder is, where there is such a project.
 pub fn repository(project: &str, dir: Option<PathBuf>) -> Result<PathBuf, Error> {
     let dir = dir.ok_or_else(|| Error::not_found(format!("there is no project `{project}`")))?;
-    match dir.join(".git").exists() {
+    match git::is_repository(&dir) {
         true => Ok(dir),
         false => Err(Error::invalid(format!(
             "`{project}` is no repository: its folder has no git history of its own, so it has no branch to run. \

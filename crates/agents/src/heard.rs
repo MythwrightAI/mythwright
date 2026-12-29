@@ -3,7 +3,7 @@
 
 use behaviour::Labels;
 use journal::optional;
-use kernel::Event;
+use kernel::{Event, Principal};
 
 use crate::filed::NTH;
 use crate::{Agents, Slot, TurnRequest, prompts};
@@ -285,17 +285,25 @@ impl Agents {
         if author.starts_with("user:") || author.starts_with("agent:") {
             self.council_unheard(&channel, event, &mentioned).await;
         }
-        let Ok(slots) = self.slots().await else { return };
+        let Ok(mut slots) = self.slots().await else { return };
         let from_person = author.starts_with("user:");
+        // Named by somebody who is not shown it, an agent is a name nobody has (`crate::found`), but for one they read
+        // the name of here: one in the channel already, or one whose words this replies to.
+        let away: Vec<String> = mentioned.iter().filter(|name| !members.contains(name)).cloned().collect();
+        let unshown = match away.is_empty() {
+            true => Vec::new(),
+            false => self.unshown(&slots, &away, &self.writer_of(event).await).await,
+        };
+        slots.retain(|slot| !unshown.contains(&slot.name) || replied.as_ref() == Some(&slot.name));
         let saying = self.named_in_channel(&channel, event, replied.is_some() && mentioned.is_empty()).await;
         // One a person names that is not up to be asked is said so, and why (card 1245).
         if from_person {
             self.named_not_up(&slots, &saying).await;
         }
         // A person who names an agent that is up in an open channel it is not in brings it in, as
-        // their saying something brings them in, to say what it is asked there.
+        // their saying something brings them in, to say what it is asked there. Never one they are not shown.
         if from_person && !channel.kept {
-            let up = |slot: &&Slot| slot.active && !slot.leaving;
+            let up = |slot: &&Slot| slot.active && !slot.leaving && !unshown.contains(&slot.name);
             for slot in slots.iter().filter(up).filter(|slot| mentioned.contains(&slot.name)) {
                 if !members.contains(&slot.name)
                     && studio.channels.bring_asked(own, &channel.id, &slot.name).await.is_ok()
@@ -312,7 +320,7 @@ impl Agents {
         // starts nothing. What names nobody is said to it, as to an agent
         // the factory starts, where it is the one being talked to: in its
         // box, never as a turn (`crate::external::tell_heard`, card 1373).
-        let outside_slots: Vec<Slot> = slots.into_iter().filter(|slot| slot.external()).collect();
+        let outside_slots: Vec<Slot> = slots.iter().filter(|slot| slot.external()).cloned().collect();
         // What names it is put in its box, in the channel or not, where
         // it may read the channel: that is how it comes to hear of it.
         self.tell_named(&outside_slots, (&mentioned, replied.as_deref()), &channel, event).await;
@@ -333,7 +341,7 @@ impl Agents {
                     && Self::not_up(slot).is_none()
                     && !members.contains(&slot.name.as_str())
             };
-            for slot in self.slots().await.unwrap_or_default().iter().filter(kept_out) {
+            for slot in slots.iter().filter(kept_out) {
                 let why = "it is not in this channel, which is kept to its members";
                 self.say_not_asked(&saying, slot, why).await;
             }
@@ -482,7 +490,7 @@ impl Agents {
         let attach = self.told(&prompts::ATTACH, whose, &[("cli", brand::CLI), ("channel", name)]);
         // How many earlier messages it is shown, as the channel says.
         let context = studio.channels.limits_of(&channel_id).await.shown.max(0) as usize;
-        let (mut prompt, history) = match &thread {
+        let (opening, history) = match &thread {
             Some(root) => {
                 let earlier: Vec<_> =
                     said.iter().filter(|message| message.id != message_id).cloned().collect();
@@ -508,54 +516,8 @@ impl Agents {
                     .unwrap_or_default(),
             ),
         };
-        // What is attached to a message is said with the command that
-        // reads it, as the agent may read the channel, since where it is on
-        // this device means nothing behind a wall or on another; a
-        // project's file posted as that file is said as one, with what
-        // reads it as the agent may.
-        let files = |attached: &[studio::Attachment]| -> String {
-            attached
-                .iter()
-                .map(|one| match &one.file {
-                    // A file of a project posted as that file: read as that project's file is.
-                    Some(file) => format!(
-                        "\n  attached: {} ({}), the file `{}` of `{}` (`{cli} file read {} {}`)",
-                        one.name,
-                        one.media,
-                        file.path,
-                        file.project,
-                        file.project,
-                        file.path,
-                        cli = brand::CLI
-                    ),
-                    // A copy is read through this program, as whoever the agent is, wherever it runs.
-                    None => format!(
-                        "\n  attached: {} ({}), read with `{cli} attachment {} --out <file>`",
-                        one.name,
-                        one.media,
-                        one.id,
-                        cli = brand::CLI
-                    ),
-                })
-                .collect()
-        };
-        if !history.is_empty() {
-            prompt.push_str(&format!(" {}\n", self.told(&prompts::EARLIER, whose, &[])));
-            for message in &history {
-                let attached = files(&message.attachments);
-                // A line of another project's than the channel's says whose it is.
-                let of = match &message.about {
-                    Some(about) if channel.project.as_ref() != Some(about) => format!(" · {about}"),
-                    _ => String::new(),
-                };
-                prompt.push_str(&format!("[{}{of}] {}{attached}\n", message.author_name, message.body));
-            }
-        }
         let newest = studio.channels.message(own, &message_id).await.map(|message| message.attachments);
-        let newest = format!("{}{}", text("body"), files(&newest.unwrap_or_default()));
-        let author = text("author_name");
-        let with = [("author", author.as_str()), ("message", newest.as_str())];
-        prompt.push_str(&format!("\n{}", self.told(&prompts::NEWEST, whose, &with)));
+        let (newest, author) = (newest.unwrap_or_default(), text("author_name"));
         // A thread is a conversation of its own, and remembered as one.
         let conversation = match &thread {
             Some(root) => format!("thread:{root}"),
@@ -578,6 +540,28 @@ impl Agents {
                 self.say_not_asked(&saying, &slot, &refused.message).await;
                 continue;
             }
+            // What was said, with what is attached to it as this one may read it. One there is no slot of opens
+            // nothing, and is refused below.
+            let reads = match self.slot(name).await {
+                Ok(slot) => self.principal_of(&slot),
+                Err(_) => Principal { opens: kernel::Opens::nothing(), ..Principal::system() },
+            };
+            let mut prompt = opening.clone();
+            if !history.is_empty() {
+                prompt.push_str(&format!(" {}\n", self.told(&prompts::EARLIER, whose, &[])));
+                for message in &history {
+                    let attached = self.files_told(&message.attachments, &reads).await;
+                    // A line of another project's than the channel's says whose it is.
+                    let of = match &message.about {
+                        Some(about) if channel.project.as_ref() != Some(about) => format!(" · {about}"),
+                        _ => String::new(),
+                    };
+                    prompt.push_str(&format!("[{}{of}] {}{attached}\n", message.author_name, message.body));
+                }
+            }
+            let said_now = format!("{}{}", text("body"), self.files_told(&newest, &reads).await);
+            let with = [("author", author.as_str()), ("message", said_now.as_str())];
+            prompt.push_str(&format!("\n{}", self.told(&prompts::NEWEST, whose, &with)));
             let request = TurnRequest {
                 slot: name.to_string(),
                 kind: "message".into(),

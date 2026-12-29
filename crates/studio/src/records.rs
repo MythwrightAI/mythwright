@@ -404,6 +404,7 @@ impl Records {
         crate::fields::may_set(&collection, &record.data, given, by)?;
         let before = record.data.get("model").cloned();
         self.collections.check_row(&collection, &mut record.data, Some(&was), by).await?;
+        self.collections.may_begin(&collection, &record.data, Some(&was), by).await?;
         if before.as_ref() != record.data.get("model") && !was.contains_key("model") {
             changed.push("model".into());
             was.insert("model".into(), before.unwrap_or(Value::Null));
@@ -735,7 +736,8 @@ impl Records {
     }
 
     /// The rows of a project's table whose relation `field` names the record
-    /// `id`, for whoever may read that table (card 851).
+    /// `id`, for whoever may read that table (card 851), each a row they
+    /// may read.
     pub async fn naming(
         &self,
         project: &str,
@@ -750,6 +752,7 @@ impl Records {
         let collection = self.collections.get(project, table).await?;
         collection.may_read(by)?;
         let mut records = self.collections.naming(&collection, field, id).await?;
+        records.retain(|record| collection.may_read_row(&record.id, &record.data, by).is_ok());
         self.collections.withheld(&collection, &mut records, by).await?;
         Ok(records)
     }

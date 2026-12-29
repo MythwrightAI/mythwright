@@ -164,6 +164,7 @@ impl Agents {
             taking.begun();
             true
         } else {
+            self.inner.at_work.ended(&turn.id);
             false
         }
     }
@@ -204,6 +205,7 @@ impl Agents {
         }
         // In hand no longer, before its row says so: its agent's key opens the kept channel it was of no more.
         self.inner.hand.gives_back(&turn.id);
+        self.inner.at_work.ended(&turn.id);
         let wrote = self.keeps(turn).write(move |writing| {
             if answer.keep(writing.transaction(), &id, answer.status())? == 1 {
                 if let Some(labels) = labels {

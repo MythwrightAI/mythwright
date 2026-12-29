@@ -149,6 +149,21 @@ async fn a_version_a_project_ran_is_there_still_for_whoever_opens_it_once_anothe
 }
 
 #[tokio::test]
+async fn a_version_is_hidden_from_whoever_does_not_open_what_it_was_loaded_for_and_from_nobody_else() {
+    let (_, kept) = keeper().await;
+    let (ada, grace) = (Principal::system(), opening("grace", &["yard"]));
+    load(&kept, &review("1", "good"), &ada, None).await;
+    load(&kept, &review("2", "fine"), &ada, Some("shop")).await;
+    load(&kept, &review("3", "well"), &grace, Some("yard")).await;
+    let hidden = |version: &str, who: &Principal| kept.hidden_from("review", version, who);
+    assert!(hidden("2", &grace), "the shop's, asked for by somebody who does not open it");
+    assert!(!hidden("1", &grace) && !hidden("3", &grace), "the factory's, and her own project's");
+    assert!(!hidden("9", &grace), "one nobody has is not hidden: it is not there");
+    assert!(!hidden("2", &ada) && !hidden("2", &opening("nell", &["shop"])));
+    assert!(hidden("3", &opening("nell", &["shop"])), "and hers from who opens the shop alone");
+}
+
+#[tokio::test]
 async fn what_the_factory_keeps_or_ran_is_there_for_everybody() {
     let (_, kept) = keeper().await;
     let (ada, grace) = (Principal::system(), opening("grace", &["yard"]));

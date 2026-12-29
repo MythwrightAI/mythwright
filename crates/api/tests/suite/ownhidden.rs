@@ -28,7 +28,7 @@ fn path(name: &str, rest: &str) -> String {
 }
 
 /// The factory with `shop` and `yard`, the shop's own loaded by its owner, and Grace, who opens `yard`.
-async fn shop_and_yard() -> (Rig, Person) {
+pub(crate) async fn shop_and_yard() -> (Rig, Person) {
     let rig = Rig::new().await;
     let home = rig.read("/api/workspaces").await["usual"].as_str().unwrap().to_string();
     for name in ["Shop", "Yard"] {

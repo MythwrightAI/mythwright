@@ -32,7 +32,7 @@ use tokio::task::AbortHandle;
 use crate::action::{ActionCx, ActionError, ActionResult, CxInner, Registry, RemoteCall, check_args};
 use crate::delivery::Deliveries;
 use crate::trigger;
-use crate::update::Asker;
+use crate::update::{Again, Asker};
 
 pub(crate) use crate::profile::initial_state;
 pub use runs::applying::{Applied, Apply};
@@ -220,14 +220,6 @@ impl Live {
         self.work.lock().expect("live lock").clone()
     }
 
-    /// The text in force and the authority it was applied with, read
-    /// together: what starts work takes both from here, so that no text is
-    /// ever run with the authority of whoever applied another.
-    pub fn acting(&self) -> (Arc<Shape>, Principal) {
-        let meta = self.meta.lock().expect("live lock");
-        (self.shape.lock().expect("live lock").clone(), meta.principal.clone())
-    }
-
     /// Puts a definition in force together with the authority of whoever
     /// applied it; `state` when it is being applied, not gone back to.
     pub fn redefine(&self, shape: Arc<Shape>, definition: Definition, state: Option<Fields>) {
@@ -246,6 +238,9 @@ impl Live {
         meta.heard = definition.heard;
         // One written down before its authority was kept with it has the
         // instance's, which nothing but this ever changed.
+        if let Some(labels) = definition.labels {
+            meta.labels = labels;
+        }
         if let Some(principal) = definition.principal {
             meta.principal = principal;
         }
@@ -429,11 +424,15 @@ impl Engine {
     /// The directory work for `project` happens in: the project's own, or
     /// the conductor's current directory when there is no project.
     pub fn workdir(&self, project: Option<&str>) -> std::path::PathBuf {
-        let workdirs = self.inner.workdirs.lock().expect("engine lock").clone();
-        workdirs
-            .and_then(|resolve| resolve(project))
+        self.workdir_of(project)
             .or_else(|| std::env::current_dir().ok())
             .unwrap_or_else(|| std::path::PathBuf::from("."))
+    }
+
+    /// The project's own alone: nothing where this device has no such project.
+    pub fn workdir_of(&self, project: Option<&str>) -> Option<std::path::PathBuf> {
+        let workdirs = self.inner.workdirs.lock().expect("engine lock").clone();
+        workdirs.and_then(|resolve| resolve(project))
     }
 
     /// Runs one action here for a step on another device, and returns how
@@ -617,7 +616,11 @@ impl Engine {
 
     /// [`Engine::apply`]; `again` for an instance applied again as it
     /// is, which says when what is asked was read from it.
-    pub(crate) fn apply_read(&self, request: Apply, again: Option<u64>) -> BoxFut<'_, Result<Applied>> {
+    pub(crate) fn apply_read(
+        &self,
+        request: Apply,
+        again: Option<(u64, Again)>,
+    ) -> BoxFut<'_, Result<Applied>> {
         Box::pin(async move {
             self.may_apply_in(&request)?;
             self.not_while_held(&request.behaviour)?;
@@ -664,7 +667,7 @@ impl Engine {
         request: Apply,
         caller: Option<(Source, Asker)>,
         within: Option<String>,
-        again: Option<u64>,
+        again: Option<(u64, Again)>,
     ) -> BoxFut<'_, Result<Applied>> {
         Box::pin(async move {
             // What is applied runs with what its applier holds at rest, however they asked (`Principal::for_later`),
@@ -679,9 +682,13 @@ impl Engine {
             };
             // Somebody asking, and no instance on its own behalf.
             let person = caller.is_none() && within.is_none();
+            // A version is asked for whoever names it; one applied again as it is was found already.
+            if person && again.is_none() {
+                self.may_name(&request)?;
+            }
             // Noted before the text is read: one that is there may be
             // given another before this has its turn ([`crate::update`]).
-            let at = again.unwrap_or_else(crate::update::mark);
+            let at = again.map_or_else(crate::update::mark, |(at, _)| at);
             let read = self.read(&request, caller.clone(), within.as_deref()).await?;
             self.may_apply_params(&request.principal, &read.params)?;
             crate::asked::required(&read.shape, &request.principal)?;
@@ -697,6 +704,9 @@ impl Engine {
                 self.inner.store.live_process_by_key(request.parent.as_deref(), &key, project).await?;
             if let Some(one) = &existing {
                 self.may_act_on(one, &request.principal)?;
+            }
+            if person {
+                self.may_hand(&request, &read, existing.as_ref()).await?;
             }
             // What the installed answer keeps for its own is refused anybody else, by what is there under the key.
             let top = request.parent.is_none() && within.is_none();
@@ -717,7 +727,7 @@ impl Engine {
                     )));
                 }
                 self.held_naming(&request, within.as_deref(), &existing, caller.as_ref()).await?;
-                let read = (at, again.is_some(), read);
+                let read = (at, again.map(|(_, origin)| origin), read);
                 return self.apply_over(existing, request, read, (caller, asker), within).await;
             }
             let crate::reach::Read { source, shape, params } = read;

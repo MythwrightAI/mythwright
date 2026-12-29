@@ -519,9 +519,38 @@ environment holds.
   (anything else), `blueprint <name>` (`project.begin` in a step) and the factory's own (`api::state::Door`).
 - The project's page says it under its name (`projectmade.ts`), and `mw project list --who` lists it. A project
   made before this keeps neither, and says so.
-- A name that is a project's already, by its id or its name whatever its capitals, is refused in a sentence
-  naming that project and who made it (`Projects::taken`), by every door. Nothing is made as `name 2`:
-  `project.begin`'s `anew` means a new project or none.
+- A name that is a project's already, by its id or its name whatever its capitals, is refused by every door.
+  Whoever opens that project is told which it is and who made it (`Projects::taken`).
+- Anybody else is told "`Shop` is taken: call this one something else", and nothing more (`created::only_taken`).
+  It is one sentence and one status for a hidden project's name, its id, an id it had and a folder held for it.
+- Calling a project something else says the same of a name another project has (`Projects::rename`). Both ask
+  `opens` of whoever asks inside the `projects` crate, so a route, a step and the built-in assistant all have it.
+- Nothing is made as `name 2`: `project.begin`'s `anew` means a new project or none.
+
+## What is kept for a project that was taken away (card 1875)
+
+- **An id or a folder kept by an entry in the Trash makes no new project**, by its name or its path, whoever asks
+  (`projects::claimed`). It is asked in `Projects::taken`, and again in the write that makes the row.
+- Whoever opens everything is told it is in the Trash, with the commands that give it back or delete it for good.
+  Anybody else is told `only_taken`, and so is somebody who opens the id, which may be another project's by now.
+- **A folder with something in it, at the place a new project would get, takes `admin`**, as one named by its path
+  does. That is what stays on the disk of a project deleted for good.
+- **A making cut off is finished by its maker alone.** Who makes which id, and where, is written down before the
+  folder is made (`kv` `project.making`) and taken away in the write that makes the row.
+- While an id or a folder is being made, given back or deleted for good, nobody else begins on it
+  (`Projects::hold`). Two who make one name at once are one project and one refusal.
+- A making cut off in a factory from before has no such note. Its folder takes `admin`, or is moved away.
+- What chooses a name by itself asks `Projects::is_free` first, as the factory's own two projects do.
+
+**Two projects of one id** (`projects::Twice`) are what a factory may have from before: one made over another that is
+in the Trash. What is kept under the id is both's, and nothing tells it apart.
+
+- Nothing of either is changed. `mixed` on `GET /api/projects` and `mw project list --who` say it to whoever opens
+  everything, and to nobody else.
+- The first's entry, and what was deleted from it, is listed to and given back by whoever opens everything alone.
+  So are both entries once the second is in the Trash too.
+- One of the two deleted for good, by hand or by its days, takes its entry and nothing else
+  (`Trash::project_gone`). The last of them takes everything.
 
 ## Removing a project whole (card 1463)
 
@@ -542,16 +571,54 @@ registered by `setup::started` and done by the runner as whoever asks.
 
 | Action | What it does | Done by |
 |---|---|---|
-| `project.brief` | A project with its board, library and channel, no fleet; the brief its page | `project.begin`, `channel.ensure`, `page.make` |
+| `project.brief` | A project with its board, library and channel, no fleet; the brief its page. One of the name that whoever asks opens is given what it had not | `project.begin`, `channel.ensure`, `page.make` |
 | `interview.start` | Its interview begun once (`std/guided` unless named), keyed `interview` | `Engine::apply` |
 | `team.propose` | The team file written as a draft (`<product>/drafts/teams/`), changing nothing | the project's files |
 | `team.apply` | Its fleet given where it has none, then the draft applied as its team file | `std/project`'s `fleet`, `Settings::apply` |
 | `workspace.set_up` | Environments, a pipelines file and pages, from a list or a TOML file | `environment.ensure`, `Settings::apply`, `page.make` |
 | `build.start` | The first column's cards that wait on nothing still open moved to `ready`; of one `release` where it says | `board.list`, `board.move` |
 
+**A brief goes on only in a project whoever asks opens**
+(`setup::begun::goes_on`), and so does `project.begin`. A project of the
+name that they do not open is refused as every taken name is, in the same
+words with `anew` and without. It is asked before anything is made or
+applied, and nothing is written there.
+
+One other project is gone on in: the one this asking made before it was
+stopped. Its row says so (`made_by` is this very caller, key and all, and
+`made_through` this door or blueprint), and its maker opens it now. The
+rest of the step is then held to that project too (`usual::maker`), as it
+is where the step has just made one.
+
 Applying a team also takes `agents:write` from whoever asked, before the
-step borrows anything or gives the project a fleet. An interview may
-name a blueprint, so it too never borrows permission to write agents.
+step borrows anything or gives the project a fleet.
+
+The interview borrows rights only when both `std/guided` and
+`std/guided-step` resolve to the versions that ship. Another blueprint
+or a replacement runs with the caller's rights alone. Each blueprint
+they start needs its own `run:<name>` or the caller's `blueprints:run`.
+
+Without `projects:write`, the interview can create `steps` or reuse one
+declared by a shipped `std/guided` process in this project. Older versions
+and columns added by hand are fine. If the declaring process cannot be
+verified, ask someone with `projects:write` to start the interview.
+
+For a `params.table` other than `steps`, the caller needs both
+`records:write` and `projects:write` because the interview declares that table.
+Any `params.defaults`, even an empty list, takes `records:write`.
+A different channel takes `channels:write` and an agent turn takes `agents:write`.
+
+A brief or a team can borrow rights only for shipped setup blueprints.
+Before making anything, the factory checks `std/project` and each selected
+row. A replacement or custom row runs as the caller and requires
+`run:<name>` or `blueprints:run` plus the rights its steps use.
+
+A fleet started with borrowed rights cannot call a custom stage. Someone
+with `blueprints:run` and the fleet's required rights can take it over
+with `mw apply --process <id> --force`. The fleet and the children it
+applies then run with that person's rights, including after a restart.
+Until then none of its steps begins a project, a team or an interview:
+each of these steps but `build.start` is refused there (security.md).
 
 **Every door is one path.** A blueprint's step calls the action; the API's
 `POST /api/begin/<step>`, the command line's `project brief|interview|team|

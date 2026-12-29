@@ -188,12 +188,11 @@ pub struct Repaired {
 /// is a worktree of another repository tells that one where it is.
 /// Nothing is done where there is no repository, or no git.
 pub fn repair(from: &Path, real: &Path, to: &Path) -> Repaired {
-    let dot = to.join(".git");
-    if !dot.exists() {
+    if !git::is_repository(to) {
         return Repaired::default();
     }
     let mut asked = vec!["worktree".to_string(), "repair".to_string()];
-    if dot.is_dir() {
+    if to.join(".git").is_dir() {
         let listed = listed(to);
         // The first is the folder itself, which git knows by where it is asked.
         let others: Vec<PathBuf> = listed.iter().skip(1).map(PathBuf::from).collect();

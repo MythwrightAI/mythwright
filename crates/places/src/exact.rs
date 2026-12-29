@@ -218,7 +218,7 @@ impl Place {
     /// `commit` checked out there, on no branch, in place of whatever a stop left. Asked in the item's own turn and
     /// the repository's.
     pub(super) async fn aside(&self, commit: &str) -> Result<PathBuf, ActionError> {
-        self.ignored().await;
+        self.ignored()?;
         checkout::detached(self, &self.aside_at(), commit).await
     }
 

@@ -103,4 +103,8 @@ impl Behaviours for Among {
     fn loaded(&self, name: &str, version: &str) -> bool {
         self.0.iter().any(|one| one.loaded(name, version))
     }
+
+    fn hidden_from(&self, name: &str, version: &str, who: &kernel::Principal) -> bool {
+        self.0.iter().any(|one| one.hidden_from(name, version, who))
+    }
 }

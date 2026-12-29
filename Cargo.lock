@@ -212,11 +212,14 @@ version = "0.5.3"
 dependencies = [
  "behaviour",
  "brand",
+ "journal",
  "kernel",
  "runner",
+ "runs",
  "serde_json",
  "studio",
  "talk",
+ "tokio",
  "typed",
  "windowed",
 ]
@@ -322,8 +325,11 @@ version = "0.5.3"
 dependencies = [
  "behaviour",
  "deciding",
+ "journal",
  "kernel",
+ "runner",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -2019,6 +2025,7 @@ name = "modules"
 version = "0.5.3"
 dependencies = [
  "behaviour",
+ "behaviours",
  "design",
  "journal",
  "kernel",
@@ -2607,6 +2614,8 @@ dependencies = [
  "hosting",
  "journal",
  "kernel",
+ "link",
+ "modules",
  "people",
  "received",
  "requested",
@@ -3499,6 +3508,7 @@ dependencies = [
  "journal",
  "kernel",
  "runner",
+ "runs",
  "rusqlite",
  "serde",
  "serde_json",
@@ -3635,6 +3645,7 @@ dependencies = [
  "hosting",
  "journal",
  "kernel",
+ "link",
  "received",
  "runner",
  "runs",

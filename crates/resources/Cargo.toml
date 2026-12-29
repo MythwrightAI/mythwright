@@ -38,6 +38,11 @@ toml = { workspace = true }
 topics = { workspace = true }
 typed = { workspace = true }
 
+[dev-dependencies]
+# What a factory's handles are opened with, for the tree asked as somebody (`hidden.rs`).
+link = { workspace = true }
+modules = { workspace = true }
+
 [[test]]
 name = "suite"
 path = "tests/suite/main.rs"

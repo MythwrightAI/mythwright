@@ -19,8 +19,9 @@
 //! kept (its size is nought here). This crate knows no project's files,
 //! so what such a file is now (there, gone, or kept from whoever reads)
 //! and how big it is are read above it, as whoever reads the message may
-//! read that file (`api::posted`). A copy is made a file of a project the
-//! same way, once it is written there ([`crate::posted`]).
+//! read that file (`studio::posted`): somebody who does not open the project
+//! is handed its name alone. A copy is made a file of a project the same
+//! way, once it is written there ([`crate::posted`]).
 //!
 //! **Taken off a message**, a row stays, marked (`removed`), so that the
 //! message keeps saying what was taken off and by whom
@@ -33,6 +34,7 @@ use journal::Journal;
 use kernel::{Error, Principal, Result};
 use rusqlite::params;
 use serde::Serialize;
+use serde_json::{Value, json};
 
 use crate::kept::Reader;
 
@@ -93,11 +95,68 @@ pub struct Attachment {
     pub file: Option<Posted>,
 }
 
+impl Attachment {
+    /// What an event says of it. An event is said once, to everybody who
+    /// hears the channel, and not all of them open the project a file is
+    /// of: so it says that it is a file of a project (`of_project`), and
+    /// neither which nor where. Who wants to know reads the message, or the
+    /// attachment, as themselves.
+    pub(crate) fn said(&self) -> Value {
+        let mut said = json!({ "id": self.id, "name": self.name, "media": self.media, "size": self.size });
+        if self.file.is_some() {
+            said["of_project"] = json!(true);
+        }
+        said
+    }
+}
+
+/// An event's data as it is handed out, where the event was kept by a
+/// program from before events left out the project and the path of a file
+/// ([`Attachment::said`]), and what a channel's documents name: without
+/// them. Nothing kept is written again, so it is asked as each is read;
+/// `None` where there is nothing to leave out, which is every event since.
+pub fn unnamed(topic: &str, data: &Value) -> Option<Value> {
+    let names: &[&str] = match topic {
+        "channel.message" => {
+            let attached = data["attachments"].as_array()?;
+            if !attached.iter().any(|one| one.get("file").is_some()) {
+                return None;
+            }
+            let mut data = data.clone();
+            for one in data["attachments"].as_array_mut().into_iter().flatten() {
+                if let Some(one) = one.as_object_mut()
+                    && one.remove("file").is_some()
+                {
+                    one.insert("of_project".to_string(), json!(true));
+                }
+            }
+            return Some(data);
+        }
+        "channel.attachment.placed" | "channel.attachment.removed" => &["project", "path"],
+        "channel.docs" => &["doc"],
+        _ => return None,
+    };
+    if !names.iter().any(|name| data.get(name).is_some()) {
+        return None;
+    }
+    let mut data = data.clone();
+    let said = data.as_object_mut()?;
+    for name in names {
+        said.remove(*name);
+    }
+    Some(data)
+}
+
 /// A file of a project that something attached names.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Posted {
+    /// Its project; empty, and not said, where whoever it is handed to does
+    /// not open that project ([`Posted::withheld`]).
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub project: String,
-    /// Its file from the top of the project, with `/` between its names.
+    /// Its file from the top of the project, with `/` between its names;
+    /// empty, and not said, as the project is.
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub path: String,
     /// What it is now, as whoever it is handed to may read it, where that
     /// was looked at: `there`, `gone`, or `kept` from them. Never kept.
@@ -116,6 +175,13 @@ impl Posted {
     /// The file of `project` at `path`, not yet looked at for anybody.
     pub fn named(project: String, path: String) -> Posted {
         Posted { project, path, state: None, trash: None, restores: false }
+    }
+
+    /// What somebody who does not open its project is handed of it: that
+    /// it is a file of a project and is kept from them, and neither which
+    /// project nor where (decision 0012).
+    pub fn withheld() -> Posted {
+        Posted { state: Some("kept"), ..Posted::named(String::new(), String::new()) }
     }
 }
 

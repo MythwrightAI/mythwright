@@ -187,7 +187,10 @@ impl Board {
         }
         if let Some(assignee) = changes.assignee.filter(|assignee| *assignee != was.assignee) {
             // Asked of the giving alone: a card that names somebody already is changed in its other cells.
-            if let (Some(to), Some(gives)) = (&assignee, self.gives.get()) {
+            // An agent whoever gives it is not shown is a name nobody has, of which nothing is asked.
+            if let (Some(to), Some(gives)) = (&assignee, self.gives.get())
+                && !crate::assigned::hidden(&self.journal, to, by).await?
+            {
                 gives(was.project.clone(), to.clone()).await?;
             }
             card.assignee = assignee;

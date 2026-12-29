@@ -31,6 +31,9 @@ talk = { workspace = true }
 typed = { workspace = true }
 tokio = { workspace = true }
 
+[dev-dependencies]
+runs = { workspace = true }
+
 [[test]]
 name = "suite"
 path = "tests/suite/main.rs"

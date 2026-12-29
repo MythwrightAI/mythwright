@@ -354,14 +354,15 @@ impl Agents {
     /// Whether each of the agents called `names` could be in a channel
     /// that is about to be made, kept to its members or not and holding
     /// its agents to itself or not: asked before the channel is made, so
-    /// that none is made with somebody missing from it.
+    /// that none is made with somebody missing from it. One `by` is not
+    /// shown is one nobody has (`crate::found`), here and as it is brought in.
     pub async fn could_be_in(&self, names: &[String], kept: bool, alone: bool, by: &Principal) -> Result<()> {
         if names.is_empty() {
             return Ok(());
         }
         by.require("agents:write")?;
         for name in names {
-            let slot = self.slot(name).await?;
+            let slot = self.slot_for(name, by).await?;
             if let Some((why, rule, way)) = self.kept_out(&slot).filter(|_| kept) {
                 return Err(Error::conflict(format!("{why}, and {rule}. {way}")));
             }
@@ -378,7 +379,8 @@ impl Agents {
     /// (`Channels::converse`). An agent this factory starts is in it
     /// under what holds one in any kept channel, asked before anything
     /// is made, and is brought in by whoever may change agents; one it
-    /// does not start is written to as a person is.
+    /// does not start is written to as a person is. One of a project `by`
+    /// does not open is not there for them (decision 0012).
     pub async fn converse(
         &self,
         subject: &str,
@@ -402,7 +404,8 @@ impl Agents {
         let _held = self.inner.choosing.lock().await;
         let mut brought = Vec::with_capacity(agents.len());
         for name in agents {
-            let slot = self.slot(name).await?;
+            // One of a project they do not open is one nobody has, before anything else is said of it.
+            let slot = self.slot_for(name, by).await?;
             if !slot.external() {
                 by.require("agents:write")?;
             }
@@ -443,7 +446,7 @@ impl Agents {
         let channels = &self.inner.studio.channels;
         let reader = channels.may_write(channel, by).await?;
         let _held = self.inner.choosing.lock().await;
-        let slot = self.slot(name).await?;
+        let slot = self.slot_for(name, by).await?;
         self.may_be_in(&reader, &slot)?;
         let id = reader.channel().unwrap_or(channel).to_string();
         channels.bring(&reader, &id, &slot.name).await

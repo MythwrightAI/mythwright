@@ -67,6 +67,30 @@ fn every_blueprint_word_and_theme_that_ships_is_a_part_and_a_blueprint_says_no_v
 }
 
 #[test]
+fn a_blueprint_written_in_rust_is_read_as_a_loaded_one_the_same_with_the_setting_that_names_blueprints() {
+    let shipped = behaviours::shipped();
+    let mut naming = Vec::new();
+    for one in shipped.all() {
+        let meta = one.meta();
+        naming.extend(
+            meta.takes
+                .iter()
+                .filter(|setting| setting.names_blueprints())
+                .map(|setting| format!("{} {}", meta.name, setting.name)),
+        );
+    }
+    naming.sort();
+    naming.dedup();
+    assert_eq!(naming, ["std/agent activates", "std/role activates"]);
+    // As a project's own copy of either is said by its text, and read as it is loaded (card 1865).
+    for name in ["std/agent", "std/role"] {
+        let found = behaviour::Behaviours::find(&shipped, name, None).unwrap();
+        let read = modules::said::meta(&modules::said::meta_json(found.meta())).unwrap();
+        assert_eq!(read.takes, found.meta().takes, "{name}");
+    }
+}
+
+#[test]
 fn what_a_settings_part_says_as_it_ships_reads_back_as_the_behaviours_own_defaults() {
     for (name, text) in catalog::settings() {
         let said = shaped::words::fitted(&name, &text).unwrap_or_else(|why| panic!("{name}: {why}\n{text}"));

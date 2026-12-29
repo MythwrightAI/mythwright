@@ -147,6 +147,8 @@ const READERS: &[(&str, usize, &str)] = &[
     ),
     ("crates/agents/src/kept.rs", 1, NO_AGENT),
     ("crates/agents/src/lead.rs", 1, NO_AGENT),
+    // The agent somebody names for the work they ask for, by its name or as an actor (card 1888).
+    ("crates/agents/src/found.rs", 1, NO_AGENT),
     ("crates/agents/src/lib.rs", 2, NO_AGENT),
     ("crates/agents/src/plans.rs", 1, NO_AGENT),
     ("crates/agents/src/present.rs", 1, NO_AGENT),
@@ -311,15 +313,17 @@ const READERS: &[(&str, usize, &str)] = &[
         "only an agent's work is said to be an agent's; asked what somebody holds, any kind but an \
          agent asked of as a person is looked up, and a conductor is found holding nothing",
     ),
-    ("crates/studio/src/assigned.rs", 1, NO_AGENT),
+    // Asked twice: of whom a card is given to, and whether whoever gives it is shown that agent (card 1888).
+    ("crates/studio/src/assigned.rs", 2, NO_AGENT),
     ("crates/studio/src/attaching/logs.rs", 2, NOT_AN_ACTOR),
     ("crates/studio/src/board/moving.rs", 1, KEPT_AS_SAID),
     ("crates/studio/src/documents.rs", 1, NOT_AN_ACTOR),
     (
         "crates/studio/src/done.rs",
-        1,
+        2,
         "who did something with a card is a person or an agent there: what a conductor did is the factory's, which \
-         the card's Members lists as its project's conductor beside them",
+         the card's Members lists as its project's conductor beside them; and which agents are on a record (`there`, \
+         card 1904) are asked for by `agent:`, a conductor being none",
     ),
     ("crates/studio/src/mockups.rs", 1, NOT_AN_ACTOR),
     ("crates/studio/src/pressed.rs", 1, AS_THE_FACTORY),
@@ -384,7 +388,8 @@ const READERS: &[(&str, usize, &str)] = &[
     ),
     ("crates/talk/src/noticing.rs", 1, NOT_AN_ACTOR),
     ("crates/talk/src/saved.rs", 1, NO_PERSON),
-    ("crates/talk/src/telling.rs", 3, PERSON_OR_AGENT),
+    // And whose agent a word names, which is kept from whoever does not open its project (card 1888).
+    ("crates/talk/src/telling.rs", 4, PERSON_OR_AGENT),
     ("crates/told/src/printed.rs", 1, TAIL_AS_NAME),
     ("crates/topics/src/followed.rs", 1, NO_AGENT),
     ("crates/topics/src/lib.rs", 1, TAIL_AS_NAME),

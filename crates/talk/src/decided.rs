@@ -314,7 +314,7 @@ impl Channels {
 
     /// Who is told of an answer to `block` of `message` by `by`: its author, whoever the block asks and whoever said
     /// something on it before, each that has a box, once, but whoever answered. A word that names nobody tells nobody:
-    /// the answer is kept all the same.
+    /// the answer is kept all the same. The words are not `by`'s, who is told nothing of whom they reach.
     async fn told_of(&self, message: &Message, block: &Decide, by: &Principal) -> Result<Vec<String>> {
         let (asked, id) = (message.id.clone(), block.id.clone());
         let said = self
@@ -332,7 +332,7 @@ impl Channels {
         let named = block.asks.iter().cloned().chain(said);
         let mut owners = vec![message.author.clone()];
         for word in named {
-            if let Ok(found) = self.whom(by, &[word]).await {
+            if let Ok(found) = self.whom_of_all(by, &[word]).await {
                 owners.extend(found.told);
             }
         }
