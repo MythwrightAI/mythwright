@@ -395,6 +395,9 @@ async fn interview(cx: &ActionCx, studio: &Studio, args: &Fields) -> ActionResul
     } else {
         cx.principal().clone()
     };
+    // It is applied as somebody would, who may open what this step's own project does not find.
+    let named = (blueprint.as_str(), Some(project.as_str()));
+    cx.engine().may_begin_for(cx.process(), named, &params, &principal).await?;
     let apply = runner::Apply {
         supervisor: None,
         behaviour: blueprint.clone(),

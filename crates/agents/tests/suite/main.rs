@@ -9,6 +9,7 @@ pub mod behind;
 mod branches;
 mod briefed;
 mod came;
+mod cardasked;
 mod cleared;
 mod commits;
 mod contended;
@@ -25,6 +26,8 @@ mod found;
 mod gitted;
 mod given;
 mod homes;
+#[cfg(unix)]
+mod inner;
 mod kept;
 mod keys;
 mod laid;
@@ -34,6 +37,8 @@ mod linked;
 mod loaned;
 mod moved;
 mod namedinwords;
+#[cfg(unix)]
+mod oldergit;
 mod onlyread;
 mod outlives;
 mod path;

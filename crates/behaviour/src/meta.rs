@@ -1,5 +1,7 @@
 //! What a behaviour says of itself.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -229,19 +231,20 @@ pub struct Setting {
     /// (`Engine::may_name_in`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offers: Option<String>,
+    /// Where it is handed a row, or a list of them, whole: the cells of a row that name such blueprints, each asked for
+    /// the same, and so is what the row's `with` hands them ([`Setting::begins`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub offers_in: Vec<String>,
+    /// The words said there for something else, by the setting's own name or by the cell of a row: `work` of a stage's
+    /// `does`. What takes the setting never looks one up as a blueprint, whoever has one called that.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub words: BTreeMap<String, Vec<String>>,
 }
 
 /// What a setting, or a field of a table, may say it names (`offers`).
 pub const OFFERS: &[&str] = &[BLUEPRINTS];
 /// Blueprints, each by its name or by its name and version.
 pub const BLUEPRINTS: &str = "blueprints";
-
-impl Setting {
-    /// Whether it names blueprints to be begun.
-    pub fn names_blueprints(&self) -> bool {
-        self.offers.as_deref() == Some(BLUEPRINTS)
-    }
-}
 
 /// Something a behaviour that stands is begun for: a run of it each time
 /// an event on `on` is said that has each field of `where` as written.

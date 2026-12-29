@@ -704,9 +704,22 @@ gives nothing in a project not opened.
   an agent's name, and a round said to be worked (`card.worked`, which anybody
   with `emit` may say) put the agent there as whoever said it, for a step as
   whoever it runs as.
+- **An agent is asked only by whoever opens every project it opens**
+  (`Agents::may_be_asked`; decision 0012, §3), since it answers with what it
+  reads itself. A message, a comment on a page and one on a card ask it, the
+  last since card 1920. On a card it goes for a name, a reply and a comment
+  that names nobody. Who asks is whoever the words are looked up as: a key's
+  maker, or whoever a step runs as. The factory and a conductor are not held to it.
+- **What is written on a card is read by whoever works it.** The words of
+  somebody who may not ask an agent stay on the card, and the agent reads them
+  when it next works there. So an agent given a card of another project reads
+  what people write there who do not open its own. That is the card's content
+  and no ask: whoever gives such a card decides it.
 - **A refusal names no project** (`Agents::may_be_asked`): what the agent opens
-  beyond its asker is "projects you do not open". On a card, what it holds is
-  named only to somebody who is shown it.
+  beyond its asker is "projects you do not open", in the same words of an agent
+  that opens everything, so that nobody reads from it how far one reaches. On
+  a card, what it holds is named only to somebody who is shown it. Tests:
+  `cardasked.rs` in `agents` and in the API suite.
 - **`agent.named` is heard** only by whoever opens the agent's own project
   beside the place it was said in (`journal::told`), as its row in Agent
   requests is read.
@@ -1396,6 +1409,42 @@ session. So whoever could have a command run could be the owner.
   - It does not hold a command with no wall: the owner's, where the project's
     setting says `wall = "off"` or no wall can be held, and everybody's under
     `--walls off`. What such a command makes there, the daemon goes by.
+- **A repository inside a project is not looked into by the daemon's git** (card
+  1893): a submodule, or one that an agent or a command made in a folder there.
+  Its settings are whoever made it's, and git run in it goes by them
+  (`agents.md`, *Repositories and keys*).
+  - Your own git does look into it. `git status` in a lane is enough, and so are
+    most editors that show what changed. Before you use git in a lane that holds
+    one you did not make, read its `.git/config`, or take its `.git` away.
+  - The daemon does not fetch, push or check out submodules with the project,
+    whatever your settings say. Push a submodule's commits yourself, and update
+    it in the project's folder (`git submodule update`) after a merge moved it.
+  - It says that a submodule is at another commit, and no longer that files in
+    it were changed and not committed.
+  - A project that was cloned in part (`git clone --filter`) and has a submodule
+    checked out is merged with nothing fetched. A merge that lacks a file stops
+    and says so: merge that one yourself, or clone the project whole.
+  - Git older than 2.45 cannot be told to fetch nothing as it merges. `mw status`
+    says so in a line where git here is older, or did not say which it is.
+    - It holds there too. What would be merged, replayed or taken back in a
+      worktree that holds such a repository is done in a checkout beside it.
+    - A merge that conflicts there is not left for the agent to put right. The
+      card is left for a person, and what is said names the git that is needed.
+    - Then install git 2.45 or newer and start the daemon again. Or, once the
+      submodule's commits are pushed, empty its folder in the worktree, leave the
+      folder there, and merge again. Where git keeps something of it among its own
+      files, what is said names that folder too: take it away.
+    - A worktree that holds none is merged in as with any other git.
+  - **What else writes in the worktree at that moment is a limit** (card 1927
+    closes it). The daemon looks for such repositories, and then asks git. One
+    that is put there or recorded in between, or a `.gitmodules` changed in
+    between, can still have git look into it. That is so as a card's work is
+    kept, and as something is merged in its worktree.
+    - An agent behind a wall cannot: its program is ended before either, with all
+      it started. An agent with no wall can, and so can a service, a command or a
+      terminal of the project that runs in the worktree.
+    - So run no service of a project you do not trust in a card's worktree, and
+      keep its agents behind their walls.
 - **What still runs with no wall** (from a clean environment all the same,
   below): the factory's own upkeep (`system`),
   which runs what the program says and nothing a project wrote; the
@@ -1699,13 +1748,73 @@ An id does not say whose something in the Trash is where two projects have had i
   hidden version and one nobody has are refused alike. A new cell that
   names a blueprint to begin says `offers: blueprints`, or is added to
   that list.
+- What the points below say of a loaded text's step **narrows the hole and
+  does not close it**, until mythwright-1805 is in. Such a step may still
+  write a hidden name into a row, or give it to an agent (`record.set`,
+  `agent.ensure`), and is asked nothing there. What begins it from the row
+  is what ships, which is asked nothing either.
+- A **step** that names a version is asked by whose text it is of (card
+  1892, `Names::Step` in `reach.rs`). A step of what ships names what a
+  row or a setting says, whose writer was asked, and is asked nothing. A
+  step of a text somebody loaded finds what both of these find, whoever it
+  runs as (`Engine::finder`): somebody who opens the project its instance
+  runs in and no other, and the one it runs as, by what they open now. The
+  owner, the factory and a conductor are held to it too: a loaded text is
+  not the factory's own.
+- So a text loaded in one project cannot begin another project's version
+  by its number, also where one person opens both, and also where a
+  project's own copy of a shipped blueprint takes the number from a row.
+  Load that version in the project that uses it. The refusal says only
+  that there is no such blueprint, never this.
+- What such a step asked for before and is under way goes on
+  (`Engine::in_hand`): a step a stop cut short is let on to that very
+  child, and begins nothing.
+- `call`, `start`, `instance.start` and what is attached all come to
+  `may_name`. An action that applies as somebody would (`Engine::apply`)
+  asks for its step first, by `Engine::may_begin_for`: `project.set_up`,
+  `project.begin`, `interview.start` and `compare.start`. A new action
+  that begins a blueprint by a name it is handed does the same, or goes
+  through `apply_within`.
+- **A name with no version** hides nothing by itself (`Engine::hides`): it
+  finds what the project it is begun in has. In the step's own project it
+  goes on, there or not yet. `interview.start` and `project.begin` may
+  begin it in another project, where that project's own comes first. So
+  `may_begin_for` asks there of what is found, both what is to be begun
+  and what is handed over, and refuses a name nobody has in the same words.
+  What ships and what the factory keeps are found by their names alone.
+- Where that project has its own copy of a blueprint that ships, a loaded
+  text from outside is refused the name. The one that ships is not begun
+  in its place, since the project chose its own. That one thing is told.
+- A row left out so names nothing from then on (`given::may_begin`): what
+  needs it would else be given only where the project runs it already.
+- `call`, `start`, `instance.start`, `project.set_up` and `compare.start`
+  begin only in the project of their step, whatever they are told.
 - A setting may name blueprints too, which what takes it begins and asks
-  nobody: `activates` of `std/agent` and `std/role`. Such a setting says
-  `offers: "blueprints"` (`Setting::offers`), and each version named in it
-  is asked of whoever hands it, before anything is made
-  (`Engine::may_name_in`). A comparison's way asks the same of its `with`.
-  A name the instance has in that setting already goes on. A setting that
-  names a blueprint and does not say so is not asked (card 1892).
+  nobody. Such a setting says `offers: "blueprints"` (`Setting::offers`):
+  `activates` of `std/agent` and `std/role`, `review` and `proposal` of
+  `std/fleet` and `std/arrangement`, `procedure` of `std/council`.
+- One handed a row, or a list of them, whole says which cells of a row
+  name some (`offers_in: ["does"]`, `Setting::offers_in`): a stage's `row`
+  and `segments`, a fleet's first rows, the `rows` of `std/project`,
+  `set_up` of `std/starter`, `test` of `std/contended`. What a row hands
+  the blueprint it names (`with`) is read by that one's own marks, however
+  deep (`Engine::named_in`).
+- A word said there for something else is listed with the mark
+  (`Setting::words`): `plan`, `work` and `review` in a stage's `does`,
+  `usual` and `none` in `activates`. It is never looked up, so nothing is
+  asked of it. A mark that leaves one out has it refused as no blueprint
+  where it is handed over in another project.
+- Each version named so is asked of whoever hands it, somebody or a step,
+  before anything is made (`Engine::may_name_in`, `may_hand`). A
+  comparison's way asks the same of its `with`, and so does a row of a
+  table that has both cells, as it is written. A name that setting has
+  already goes on. A setting that names a blueprint and has no mark is
+  not asked; the shaped suite's `catalog.rs` lists those that have one.
+- An agent is brought in by a text that may be a project's own, with more
+  marked settings than the one that ships: `setup::byhand::add` asks what
+  is newly said of all of them. What the agent activates is handed on with
+  its source, since it was asked as it was written
+  (`agents::reacting::activate`).
 - A change somebody asks for and another approves is written as whoever
   asked, so what its cells name is asked of the asker twice: as it is
   asked, before anybody else's rights are (`told::Asks::ask`), and as it
@@ -1713,18 +1822,21 @@ An id does not say whose something in the Trash is where two projects have had i
   for the approver alone. Refused at the approval, the ask goes on waiting
   and can be declined.
 - A settings file heard changed is applied as whoever follows the files
-  (`settings::followed`), and so are the versions its rows name. Nobody
-  can say who saved the file: whoever turns following on answers for
-  everybody who can write in the folder.
+  (`settings::followed`), but nobody can say who saved it. So a version it
+  newly names is asked for as of somebody who opens that project alone
+  (`Principal::opening_alone`, `Records::from_the_folder`), though the
+  owner follows the files. All else of the file is still the follower's.
+  `mw settings apply` by hand asks whoever applies. A blueprint's own file
+  names no version as it is loaded; its steps are asked as they run.
 - What names a version already goes on, whoever has it begun: an instance
   that runs, a row or a setting written before, a row given back from the
   Trash. Such a door hands the apply its source, found by the factory
   (`Engine::source_written`). The factory's own programs are asked
-  nothing. Neither is a `call`: it finds every version kept, by what its
-  text names, and runs with the rights of whoever applied the caller.
-  Tests: the API suite's `ownbegun.rs`, and the small suites of `runner`
-  (`named.rs`), `comparisons`, `modules`, `studio` (`begins.rs`) and
-  `told` (`names.rs`).
+  nothing.
+- Tests: the API suite's `ownbegun.rs` and `ownstepped.rs`, and the small
+  suites of `runner` (`named.rs`, `ownstep.rs`), `behaviour`
+  (`naming.rs`), `setup` (`ownstep.rs`), `comparisons` (`asked.rs`),
+  `modules`, `studio` (`begins.rs`) and `told` (`names.rs`).
 
 ## A block's hidden tests
 

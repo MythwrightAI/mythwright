@@ -17,7 +17,7 @@ var meta = {
       sentence: "What the project is called; refused where that is taken, saying which project has it only to whoever opens that one.",
     },
     {
-      name: "set_up", label: "Set up", kind: "list", default: ["board", "docs", "fleet"],
+      name: "set_up", label: "Set up", kind: "list", default: ["board", "docs", "fleet"], offers_in: ["blueprint"],
       sentence: "What it starts with, by the names of what a project may be set up with (`mw project create --help`).",
     },
   ],

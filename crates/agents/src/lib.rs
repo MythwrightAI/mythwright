@@ -855,6 +855,12 @@ impl Agents {
         self.inner.places.settle(most).await;
     }
 
+    /// Where work is given places of its own, for whoever asks which git is
+    /// here (`places::Places::git_version`).
+    pub fn worked_in(&self) -> &places::Places {
+        &self.inner.places
+    }
+
     /// Whose repository somebody has looked at, which is followed whole
     /// (`places::seen::Looked`).
     pub fn looked(&self) -> Arc<places::seen::Looked> {

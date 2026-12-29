@@ -156,7 +156,7 @@ impl Engine {
         self.behaviour_source_in(name, None)
     }
 
-    fn behaviour_source_in(&self, name: &str, project: Option<&str>) -> Option<String> {
+    pub(crate) fn behaviour_source_in(&self, name: &str, project: Option<&str>) -> Option<String> {
         let (named, version) = match behaviour::split(name) {
             Some((named, version)) => (named, Some(version)),
             None => (name, None),

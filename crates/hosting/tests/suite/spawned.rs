@@ -94,9 +94,16 @@ const STARTED: &[(&str, usize, For, &str)] = &[
     ("crates/ran/src/running.rs", 1, For::Factory, "asks the system the name of its GPU"),
     (
         "crates/kernel/src/git.rs",
+        2,
+        For::Factory,
+        "the daemon's git: no hook, no program of the repository's, the author's variables removed; and git asked \
+         which version it is, of no repository",
+    ),
+    (
+        "crates/places/src/asking.rs",
         1,
         For::Factory,
-        "the daemon's git: no hook, no program of the repository's, the author's variables removed",
+        "what a test has asked in git's place for its version, which nothing outside a test sets",
     ),
     (
         "crates/cli/src/serve.rs",

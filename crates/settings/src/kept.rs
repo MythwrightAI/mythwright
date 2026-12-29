@@ -428,16 +428,19 @@ impl Settings {
         may_apply(project, kind, by)?;
         self.studio.projects.get(project).await?;
         let _turn = self.turn(project).await;
-        self.apply_held(project, kind, text, by, over).await
+        self.apply_held(project, kind, text, (by, false), over).await
     }
 
-    /// [`Settings::apply`], by whoever holds the project's turn.
+    /// [`Settings::apply`], by whoever holds the project's turn. `heard`: the
+    /// file was heard changed, and `by` is whoever follows the project's
+    /// files, who may not be who saved it. A version it names is then asked
+    /// for as of somebody who opens this project alone, and all else of `by`.
     async fn apply_held(
         &self,
         project: &str,
         kind: &Kind,
         text: Option<&str>,
-        by: &Principal,
+        (by, heard): (&Principal, bool),
         over: bool,
     ) -> Result<Applied> {
         may_apply(project, kind, by)?;
@@ -459,7 +462,8 @@ impl Settings {
         let read = file::read(kind, &text, &collections).map_err(|wrong| not_applied(&path, &wrong))?;
         let said_now = self.rows_now(project, kind, &tables).await;
         if let Some(engine) = &self.engine {
-            let wrong = crate::named::unnamed(engine, &read, &said_now, by);
+            let names = if heard { &by.opening_alone(Some(project)) } else { by };
+            let wrong = crate::named::unnamed(engine, &read, &said_now, names);
             if !wrong.is_empty() {
                 return Err(not_applied(&path, &wrong));
             }
@@ -556,7 +560,8 @@ impl Settings {
             writing.say("settings.applied", Source::actor(by_actor), data)?;
             Ok(())
         });
-        let laid = self.studio.records.lay(project, wanted, (by, None), Some(also)).await;
+        let records = if heard { &self.studio.records.from_the_folder() } else { &self.studio.records };
+        let laid = records.lay(project, wanted, (by, None), Some(also)).await;
         let laid = laid.map_err(|refused| refused_row(&path, &changes, refused))?;
         // The board's columns are its declaration, written by the board as
         // a write of their own after the rows: a column that still has
@@ -667,7 +672,7 @@ impl Settings {
         // change meanwhile; refused, said once.
         let rows = kept.body != body;
         if !rows && let Some(follower) = self.follower(project).await {
-            return match self.apply_held(project, kind, None, &follower, false).await {
+            return match self.apply_held(project, kind, None, (&follower, true), false).await {
                 Ok(applied) => Ok(Looked::Applied(applied.version)),
                 Err(refused) => {
                     self.refused(project, kind, kept, there.unwrap_or_default(), &refused.message).await?;

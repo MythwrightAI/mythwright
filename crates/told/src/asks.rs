@@ -329,7 +329,7 @@ impl Asks {
             }
         }
         // What a cell names is asked of whoever asks, before anybody else's rights are: refused as a write of theirs is.
-        self.may_begin(&collection, &cells, by).await?;
+        self.may_begin(&collection, &kept.data, &cells, by).await?;
         let cells_json = cells_json(&cells);
         // Asked again with the same words (a turn begun again), it is the ask there is.
         let waiting =
@@ -432,13 +432,22 @@ impl Asks {
         Ok(Came::Asked(ask))
     }
 
-    /// Refuses `cells` where one newly names a version of a blueprint that is
-    /// not there for `who` (`Collections::may_begin`).
-    async fn may_begin(&self, collection: &Collection, cells: &[Cell], who: &Principal) -> Result<()> {
+    /// Refuses `cells` of the row `kept` where one newly names a version of
+    /// a blueprint that is not there for `who` (`Collections::may_begin`),
+    /// read beside the rest of the row, whose cells say what is handed what.
+    async fn may_begin(
+        &self,
+        collection: &Collection,
+        kept: &Map<String, Value>,
+        cells: &[Cell],
+        who: &Principal,
+    ) -> Result<()> {
         let said = |of: fn(&Cell) -> &Value| -> Map<String, Value> {
             cells.iter().map(|cell| (cell.name.clone(), of(cell).clone())).collect()
         };
-        let (after, before) = (said(|cell| &cell.after), said(|cell| &cell.before));
+        let mut after = kept.clone();
+        after.extend(said(|cell| &cell.after));
+        let before = said(|cell| &cell.before);
         self.studio.collections.may_begin(collection, &after, Some(&before), who).await
     }
 
@@ -664,7 +673,7 @@ impl Asks {
         }
         // Nor one that names a blueprint its asker has none of now, whether one is kept from them or there is none.
         let cells = approvals::changed(&record.data, &fields);
-        if approve && self.may_begin(&collection, &cells, &asker).await.is_err() {
+        if approve && self.may_begin(&collection, &record.data, &cells, &asker).await.is_err() {
             return Err(Error::conflict(format!(
                 "{} has no such blueprint as this names, and a change is made as whoever asked for it: make it \
                  yourself, or decline this",

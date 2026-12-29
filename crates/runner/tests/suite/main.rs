@@ -14,6 +14,7 @@ mod judged;
 mod lent;
 mod letgo;
 mod named;
+mod ownstep;
 mod partgone;
 mod plays;
 mod refused;
@@ -423,6 +424,7 @@ fn registry(shared: &Arc<Shared>) -> Registry {
     plays::alone::stand_ins(&mut registry, shared);
     plays::held::stand_ins(&mut registry, shared);
     plays::supervised::stand_ins(&mut registry, shared);
+    ownstep::stand_ins(&mut registry, shared);
     registry.also(Arc::new(lent::Lent(shared.clone())));
     registry
 }

@@ -28,6 +28,22 @@ next release's notes when that is made.
   everybody who reads the channel. The events of a channel no longer say a
   file's project and path, nor which document was added to it or taken away,
   and a run that kept such an event is shown without them.
+- **Security.** A blueprint somebody loaded begins only the versions its own
+  project has, those the factory keeps and those that ship, whoever it runs
+  as. A version of another project is answered as one that is not there, also
+  where it is handed to a blueprint that ships or named in a followed
+  settings file. A name with no version is asked too, where it is begun in
+  another project than the blueprint's own.
+  - **This narrows the hole and does not close it yet.** A step of such a
+    blueprint can still write another project's version into a row, or give it
+    to an agent, and it is then begun from there. Until that is closed, load
+    only blueprints whose writer you trust with every project you open.
+- **This stops working, on purpose:** a blueprint loaded in one project that
+  begins another project's version by its number (`recipe@2`), or that
+  project's own by its name alone there, also where you open both. So does a
+  project's own copy of a shipped blueprint that takes such a number from a
+  row. Load that version in the project that uses it: `mw blueprint load
+  <name> <file> --project <project>`. What is running already goes on.
 - **Security: an agent behind its wall can no longer change the settings of
   your own program.** Such settings can name commands, which your program then
   ran with no wall. It was open for agents signed in as whoever runs the
@@ -62,6 +78,22 @@ next release's notes when that is made.
     its own, nor get at what it is asked in a private channel it joins later.
   - An empty file that an agent's program made read-only in its own home is no
     longer taken away at its next start.
+- **Security: a git repository inside a card's worktree can no longer have the
+  factory run a command.** The settings of one that an agent made or cloned
+  there, or of a submodule, were gone by when its card was committed, merged or
+  shown. They no longer are.
+  - Your own git still goes by them. Look at such a repository before you use
+    git, or an editor that does, in a card's worktree.
+  - Work in one is no longer lost without a word: the card goes back to its
+    agent with the folder's name, until it is said what the folder is to be
+    ([the guide to the fleet](fleet.md)).
+  - A submodule that was moved forward is kept and merged as before. The factory
+    no longer fetches or pushes submodules with the project, nor puts your own
+    uncommitted changes away before a merge, whatever your git settings say.
+  - It holds with any git. With one older than 2.45, a card whose worktree holds
+    such a repository is merged in a checkout beside it, and one that conflicts
+    is left for you and not for its agent. `mw status` says where git is older.
+    Everything else goes as before.
 - **Security.** An agent of a project you do not open is a name nobody has
   when you name it with `@` in a channel, on a page or on a card. Up to now the
   factory brought it into the channel, or said why it was not asked, and so
@@ -71,6 +103,17 @@ next release's notes when that is made.
   - A card you give to such an agent reads as one given to a name nobody has.
     A card its owner gave it shows that it works there, and what it said and
     spent, and not its program, its model or what its program printed.
+- **Security.** On a card, an agent now answers only those who open every
+  project it opens, as in a channel and on a page. Up to now it answered
+  anybody who could comment there and held what it holds, with what it could
+  read itself. This goes for naming it, for replying to it and for going on in
+  the card's conversation. The card says that it was not asked, once for each
+  person.
+  - On a page, a key is now held to what its maker opens.
+  - If a fleet was set up by somebody who opens less than the agent leading a
+    card, that agent no longer answers the fleet's worker there, and a person
+    has to. Narrow the agent to its project (`mw agent narrow <name>`), or have
+    somebody who opens as much set the fleet up.
 - **Security.** What a pipeline's older rounds wrote is told to the same people
   as when they were new: those who read the table and may hear what set the
   round off. Up to now, a round packed into the archive could be told to

@@ -683,8 +683,9 @@ impl Engine {
             // Somebody asking, and no instance on its own behalf.
             let person = caller.is_none() && within.is_none();
             // A version is asked for whoever names it; one applied again as it is was found already.
-            if person && again.is_none() {
-                self.may_name(&request)?;
+            let mut names = crate::reach::Names::of(caller.as_ref(), within.as_deref());
+            if again.is_none() {
+                self.may_name(&request, &mut names).await?;
             }
             // Noted before the text is read: one that is there may be
             // given another before this has its turn ([`crate::update`]).
@@ -705,9 +706,7 @@ impl Engine {
             if let Some(one) = &existing {
                 self.may_act_on(one, &request.principal)?;
             }
-            if person {
-                self.may_hand(&request, &read, existing.as_ref()).await?;
-            }
+            self.may_hand(&request, &names, &read, existing.as_ref()).await?;
             // What the installed answer keeps for its own is refused anybody else, by what is there under the key.
             let top = request.parent.is_none() && within.is_none();
             let there = existing.as_ref().map(|existing| existing.behaviour.as_str());

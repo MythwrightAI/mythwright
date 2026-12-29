@@ -198,11 +198,24 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
     }
     // Merged with the branch let go of, so that it moves once, to all of it.
     it.does(&at, &["checkout", "--quiet", "--detach"]).await?;
+    // Or beside the place, where that holds a repository git is too old to be kept out of (`inside`).
+    let beside = match it.joined_beside(&at).await? {
+        true => {
+            let turn = it.turn().await?;
+            let tip = it.does(&at, &["rev-parse", "HEAD"]).await?.out.trim().to_string();
+            Some((it.aside(&tip).await?, turn))
+        }
+        false => None,
+    };
+    let into = beside.as_ref().map_or(&at, |(beside, _)| beside);
     let mut merged = Vec::new();
     for one in &owed {
         let message = format!("Gather {}", one.branch);
         let trailer = one.item.as_ref().map(|item| format!("{}: {item}", follows::ITEM));
-        if let Err((said, why)) = merge(it, &at, &one.what, &message, trailer.as_deref()).await? {
+        if let Err((said, why)) = merge(it, into, &one.what, &message, trailer.as_deref()).await? {
+            if beside.is_some() {
+                it.no_aside().await?;
+            }
             // Put back on its branch as it was: none of this asking is kept.
             it.does(&at, &["checkout", "--quiet", &branch]).await?;
             if why.is_empty() {
@@ -216,6 +229,11 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
         }
         merged.push(one.branch.clone());
     }
+    if let Some((beside, _turn)) = beside {
+        let made = it.does(&beside, &["rev-parse", "HEAD"]).await?.out.trim().to_string();
+        it.no_aside().await?;
+        it.does(&at, &["merge", "--quiet", "--ff-only", &made]).await?;
+    }
     // The branch is moved to what the merges came to, and checked out there.
     it.does(&at, &["checkout", "--quiet", "-B", &branch]).await?;
     it.note(&format!("{branch} has {} gathered", merged.join(", ")));
@@ -225,7 +243,7 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
 /// Merges `branch` into what the place has checked out, with nothing left
 /// behind where it does not go in: answered with what git said and why
 /// (nothing for a conflict, git's words for anything else).
-async fn merge(
+pub(super) async fn merge(
     it: &Place,
     at: &std::path::Path,
     branch: &str,

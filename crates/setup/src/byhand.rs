@@ -109,8 +109,14 @@ pub async fn add(
         let names = (who, params.get("activates"));
         agents::reacting::may_activate(engine, project.as_deref(), Some(said), None, Some(names)).await?;
     }
-    params.extend(said(&spec));
-    params.extend(more);
+    // Its text is handed on as found below, and so is asked nothing: a project's own may have other settings that name
+    // blueprints, and what is newly said of those is asked here. What the agent has goes on, whoever changes the rest.
+    let mut new = said(&spec);
+    new.extend(more);
+    if let Some(text) = engine.source_named(TEXT, project.as_deref()).await {
+        engine.may_name_in(&text, project.as_deref(), &new, Some(&params), who).await?;
+    }
+    params.extend(new);
     may_apply(who, Some(&params))?;
     // Added by hand, it holds what it is given and nothing unless it is
     // given something: a new one told no scopes holds none.

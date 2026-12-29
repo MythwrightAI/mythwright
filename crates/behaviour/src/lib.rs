@@ -28,6 +28,7 @@ pub mod inside;
 pub mod labels;
 pub mod laidout;
 mod meta;
+pub mod naming;
 pub mod outside;
 pub mod passed;
 mod read;

@@ -104,6 +104,7 @@ pub(crate) async fn begin(
         }
     };
     // Whoever asked is held as they were before this step made the project: from here they open it too.
+    let (rows, unfound) = crate::given::may_begin(cx, &project.id, rows).await?;
     let opening = |who| usual::maker(cx.engine(), who, &project.id, false);
     let who = &opening(who);
     let given = match caller {
@@ -111,6 +112,7 @@ pub(crate) async fn begin(
         None if later => usual::give_later(cx.engine(), &project, who, &rows).await?,
         None => usual::give(cx.engine(), &project, who, &rows).await,
     };
+    let given = crate::given::leaving(given, unfound);
     Ok(json!({ "id": project.id, "name": project.name, "set_up": given }))
 }
 

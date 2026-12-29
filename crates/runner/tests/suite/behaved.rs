@@ -56,6 +56,8 @@ pub(crate) fn setting(name: &str, kind: &str, default: Value) -> Setting {
         choices: Vec::new(),
         optional: false,
         offers: None,
+        offers_in: Vec::new(),
+        words: Default::default(),
     }
 }
 
@@ -341,6 +343,7 @@ pub fn behaviours() -> Shipped {
     crate::spared::behaviours(&mut shipped);
     crate::holders::behaviours(&mut shipped);
     crate::named::behaviours(&mut shipped);
+    crate::ownstep::behaviours(&mut shipped);
     crate::partgone::behaviours(&mut shipped);
     shipped
 }

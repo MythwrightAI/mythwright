@@ -353,7 +353,7 @@ async fn set_up(
     if let Err(refused) = may_set_up(who, &on) {
         return json!({ "left": [setups::refused(&on, &refused.message, id, brand::CLI)] });
     }
-    let request = request(engine, project, who, rows, later, limit);
+    let request = request(engine, project, who, rows, later, limit).await;
     let ran = async {
         let applied = engine.apply(request).await?;
         let Some(run) = applied.run else { return Ok(Value::Null) };
@@ -389,12 +389,12 @@ pub async fn begin(engine: &Engine, project: &Project, who: &Principal, rows: &[
         return Ok(());
     }
     may_set_up(who, &on)?;
-    engine.apply(request(engine, project, who, rows, false, None)).await.map(|_| ())
+    engine.apply(request(engine, project, who, rows, false, None).await).await.map(|_| ())
 }
 
 /// What applies `std/project` for `project` as `who` with `rows`. `who`
 /// holds the loan, where there is one, and `limit` says what was lent.
-fn request(
+async fn request(
     engine: &Engine,
     project: &Project,
     who: &Principal,
@@ -406,10 +406,13 @@ fn request(
     // Every row, those not asked for off: what one that is asked for needs is said by its row.
     let rows: Vec<Value> = rows.iter().map(Row::value).collect();
     let params = json!({ "rows": rows, "later": later });
+    let source = engine.source_named(PROJECT, Some(&project.id)).await;
     Apply {
         supervisor: None,
         behaviour: PROJECT.to_string(),
-        source: None,
+        // Given, so that the rows are not asked all at once here for the versions they name: each is asked of
+        // `principal` as it is applied (`given::apply`), and one refused leaves the project the others.
+        source,
         params: params.as_object().cloned().unwrap_or_default(),
         key: None,
         parent: None,

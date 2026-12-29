@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 mod begun;
 mod limited;
+mod ownstep;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
 
