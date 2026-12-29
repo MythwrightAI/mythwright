@@ -2,6 +2,7 @@
 //! see it. The rest of this crate is played through the daemon, by the API
 //! suite.
 
+mod kinds;
 mod renamed;
 
 use std::path::PathBuf;

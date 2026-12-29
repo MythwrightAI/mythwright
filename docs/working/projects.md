@@ -283,17 +283,17 @@ environment holds.
   secrets and telemetry key, sealed again under the names that say the
   new id (`Secrets::carry_project`), its measuring key for agents, and its
   settings files (`<brand>/<kind>/<id>.toml`).
-- **What `kv` keeps of it** (`folders::renamed::kept`). A key that is the
-  id, or begins with it and `/` or a line break, is carried whatever kind
-  it is. A new kind kept by a project uses one of the three and is carried
-  without a word there.
-  - A kind whose keys are the names of something else goes in `CALLED`:
-    an agent called as the project is keeps its own.
-  - A kind that says the project in its value, or in its key another way,
-    is named there: `SAYS`, and `keys`. Such are the blueprints a project
-    runs of its own (`behaviours.own`) and the versions it loaded or ran.
-  - The crate's own suite (`crates/folders/tests/suite/renamed.rs`) holds
-    each kind to it: add yours there.
+- **What `kv` keeps of it** (`folders::renamed::kept`). Only the kinds
+  written down there are carried. Nothing is guessed from how a key reads:
+  a project may be called `std`, `cursor` or what its workspace is.
+  - `KEYED` lists the kinds a project is the key of, each with how its keys
+    say it: the id alone, or the id and a `/`, a line break or a space.
+  - `SAYS` lists the kinds that say a project in what they keep, such as
+    the versions of blueprints it loaded or ran (`behaviours`).
+  - A new kind is on neither, and is lost to a project given another id.
+    So `crates/folders/tests/suite/kinds.rs` reads the source for every
+    kind there is, and fails until yours is in `KEYED` or in its `OTHERS`.
+  - Every kind of `KEYED` is played in `renamed.rs` beside it (`by_key`).
 - **What is not, and why.** Events are kept as they were said. Cards and
   rows keep their ids, which begin with the old id, with their branches
   and worktrees: every reference to them (relations, histories, instance

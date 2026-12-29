@@ -273,6 +273,54 @@ async fn a_project_given_another_id_even_stopped_anywhere_runs_the_blueprints_of
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_version_made_current_by_hand_stays_so_with_its_file_in_the_folder_as_the_projects_id_changes() {
+    let (mut rig, _clock, _) = shop("reid-filed").await;
+    rig.send("/api/projects", json!({ "name": "Depot", "set_up": false })).await;
+    let (status, said) = rig
+        .call(
+            Method::PUT,
+            "/api/projects/shop/settings/following",
+            Some(&rig.token),
+            Some(json!({ "on": true })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    let dir = rig.read("/api/projects/shop").await["path"].as_str().unwrap().to_string();
+    let folder = std::path::Path::new(&dir).join(brand::ID).join("blueprints");
+    std::fs::create_dir_all(&folder).unwrap();
+    // The recipe is loaded by hand, and then saved as another version, which takes its place; and the first is made
+    // current again by hand, with the file as it was.
+    load_for(&rig, "shop", &text("recipe", "soup-1", "by hand")).await;
+    std::fs::write(folder.join("recipe.js"), text("recipe", "stew-1", "saved")).unwrap();
+    rig.event("blueprint.current", |event| event.data["version"] == "stew-1").await;
+    let body = json!({ "version": "soup-1", "project": "shop" });
+    let (status, said) =
+        rig.call(Method::PUT, "/api/blueprints/recipe/current", Some(&rig.token), Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+
+    change(&rig).await;
+    rig.stop().await;
+    std::fs::write(folder.join("sauce.js"), text("sauce", "1", "saved while it was away")).unwrap();
+    rig.start().await;
+    rig.event("project.id.changed", |event| event.data["was"] == "shop").await;
+    // One look over the folder at a time: once a file saved after the first look is loaded, that look is over.
+    rig.event("blueprint.current", |event| event.data["name"] == "sauce").await;
+    std::fs::write(folder.join("salad.js"), text("salad", "1", "saved since")).unwrap();
+    rig.event("blueprint.current", |event| event.data["name"] == "salad").await;
+    assert_eq!(finds(&rig, "argofab", "recipe").await, ("soup-1".into(), "project".into()));
+
+    // No project is given the id it had, made or given another: nothing of its folder is anybody else's to find.
+    let (status, taken) = rig.post("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{taken}");
+    let asked = Some(json!({ "id": "shop" }));
+    let (status, refused) = rig.call(Method::PATCH, "/api/projects/depot", Some(&rig.token), asked).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    for answer in [taken, refused] {
+        assert!(answer.to_string().contains("was the id of `argofab`"), "{answer}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_change_of_id_is_refused_where_the_id_cannot_be_and_while_anything_works_in_the_project() {
     let (rig, _clock, _) = shop("reid-refused").await;
     rig.send("/api/projects", json!({ "name": "Depot", "bare": true, "set_up": false })).await;

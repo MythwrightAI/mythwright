@@ -1,21 +1,24 @@
-//! The factory's small durable state (`kv`) of one database, carried as a
-//! project is given another id ([`super::rewrite`], in its write).
+//! The small durable state (`kv`) of one database, carried as a project is
+//! given another id ([`super::rewrite`], in its write).
 //!
-//! **By its key**, whatever kind it is, so that one that comes later is
-//! carried with no word here: a key that is the id, or begins with it and a
-//! `/` or a line break. But where the keys of a kind are the names of
-//! something else ([`CALLED`]), one that reads like the id is an agent, a
-//! blueprint of the factory's or the like that is called the same, and is
-//! left. Three kinds say the project in their key another way ([`keys`]).
+//! **By its key**, only where the kind is one a project is the key of
+//! ([`KEYED`]), and only as that kind's keys say the project. Any other key
+//! stays as it is, however it reads: a project may be called what an agent,
+//! a workspace, a blueprint's folder or a setting of the factory's is.
 //!
 //! **In what is kept**, only where a kind is known to say the project there
 //! ([`SAYS`], and a workspace's tree): what is kept holds people's own words
 //! too, which stay as they were written.
 //!
+//! So a new kind that says a project is carried once it is written here, and
+//! not before. This crate's suite reads the source for every kind there is
+//! and fails for one that nobody has said is a project's or is not
+//! (`tests/suite/kinds.rs`).
+//!
 //! What is under the project in the side panel (`projects::under`) follows
 //! it as its old id is made an alias, and is not here.
 
-use projects::{local, newid};
+use projects::local;
 use rusqlite::{Transaction, params};
 use serde_json::{Value, json};
 
@@ -28,30 +31,66 @@ const OWN: &str = "behaviours.own";
 /// What blueprints put into the search (`search::own`).
 const PUT: &str = "search.own";
 
-/// The kinds whose keys are the names of something other than a project, or
-/// begin with one: a blueprint of the factory's, an agent, a program, a
-/// caller, a comparison, a device, a setup, a resource type, a host.
-const CALLED: &[&str] = &[
-    newid::RENAMING,
-    "behaviours.current",
-    "agent.connected",
-    "agent.local.names",
-    "agent.model",
-    "agent.models",
-    "agent.session",
-    "agent.worked",
-    "extension.retired",
-    "extension.switches",
-    people::membered::HELD,
-    people::callers::KEPT_AS,
-    "compared",
-    "compared.once",
-    "compared.went",
-    "gateway.devices",
-    "gateway.seen",
-    "names",
-    "project.setups",
-    studio::typedrule::KEPT,
+/// How the keys of a kind say their project.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Key {
+    /// The key is the id.
+    Id,
+    /// The key begins with the id and this, and says more.
+    Then(&'static str),
+    /// The key is this and the id.
+    After(&'static str),
+    /// The key begins with the first, the id and the second, and says more.
+    Between(&'static str, &'static str),
+}
+
+/// Every kind a project is the key of, with how its keys say it: a kind
+/// whose keys say it in two ways is here twice. The note of the change
+/// itself (`projects::newid::RENAMING`) is by the old id and stays so: it is
+/// what the old id is made an alias by.
+pub const KEYED: &[(&str, Key)] = &[
+    // By the id alone.
+    (local::TEAM, Key::Id),
+    (projects::own::NAMESPACE, Key::Id),
+    ("board.columns", Key::Id),
+    ("board.kinds.described", Key::Id),
+    (places::branches::NAMESPACE, Key::Id),
+    ("features.carried", Key::Id),
+    ("otlp.setting", Key::Id),
+    (kernel::outline::NAMESPACE, Key::Id),
+    (kernel::topics::PARTS, Key::Id),
+    (projects::under::PLACES, Key::Id),
+    ("project.making", Key::Id),
+    (projects::moving::OWED, Key::Id),
+    (projects::moving::MOVING, Key::Id),
+    (projects::newid::OWED, Key::Id),
+    (projects::SETUP_OWED, Key::Id),
+    ("services.held", Key::Id),
+    (kernel::topics::visual::WRITTEN, Key::Id),
+    // By the id and a `/`: a table, a feature, a file of settings, a night.
+    (local::AUDIT, Key::Then("/")),
+    ("collection.grown.left", Key::Then("/")),
+    (studio::grown::OWED, Key::Then("/")),
+    ("collection.grown.refused", Key::Then("/")),
+    ("features.carried", Key::Then("/")),
+    ("otlp.redacted", Key::Then("/")),
+    ("project.texts.retired", Key::Then("/")),
+    (studio::roomed::RENAMED, Key::Then("/")),
+    (studio::retired::RETIRED, Key::Then("/")),
+    (studio::defaults::NAMESPACE, Key::Then("/")),
+    ("runs.deleted.told", Key::Then("/")),
+    ("settings", Key::Then("/")),
+    // By the id and a line break: what the runner keeps by project (`runs::beside`).
+    (runs::beside::FITS, Key::Then("\n")),
+    (runs::beside::FORKED, Key::Then("\n")),
+    (runs::beside::PROJECT_ENVIRONMENTS, Key::Then("\n")),
+    (runs::beside::PROJECT_ENVIRONMENTS_MEMBERS, Key::Then("\n")),
+    // By the id and a space: the blueprints a project runs of its own, and what was last made of each one's file.
+    ("behaviours.files", Key::Then(" ")),
+    (OWN, Key::Then(" ")),
+    // After a word of the kind's own: where its branches were last noted, and what was put into the search for it.
+    (places::branches::NAMESPACE, Key::After("@noted/")),
+    (PUT, Key::Between("own:", "/")),
 ];
 
 /// What a word that names the project `from` says once it is `to`; nothing
@@ -94,30 +133,27 @@ fn scope(word: &str, from: &str, to: &str) -> Option<String> {
 
 /// The keys that say the project `from`, saying `to`: how many.
 pub(super) fn keys(transaction: &Transaction, from: &str, to: &str) -> rusqlite::Result<usize> {
-    let length = from.chars().count() as i64 + 1;
-    let mut carried = transaction.execute(
-        "UPDATE OR REPLACE kv SET key = ?2 || substr(key, ?3) \
-         WHERE (key = ?1 OR substr(key, 1, ?3) IN (?1 || '/', ?1 || char(10))) \
-         AND namespace NOT IN (SELECT value FROM json_each(?4))",
-        params![from, to, length, json!(CALLED).to_string()],
-    )?;
-    // What a project runs of its own is by the project, a space and the name; what was put into the search, by its
-    // reference.
-    for (kind, was, now) in
-        [(OWN, format!("{from} "), format!("{to} ")), (PUT, format!("own:{from}/"), format!("own:{to}/"))]
-    {
-        carried += transaction.execute(
-            "UPDATE OR REPLACE kv SET key = ?3 || substr(key, ?4 + 1) \
-             WHERE namespace = ?1 AND substr(key, 1, ?4) = ?2",
-            params![kind, was, now, was.chars().count() as i64],
-        )?;
+    let mut carried = 0;
+    for (kind, key) in KEYED {
+        let (before, after, whole) = match *key {
+            Key::Id => ("", "", true),
+            Key::Then(after) => ("", after, false),
+            Key::After(before) => (before, "", true),
+            Key::Between(before, after) => (before, after, false),
+        };
+        let (was, now) = (format!("{before}{from}{after}"), format!("{before}{to}{after}"));
+        carried += match whole {
+            true => transaction.execute(
+                "UPDATE OR REPLACE kv SET key = ?3 WHERE namespace = ?1 AND key = ?2",
+                params![kind, was, now],
+            )?,
+            false => transaction.execute(
+                "UPDATE OR REPLACE kv SET key = ?3 || substr(key, ?4 + 1) \
+                 WHERE namespace = ?1 AND substr(key, 1, ?4) = ?2",
+                params![kind, was, now, was.chars().count() as i64],
+            )?,
+        };
     }
-    // And where its branches were last seen, which what moved since is worked out from.
-    let noted = places::branches::noted_key;
-    carried += transaction.execute(
-        "UPDATE OR REPLACE kv SET key = ?3 WHERE namespace = ?1 AND key = ?2",
-        params![places::branches::NAMESPACE, noted(from), noted(to)],
-    )?;
     Ok(carried)
 }
 

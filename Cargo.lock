@@ -3076,6 +3076,7 @@ dependencies = [
  "behaviours",
  "brand",
  "deciding",
+ "folders",
  "hosting",
  "journal",
  "kernel",

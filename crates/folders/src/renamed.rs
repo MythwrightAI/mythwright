@@ -12,15 +12,16 @@
 //! and what is searched): every column called `project` of every table, so
 //! a table that comes later is carried with the rest without a word here;
 //! the project's row and its row in the Trash; the factory's small durable
-//! state kept by it ([`kept`]: a key that is the id, or begins with it and
-//! a `/` or a line break, but where a kind's keys are the names of
-//! something else), with what it says of the project another way: the
-//! blueprints it runs of its own and the versions it loaded or ran, what
-//! was put into the search for it, where its branches were last seen, the
-//! places agents of outside have in it, their plans, its comparisons, its
-//! place and the links to it in a workspace's tree, the topics of callers
-//! and the scopes of devices that name it, and that it is the project of
-//! the factory's own parts; the channel named after it, where no channel has the new
+//! state kept by it, only of the kinds that are written down as a project's
+//! ([`kept::KEYED`], each with how its keys say the project; a new kind is
+//! not carried until it is there, and this crate's suite fails until
+//! somebody says whether it is one), the blueprints it runs of its own and
+//! what was last made of their files among them; what that state says of
+//! the project under other keys: the versions it loaded or ran, the places
+//! agents of outside have in it, their plans, its comparisons, its place
+//! and the links to it in a workspace's tree, the topics of callers and the
+//! scopes of devices that name it, and that it is the project of the
+//! factory's own parts; the channel named after it, where no channel has the new
 //! name; the scopes of keys, people and slots that name it (`emit:` scopes
 //! whose topic has it as a word, as a project's telemetry's do); what its
 //! instances were applied with and hold (a `project` that says it, and a
@@ -50,7 +51,7 @@
 //! daemon stopped anywhere carries the rest as it next starts. Making the
 //! alias, taking the note away and saying it is one write after that.
 
-mod kept;
+pub mod kept;
 
 use std::path::{Path, PathBuf};
 
