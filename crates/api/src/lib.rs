@@ -512,7 +512,7 @@ impl Node {
             gives: config.gives_workspace,
         };
         let shaped = shaped::Shaped::open(handed).await?;
-        let _ = moving.set(shaped.reading());
+        let _ = moving.set((shaped.reading(), Arc::downgrade(&behaviours)));
         phases.mark("blueprints");
         let (projects, kept, from) = (studio.projects.clone(), behaviours.clone(), brought.clone());
         engine.set_words(Arc::new(shaped::words::Found {

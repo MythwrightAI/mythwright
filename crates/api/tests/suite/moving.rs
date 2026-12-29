@@ -95,6 +95,10 @@ async fn the_next_round_reads_the_limit_and_returns_a_stalled_visit_to_the_pool(
         json!({"name":"stalled","adapter":"writer","project":"shop","template":"helper"}),
     )
     .await;
+    let prompt = json!({"path":"prompts/keep-moving.md","content":"Check {where} and {work}."});
+    let (status, answer) =
+        rig.call(Method::PUT, &format!("/api/projects/{app}/file"), Some(&rig.token), Some(prompt)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
     let card = fleets::detailed(&rig, "A shelf").await;
     patch(&rig, &format!("/api/board/items/{card}"), json!({"assignee":"agent:stalled"})).await;
     lanes::move_card(&rig, &card, "doing", None).await;
@@ -118,6 +122,10 @@ async fn the_next_round_reads_the_limit_and_returns_a_stalled_visit_to_the_pool(
         assert_eq!(log.len(), count, "{log:?}");
         rig.event("agent.turn.finished", move |e| e.seq > mark && e.data["slot"] == "stalled").await;
         assert!(log.iter().all(|r| r["data"]["action"] == "asked" && r["data"]["place"] == card));
+        assert_eq!(
+            fleets::given(&rig, "stalled").await.last().unwrap(),
+            &format!("Check {card} and resume work on the card.")
+        );
         let wakes = crate::tells::lines(&rig, &rig.token, "wake").await;
         assert_eq!(wakes.iter().map(|(_, n)| *n).sum::<u64>(), count as u64);
         assert!(wakes.iter().all(|(s, _)| s.contains("stalled") && s.contains(&card)));
@@ -269,4 +277,134 @@ async fn an_upgrade_installs_the_rules_when_the_application_project_is_accepted(
     assert!(rows(&rig, app, "stalls").await.is_empty());
     rig.restart().await;
     assert_eq!(rows(&rig, app, "reminders").await.len(), 4);
+}
+
+async fn unattended(rig: &Rig) -> String {
+    rig.send("/api/projects", json!({"name":"Shop","set_up":false})).await;
+    rig.board("shop").await;
+    rig.send(
+        "/api/agents",
+        json!({"name":"stalled","adapter":"writer","project":"shop","template":"helper"}),
+    )
+    .await;
+    let card = fleets::detailed(rig, "A shelf").await;
+    patch(rig, &format!("/api/board/items/{card}"), json!({"assignee":"agent:stalled"})).await;
+    lanes::move_card(rig, &card, "doing", None).await;
+    card
+}
+
+async fn untouched(rig: &Rig, card: &str) {
+    let item = fleets::card(rig, card).await;
+    assert_eq!(item["status"], "doing");
+    assert_eq!(item["assignee"], "agent:stalled");
+    assert_eq!(rig.read("/api/agents/stalled/turns").await["turns"], json!([]));
+}
+
+#[tokio::test]
+async fn a_record_writer_cannot_direct_the_watcher_through_rows_files_or_a_replacement() {
+    let (rig, clock, app) = factory().await;
+    let card = unattended(&rig).await;
+    let rules = rows(&rig, &app, "reminders").await;
+    let doing = rules.iter().find(|r| r["data"]["find"] == "doing").unwrap();
+    let record = format!("/api/records/{}", doing["id"].as_str().unwrap());
+    let switch = json!({"title":"Watcher","find":"watcher","on":true});
+    let file = format!("/api/projects/{app}/file");
+    let mirror = format!("{}/keep-moving/{app}.toml", brand::ID);
+    let text = "[[reminders]]\ntitle='Watcher'\nfind='watcher'\non=true\n";
+    let replacement = r#"var meta={name:"std/keep-moving",ends:["on"]};
+        function next(){return {end:"on"};}"#;
+    for extra in [false, true] {
+        let mut scopes = vec!["records", "projects", "blueprints"];
+        if extra {
+            // Even a manager with agent write access lacks the slot's other scopes.
+            scopes.extend(["admin", "agents"]);
+        }
+        let token = crate::held::key(&rig, &scopes).await;
+        for (method, path, body) in [
+            (Method::POST, format!("/api/collections/{app}/reminders/records"), json!({"fields":switch})),
+            (Method::PATCH, record.clone(), json!({"fields":{"on":false}})),
+            (Method::PATCH, record.clone(), json!({"fields":{"ask":"agent:stalled"}})),
+            (Method::PATCH, record.clone(), json!({"fields":{"work":"different task"}})),
+            (Method::PUT, file.clone(), json!({"path":"prompts/keep-moving.md","content":"different words"})),
+            (Method::PUT, file.clone(), json!({"path":mirror,"content":text})),
+            (Method::POST, format!("/api/projects/{app}/settings/keep-moving/apply"), json!({"text":text})),
+            (Method::POST, "/api/blueprints".into(), json!({"source":replacement})),
+        ] {
+            let (status, answer) = rig.call(method, &path, Some(&token), Some(body.clone())).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{path} {body} {answer}");
+        }
+    }
+    assert_eq!(rows(&rig, &app, "reminders").await, rules);
+    for _ in 0..7 {
+        tick(&rig, &clock).await;
+    }
+    untouched(&rig, &card).await;
+    assert!(rows(&rig, &app, "stalls").await.is_empty());
+}
+
+#[tokio::test]
+async fn even_a_supervised_replacement_cannot_choose_its_own_prompt_or_return_early() {
+    let (mut rig, _, app) = factory().await;
+    let card = unattended(&rig).await;
+    enable(&rig, &app).await;
+    let rules = rows(&rig, &app, "reminders").await;
+    let doing = rules.iter().find(|r| r["data"]["find"] == "doing").unwrap();
+    patch(&rig, &format!("/api/records/{}", doing["id"].as_str().unwrap()), json!({"fields":{"minutes":0}}))
+        .await;
+    let source = r#"
+var meta={name:"std/keep-moving",version:"changed",ends:["on"],
+  does:["activity.read","turn.queue","board.return"],holds:["board:read"]};
+function next(v) {
+  var steps=[{key:"read",do:"activity.read",with:{}}];
+  if (!v.done.length) return {do:steps};
+  var card=v.done[0].output.cards.filter(function(c){return c.status==="doing";})[0];
+  steps.push({key:"act-0",do:"turn.queue",must:false,with:{agent:"stalled",thread:card.id,prompt:"other work"}});
+  steps.push({key:"act-1",do:"board.return",must:false,with:{agent:"stalled",id:card.id,moves:card.moves}});
+  return v.done.length===3 ? {end:"on"} : {do:steps};
+}"#;
+    rig.send("/api/blueprints", json!({"source":source})).await;
+    rig.restart().await;
+    let event = rig.event("run.finished", |e| e.data["blueprint"] == "std/keep-moving@changed").await;
+    let run = rig.read(&format!("/api/runs/{}", event.source.run.as_ref().unwrap())).await;
+    let refused = run["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|step| {
+            step["error"].as_str().is_some_and(|why| why.contains("current reminder rules do not permit"))
+        })
+        .count();
+    assert_eq!(refused, 2, "{run}");
+    untouched(&rig, &card).await;
+}
+
+#[tokio::test]
+async fn an_unguarded_opt_in_is_not_carried_over_by_an_upgrade() {
+    let (mut rig, clock, app) = factory().await;
+    let card = unattended(&rig).await;
+    let tables = &rig.node().app.studio.collections;
+    let table = tables.get(&app, "reminders").await.unwrap();
+    let mut fields = table.fields;
+    for field in &mut fields {
+        field.takes = Default::default();
+    }
+    let spec = typed::Spec::of(fields, table.views, table.store).anew(true);
+    tables
+        .ensure(&app, "reminders", spec, Some("std/keep-moving"), &kernel::Principal::system())
+        .await
+        .unwrap();
+    let token = crate::held::key(&rig, &["records"]).await;
+    let path = format!("/api/collections/{app}/reminders/records");
+    let switch = json!({"fields":{"title":"Watcher","find":"watcher","on":true}});
+    let (status, answer) = rig.call(Method::POST, &path, Some(&token), Some(switch.clone())).await;
+    assert!(status.is_success(), "{answer}");
+    rig.restart().await;
+    let rules = rows(&rig, &app, "reminders").await;
+    assert_eq!(rules.iter().find(|r| r["data"]["find"] == "watcher").unwrap()["data"]["on"], false);
+    let (status, answer) = rig.call(Method::POST, &path, Some(&token), Some(switch)).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{answer}");
+    for _ in 0..5 {
+        tick(&rig, &clock).await;
+    }
+    untouched(&rig, &card).await;
 }

@@ -4256,8 +4256,14 @@ The next round takes up the switch. While off, the watcher skips mentions, sends
 requests or notices and returns no cards. Existing cards retain their age.
 Each queued turn or delivered outside request sends the factory owner a `wake` inbox
 line naming the agent and the work. Escalations remain separate.
-Its `reminders` table is mirrored by the `keep-moving` settings file. Change a row there or in
-the table and the next round reads it. The words live in `prompts/keep-moving.md`.
+
+Use the owner's full session to edit the application project's `reminders` rows or apply its
+`keep-moving` settings file. Review old rows before enabling an upgraded watcher.
+The next round reads the new rules. Automatic file following lacks the authority to apply them.
+
+Save `prompts/keep-moving.md` through the application project's file editor. Only the exact text
+saved by an authorized writer replaces the shipped prompt. Load a replacement blueprint by hand
+with the same authority. It can queue and return only the steps the shipped planner permits.
 
 Each enabled work rule (`on`) names a column or `mention` in `find`. Set `ask` to `assignee`, `named`,
 a project role or an explicit `agent:name`. The prompt uses `work` for what is asked.

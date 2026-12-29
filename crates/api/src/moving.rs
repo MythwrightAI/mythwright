@@ -1,4 +1,4 @@
-//! Decision 0056. The factory installs a watcher with no general write
+//! Decision 0058. The factory installs a watcher with no general write
 //! scopes. Each operation checks the installed instance and its supervisor.
 //! Only metadata crosses into the script, never turn prompts or replies.
 use std::sync::{Arc, OnceLock};
@@ -14,7 +14,8 @@ const NAME: &str = "std/keep-moving";
 const KEY: &str = "keep-moving";
 const RULES: &str = "reminders";
 const LOG: &str = "stalls";
-type Parts = Arc<OnceLock<shaped::Reading>>;
+pub const PROMPT: &str = "prompts/keep-moving.md";
+type Parts = Arc<OnceLock<(shaped::Reading, std::sync::Weak<modules::Kept>)>>;
 
 fn grant() -> Principal {
     let mut by = Principal::conductor(None);
@@ -99,6 +100,8 @@ pub fn register(
                     || me.parent.is_some()
                     || me.project.is_some()
                     || conducting::answer::named(&me.behaviour) != NAME
+                    || cx.principal().id != me.principal.id
+                    || cx.principal().scopes != me.principal.scopes
                     || me.principal.id != grant().id
                     || me.principal.scopes != grant().scopes
                     || me.supervisor.is_none()
@@ -106,12 +109,46 @@ pub fn register(
                 {
                     return Err("Only the factory's supervised work watcher may do this.".into());
                 }
-                let shaped =
-                    parts.get().and_then(shaped::Reading::get).ok_or("The application is unavailable.")?;
+                let (reading, kept) = parts.get().ok_or("The application is unavailable.")?;
+                let shaped = reading.get().ok_or("The application is unavailable.")?;
                 let project = shaped.application().ok_or("There is no application project.")?;
+                if matches!(action.as_str(), "turn.queue" | "board.return") {
+                    permitted(&cx, &studio, &shaped, &project, &action, &args).await?;
+                }
                 match action.as_str() {
-                    "activity.read" => read(&cx, &studio, &agents, &shaped, &project, &args).await,
+                    "activity.read" => {
+                        let mut data = read(&cx, &studio, &agents, &shaped, &project, &args).await?;
+                        if data["prompt"].is_string() {
+                            // Derive permitted steps once, from the real read and the shipped
+                            // planner, even when another version is current.
+                            let shipped = kept
+                                .upgrade()
+                                .and_then(|k| k.shipped_of(NAME))
+                                .ok_or("The shipped watcher is unavailable.")?;
+                            let view = json!({"kept":me.state, "done":[{
+                                "key":"read","do":"activity.read","status":"ended","output":data
+                            }]});
+                            let planned = modules::kept::asked(shipped, &view).await?;
+                            let steps = planned["answer"]["do"]
+                                .as_array()
+                                .ok_or("The shipped watcher could not plan this round.")?;
+                            data["permitted"] = Value::Array(
+                                steps
+                                    .iter()
+                                    .filter(|step| {
+                                        matches!(step["do"].as_str(), Some("turn.queue" | "board.return"))
+                                    })
+                                    .cloned()
+                                    .collect(),
+                            );
+                        }
+                        Ok(data)
+                    }
                     "turn.queue" => {
+                        let slot = agents.slot(&word(&args, "agent")).await?;
+                        if !slot.active || slot.leaving || slot.external() || !covered(&studio, &slot) {
+                            return Err("The agent is no longer available to the reminder writer.".into());
+                        }
                         let turn = agents
                             .enqueue(TurnRequest {
                                 slot: word(&args, "agent"),
@@ -188,11 +225,17 @@ async fn read(
     project: &str,
     args: &Fields,
 ) -> ActionResult {
-    let table = studio.collections.get(project, RULES).await?;
-    if table.owner.as_deref() != Some(NAME) {
-        return Err("The rules table has another owner.".into());
+    let rules = instructions(studio, project).await?;
+    if !enabled(&rules) {
+        let cursor: Fields = cx
+            .engine()
+            .journal()
+            .every()
+            .into_iter()
+            .map(|journal| (journal.name().to_owned(), json!(journal.last_seq())))
+            .collect();
+        return Ok(json!({"rules":rules,"cursor":cursor,"cards":[],"events":[],"slots":[]}));
     }
-    let rules: Vec<_> = studio.collections.records(&table).await?.into_iter().map(|row| row.data).collect();
     let mut cards = Vec::new();
     for card in studio.board.all().await? {
         if rules.iter().any(|row| row.get("find").and_then(Value::as_str) == Some(card.status.as_str())) {
@@ -207,7 +250,7 @@ async fn read(
     let busy = agents.in_hand(slots.iter().map(|s| s.name.as_str())).await?;
     let slots: Vec<_> = slots
         .iter()
-        .filter(|s| s.active && !s.leaving)
+        .filter(|s| s.active && !s.leaving && covered(studio, s))
         .map(|s| {
             json!({
                 "name": s.name, "project": s.project, "role": s.role,
@@ -277,10 +320,78 @@ async fn read(
         }
         cursor.insert(journal.name().into(), json!(end));
     }
-    let prompt = shaped
-        .file("prompts/keep-moving.md")
-        .unwrap_or_else(|| include_str!("../../../behaviours/std/prompts/keep-moving.md").into());
+    let prompt = words(cx, shaped, project).await?;
     Ok(
         json!({"rules":rules,"cards":cards,"slots":slots,"events":events,"cursor":cursor,"owner":owner,"owners":owners,"prompt":prompt,"now":cx.clock().now_ms()}),
     )
+}
+
+// Every writer holds at least these scopes. Check the current slot again
+// at dispatch, including its groups and permission to run unasked.
+fn covered(studio: &Studio, slot: &agents::Slot) -> bool {
+    let writer = Principal::system().within(&kernel::principal::watcher_scopes());
+    let grouped = studio.identity.grouped().held_by(&format!("agent:{}", slot.name));
+    writer.lacks_for(&slot.scopes, slot.permission_mode == "full").is_none()
+        && writer.lacks_for(&grouped, false).is_none()
+}
+
+async fn instructions(studio: &Studio, project: &str) -> Result<Vec<Fields>> {
+    let table = studio.collections.get(project, RULES).await?;
+    if !settings::Settings::guarded_reminders(&table) {
+        return Err(kernel::Error::denied("The watcher's rules are not protected."));
+    }
+    Ok(studio.collections.records(&table).await?.into_iter().map(|row| row.data).collect())
+}
+
+fn enabled(rules: &[Fields]) -> bool {
+    let mut switches = rules.iter().filter(|r| r.get("find").and_then(Value::as_str) == Some("watcher"));
+    switches.next().and_then(|r| r.get("on")).and_then(Value::as_bool) == Some(true)
+        && switches.next().is_none()
+}
+
+async fn words(cx: &ActionCx, shaped: &shaped::Shaped, project: &str) -> Result<String> {
+    let shipped = include_str!("../../../behaviours/std/prompts/keep-moving.md");
+    if let Some(text) = shaped.file(PROMPT)
+        && text != shipped
+        && cx.engine().journal().kv_get(PROMPT, project).await? == Some(json!(modules::hash(text.as_bytes())))
+    {
+        return Ok(text);
+    }
+    Ok(shipped.into())
+}
+
+// Only a completed activity.read of this run can grant an effect. Bind
+// each to one step key so a replacement cannot repeat it under new keys.
+async fn permitted(
+    cx: &ActionCx,
+    studio: &Studio,
+    shaped: &shaped::Shaped,
+    project: &str,
+    action: &str,
+    args: &Fields,
+) -> Result<()> {
+    let run = cx.engine().run(cx.run()).await?;
+    let read = run
+        .steps
+        .iter()
+        .find(|s| {
+            s.step == "read"
+                && s.status == runner::StepStatus::Ok
+                && s.decided.as_ref().is_some_and(|d| d["do"] == "activity.read")
+        })
+        .ok_or_else(|| kernel::Error::denied("No activity read for this reminder."))?;
+    let data = &read.output;
+    let rules = instructions(studio, project).await?;
+    if enabled(&rules)
+        && data["rules"] == json!(rules)
+        && data["prompt"] == words(cx, shaped, project).await?
+        && data["permitted"].as_array().is_some_and(|steps| {
+            steps.iter().any(|step| {
+                step["key"] == cx.step() && step["do"] == action && step["with"].as_object() == Some(args)
+            })
+        })
+    {
+        return Ok(());
+    }
+    Err(kernel::Error::denied("The current reminder rules do not permit this step."))
 }

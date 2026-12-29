@@ -28,6 +28,22 @@ impl Projects {
     /// folder at `path` of `project`: `projects:write` writes any, and
     /// `files:write` any but what says how the factory works there.
     pub fn may_write_file(&self, project: &str, path: &str, by: &Principal) -> Result<()> {
+        if self.is_application(project) {
+            let protected = |path: &str| {
+                let path = parts(path).join("/").to_ascii_lowercase();
+                let mirror = format!("{}/keep-moving/{project}.toml", brand::ID);
+                ["prompts/keep-moving.md", "blueprints/std/keep-moving.js", &mirror]
+                    .iter()
+                    .any(|target| !path.is_empty() && crate::closed::holds(&path, target))
+            };
+            let resolved = || {
+                let root = kernel::whole::whole(&self.dir_of(project)?).ok()?;
+                kernel::whole::under(&kernel::given::real(&root.join(path)), &root)
+            };
+            if protected(path) || resolved().is_some_and(|p| protected(&p.to_string_lossy())) {
+                kernel::principal::may_direct_watcher(by)?;
+            }
+        }
         if by.can(WHOLE) {
             return Ok(());
         }
@@ -46,7 +62,7 @@ impl Projects {
     /// Why the file at `path` of `project` says how the factory works there, as it is written or as it is on the
     /// disk; nothing where it does not.
     fn works_by(&self, project: &str, path: &str) -> Option<&'static str> {
-        if self.parts.lock().expect("projects lock").as_deref() == Some(project) {
+        if self.is_application(project) {
             return Some("is a file of the application project, whose files are the factory's own parts");
         }
         let written = parts(path);
@@ -65,6 +81,10 @@ impl Projects {
         let there = kernel::given::real(&root.join(path));
         let inside = kernel::whole::under(&there, &root)?;
         settings(parts(&inside.to_string_lossy()).first()).then_some(why)
+    }
+
+    pub fn is_application(&self, project: &str) -> bool {
+        self.parts.lock().expect("projects lock").as_deref() == Some(project)
     }
 
     /// Says which project is the application project, whose files are the factory's own parts; none where there is

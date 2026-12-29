@@ -140,13 +140,26 @@ impl Settings {
         Ok(kept.and_then(|kept| serde_json::from_value(kept).ok()))
     }
 
+    /// A table declared by another blueprint, or with a guard removed,
+    /// cannot supply instructions to the supervised instance.
+    pub fn guarded_reminders(table: &Collection) -> bool {
+        let scopes = kernel::principal::watcher_scopes();
+        table.owner.as_deref() == Some("std/keep-moving")
+            && table.takes.as_deref() == Some("admin")
+            && ["title", "find", "ask", "work", "minutes", "every", "asks", "tell", "on"]
+                .iter()
+                .all(|name| table.field(name).is_some_and(|field| scopes.iter().all(|s| field.takes.has(s))))
+    }
+
     /// The application and a project importing its rules use the same table.
     /// Only the application project runs the watcher.
     pub async fn ensure_reminders(&self, project: &str, by: &Principal) -> Result<()> {
         by.require("projects:write")?;
         let tables = &self.studio.collections;
-        if tables.find(project, "reminders").await?.is_none() {
-            let table = json!({
+        let application = self.studio.projects.is_application(project);
+        let existing = tables.find(project, "reminders").await?;
+        if existing.is_none() || (application && !existing.as_ref().is_some_and(Self::guarded_reminders)) {
+            let mut table = json!({
                 "fields": {
                     "title":{"type":"text"}, "find":{"type":"text"}, "ask":{"type":"text"},
                     "work":{"type":"text"}, "minutes":{"type":"number"}, "every":{"type":"number"},
@@ -154,6 +167,25 @@ impl Settings {
                 },
                 "anew":true, "by_hand":true, "views":{"all":{"kind":"table"}}
             });
+            if application {
+                kernel::principal::may_direct_watcher(by)?;
+                table["takes"] = json!("admin");
+                for field in table["fields"].as_object_mut().unwrap().values_mut() {
+                    field["takes"] = json!(kernel::principal::watcher_scopes());
+                }
+                // Never carry an opt-in from the formerly unguarded table.
+                // Do this before declaring it protected so a restart retries it.
+                if let Some(old) = existing.filter(|t| t.owner.as_deref() == Some("std/keep-moving")) {
+                    for row in tables.records(&old).await? {
+                        if row.data.get("find") == Some(&json!("watcher")) {
+                            self.studio
+                                .records
+                                .update(&row.id, Map::from_iter([("on".into(), json!(false))]), by, None)
+                                .await?;
+                        }
+                    }
+                }
+            }
             let spec = studio::declared(table.as_object().unwrap(), "")?;
             tables.ensure(project, "reminders", spec, Some("std/keep-moving"), &Principal::system()).await?;
         }
@@ -431,6 +463,9 @@ impl Settings {
         over: bool,
     ) -> Result<Applied> {
         by.require("records:write")?;
+        if kind.tables == ["reminders"] && self.studio.projects.is_application(project) {
+            kernel::principal::may_direct_watcher(by)?;
+        }
         let path = file::path_of(kind, project);
         let text = match text {
             Some(text) => text.to_string(),

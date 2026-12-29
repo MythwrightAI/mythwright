@@ -726,3 +726,33 @@ impl Principal {
         }
     }
 }
+
+/// A factory-wide rule can direct even a future agent, including one
+/// whose program may run commands. Every writer must cover this ceiling.
+/// Agents above it cannot receive work through such a rule.
+pub fn watcher_scopes() -> Vec<String> {
+    MEMBER_SCOPES
+        .iter()
+        .copied()
+        .chain([
+            "admin",
+            "private",
+            "environments:secrets",
+            "http:send",
+            "shell",
+            "react",
+            PROJECTS_REMOVE,
+            PROJECTS_STOP,
+            PROJECTS_START,
+            PROJECTS_QUIET,
+        ])
+        .map(String::from)
+        .collect()
+}
+
+pub fn may_direct_watcher(by: &Principal) -> crate::Result<()> {
+    for scope in watcher_scopes() {
+        by.require(&scope)?;
+    }
+    Ok(())
+}

@@ -273,6 +273,11 @@ async fn written(
         true => app.studio.projects.write_new(id, path, content, who).await?,
         false => app.studio.projects.write(id, path, content, who).await?,
     };
+    if app.studio.projects.is_application(id) && written.path == crate::moving::PROMPT {
+        // Vouch only for the bytes supplied by this writer. A subsequent
+        // edit on disk has no authenticated writer.
+        app.journal.kv_set(crate::moving::PROMPT, id, &json!(modules::hash(content))).await?;
+    }
     if let (true, Some(text)) = (library, text) {
         app.studio.records.file_written(id, &written.path, was.as_deref(), text, who).await;
     }

@@ -30,7 +30,26 @@ Four actions also check the supervised instance:
 - `board.return` moves a matching Doing visit to Ready and releases its assignment atomically.
 
 There is no general record access, board or agent write scope, secret access or other settings access.
-The switch is behaviour in the shipped blueprint. It does not revoke the grant from a replacement.
+The actions refuse a queue or return without exactly one enabled switch in the current protected table.
+While disabled, the reader advances the journal cursors without listing boards, slots or events.
+
+A factory rule may direct any future slot. Its writers must therefore hold every ordinary member scope
+and the owner's additional scopes at rest, including `admin`, `shell` and access to secrets.
+The watcher never receives these scopes. Each field of the application project's `reminders` table
+takes them, including the switch, recipient, work, timing, fallback title and notice recipient.
+
+The same requirement covers applying the TOML, saving the prompt and loading or selecting a replacement.
+A file follower lacks this authority. Only prompt bytes saved through the authenticated file API
+can replace the shipped words. The factory records their digest and checks it on each read.
+
+The reader excludes slots above the authority every writer had to hold. Queueing checks the
+current slot again, including permission to run commands. This bound also covers role choices
+and future assignees without trusting an actor name or a key's account.
+
+For each enabled read, the shipped JavaScript plans the permitted steps from that snapshot and
+the instance's remembered work. A replacement can omit steps. A queue or return must match
+the action, key and exact arguments from the completed read in that run.
+The actions check the rules and prompt again before acting.
 
 JavaScript and application project rows decide who owes what, the timing, the number of attempts
 and who is told. The factory provisions the tables separately.
@@ -46,13 +65,19 @@ would let a change to a reminder alter unrelated work.
 
 - Extending the conductor itself would give every conductor more authority.
 - Running as the owner would give the watcher access to secrets and attribute scheduled work to a person.
-- A check inside the shipped JavaScript alone would disappear when someone replaced that file.
+- A check inside the active JavaScript alone would disappear when someone replaced that file.
+- Checking today's named slot alone would miss new agents, reassignment and later changes to permissions.
 
 ## Consequences
 
 Each restricted action checks the caller, its key and its factory supervisor. A second instance cannot
 borrow the grant. The return checks the visit and assignee again under the card's lock. The activity
 reader omits private naming events and carries no conversation text.
+
+Upgrading an unguarded table turns its old switch off. Review the rules before enabling it again.
+The factory retains older replacement texts, but their previous selection needs fresh approval.
+A narrower writer cannot edit even a rule aimed only at a less privileged agent.
+Changes to the grant still need the owner's decision.
 
 ## Where it lives
 
