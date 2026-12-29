@@ -4,13 +4,14 @@
 //! in the archive cannot be read says why, alone (card 1855), and the rest
 //! of the list is answered as it is. So does one that has gone since the
 //! list was read; and one packed since says where it acted all the same.
-//! None of those is `unread`, which is an event a step heard.
+//! None of those is `unread`, which is an event a step heard. Runs that are
+//! together in the archive are read from it once (card 1909).
 
 use std::collections::HashMap;
 use std::time::Duration;
 
 use behaviour::{Hears, Shipped, View};
-use kernel::Source;
+use kernel::{Cancel, Source};
 use runner::{RunInfo, RunStatus};
 use runs::archive::{Archive, Days};
 use runs::handed::Places;
@@ -227,4 +228,48 @@ async fn a_run_read_alone_with_no_steps_yet_is_asked_again_once_it_is_packed() {
     let places = rig.engine.places(std::slice::from_ref(&run)).await.unwrap();
     assert_eq!(channels(&places, &run), ["ch_few"], "{places:?}");
     assert_eq!(places[&run.id].event, Some(run.event.clone()));
+}
+
+/// How many times the archive is read for `asked`, and what that is answered.
+async fn reads_for<T>(rig: &Rig, asked: impl Future<Output = T>) -> (usize, T) {
+    let archive = Archive::of(&rig.journal);
+    // Each read passes one of these, and stops at none.
+    let passed: Vec<Cancel> = (0..50).map(|_| Cancel::new()).collect();
+    for one in &passed {
+        let go = Cancel::new();
+        go.cancel();
+        archive.holds_once("read.member", one.clone(), go);
+    }
+    let answer = asked.await;
+    // Those left are let go of, so that the next count is of its own.
+    let reads = passed.iter().filter(|one| one.is_cancelled()).count();
+    for _ in reads..passed.len() {
+        archive.held_at("read.member").await;
+    }
+    (reads, answer)
+}
+
+#[tokio::test]
+async fn packed_runs_that_are_together_in_the_archive_are_read_from_it_once_and_say_what_each_says_alone() {
+    let rig = Rig::on_a_file().await;
+    let mut ids = Vec::new();
+    for word in ["quince", "medlar", "sloe"] {
+        ids.push(rig.run("behaviour:test/one@1", json!({ "say": word })).await.id);
+    }
+    assert_eq!(pack_before(&rig, rig.journal.now_ms() + 2 * DAY).await, 3);
+    ids.push(rig.run("behaviour:test/one@1", json!({ "say": "damson" })).await.id);
+    pack(&rig).await;
+    let listed = rig.engine.recent_runs(10, None).await.unwrap();
+    let listed: Vec<RunInfo> = listed.into_iter().filter(|run| ids.contains(&run.id)).collect();
+    assert_eq!(listed.len(), 4, "{listed:?}");
+
+    let (reads, places) = reads_for(&rig, rig.engine.places(&listed)).await;
+    let places = places.unwrap();
+    assert_eq!((reads, places.len()), (2, 4), "three are of one part and the fourth of another: {places:?}");
+    for run in &listed {
+        let (reads, alone) = reads_for(&rig, rig.engine.run(&run.id)).await;
+        let alone = alone.unwrap();
+        assert_eq!((reads, alone.steps.is_empty()), (1, false), "{alone:?}");
+        assert_eq!(places[&run.id], runs::handed::places(&alone));
+    }
 }

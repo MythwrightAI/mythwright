@@ -17,7 +17,12 @@ impl Engine {
     /// of the rest, from what the conductor that keeps each instance has written of them (one read an instance) and
     /// holds not yet written. A run packed since it was listed is read as a packed one. One that cannot be read, or
     /// has gone, says why (`Places::why`), and the others are answered as they are.
-    pub async fn places(&self, runs: &[RunInfo]) -> kernel::Result<HashMap<String, Places>> {
+    ///
+    /// Packed runs that are together in the archive are read together (`Store::acted_in_packed`, card 1909).
+    pub async fn places<'a>(
+        &self,
+        runs: impl IntoIterator<Item = &'a RunInfo>,
+    ) -> kernel::Result<HashMap<String, Places>> {
         let mut found = HashMap::new();
         let mut asked: BTreeMap<&str, Vec<&RunInfo>> = BTreeMap::new();
         // Those whose steps are not in the journal: packed as they were listed, or packed or deleted since.
@@ -53,7 +58,21 @@ impl Engine {
                 found.insert(run.id.clone(), places_of(steps.iter().chain(&unwritten)));
             }
         }
+        // By the conductor that keeps them, whichever instances they are of: a part holds a project's runs together.
+        let mut packed: BTreeMap<String, (Engine, Vec<String>)> = BTreeMap::new();
+        for run in &elsewhere {
+            let keeper = self.keeper(&run.instance).await;
+            let journal = keeper.own().name().to_string();
+            packed.entry(journal).or_insert_with(|| (keeper, Vec::new())).1.push(run.id.clone());
+        }
+        for (keeper, ids) in packed.into_values() {
+            found.extend(keeper.inner.store.acted_in_packed(ids).await.unwrap_or_default());
+        }
+        // What was not found so is read alone, which looks for it again and says why where it cannot be read.
         for run in elsewhere {
+            if found.contains_key(&run.id) {
+                continue;
+            }
             let acted = match self.run(&run.id).await {
                 Ok(whole) => places(&whole),
                 Err(err) => Places { why: Some(err.message), ..Places::default() },

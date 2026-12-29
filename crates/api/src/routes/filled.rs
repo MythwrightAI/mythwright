@@ -9,6 +9,7 @@ use axum::{Json, Router};
 use serde_json::{Value, json};
 use settings::Fills;
 
+use crate::handed::ToldRounds;
 use crate::http::ApiResult;
 use crate::state::{App, Auth};
 
@@ -31,12 +32,12 @@ fn door(app: &App) -> Fills {
 async fn list(State(app): State<App>, Auth(who): Auth, said: Said) -> ApiResult<Json<Value>> {
     let project = said.get("project").cloned().unwrap_or_default();
     let since = said.get("since").and_then(|since| since.parse().ok()).unwrap_or(0);
-    let listed = door(&app).list(&project, since, &who, &|run| app.told_of(&who, run)).await?;
+    let listed = door(&app).list(&project, since, &who, &ToldRounds(&app, &who)).await?;
     Ok(Json(json!({ "pipelines": listed })))
 }
 
 async fn show(State(app): State<App>, Auth(who): Auth, at: Path<(String, String)>) -> ApiResult<Json<Value>> {
-    Ok(Json(door(&app).show(&at.0.0, &at.0.1, &who, &|run| app.told_of(&who, run)).await?))
+    Ok(Json(door(&app).show(&at.0.0, &at.0.1, &who, &ToldRounds(&app, &who)).await?))
 }
 
 /// `?limit=50&after=<run>`: a window of its rounds, the latest first, going on after the round whose run is `after`.
@@ -48,7 +49,7 @@ async fn rounds(
 ) -> ApiResult<Json<Value>> {
     let limit = said.get("limit").and_then(|limit| limit.parse().ok()).unwrap_or(settings::fills::WINDOW);
     let after = said.get("after").map(String::as_str).filter(|after| !after.is_empty());
-    Ok(Json(door(&app).rounds(&at.0.0, &at.0.1, after, limit, &who, &|run| app.told_of(&who, run)).await?))
+    Ok(Json(door(&app).rounds(&at.0.0, &at.0.1, after, limit, &who, &ToldRounds(&app, &who)).await?))
 }
 
 /// `{ "contract": "<TOML>" }`, or the contract as its pipeline is shown (`{ "contract": { "name": … } }`, what a
