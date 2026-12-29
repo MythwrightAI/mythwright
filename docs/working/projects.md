@@ -725,6 +725,10 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
   applied `std/pipeline` holds). A refusal is emitted (`pipeline.refused`,
   with what they lack) and told to them in their inbox (`inbox.tell`, in the
   sentence `triggers.refused` makes).
+- A version of a blueprint that what they hand over names is asked of them
+  first (`std/pipeline` 11, card 1917): one of a project they do not open is
+  refused as one nobody has. `security.md` says how, under *What an event
+  hands over*. An instance on 10 is answered by 11.
 - What goes by the clock is `std/pipeline`'s own: `std/later` for each
   `every` row, begun again each time it ends, and a `std/pipeline-at`
   child for each `at` row.

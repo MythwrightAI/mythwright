@@ -328,6 +328,98 @@ async fn a_version_named_in_a_row_handed_whole_and_in_what_the_row_hands_on_is_a
     assert!(rig.engine.apply(row(new, "team", &grace)).await.is_err());
 }
 
+/// Why `test/brings` of `project` may not be handed `named` by an event `asker` said, by the run `said` of an instance
+/// where a step said it; nothing where it may (`Engine::may_hand_said`).
+async fn heard(
+    rig: &Rig,
+    project: &str,
+    asker: Option<&Principal>,
+    said: Option<(&str, &str)>,
+    named: &str,
+) -> String {
+    let source = rig.engine.source_named("test/brings", Some(project)).await.unwrap();
+    let handed = kernel::fields(json!({ "begins": ["test/instant", named] }));
+    let step = said.map(|(instance, run)| (instance, Some(run)));
+    let asked = rig.engine.may_hand_said((&source, Some(project)), &handed, asker, step).await;
+    asked.err().map(|why| why.message).unwrap_or_default()
+}
+
+/// What the refusal of `named` in an event says first.
+fn refusal(named: &str) -> String {
+    format!("`begins` of `test/brings` names `{named}`, which is no blueprint here")
+}
+
+#[tokio::test]
+async fn what_an_event_hands_over_is_asked_of_whoever_said_it_and_one_who_is_gone_opens_nothing() {
+    let rig = Rig::new().await;
+    let grace = opening("grace", &["yard"]);
+    for named in ["own/shops@1", "own/shops@9"] {
+        let why = heard(&rig, "yard", Some(&grace), None, named).await;
+        assert!(why.starts_with(&refusal(named)), "{why}");
+    }
+    for named in ["own/yards@1", "own/factorys@1", "test/instant@1", "own/yards", "own/later"] {
+        assert_eq!(heard(&rig, "yard", Some(&grace), None, named).await, "", "{named}");
+    }
+    // Whoever opens every project hands over what they would begin themselves.
+    assert_eq!(heard(&rig, "yard", Some(&crate::user()), None, "own/shops@1").await, "");
+    // Nobody is there any more to have asked: what everybody has goes on, and nothing of a project does.
+    for (named, there) in [("own/shops@1", false), ("own/yards@1", false), ("own/factorys@1", true)] {
+        assert_eq!(heard(&rig, "yard", None, None, named).await.is_empty(), there, "{named}");
+    }
+}
+
+#[tokio::test]
+async fn what_a_step_of_a_loaded_blueprint_says_in_an_event_is_asked_as_that_step_is_whoever_it_runs_as() {
+    let rig = Rig::new().await;
+    let ada = crate::user();
+    let run = stepped(&rig, "own/names", &ada, "call", "test/instant", json!({})).await;
+    let said = Some((run.instance.as_str(), run.id.as_str()));
+    // The shop's by its number, by its name alone, and one nobody has, handed to what the shop runs.
+    for named in ["own/shops@1", "own/shops", "own/nobodys"] {
+        let why = heard(&rig, "shop", Some(&ada), said, named).await;
+        assert!(why.starts_with(&refusal(named)), "{named}: {why}");
+    }
+    // What everybody has goes on there, and so does what its own project has.
+    for named in ["own/factorys", "own/factorys@1", "test/instant", "own/yards@1"] {
+        assert_eq!(heard(&rig, "shop", Some(&ada), said, named).await, "", "{named}");
+    }
+    // In its own project a name alone goes on, there or not yet, and another's number does not.
+    for (named, may) in [("own/yards@1", true), ("own/later", true), ("own/shops@1", false)] {
+        assert_eq!(heard(&rig, "yard", Some(&ada), said, named).await.is_empty(), may, "{named}");
+    }
+    // Run as somebody who opens neither, it finds nothing of its own project's either.
+    let nobody = opening("nobody", &[]);
+    assert!(!heard(&rig, "yard", Some(&nobody), said, "own/yards@1").await.is_empty());
+    // One whose instance is not known here opens nothing, whoever said it.
+    for (named, there) in [("own/shops@1", false), ("own/yards@1", false), ("own/factorys@1", true)] {
+        let gone = Some(("in_nowhere", "run_nowhere"));
+        assert_eq!(heard(&rig, "yard", Some(&ada), gone, named).await.is_empty(), there, "{named}");
+    }
+}
+
+#[tokio::test]
+async fn an_event_is_asked_by_the_text_the_run_that_said_it_was_of_and_not_the_one_put_in_its_place() {
+    let rig = Rig::new().await;
+    let ada = crate::user();
+    let request = |text: &str| Apply {
+        params: kernel::fields(json!({ "how": "call", "named": "test/instant" })),
+        project: Some("yard".into()),
+        key: Some("one".into()),
+        force: true,
+        ..Apply::new(text, ada.clone())
+    };
+    let mut runs = Vec::new();
+    for text in ["own/names", "test/names-row"] {
+        let applied = rig.engine.apply(request(text)).await.unwrap();
+        runs.push(rig.finished(&applied).await);
+    }
+    // What a step of what ships says is asked of whoever it runs as.
+    for (run, may) in runs.iter().zip([false, true]) {
+        let said = Some((run.instance.as_str(), run.id.as_str()));
+        assert_eq!(heard(&rig, "yard", Some(&ada), said, "own/shops@1").await.is_empty(), may);
+    }
+}
+
 #[tokio::test]
 async fn what_a_loaded_step_began_goes_on_as_whoever_it_runs_as_stops_opening_the_project() {
     let rig = Rig::new().await;

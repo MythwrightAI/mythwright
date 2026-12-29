@@ -1779,12 +1779,28 @@ An id does not say whose something in the Trash is where two projects have had i
   owner follows the files. All else of the file is still the follower's.
   `mw settings apply` by hand asks whoever applies. A blueprint's own file
   names no version as it is loaded; its steps are asked as they run.
+- **What an event hands over** is asked of whoever said the event (card
+  1917, `Engine::may_hand_said`). A pipeline asked for by hand
+  (`pipeline.asked`) is handed settings by whoever asks, and what begins it
+  is what ships, which is asked nothing. So `triggers.fired` asks them, by
+  what they open now, before the run is due. One who is gone opens nothing.
+  What the row says is not asked again, since its writer was.
+- Where a step said the event, it is asked as that step is. One of a loaded
+  text finds what its own project finds and what whoever it runs as opens,
+  by the text its run began on. In another project a name with no version
+  is asked there too. The event's `source` says the step, which nothing a
+  sender writes can set.
+- What an instance hears as its own (`scope: own`) is said by all it
+  started too, the loaded texts among them. `std/pipeline` (11) begins a
+  run by `pipeline.fired` only where it said that itself, or a pipeline
+  could name what nobody was asked of. A shipped blueprint that begins what
+  an event names does one of the two: it asks, or it looks who said it.
 - What names a version already goes on, whoever has it begun: an instance
   that runs, a row or a setting written before, a row given back from the
   Trash. Such a door hands the apply its source, found by the factory
   (`Engine::source_written`). The factory's own programs are asked
   nothing.
-- Tests: the API suite's `ownbegun.rs` and `ownstepped.rs`, and the small
+- Tests: the API suite's `ownbegun.rs`, `ownstepped.rs` and `ownhanded.rs`, and the small
   suites of `runner` (`named.rs`, `ownstep.rs`), `behaviour`
   (`naming.rs`), `setup` (`ownstep.rs`), `comparisons` (`asked.rs`),
   `modules`, `studio` (`begins.rs`) and `told` (`names.rs`).

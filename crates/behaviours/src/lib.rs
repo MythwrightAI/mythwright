@@ -182,6 +182,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/pipeline", "7"),
     ("std/pipeline", "8"),
     ("std/pipeline", "9"),
+    ("std/pipeline", "10"),
     ("std/tests", "1"),
     ("std/tests", "2"),
     ("std/ready", "1"),

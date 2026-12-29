@@ -38,6 +38,12 @@ next release's notes when that is made.
     blueprint can still write another project's version into a row, or give it
     to an agent, and it is then begun from there. Until that is closed, load
     only blueprints whose writer you trust with every project you open.
+- **Security.** What somebody hands a pipeline as they run it by hand can no
+  longer have a blueprint of a project they do not open begun. A version
+  named there is asked of whoever asks, and one that is not there for them is
+  refused as one nobody has. What the pipeline's row says is as it was. A
+  pipeline also no longer has another run begun by saying itself that one is
+  due (`pipeline.fired`): ask for it, with `pipeline.asked`.
 - **This stops working, on purpose:** a blueprint loaded in one project that
   begins another project's version by its number (`recipe@2`), or that
   project's own by its name alone there, also where you open both. So does a

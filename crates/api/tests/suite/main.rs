@@ -229,6 +229,7 @@ mod opening;
 mod outsideconnects;
 mod outsideplaces;
 mod ownbegun;
+mod ownhanded;
 mod ownhidden;
 mod ownstepped;
 mod ownwalled;
