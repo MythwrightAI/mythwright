@@ -41,7 +41,9 @@ pub const VERSIONS: &str = "behaviours";
 /// Where the version that is current is kept, by name.
 pub const CURRENT: &str = "behaviours.current";
 /// Where the version a project runs under a name is kept, by the project
-/// and the name (`shop std/lane-round`).
+/// and the name (`shop std/lane-round`). A project given another id has
+/// its rows here, and its id in the versions' own, carried by
+/// `folders::renamed`, which names both kinds by their words.
 pub const OWN: &str = "behaviours.own";
 
 fn own_key(project: &str, name: &str) -> String {

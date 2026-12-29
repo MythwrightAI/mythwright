@@ -264,9 +264,8 @@ environment holds.
   before the alias (`renamed::Stop`).
 - **What is carried.** Every column called `project` of every table but
   `events` (so a new table is carried without a word here: name the
-  column `project`); `projects.id`; the project's row in the Trash; `kv`
-  keys that are the id or begin with it and `/` or a line break (not the
-  note's own namespace); the channel named after it where it is the
+  column `project`); `projects.id`; the project's row in the Trash; what
+  `kv` keeps of it (next); the channel named after it where it is the
   project's and no channel has the new name (else it keeps its name, said
   as `channel_kept` and told there with why, card 1441); `emit:` scopes of keys, people, grants and slots whose
   topic has the id as a word, and the names of the keys the factory made
@@ -284,6 +283,17 @@ environment holds.
   secrets and telemetry key, sealed again under the names that say the
   new id (`Secrets::carry_project`), its measuring key for agents, and its
   settings files (`<brand>/<kind>/<id>.toml`).
+- **What `kv` keeps of it** (`folders::renamed::kept`). Only the kinds
+  written down there are carried. Nothing is guessed from how a key reads:
+  a project may be called `std`, `cursor` or what its workspace is.
+  - `KEYED` lists the kinds a project is the key of, each with how its keys
+    say it: the id alone, or the id and a `/`, a line break or a space.
+  - `SAYS` lists the kinds that say a project in what they keep, such as
+    the versions of blueprints it loaded or ran (`behaviours`).
+  - A new kind is on neither, and is lost to a project given another id.
+    So `crates/folders/tests/suite/kinds.rs` reads the source for every
+    kind there is, and fails until yours is in `KEYED` or in its `OTHERS`.
+  - Every kind of `KEYED` is played in `renamed.rs` beside it (`by_key`).
 - **What is not, and why.** Events are kept as they were said. Cards and
   rows keep their ids, which begin with the old id, with their branches
   and worktrees: every reference to them (relations, histories, instance
