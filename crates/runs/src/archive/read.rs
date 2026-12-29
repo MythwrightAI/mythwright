@@ -1,6 +1,7 @@
 //! A packed run read back: its row on the journal's thread, then the one
 //! member its row names, read and inflated on a blocking thread, never the
-//! journal's.
+//! journal's. Several asked for together, for who may read them
+//! ([`Store::acted_in_packed`]), are read a member at a time.
 //!
 //! A part written again meanwhile has its old file removed once the rows
 //! name the new one, so a reader that finds the file gone reads the row
@@ -10,6 +11,7 @@
 //! the row back with no steps and says why, never an error, so that
 //! whatever reads a run goes on without them.
 
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 use journal::optional;
@@ -17,6 +19,7 @@ use kernel::{Error, Result, Source};
 use serde_json::{Value, json};
 
 use super::{Archive, Place, TRIES, UNREAD, member, project_of_run};
+use crate::handed::{Places, places};
 use crate::read::json;
 use crate::store::{RUN_COLUMNS, RunInfo, StepInfo, StepStatus, Store, read_run};
 
@@ -102,6 +105,71 @@ impl Store {
             "the steps of run `{}` were being written again each time they were read; ask again",
             run.id
         )))
+    }
+
+    /// Where the steps of each packed run of `runs` acted, by run, with the
+    /// event that set it off (`crate::handed::places`): a member that holds
+    /// several of them is read and inflated once, and let go of before the
+    /// next. Only what is found as its row names it now is here. Whatever is
+    /// not (no longer there, not packed, written again meanwhile, or in a
+    /// part that does not read) is for the caller to read alone
+    /// ([`Store::run`]), which looks again and says why.
+    pub async fn acted_in_packed(&self, runs: Vec<String>) -> Result<HashMap<String, Places>> {
+        let mut found = HashMap::new();
+        if runs.is_empty() {
+            return Ok(found);
+        }
+        // As `RUN_COLUMNS`, but for what each run gave and why it failed, which says nothing of where it acted.
+        let sql = format!(
+            "SELECT id, instance, flow, revision, status, event, 'null', NULL, started, finished, archived, {} \
+             FROM runs kept WHERE archived IS NOT NULL AND id IN ({})",
+            project_of_run(),
+            vec!["?"; runs.len()].join(", ")
+        );
+        let rows: Vec<(RunInfo, String)> = self
+            .db
+            .call(move |connection| {
+                let mut asked = connection.prepare(&sql)?;
+                let read = asked.query_map(rusqlite::params_from_iter(runs.iter()), |row| {
+                    Ok((read_run(row)?, row.get::<_, String>(11)?))
+                })?;
+                read.collect()
+            })
+            .await?;
+        // By the member that holds them.
+        let mut members: BTreeMap<(String, String), HashMap<String, RunInfo>> = BTreeMap::new();
+        for (run, project) in rows {
+            let Some(archived) = &run.archived else { continue };
+            let member = (project, archived.place.clone());
+            members.entry(member).or_default().insert(run.id.clone(), run);
+        }
+        let archive = Archive::of(&self.journal);
+        for ((project, place), mut held) in members {
+            let (Some(place), Some(folder)) = (Place::read(&place), archive.folder(&project)) else {
+                continue;
+            };
+            archive.held_at("read.member").await;
+            let read = tokio::task::spawn_blocking(move || -> std::io::Result<Vec<(String, Places)>> {
+                let lines = member::member(&folder.join(place.file()), place.offset, place.length)?;
+                let mut acted = Vec::with_capacity(held.len());
+                for line in lines.lines() {
+                    let Ok(value) = serde_json::from_str::<Value>(line) else { continue };
+                    let Some(mut run) = value["run"].as_str().and_then(|run| held.remove(run)) else {
+                        continue;
+                    };
+                    whole(&mut run, value);
+                    acted.push((run.id.clone(), places(&run)));
+                    if held.is_empty() {
+                        break;
+                    }
+                }
+                Ok(acted)
+            });
+            let read =
+                read.await.map_err(|err| Error::internal(format!("reading packed runs crashed: {err}")))?;
+            found.extend(read.unwrap_or_default());
+        }
+        Ok(found)
     }
 
     /// The row of a run whose steps cannot be read, saying so: said once a

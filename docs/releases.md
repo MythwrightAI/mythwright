@@ -67,6 +67,12 @@ next release's notes when that is made.
     card, that agent no longer answers the fleet's worker there, and a person
     has to. Narrow the agent to its project (`mw agent narrow <name>`), or have
     somebody who opens as much set the fleet up.
+- **Security.** What a pipeline's older rounds wrote is told to the same people
+  as when they were new: those who read the table and may hear what set the
+  round off. Up to now, a round packed into the archive could be told to
+  somebody who does not open the channel its words were said in, or kept from
+  somebody who may read it. Who set the latest round off is told with that
+  round, and no longer to somebody it is kept from.
 - A project's commands, services and terminals can no longer make a git
   repository at the top of a project that has none, as an agent already
   could not. A person makes it once, with `git init` in the project's

@@ -1967,7 +1967,7 @@ An id does not say whose something in the Trash is where two projects have had i
   said the event, or by nothing.
   - So a packed run is judged by the event as its archive keeps it, which
     `Engine::places` has in hand and carries (`Places::event`). `api::handed`
-    asks `Places::whole_for`, and never `told_of` of such a row.
+    asks `Places::whole_for`, and never the row.
   - The answer of a list still says no more of that event than that there
     was one.
   - A list reads its rows first and its steps after. `Store::acted_in` reads
@@ -1976,8 +1976,17 @@ An id does not say whose something in the Trash is where two projects have had i
     (`Places::why`), and is kept as one whose steps cannot be read.
   - `packedtold.rs` plays the first of these over the routes, and the
     runner's `partgone.rs` the rest.
-  - The rounds of a pipeline (`/api/fills`) are still judged by their rows
-    (`Inner::told_of`), so a packed round is not yet held to this.
+  - The rounds of a pipeline (`/api/fills`, card 1909) are held to this too.
+    `settings::fills` hands those it shows, and no others, to one question
+    (`fills::Told`, which is `handed::ToldRounds`). A page names the twenty
+    latest and at most twenty that failed, and a window of its Runs holds
+    200 at most.
+  - Only the event is asked for there, not where the round's steps acted. A
+    round whose part cannot be read is said to everybody as one that is kept:
+    when it was and how it went. `packedrounds.rs` plays it.
+  - Packed runs that are together in the archive are read from it once
+    (`Store::acted_in_packed`). One that is not found so is read alone, which
+    looks for it again and says why where it does not read.
 - **Bringing an agent into a channel from a blueprint** (`channel.bring`,
   card 1076 P3) takes `agents:write` of whoever applied it, as the route
   that brings one in does (`Agents::bring_in`, `POST
