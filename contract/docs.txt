@@ -402,6 +402,7 @@ page commands/work.md
 page commands/working.md
 page commands/workspace.md
 page events/after.again.md
+page events/after.asked.md
 page events/agent.active_for.set.md
 page events/agent.named.md
 page events/agent.output.md
