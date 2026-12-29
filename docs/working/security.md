@@ -704,9 +704,22 @@ gives nothing in a project not opened.
   an agent's name, and a round said to be worked (`card.worked`, which anybody
   with `emit` may say) put the agent there as whoever said it, for a step as
   whoever it runs as.
+- **An agent is asked only by whoever opens every project it opens**
+  (`Agents::may_be_asked`; decision 0012, §3), since it answers with what it
+  reads itself. A message, a comment on a page and one on a card ask it, the
+  last since card 1920. On a card it goes for a name, a reply and a comment
+  that names nobody. Who asks is whoever the words are looked up as: a key's
+  maker, or whoever a step runs as. The factory and a conductor are not held to it.
+- **What is written on a card is read by whoever works it.** The words of
+  somebody who may not ask an agent stay on the card, and the agent reads them
+  when it next works there. So an agent given a card of another project reads
+  what people write there who do not open its own. That is the card's content
+  and no ask: whoever gives such a card decides it.
 - **A refusal names no project** (`Agents::may_be_asked`): what the agent opens
-  beyond its asker is "projects you do not open". On a card, what it holds is
-  named only to somebody who is shown it.
+  beyond its asker is "projects you do not open", in the same words of an agent
+  that opens everything, so that nobody reads from it how far one reaches. On
+  a card, what it holds is named only to somebody who is shown it. Tests:
+  `cardasked.rs` in `agents` and in the API suite.
 - **`agent.named` is heard** only by whoever opens the agent's own project
   beside the place it was said in (`journal::told`), as its row in Agent
   requests is read.

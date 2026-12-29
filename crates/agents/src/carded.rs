@@ -18,10 +18,14 @@
 //! answers is the comment it was asked by (`<card>#<the number it was
 //! said at>`), which is what tells one asking from the next however often
 //! the comment is heard. An agent is asked only where it may read the
-//! card, and only by whoever holds what it holds (`external::may_give`):
-//! naming one gives it work, and nobody gets by an agent what they do not
-//! hold. What it does to the card it does with its own credential, as
-//! itself, and each change is said in the card's history as its own.
+//! card, and only by whoever opens every project it opens (decision 0012,
+//! `crate::askedby`) and holds what it holds (`external::may_give`): it
+//! answers with what it reads itself, naming one gives it work, and nobody
+//! gets by an agent what they may not read or do not hold. Whoever asks is
+//! whoever the comment's words are looked up as, whether they name it, reply
+//! to it or go on in the card's conversation. What it does to the card it
+//! does with its own credential, as itself, and each change is said in the
+//! card's history as its own.
 
 use behaviour::Labels;
 use kernel::talked::{Follows, Placed, Said, Speaker, Talk, says_stop, talk_as};
@@ -29,6 +33,7 @@ use kernel::{Event, Principal, PrincipalKind};
 use runner::ProcessFilter;
 use serde_json::{Map, Value, json};
 use studio::models::POLICY;
+use studio::records::Saying;
 
 use crate::together::Answer;
 use crate::{Agents, Slot, TurnInfo, TurnRequest, prompts};
@@ -198,7 +203,6 @@ impl Agents {
     pub(crate) async fn before_failure(&self, cx: &runner::ActionCx, turn: &TurnInfo) -> kernel::Result<()> {
         use deciding::chosen::{decision, without_decision};
         use deciding::spent::{Does, card_in, does};
-        use studio::records::Saying;
 
         let Some(card) = card_in(&turn.thread) else { return Ok(()) };
         if turn.kind != "task" || turn.kept.is_some() || does(&turn.thread, card) != Some(Does::Works) {
@@ -328,10 +332,15 @@ impl Agents {
                 continue;
             }
             let agent = self.holding_now(slot).await;
-            let shown = crate::found::shown_to(slot, &asker);
-            if let Some(why) = self.not_asked(&card.project, (&agent, shown), &asker).await {
+            if let Some(why) = self.not_asked(&card.project, (slot, &agent), &asker).await {
                 let note = format!("{name} was not asked: {why}");
-                let _ = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
+                // Once on a card for the same asker and the same reason, however often they write there.
+                let once = format!("{}: {note}", asker.actor());
+                let records = &self.inner.studio.records;
+                if !matches!(records.once_at(&id, &once).await, Ok(Some(_))) {
+                    let saying = Saying { parent: Some(under), once: Some(&once), ..Saying::plain(&note) };
+                    let _ = records.say_on(&id, saying, &Principal::system(), None).await;
+                }
                 self.say_not_asked(&saying, slot, &why).await;
                 continue;
             }
@@ -433,15 +442,20 @@ impl Agents {
         }
     }
 
-    /// Why `agent` is not asked on a card of `project` by `asker`, if it is
-    /// not: it may not read the card, or whoever asked does not hold
-    /// what it holds, which is said by name only where they are `shown` it.
+    /// Why `slot`'s agent, holding what `agent` does, is not asked on a card of
+    /// `project` by `asker`, if it is not: whoever asked does not open every
+    /// project it opens (`may_be_asked`, asked first, since its refusal tells
+    /// nothing of the agent), it may not read the card, or they do not hold
+    /// what it holds, which is said by name only where they are shown it.
     async fn not_asked(
         &self,
         project: &str,
-        (agent, shown): (&Principal, bool),
+        (slot, agent): (&Slot, &Principal),
         asker: &Principal,
     ) -> Option<String> {
+        if let Err(refused) = self.may_be_asked(slot, &asker.actor()).await {
+            return Some(refused.message);
+        }
         match self.inner.studio.collections.get(project, studio::board::BOARD).await {
             Ok(board) => {
                 if let Err(refused) = board.may_read(agent) {
@@ -458,6 +472,7 @@ impl Agents {
             return None;
         }
         let beyond: Vec<String> = beyond.iter().map(|scope| format!("`{scope}`")).collect();
+        let shown = crate::found::shown_to(slot, asker);
         let beyond = if shown { beyond.join(", ") } else { "something".to_string() };
         Some(format!(
             "it holds {beyond}, which {} does not, and an agent is asked only by whoever holds what it holds",

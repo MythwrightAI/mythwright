@@ -1911,18 +1911,32 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   from: a gate set off again by the agent it sent the card back to names
   it again and starts nothing, until a person speaks.
 - **Who may.** Whoever may comment on the card names; an agent is asked only
-  where it may read the card (`Collection::may_read`, so a board kept
-  private needs its `reads` given to the agent), and only by whoever holds
-  every scope it holds, its groups' included (`Agents::not_asked`, the same
-  rule as `external::may_give`): otherwise the factory says on the card
-  `<agent> was not asked: …` once, and nothing is queued. Of an agent whoever
-  names it is not shown, nothing is said, as of a name nobody has, but where it
-  is on the card already (*An agent named in words* in `security.md`); then
-  what it holds is not said. An agent acts on
-  the card with its own credential, as itself (the history line is its own),
-  never with the asker's; the factory's `assistant`, of no project, holds
-  `AGENT_SCOPES` by default, which reads and changes any open board's
-  cards.
+  by whoever opens every project it opens (`Agents::may_be_asked`, card 1920,
+  as in a channel and on a page), only where it may read the card
+  (`Collection::may_read`, so a board kept private needs its `reads` given to
+  the agent), and only by whoever holds every scope it holds, its groups'
+  included (the same rule as `external::may_give`). `Agents::not_asked` asks
+  all three, in that order, of a name, a reply and a comment that names
+  nobody alike. Otherwise the factory says on the card
+  `<agent> was not asked: …`, and nothing is queued.
+- **That is said once** on a card for the same asker, agent and reason, not at
+  each comment: the note keeps whom it was for (`Saying::once`), and is looked
+  for among the project's last 500 comments (`Records::once_at`). `agent.named`
+  is said each time.
+- **As whom that is asked.** Whoever the comment's words are looked up as
+  (`Comment::writer`): a key as its maker, a worker asking its card's lead and
+  any other step as whoever the step runs as. A conductor on its own leave is
+  held to scopes alone. So a fleet applied by somebody who opens less than a
+  card's lead does not have that lead's answer: its worker's question waits on
+  the card for a person.
+- **A name that is hidden.** Of an agent whoever names it is not shown,
+  nothing is said, as of a name nobody has, but where it is on the card
+  already (*An agent named in words* in `security.md`); then what it holds is
+  not said.
+- **As whom it acts.** An agent acts on the card with its own credential, as
+  itself (the history line is its own), never with the asker's; the factory's
+  `assistant`, of no project, holds `AGENT_SCOPES` by default, which reads and
+  changes any open board's cards.
 - **What it is shown** is the words `std/prompts/card.md` (a project's own
   `prompts/card.md` first), with `card/acts.md` where it holds
   `board:write` (the commands: `board move`, `board set` with the review

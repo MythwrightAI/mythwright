@@ -20,7 +20,7 @@ const NOBODY: &str = "mason";
 const ANSWER: &str = "The stone is cut.";
 
 /// The factory, and Grace, before whom the quarry was there.
-async fn played(label: &str) -> (Rig, Person) {
+pub(crate) async fn played(label: &str) -> (Rig, Person) {
     let rig = Rig::with(label, |config, _| {
         config.adapters.push(("hewing".into(), crate::standin::argv(&["swallow", "say", ANSWER])));
     })
@@ -52,7 +52,13 @@ async fn played(label: &str) -> (Rig, Person) {
 }
 
 /// What Grace is answered, which holds nothing of what is hidden from her.
-async fn asks(rig: &Rig, grace: &Person, method: Method, path: &str, body: Option<Value>) -> Value {
+pub(crate) async fn asks(
+    rig: &Rig,
+    grace: &Person,
+    method: Method,
+    path: &str,
+    body: Option<Value>,
+) -> Value {
     let (status, said) = rig.call(method, path, Some(&grace.token), body).await;
     assert_eq!(status, StatusCode::OK, "{path}: {said}");
     keeps(path, &said.to_string());
@@ -85,7 +91,7 @@ async fn place(rig: &Rig, kind: &str, title: &str) -> (String, String) {
     }
 }
 
-async fn card(rig: &Rig, title: &str) -> String {
+pub(crate) async fn card(rig: &Rig, title: &str) -> String {
     rig.send("/api/board/a/items", json!({ "title": title })).await["id"].as_str().unwrap().to_string()
 }
 
