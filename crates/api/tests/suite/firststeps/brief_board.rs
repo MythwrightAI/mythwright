@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 
 // The panel's kept key (KEY_SCOPES). It may
 // announce a fleet arrangement, but none of the board's events.
-const SCOPES: &[&str] = &[
+pub(super) const SCOPES: &[&str] = &[
     "projects",
     "projects:stop",
     "projects:start",

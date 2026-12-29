@@ -187,7 +187,7 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     }
 }
 
-/// What a declaration lets a part say is a grant, so all there are is written here (proposed decision 0060): one more is
+/// What a declaration lets a part say is a grant, so all there are is written here (decision 0060): one more is
 /// looked at as a grant is.
 #[test]
 fn the_boards_part_alone_says_events_by_its_own_word_and_each_it_is_written_to_say_is_declared() {
@@ -428,11 +428,13 @@ fn an_event_the_boards_part_may_not_say_is_said_on_each_card_it_matters_to_once_
     assert_eq!(twice.decides().last().unwrap(), "finished-refused fail");
     assert!(!twice.decides().iter().any(|one| one.contains("told")), "{:?}", twice.decides());
 
-    // Any other failing is no refusal: the run fails with it, and nothing is said on a card.
-    let full =
-        vec![ended("what", "board.came", came.clone()), failed("finished", "emit", "the disk is full")];
-    let full = asked("std/cards", "moved", heard).done(full);
-    assert_eq!(full.decides(), ["what board.came", "finished emit", "finished-refused fail"]);
+    // Any other failing is no such refusal, and neither is what a second board beside the project's own is told, whose
+    // first one says it: the run fails with it, and nothing is said on a card.
+    for other in ["the disk is full", &behaviour::topics::beside("std/cards", "card.finished")] {
+        let other = vec![ended("what", "board.came", came.clone()), failed("finished", "emit", other)];
+        let other = asked("std/cards", "moved", heard.clone()).done(other);
+        assert_eq!(other.decides(), ["what board.came", "finished emit", "finished-refused fail"]);
+    }
 }
 
 #[test]
@@ -453,8 +455,8 @@ fn what_somebody_says_on_a_card_that_asked_is_its_answer_and_a_blueprints_own_wo
     let said = event("record.commented", json!({ "id": "shop-1", "by": "user:ada", "body": "Red." }));
     let (played, _) =
         asked("std/cards", "said", said).played(&[("what", json!({ "came": "answer", "asker": "agent:w" }))]);
-    assert_eq!(keys(&played), ["what board.said", "answer-taken board.update", "answer-answered emit"]);
-    assert_eq!(played[2].1["body"], "Red.");
+    assert_eq!(keys(&played), ["what board.said", "answer-answered emit", "answer-taken board.update"]);
+    assert_eq!(played[1].1["body"], "Red.");
     let own = event("record.commented", json!({ "id": "shop-1", "by": "x", "through": "std/x" }));
     assert_eq!(asked("std/cards", "said", own).decides(), ["end on"]);
 }

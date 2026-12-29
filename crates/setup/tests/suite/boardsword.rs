@@ -1,5 +1,5 @@
 //! The board that ships, applied by a small key holding what a brief lends it (`project.brief`), says its own events and
-//! nobody comes by a voice that way (proposed decision 0060, card 1806): with the real board, its real part and the
+//! nobody comes by a voice that way (decision 0060, card 1806): with the real board, its real part and the
 //! real actions, and no stage. The API suite's `firststeps::word` plays the same with a team.
 
 use std::path::PathBuf;
@@ -15,15 +15,18 @@ use serde_json::{Value, json};
 use studio::board::{Changes, Item};
 use studio::{CredentialKind, Studio};
 
-use crate::plan::Planned;
+use crate::plan::{Planned, plan, step};
 
 struct Rig {
     engine: Engine,
     journal: Journal,
     studio: Studio,
     planned: Arc<Planned>,
+    clock: ManualClock,
     dir: PathBuf,
     owner: Principal,
+    /// The small key as it is, with what an app's holds.
+    key: Principal,
     /// What a brief's step is done as: a small key that may say nothing, with what it is lent.
     small: Principal,
 }
@@ -31,7 +34,7 @@ struct Rig {
 /// What a key that begins projects holds, beside what its brief lends it: nothing that says an event. Without
 /// `blueprints:read` its board would not hear what a stage asks (`after.asked`), whatever it may say.
 const SCOPES: [&str; 6] =
-    ["projects:begin", "board", "records", "blueprints:read", "run:std/board", "run:std/cards"];
+    ["projects", "board", "records", "blueprints:read", "run:std/board", "run:std/cards"];
 
 /// An engine on `journal` as a daemon has it, with the board's real actions.
 async fn engine(journal: &Journal, studio: &Studio, dir: &std::path::Path, planned: &Arc<Planned>) -> Engine {
@@ -51,9 +54,10 @@ async fn engine(journal: &Journal, studio: &Studio, dir: &std::path::Path, plann
     engine
 }
 
-async fn rig() -> Rig {
-    let journal = Journal::memory(Arc::new(ManualClock::new())).await.unwrap();
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(kernel::id::secret());
+/// The journal in `dir` and a studio over it, opened as a daemon's start opens them.
+async fn started(clock: &ManualClock, dir: &std::path::Path) -> (Journal, Studio) {
+    let db = Db::open_unwaited(&dir.join("journal.db")).unwrap();
+    let journal = Journal::open(db, Arc::new(clock.clone()), "test-device").await.unwrap();
     let studio =
         Studio::open(journal.clone(), Db::memory().unwrap(), dir.join("projects"), dir.join("files"))
             .await
@@ -63,6 +67,14 @@ async fn rig() -> Rig {
         actor: Arc::new(move |actor| opener.opens_of_actor(actor)),
         process: Arc::new(|_| None),
     });
+    (journal, studio)
+}
+
+async fn rig() -> Rig {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(kernel::id::secret());
+    std::fs::create_dir_all(&dir).unwrap();
+    let clock = ManualClock::new();
+    let (journal, studio) = started(&clock, &dir).await;
     let planned = Arc::new(Planned::default());
     let engine = engine(&journal, &studio, &dir, &planned).await;
     let people = &studio.identity;
@@ -76,7 +88,7 @@ async fn rig() -> Rig {
         studio.projects.create(name, None, &owner).await.unwrap();
     }
     let small = setup::started::holding(&key, "project.brief");
-    Rig { engine, journal, studio, planned, dir, owner, small }
+    Rig { engine, journal, studio, planned, clock, dir, owner, key, small }
 }
 
 impl Rig {
@@ -116,16 +128,32 @@ impl Rig {
         self.journal.emit("after.asked", Source::actor("system"), said).await.unwrap();
     }
 
-    /// Two cards, the second waiting on the first, asked for by a stage and told no.
+    /// Two cards, the second in Ready and waiting on the first, asked for by a stage and told no.
+    ///
+    /// Two looks at the second begin: as what it waits on is written (`after.again`) and as the stage asks
+    /// (`after.asked`). Both are over as this ends, whichever came first: one still owed would be taken up by whatever
+    /// runs next, and a play that is to have one owed makes it so ([`Left`]).
     async fn waiting(&self) -> (String, String) {
+        self.waiting_with(&self.id("cards").await).await
+    }
+
+    /// The same, `cards` being the board's part.
+    async fn waiting_with(&self, cards: &str) -> (String, String) {
         let (first, second) = (self.card("shop", "Floor").await, self.card("shop", "Cart").await);
-        self.put(&second, json!({ "after": [first] })).await;
+        self.moves(&second, "ready").await;
         let mark = self.journal.now();
+        self.put(&second, json!({ "after": [first] })).await;
+        self.event(mark, "after.again", |event| event.data["card"] == second.as_str()).await;
         self.asks(&second, "shop").await;
-        self.event(mark, "card.waiting", |event| event.data["card"] == second.as_str()).await;
-        let row = self.studio.board.get(&second).await.unwrap();
-        assert!(row.more["waiting"].as_str().unwrap().contains(&first), "{:?}", row.more);
+        self.all_looked_at(cards).await;
+        assert!(self.waits_for(&second).await.contains(&first));
         (first, second)
+    }
+
+    /// What the card `id` says it waits for.
+    async fn waits_for(&self, id: &str) -> String {
+        let row = self.studio.board.get(id).await.unwrap();
+        row.more.get("waiting").and_then(Value::as_str).unwrap_or_default().to_string()
     }
 
     /// The live instance called `key` of the shop, by its id.
@@ -144,6 +172,15 @@ impl Rig {
     async fn followed(
         &self,
         mut follow: journal::FollowEvery,
+        topics: &str,
+        wanted: impl Fn(&Event) -> bool,
+    ) -> Arc<Event> {
+        self.next_of(&mut follow, topics, wanted).await
+    }
+
+    async fn next_of(
+        &self,
+        follow: &mut journal::FollowEvery,
         topics: &str,
         wanted: impl Fn(&Event) -> bool,
     ) -> Arc<Event> {
@@ -171,27 +208,63 @@ impl Rig {
     /// Waits for a run of `instance` to fail once `done` is done, as one that may not say `topic`. That a run failed is
     /// passed on and not kept, so it is followed from before.
     async fn refused(&self, instance: &str, topic: &str, done: impl Future<Output = ()>) {
+        self.fails(instance, no(topic), done).await;
+    }
+
+    /// The same, as one that leaves `topic` to the part of the project's own board.
+    async fn left_to_the_first(&self, instance: &str, topic: &str, done: impl Future<Output = ()>) {
+        self.fails(instance, behaviour::topics::beside("std/cards", topic), done).await;
+    }
+
+    async fn fails(&self, instance: &str, why: String, done: impl Future<Output = ()>) {
         let follow = self.journal.follow_every(self.journal.now(), "run.failed");
         done.await;
-        let why = no(topic);
         let its = |event: &Event| {
             event.source.instance.as_deref() == Some(instance) && event.data.to_string().contains(&why)
         };
         self.followed(follow, &format!("run.failed that says {why}"), its).await;
     }
 
-    /// Everything the instance `id` said of a board's own events, ever: the topic and the card of each.
-    async fn said_by(&self, id: &str) -> Vec<(String, String)> {
+    /// Everything ever said of a board's own events, whoever said it.
+    async fn said(&self) -> Vec<Event> {
         let topics = behaviours::cards::SAYS.join(",");
         let mut said = Vec::new();
         for journal in self.journal.every() {
             let query = journal::EventQuery { topics: topics.clone(), limit: 1000, ..Default::default() };
             said.extend(journal.read(query).await.unwrap());
         }
-        said.into_iter()
-            .filter(|event| event.source.instance.as_deref() == Some(id))
-            .map(|event| (event.topic, event.data["card"].as_str().unwrap_or_default().to_string()))
-            .collect()
+        said
+    }
+
+    /// The same that the instance `id` said: the topic and the card of each.
+    async fn said_by(&self, id: &str) -> Vec<(String, String)> {
+        let said = self.said().await.into_iter().filter(|event| event.source.instance.as_deref() == Some(id));
+        said.map(|event| (event.topic, event.data["card"].as_str().unwrap_or_default().to_string())).collect()
+    }
+
+    /// How often `topic` was said of `card`, whoever said it.
+    async fn count(&self, topic: &str, card: &str) -> usize {
+        let said = self.said().await;
+        said.iter().filter(|event| event.topic == topic && event.data["card"] == card).count()
+    }
+
+    /// Waits until the board's part `cards` has looked at every card it was asked to, whatever each look came to.
+    async fn all_looked_at(&self, cards: &str) {
+        let mut over = self.journal.follow_every(self.journal.now(), "run.finished,run.failed");
+        loop {
+            let query = journal::EventQuery {
+                topics: "after.asked,after.again".into(),
+                limit: 1000,
+                ..Default::default()
+            };
+            let asked = self.journal.read(query).await.unwrap();
+            let runs = self.engine.runs(cards, 500).await.unwrap();
+            let looked = |seq: u64| runs.iter().any(|run| run.event["seq"] == seq && run.finished.is_some());
+            if asked.iter().filter(|event| event.data["project"] == "shop").all(|event| looked(event.seq)) {
+                return;
+            }
+            self.next_of(&mut over, "run.finished of a look owed", |_| true).await;
+        }
     }
 
     /// What was said on the card `id`.
@@ -200,15 +273,47 @@ impl Rig {
         kernel::parts::discussed(&lines, &[], "").into_iter().map(|line| line.words).collect()
     }
 
-    /// Stops the engine, does `edit` to the row of the instance called `cards`, and starts another on what is there.
+    /// Started again as the program before this one ran it: its version of the board's part, which nothing let speak.
+    /// The mark of one told by hand stands in for its want of the rule.
+    async fn silent(&mut self) {
+        self.started_again(
+            "behaviour = 'std/cards@9', source = 'behaviour:std/cards@9', text = NULL, \
+             labels = json_set(labels, '$._by_hand', 'before')",
+        )
+        .await;
+    }
+
+    /// The upgrade: the same rows, and a program that has the rule.
+    async fn upgraded(&mut self) {
+        self.started_again("labels = json_remove(labels, '$._by_hand')").await;
+    }
+
+    /// Stops as a daemon does, does `edit` to the row of the instance called `cards`, and starts again on what is
+    /// there: its journal opened anew, and its boards looked at by nobody yet. Waits until the board's part has looked
+    /// again as the daemon started, however that went.
     async fn started_again(&mut self, edit: &'static str) {
+        let cards = self.id("cards").await;
         self.engine.halt();
         self.engine.halted().await;
         let edited = format!("UPDATE instances SET {edit} WHERE key = 'cards'");
         let edited = self.journal.db().call(move |db| db.execute(&edited, [])).await.unwrap();
         assert_eq!(edited, 1);
+        for db in self.journal.dbs() {
+            db.close();
+            db.closed().await;
+        }
+        self.clock.advance(Duration::from_secs(1));
+        (self.journal, self.studio) = started(&self.clock, &self.dir).await;
         self.engine = engine(&self.journal, &self.studio, &self.dir, &self.planned).await;
+        let over = self.journal.follow_every(self.journal.now(), "run.finished,run.failed");
         self.engine.resume().await.unwrap();
+        // What says that the daemon started is the node's; what looks again hears it.
+        self.journal.emit("system.started", Source::actor("system"), json!({})).await.unwrap();
+        let its = |event: &Event| {
+            event.source.instance.as_deref() == Some(cards.as_str()) && event.data["flow"] == "on.started"
+        };
+        self.followed(over, "run.finished of the look at a start", its).await;
+        self.all_looked_at(&cards).await;
     }
 
     async fn end(self) {
@@ -251,6 +356,25 @@ async fn a_board_a_small_key_began_says_a_waiting_card_is_free_and_that_a_questi
     let topics: std::collections::BTreeSet<String> =
         rig.said_by(&cards).await.into_iter().map(|(topic, _)| topic).collect();
     assert_eq!(topics, behaviours::cards::SAYS.map(str::to_string).into(), "each of the seven was said");
+    // And they are all that anything that ships declares: whatever comes to declare another is played here too, since
+    // whose the record is that an event names is asked only of the fields that are known to name one.
+    let declared: std::collections::BTreeSet<String> =
+        behaviours::shipped().all().flat_map(|one| one.meta().says.clone()).collect();
+    assert_eq!(topics, declared);
+    for event in rig.said().await {
+        for (field, value) in event.data.as_object().unwrap() {
+            let named = value.as_array().cloned().unwrap_or_else(|| vec![value.clone()]);
+            for id in named.iter().filter_map(Value::as_str) {
+                let known = studio::whosenamed::NAMES.contains(&field.as_str());
+                let record = rig.studio.collections.record(id).await.is_ok();
+                assert!(
+                    known || !record,
+                    "`{field}` of `{}` names the record {id}: add it to `NAMES`",
+                    event.topic
+                );
+            }
+        }
+    }
     rig.end().await;
 }
 
@@ -263,7 +387,7 @@ async fn the_boards_part_applied_by_hand_says_nothing_and_a_setting_changed_by_h
     let (first, second) = rig.waiting().await;
     let (board, cards, mine) = (rig.id("std/board").await, rig.id("cards").await, rig.id("mine").await);
     let mark = rig.journal.now();
-    rig.refused(&mine, "card.finished", rig.moves(&first, "done")).await;
+    rig.left_to_the_first(&mine, "card.finished", rig.moves(&first, "done")).await;
     // The board's own says it all the same.
     rig.event(mark, "after.clear", |event| event.data["card"] == second.as_str()).await;
     assert_eq!(rig.said_by(&mine).await, []);
@@ -296,11 +420,16 @@ async fn the_boards_part_applied_by_hand_says_nothing_and_a_setting_changed_by_h
     .await;
     rig.moves(&until, "done").await;
 
-    // As the card says: whoever may say it applies the board again, and the card left waiting is let go.
+    // As the card says, whoever applied the board applies it again. A key that was lent what a brief takes no longer
+    // holds that, so it is refused with nothing changed, and there it is the owner's to do, as the card says too.
+    let again = |who: &Principal| {
+        let (engine, board, who) = (rig.engine.clone(), board.clone(), who.clone());
+        async move { engine.apply_again_by_caller(&board, who, (true, false), Default::default()).await }
+    };
+    let refused = again(&rig.key).await.unwrap_err().message;
+    assert!(refused.contains("`blueprints`") && refused.contains("nothing was changed"), "{refused}");
     let mark = rig.journal.now();
-    let again =
-        rig.engine.apply_again_by_caller(&board, rig.owner.clone(), (true, false), Default::default());
-    let again = again.await.unwrap();
+    let again = again(&rig.small).await.unwrap();
     rig.engine.wait_run(again.run.as_ref().unwrap()).await.unwrap();
     rig.event(mark, "after.clear", |event| event.data["card"] == third.as_str()).await;
     rig.end().await;
@@ -370,26 +499,191 @@ async fn the_boards_part_says_nothing_of_another_projects_card_and_writes_nothin
     rig.end().await;
 }
 
-#[tokio::test]
-async fn a_board_begun_by_a_program_without_the_rule_speaks_once_one_with_it_starts_and_frees_what_it_left_waiting()
- {
+/// What becomes of the second card while the board is silent, before the upgrade.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Left {
+    /// What it waits on is done, and it was looked at before that alone: it says it waits.
+    Waiting,
+    /// It is looked at after that too, as where it is moved out of Ready and back: the program before took what it
+    /// waits for off it, and was refused the word that it is free.
+    Lifted,
+    /// What it waits on is emptied: it says it waits, and names nobody.
+    Emptied,
+    /// Both: it says nothing and names nobody, as any card of Ready.
+    EmptiedAndLifted,
+}
+
+/// A board begun by a program without the rule, which left the second card as `left` says, and then the upgrade: how
+/// often the second card was said to be free since, once whatever looks again as the daemon starts has.
+async fn freed_by_the_upgrade(left: Left) -> usize {
     let mut rig = rig().await;
     rig.board().await;
     let (first, second) = rig.waiting().await;
-    // As that program ran it: the version before, which nothing let speak. The mark stands in for its want of the rule.
-    rig.started_again(
-        "behaviour = 'std/cards@9', source = 'behaviour:std/cards@9', text = NULL, \
-         labels = json_set(labels, '$._by_hand', 'before')",
-    )
-    .await;
+    // Waits on the first too, and nobody began it: in Backlog, saying nothing.
+    let third = rig.card("shop", "Shelf").await;
+    rig.put(&third, json!({ "after": [first] })).await;
     let cards = rig.id("cards").await;
-    rig.refused(&cards, "card.finished", rig.moves(&first, "done")).await;
+    rig.all_looked_at(&cards).await;
+    rig.silent().await;
+    match left {
+        Left::Waiting | Left::Lifted => {
+            rig.refused(&cards, "card.finished", rig.moves(&first, "done")).await;
+        }
+        Left::Emptied | Left::EmptiedAndLifted => {
+            let emptied = async {
+                rig.put(&second, json!({ "after": [] })).await;
+            };
+            rig.refused(&cards, "after.again", emptied).await;
+        }
+    }
+    let lifted = matches!(left, Left::Lifted | Left::EmptiedAndLifted);
+    if lifted {
+        rig.refused(&cards, "card.freed", rig.asks(&second, "shop")).await;
+    }
+    assert_eq!(rig.waits_for(&second).await.is_empty(), lifted, "{left:?}");
+    assert_eq!(rig.count("after.clear", &second).await, 0, "{left:?}");
 
-    let mark = rig.journal.now();
-    rig.started_again("labels = json_remove(labels, '$._by_hand')").await;
-    // What says that the daemon started is the node's; what looks again hears it.
-    rig.journal.emit("system.started", Source::actor("system"), json!({})).await.unwrap();
-    rig.event(mark, "after.clear", |event| event.data["card"] == second.as_str()).await;
+    rig.upgraded().await;
     assert_eq!(rig.engine.process(&cards).await.unwrap().behaviour, "std/cards@9");
+    // One nobody began is left where it is, and as it is.
+    assert_eq!(rig.count("after.clear", &third).await, 0, "{left:?}");
+    let freed = rig.count("after.clear", &second).await;
+    assert_eq!(rig.studio.board.get(&second).await.unwrap().status, "ready");
+    rig.end().await;
+    freed
+}
+
+#[tokio::test]
+async fn a_board_begun_by_a_program_without_the_rule_speaks_once_one_with_it_starts_and_frees_what_it_left_waiting()
+ {
+    let mut freed = Vec::new();
+    for left in [Left::Waiting, Left::Lifted, Left::Emptied] {
+        freed.push((left, freed_by_the_upgrade(left).await));
+    }
+    assert_eq!(freed, [(Left::Waiting, 1), (Left::Lifted, 1), (Left::Emptied, 1)]);
+}
+
+#[tokio::test]
+async fn a_card_the_program_before_left_saying_and_naming_nothing_is_a_card_of_ready_like_any_other() {
+    // Nothing on its row tells it from one that waits on nobody: the release notes say to move it out and back.
+    assert_eq!(freed_by_the_upgrade(Left::EmptiedAndLifted).await, 0);
+}
+
+/// How many times each of the board's events was said of each card, where that is more than once.
+fn twice(said: &[Event]) -> Vec<(String, String)> {
+    let mut counted = std::collections::BTreeMap::new();
+    for event in said {
+        let card = event.data["card"].as_str().unwrap_or_default().to_string();
+        *counted.entry((event.topic.clone(), card)).or_insert(0) += 1;
+    }
+    counted.into_iter().filter(|(_, times)| *times > 1).map(|(said, _)| said).collect()
+}
+
+#[tokio::test]
+async fn a_second_board_of_the_project_is_silent_and_writes_nothing_on_a_card_so_each_event_is_said_once() {
+    for beside in SECOND {
+        a_second_board(beside).await;
+    }
+}
+
+/// The ways a second board comes to stand beside the project's own.
+const SECOND: [&str; 2] = ["under another key", "as a part of a blueprint of one's own"];
+
+async fn a_second_board(beside: &str) {
+    let rig = rig().await;
+    rig.board().await;
+    let own = rig.id("cards").await;
+    match beside {
+        "under another key" => {
+            rig.apply("std/board", "shop", Some("mine"), &rig.small, json!({})).await;
+        }
+        _ => {
+            let starts = json!({ "blueprint": "std/board", "as": "std/board" });
+            let above = plan("above", &[], vec![step("board", "call", starts)], json!({}));
+            rig.planned.add(above);
+            rig.apply("test/above", "shop", None, &rig.small, json!({})).await;
+        }
+    }
+    let shop =
+        ProcessFilter { project: Some("shop".into()), live_only: true, limit: 50, ..Default::default() };
+    let all = rig.engine.processes(shop).await.unwrap();
+    let parts: Vec<&str> = all.iter().filter(|one| one.key == "cards").map(|one| one.id.as_str()).collect();
+    assert_eq!(parts.len(), 2, "{beside}: {all:?}");
+    let second = *parts.iter().find(|id| **id != own).unwrap();
+
+    // One card waits on another, that one is done, and a question on it is answered.
+    let (floor, cart) = rig.waiting_with(&own).await;
+    rig.all_looked_at(second).await;
+    let mark = rig.journal.now();
+    rig.left_to_the_first(second, "card.finished", rig.moves(&floor, "done")).await;
+    rig.event(mark, "after.clear", |event| event.data["card"] == cart.as_str()).await;
+    rig.put(&cart, json!({ "question": "With tax?", "asker": "worker" })).await;
+    // The second hears it as well, and leaves it to the first or finds it answered.
+    let mark = rig.journal.now();
+    let heard = rig.journal.follow_every(mark.clone(), "run.finished,run.failed");
+    rig.studio.records.comment_on(&cart, "Without.", false, None, &rig.owner, None).await.unwrap();
+    let its =
+        |event: &Event| event.source.instance.as_deref() == Some(second) && event.data["flow"] == "on.said";
+    rig.followed(heard, "run.finished of what the second hears", its).await;
+    rig.event(mark, "card.answered", |event| event.data["body"] == "Without.").await;
+    rig.all_looked_at(&own).await;
+    rig.all_looked_at(second).await;
+
+    assert_eq!(rig.said_by(second).await, [], "{beside}");
+    // Looked at again is no more than that: a card asked about is asked about as often as something asks.
+    let said = twice(&rig.said().await);
+    let said: Vec<_> = said.into_iter().filter(|(topic, _)| topic != "after.again").collect();
+    assert_eq!(said, [], "{beside}");
+    for card in [&floor, &cart] {
+        let told = rig.told(card).await;
+        assert!(!told.iter().any(|one| one.contains("could not say")), "{beside}: {told:?}");
+    }
+    rig.end().await;
+}
+
+#[tokio::test]
+async fn a_board_applied_under_another_key_alone_is_silent_until_one_is_applied_by_its_name() {
+    let rig = rig().await;
+    rig.apply("std/board", "shop", Some("mine"), &rig.small, json!({})).await;
+    let only = rig.id("cards").await;
+    let first = rig.card("shop", "Floor").await;
+    rig.left_to_the_first(&only, "card.finished", rig.moves(&first, "done")).await;
+    assert_eq!(rig.said_by(&only).await, []);
+    // The way out: applied by its name with no key, that one is the project's own. The other is stopped, and the
+    // project's cards stay as they are.
+    rig.board().await;
+    rig.engine.stop(&rig.id("mine").await).await.unwrap();
+    rig.moves(&first, "backlog").await;
+    let mark = rig.journal.now();
+    rig.moves(&first, "done").await;
+    let said = rig.event(mark, "card.finished", |event| event.data["card"] == first.as_str()).await;
+    assert_ne!(said.source.instance.as_deref(), Some(only.as_str()));
+    rig.end().await;
+}
+
+#[tokio::test]
+async fn a_card_of_another_project_that_waits_on_one_of_this_board_stops_none_of_this_boards_being_looked_at()
+{
+    let rig = rig().await;
+    rig.board().await;
+    rig.apply("std/board", "yard", None, &rig.owner, json!({})).await;
+    let (floor, cart) = rig.waiting().await;
+    let till = rig.card("shop", "Till").await;
+    let theirs = rig.card("yard", "Theirs").await;
+    for (id, project) in [(&theirs, "yard"), (&till, "shop")] {
+        let mark = rig.journal.now();
+        rig.put(id, json!({ "after": [floor] })).await;
+        rig.asks(id, project).await;
+        rig.event(mark, "card.waiting", |event| event.data["card"] == id.as_str()).await;
+    }
+    let mark = rig.journal.now();
+    rig.moves(&floor, "done").await;
+    for (id, project) in [(&cart, "shop"), (&till, "shop"), (&theirs, "yard")] {
+        let clear = rig.event(mark.clone(), "after.clear", |event| event.data["card"] == id.as_str()).await;
+        assert_eq!(clear.data["project"], project);
+    }
+    let cards = rig.id("cards").await;
+    let runs = rig.engine.runs(&cards, 100).await.unwrap();
+    assert!(runs.iter().all(|run| run.error.is_none()), "{runs:?}");
     rig.end().await;
 }

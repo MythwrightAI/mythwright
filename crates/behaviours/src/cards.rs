@@ -22,7 +22,7 @@ pub const NAME: &str = "std/cards";
 pub const DESCRIPTION: &str = "What the cards of a board can do beyond being moved: hold a question, say why they wait, and count how often they were sent back.";
 pub const VERSION: &str = "10";
 
-/// The events it says itself, of the board's own cards, whoever began the board (proposed decision 0060): each it is
+/// The events it says itself, of the board's own cards, whoever began the project's board (decision 0060): each it is
 /// written to say is here, or a board begun by a small key is silent about it.
 pub const SAYS: [&str; 7] = [
     "card.finished",
@@ -110,8 +110,8 @@ pub fn behaviour() -> Stands {
 }
 
 /// The versions before it, registered for as long as instances may be on them, each going on as it was: 9, before
-/// one that may not say its events said so on the card, and left there what the card waits for; and 8, before a
-/// card's measures were said as it was done.
+/// one that may not say its events said so on the card, and left there what the card waits for and asks; and 8, before
+/// a card's measures were said as it was done.
 /// Each says its events by its own word as this one does: a board begun before that rule speaks once it is answered
 /// by this program.
 pub fn was() -> [Stands; 2] {
@@ -188,7 +188,8 @@ fn put(steps: &mut Steps, key: &str, id: &Value, fields: Value) -> Option<Did> {
 
 /// Says the event `said`, as the step `key`, which matters to `cards`. One this may not say fails the run, as any
 /// that cannot be said does; and each of those cards says so first, since nothing else shows on a card that it is
-/// waiting for a word nobody will say.
+/// waiting for a word nobody will say. A part of a second board beside the project's own writes nothing there: the
+/// first one says it (`behaviour::topics::beside`).
 fn tell(steps: &mut Steps, since: Since, key: &str, said: Value, cards: &[Value]) -> Option<()> {
     if since < Since::Tells {
         return steps.must(key, "emit", said).map(|_| ());
@@ -212,8 +213,9 @@ fn unsaid(steps: &mut Steps, key: &str, why: &str, cards: &[Value]) -> Option<()
     let board = instance("parent").or_else(|| instance("id")).unwrap_or_default();
     let body = format!(
         "The board could not say what happens to this card: {why}. Until it may, a card that waits on another is not \
-         taken, and an answer does not reach the agent that asked. Somebody who may say it, as the factory's owner \
-         may, mends it by applying the board again: `{} apply --process {board} --force`",
+         taken, and an answer does not reach the agent that asked. Whoever applied the board mends it by applying it \
+         again as themselves: `{} apply --process {board} --force`. Where they may not, or it is refused still, the \
+         factory's owner does the same; the board then runs as the owner from then on",
         brand::CLI
     );
     let asked = json!({ "project": project(steps), "ids": cards });
@@ -320,12 +322,23 @@ fn said(steps: &mut Steps, since: Since) -> Option<()> {
     if what.text_or("/came", "") != "answer" {
         return Some(());
     }
-    steps.must("answer-taken", "board.update", json!({ "id": id, "fields": { "question": "" } }))?;
+    let taken = |steps: &mut Steps| {
+        steps.must("answer-taken", "board.update", json!({ "id": id, "fields": { "question": "" } }))
+    };
+    // From 10 the question comes off once its answer is said: one that is refused leaves it open, for the project's own
+    // where this is a second one beside it, and for the next answer where nobody may say it yet.
+    if since < Since::Tells {
+        taken(steps)?;
+    }
     let said = json!({
         "topic": "card.answered", "card": id, "project": project(steps), "asker": what.at("/asker"),
         "body": heard(steps, "/data/body"),
     });
-    tell(steps, since, "answer-answered", said, &[id])
+    tell(steps, since, "answer-answered", said, std::slice::from_ref(&id))?;
+    if since >= Since::Tells {
+        taken(steps)?;
+    }
+    Some(())
 }
 
 /// A card has to wait its turn where a limited number are worked at once:

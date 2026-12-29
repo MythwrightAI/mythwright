@@ -91,7 +91,7 @@ pub fn behaviour() -> Stands {
     // Called so where a person sees its process (card 901).
     meta.process_name = "The board".into();
     meta.keeps_nothing = false;
-    // What it starts says its own events, whoever applied the board (proposed decision 0060): a board begun under an
+    // What it starts says its own events, whoever applied the board (decision 0060): a board begun under an
     // earlier version says so too, being answered by this program ([`was`]).
     meta.starts = vec![crate::cards::NAME.into()];
     Stands { meta, next }

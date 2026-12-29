@@ -86,7 +86,7 @@ pub use ::typed::typedrule;
 mod unsaid;
 pub mod whereto;
 pub mod whole;
-mod whosenamed;
+pub mod whosenamed;
 pub mod window;
 pub mod withheld;
 pub use ::workspaces;

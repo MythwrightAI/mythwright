@@ -1,5 +1,5 @@
 //! Whose the records are that an event names, for what a part that ships
-//! says by its own word (`runner`'s `declared`, proposed decision 0060): it
+//! says by its own word (`runner`'s `declared`, decision 0060): it
 //! says what is of its own project, so a card of another's named beside its
 //! own project is not its to speak of. The runner knows no record, and asks
 //! here.
@@ -13,8 +13,9 @@ use serde_json::Value;
 use crate::collections::Collections;
 
 /// The fields of an event that name a record, by its id. One a part comes
-/// to declare that names a record under another word is added here.
-const NAMES: &[&str] = &["card", "id"];
+/// to declare that names a record under another word is added here, which
+/// the setup suite's `boardsword.rs` holds what is declared to.
+pub const NAMES: &[&str] = &["card", "id"];
 
 /// What the runner asks: the project of each record an event names, by what
 /// it says. One that is not there any more is nobody's.

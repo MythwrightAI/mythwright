@@ -137,8 +137,16 @@ next release's notes when that is made.
   may say nothing more than before.
   - Whoever may write on such a board can now set its agents to work this way,
     as on any other board, and that costs turns.
+  - Cards left waiting on others that are done are taken after the upgrade by
+    themselves. One card may need a push: one in Ready that nobody takes,
+    though it says nothing of waiting and waits on no card. Move it out of
+    Ready and back.
+  - Only the project's own board speaks so: the one applied by its name, with no
+    `--key`. A board such a key began under another key, or through a blueprint
+    of its own, stays silent. Apply `std/board` to the project with the
+    settings the other has, and then stop the other.
   - A key that changes a setting of the board's `std/cards` itself silences it
-    again. The card then says so, with the command that mends it.
+    again. The card then says so, with what mends it.
 
 ## 0.5.3: toward headless, and processes a person guides
 

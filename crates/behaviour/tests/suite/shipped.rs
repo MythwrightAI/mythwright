@@ -107,4 +107,8 @@ fn that_somebody_may_not_say_a_topic_is_told_from_any_other_failing() {
     {
         assert!(!behaviour::topics::is_unsaid(other), "{other}");
     }
+    // Nor is what a second one beside the project's own is told: the first says it.
+    let beside = behaviour::topics::beside("std/cards", "card.answered");
+    assert!(beside.contains("`card.answered`") && beside.contains("`std/cards`"), "{beside}");
+    assert!(!behaviour::topics::is_unsaid(&beside), "{beside}");
 }

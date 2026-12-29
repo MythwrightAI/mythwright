@@ -1,9 +1,14 @@
 //! What a blueprint that ships may say by its own word, whoever applied it
-//! (proposed decision 0060): the topics its meta declares (`says`), of its
-//! own project, where another that ships and declares that it starts it
-//! (`starts`) started it. Nothing else: every action it decides is asked of
-//! its applier as it always was, and one somebody loaded, or a package
-//! brings, gets nothing by what it declares.
+//! (decision 0060): the topics its meta declares (`says`), of its own
+//! project, where another that ships and declares that it starts it
+//! (`starts`) started it, and is the project's own of its name. Nothing
+//! else: every action it decides is asked of its applier as it always was,
+//! and one somebody loaded, or a package brings, gets nothing by what it
+//! declares.
+//!
+//! A project's own is one at the most: applied by its name with no key, and
+//! started by nothing. A second one beside it, under another key or as a
+//! part of something, is silent, so that nothing is said twice.
 //!
 //! What is applied by hand is its applier's, and says what its applier may:
 //! everything it is told is that one's word. So a part applied by itself
@@ -61,49 +66,69 @@ impl Engine {
         self.shipped(&asked.name, &asked.version)
     }
 
-    /// Whether the instance `id` runs what ships and declares that it starts the blueprint `name`: as it is in hand,
-    /// or as it was written down where it is taken up after what it started.
-    async fn is_started_by(&self, id: &str, name: &str) -> bool {
-        let found = match self.live(id) {
-            Some(live) => self.shipped_as(&live.shape()),
-            None => self.process(id).await.ok().and_then(|row| {
+    /// What the instance `id` runs, by its name and version, where it is its project's own of that name: nothing
+    /// started it, and its key is the name of what it runs, which is what one applied with no key is given
+    /// ([`crate::asked::keyed`]), so that a project has one at the most. As it is in hand, or as it was written down
+    /// where it is taken up after what it started.
+    async fn projects_own(&self, id: &str) -> Option<(String, String)> {
+        let (parent, key, (name, version)) = match self.live(id) {
+            Some(live) => {
+                let (meta, shape) = (live.meta(), live.shape());
+                let asked = shape.flow.asked.as_ref()?;
+                (meta.parent, meta.key, (asked.name.clone(), asked.version.clone()))
+            }
+            None => {
+                let row = self.process(id).await.ok()?;
                 let (name, version) = behaviour::of_source(&row.source)?;
-                self.shipped(name, version)
-            }),
+                (row.parent, row.key, (name.to_string(), version.to_string()))
+            }
         };
-        found.is_some_and(|found| declares(&found.meta().starts, name))
+        (parent.is_none() && key == name).then_some((name, version))
     }
 
-    /// Whether a step of `cx` may say `topic` with what it carries (`said`): whoever applied it may
-    /// (`emit:<topic>`), or it is the part's own word. That is so where all of these hold, each asked as it is said:
+    /// Why a step of `cx` may not say `topic` with what it carries (`said`), or nothing where it may: whoever applied
+    /// it may (`emit:<topic>`), or it is the part's own word. That is so where all of these hold, each asked as it is
+    /// said:
     ///
     /// - what runs ships, and declares that very topic;
-    /// - it was started by an instance of what ships, which declares that it starts it, with settings of its own;
+    /// - it was started by its project's own instance of what starts it ([`Engine::projects_own`]), and by no second
+    ///   one beside that;
+    /// - that one ships and declares that it starts it, and gave it its settings;
     /// - it is in a project, and what it says names that project or none;
     /// - each thing it names by its id is that project's, or nobody's any more.
-    pub(crate) async fn may_say(&self, cx: &RunCx, topic: &str, said: &Fields) -> Result<bool> {
+    ///
+    /// A part of a second one is refused in words of its own (`behaviour::topics::beside`): the project's own says it.
+    pub(crate) async fn may_not_say(&self, cx: &RunCx, topic: &str, said: &Fields) -> Result<Option<String>> {
         if cx.principal.can(&format!("emit:{topic}")) {
-            return Ok(true);
+            return Ok(None);
         }
+        let no = Ok(Some(behaviour::topics::unsaid(&cx.principal.name, topic)));
         let its = self.shipped_as(&cx.shape);
-        let Some(its) = its.filter(|its| its.meta().says.iter().any(|one| one == topic)) else {
-            return Ok(false);
+        let Some(its) = its.filter(|its| its.meta().says.iter().any(|one| one == topic)) else { return no };
+        let (its, meta) = (its.meta().name.as_str(), cx.live.meta());
+        let Some(project) = meta.project else { return no };
+        let above = match &meta.parent {
+            Some(parent) => self.projects_own(parent).await,
+            None => None,
         };
-        let meta = cx.live.meta();
+        let Some((name, version)) = above else {
+            return Ok(Some(behaviour::topics::beside(its, topic)));
+        };
+        let starts = self.shipped(&name, &version).is_some_and(|above| declares(&above.meta().starts, its));
         // The run's own too: one begun on settings changed by hand goes on with them once they are put right.
         let by_hand = meta.labels.contains_key(BY_HAND) || cx.labels.contains_key(BY_HAND);
-        let (Some(project), Some(parent), false) = (meta.project, meta.parent, by_hand) else {
-            return Ok(false);
-        };
         let own = match said.get("project") {
             None | Some(Value::Null) => true,
             Some(named) => named.as_str().is_some_and(|named| named.is_empty() || named == project),
         };
-        if !own || !self.is_started_by(&parent, &its.meta().name).await {
-            return Ok(false);
+        if !starts || by_hand || !own {
+            return no;
         }
-        let Some(whose) = self.inner.set.whose_named.get() else { return Ok(false) };
-        Ok(whose(said.clone()).await?.iter().all(|one| *one == project))
+        let Some(whose) = self.inner.set.whose_named.get() else { return no };
+        match whose(said.clone()).await?.iter().all(|one| *one == project) {
+            true => Ok(None),
+            false => no,
+        }
     }
 
     /// Marks in `labels`, which `name` is about to be started under by an instance running `shape` for `project`,

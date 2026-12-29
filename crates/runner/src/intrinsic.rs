@@ -244,8 +244,8 @@ pub(crate) async fn say(call: &Call<'_>, mut said: Fields) -> Result<u64, Action
     // what hears it does what it does with the authority of whoever
     // applied that, and takes the event for one somebody was let say. What
     // ships, started by what ships, says what it declares (`declared`).
-    if !cx.engine.may_say(cx, &topic, &said).await? {
-        return Err(ActionError::new(behaviour::topics::unsaid(&cx.principal.name, &topic)));
+    if let Some(why) = cx.engine.may_not_say(cx, &topic, &said).await? {
+        return Err(ActionError::new(why));
     }
     said.remove("topic");
     let source = cx.source((!call.step.is_empty()).then_some(call.step));

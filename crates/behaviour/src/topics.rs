@@ -59,6 +59,17 @@ pub fn is_unsaid(why: &str) -> bool {
     why.contains(" may not say `") && why.contains("(needs `emit:")
 }
 
+/// Why a second `part` beside its project's own does not say `topic`: that
+/// one says it, so it is no refusal anybody has to mend, and is not taken
+/// for one ([`is_unsaid`]).
+pub fn beside(part: &str, topic: &str) -> String {
+    format!(
+        "`{topic}` is left to the `{part}` of the project's own: this one was applied by itself, or by something \
+         that has another key than its name or was itself started by something, and says it only for somebody who \
+         holds `emit:{topic}`"
+    )
+}
+
 /// Whether `text` is a pattern of topics: words, `*` for one word and
 /// `**` for any number.
 pub fn is_pattern(text: &str) -> bool {

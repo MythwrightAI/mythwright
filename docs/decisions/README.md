@@ -124,4 +124,4 @@ index lists every entry with its status and date.
 | [0055](0055-one-terminal-stream-per-page.md) | The daemon runs login shells and sends one terminal stream per page | proposed | 2026-12-19 |
 | [0056](0056-the-work-watcher-has-its-own-grant.md) | The work watcher has its own grant | proposed | 2026-12-21 |
 | [0059](0059-signed-releases.md) | A release is one list signed offline with two algorithms | proposed | 2026-12-16 |
-| [0060](0060-a-part-that-ships-says-the-events-it-declares-of-its-own-project.md) | A part that ships says the events it declares, of its own project, where another that ships started it | proposed | 2026-12-29 |
+| [0060](0060-a-part-that-ships-says-the-events-it-declares-of-its-own-project.md) | A part that ships says the events it declares, of its own project, where another that ships started it | accepted | 2026-12-29 |

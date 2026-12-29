@@ -25,13 +25,14 @@ with more authority than whoever asked for it.
     what only the factory knows is said by an action as the factory itself
     (`ActionCx::emit_as_the_factory`: `pipeline.due` by `triggers.due`, card
     1573), of the step's instance, so only its own hear it, and asks nothing;
-  - what ships, started by what ships, says the events its own code declares,
-    of its own project (`runner::declared`, proposed decision 0060). So a new
-    line in `says` or `starts` is looked at as a grant is
+  - what ships, started by the project's own one of what ships, says the events
+    its own code declares, of its own project (`runner::declared`, decision
+    0060). So a new line in `says` or `starts` is looked at as a grant is
     (`crates/behaviours/tests/suite/fleeted.rs` holds all there are). A part
-    applied by hand, one with a setting changed by hand, a text of somebody's
-    own whatever its name, and a package's get nothing by it. Each is played
-    in the setup suite's `boardsword.rs` and the runner suite's `says.rs`;
+    of a second board, one applied by hand, one with a setting changed by
+    hand, a text of somebody's own whatever its name, and a package's get
+    nothing by it. Each is played in the setup suite's `boardsword.rs` and
+    the runner suite's `says.rs`;
   - a handler that counts what its own children emit says `scope: own`;
   - a handler or wait that acts on what another part of its own fleet tells
     it says `scope: tree`, or names the instance it started: the topic alone

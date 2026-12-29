@@ -263,6 +263,14 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("card", String, "the card to be looked at")
         .field("project", String, "its project"),
+        EventSpec::new(
+            "after.asked",
+            "Whether a card may begin is asked, for the cards it waits on: `std/cards` answers, with what it waits for \
+             or that it is free. Asked by the stage or the round that would begin it, and as the daemon starts of a \
+             card of Ready that names cards and says nothing of waiting, since it may never have been told (card 1806).",
+        )
+        .field("card", String, "the card asked about")
+        .field("project", String, "its project"),
         card("board.item.held", "A card waits where it is for something its column offers to be pressed: said once each time it comes there.")
             .field("card", String, "the card, as what waits for a person says it")
             .field("status", String, "the column it waits in")
@@ -486,6 +494,8 @@ pub fn events() -> Vec<EventSpec> {
             ("board", "board:read"),
             ("card", "board:read"),
             ("after", "board:read"),
+            // Heard by whom it was before it was described.
+            ("after.asked", "blueprints:read"),
             ("record", "records:read"),
             ("automation", "records:read"),
             ("collection", "records:read"),

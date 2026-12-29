@@ -1,4 +1,4 @@
-//! What a part that ships may say by its own word (proposed decision 0060, card 1806): the topics it declares, of its
+//! What a part that ships may say by its own word (decision 0060, card 1806): the topics it declares, of its
 //! own project, where another that ships and declares it started it, with that one's settings. A table of cases, each
 //! leaving out one of what has to hold, so that an answer of yes to everything fails here.
 
@@ -58,6 +58,16 @@ pub fn behaviours(shipped: &mut Shipped) {
         it.starts = starts;
         add(shipped, it, heads);
     }
+    // What starts one of them as its own part, under the very key it has where nothing does.
+    let mut above = meta("test/heads-above", &[], &["done"]);
+    above.takes = told();
+    add(shipped, above, |view| match gave(view, "test/heads") {
+        Some(out) => json!({ "end": "done", "said": { "why": out["why"] } }),
+        None => {
+            let with = json!({ "blueprint": "test/heads", "as": "test/heads" });
+            json!({ "do": [{ "key": "test/heads", "do": "call", "with": with, "must": true }] })
+        }
+    });
 }
 
 /// Names a comparison starts a way of in their place: `test/voice` as it is told, and told otherwise.
@@ -94,9 +104,21 @@ fn small() -> Principal {
 
 /// `name` as `who` applies it for `project`, told `params`: why what it says was refused, or nothing.
 async fn told(rig: &Rig, name: &str, project: Option<&str>, who: Principal, params: Value) -> Option<String> {
+    told_under(rig, (name, None), project, who, params).await
+}
+
+/// The same, under `key` where one is said.
+async fn told_under(
+    rig: &Rig,
+    (name, key): (&str, Option<&str>),
+    project: Option<&str>,
+    who: Principal,
+    params: Value,
+) -> Option<String> {
     let request = Apply {
         params: kernel::fields(params),
         project: project.map(str::to_string),
+        key: key.map(str::to_string),
         ..Apply::new(name, who)
     };
     let applied = rig.engine.apply(request).await.unwrap();
@@ -111,6 +133,8 @@ async fn heard(rig: &Rig) -> usize {
 }
 
 const NO: &str = "small may not say `";
+/// How a part of a second one beside the project's own is refused.
+const LEFT: &str = "is left to the `test/voice` of the project's own";
 
 /// What is so of it, what is applied, for which project and told what, and why it is refused, where it is.
 type Case = (&'static str, &'static str, Option<&'static str>, Value, Option<&'static str>);
@@ -118,7 +142,7 @@ type Case = (&'static str, &'static str, Option<&'static str>, Value, Option<&'s
 #[tokio::test]
 async fn a_part_that_ships_says_its_own_word_only_where_everything_that_makes_it_its_own_holds() {
     let shop = Some("shop");
-    let cases: [Case; 18] = [
+    let cases: [Case; 19] = [
         ("all of it holds", "test/heads", shop, json!({}), None),
         ("a comparison's way of it", "test/heads", shop, json!({ "named": WAYS[0] }), None),
         ("one a comparison told otherwise", "test/heads", shop, json!({ "named": WAYS[1] }), Some(NO)),
@@ -148,7 +172,8 @@ async fn a_part_that_ships_says_its_own_word_only_where_everything_that_makes_it
             Some("the things cannot be read"),
         ),
         ("of no project", "test/heads", None, json!({}), Some(NO)),
-        ("applied by itself", "test/voice", shop, json!({}), Some(NO)),
+        ("applied by itself", "test/voice", shop, json!({}), Some(LEFT)),
+        ("started by one that something started", "test/heads-above", shop, json!({}), Some(LEFT)),
     ];
     // Every case that comes out otherwise is said, and not the first alone.
     let mut otherwise = Vec::new();
@@ -170,6 +195,24 @@ async fn a_part_that_ships_says_its_own_word_only_where_everything_that_makes_it
         assert_eq!(told(&rig, name, project, crate::user(), params).await, None, "{what}, as the owner");
     }
     assert!(otherwise.is_empty(), "{}", otherwise.join("\n"));
+}
+
+#[tokio::test]
+async fn a_second_one_beside_the_projects_own_leaves_every_word_to_it() {
+    let rig = Rig::new().await;
+    answers(&rig.engine);
+    let shop = Some("shop");
+    assert_eq!(told(&rig, "test/heads", shop, small(), json!({})).await, None);
+    // Under another key, and as a part of something else under the usual one.
+    for (name, key) in [("test/heads", Some("mine")), ("test/heads-above", None)] {
+        let why = told_under(&rig, (name, key), shop, small(), json!({})).await.expect(name);
+        assert!(why.contains(LEFT) && !behaviour::topics::is_unsaid(&why), "{name}: {why}");
+    }
+    assert_eq!(heard(&rig).await, 1, "said once, however many there are");
+    // Another project's is its own, and whoever may say it has two that speak, as before.
+    assert_eq!(told(&rig, "test/heads", Some("yard"), small(), json!({})).await, None);
+    let two = told_under(&rig, ("test/heads", Some("mine too")), shop, crate::user(), json!({})).await;
+    assert_eq!((two, heard(&rig).await), (None, 3));
 }
 
 #[tokio::test]
