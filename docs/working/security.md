@@ -688,6 +688,34 @@ gives nothing in a project not opened.
   `Channels::whom` and `tell` leave such an agent out before a word is
   matched, for automations, buttons and a behaviour's own telling.
   `Channels::hides_agent` answers for one asked by name.
+- **An agent named in words** (`@name`, card 1904) is looked up as whoever
+  wrote them, by the same finder: `unshown`, asked by each listener (`heard`,
+  `topical`, `carded`, `named_on_a_row`) before it does anything with a name.
+  One they are not shown is taken for no name. It is not brought in, asked or
+  told, nothing is said back, and no `agent.named` is said of it. What a
+  behaviour's step says is looked up as whoever the step runs as.
+- **One whose name they read there is still named**: an agent in the channel
+  already, or whose message theirs answers; and on a page or a card, one that
+  did something there or that somebody who is shown it put there
+  (`studio::done::there`). The box of an agent from outside asks the same
+  (`talk::commented`, `Comment::writer` and `there`).
+- **A refusal names no project** (`Agents::may_be_asked`): what the agent opens
+  beyond its asker is "projects you do not open". On a card, what it holds is
+  named only to somebody who is shown it.
+- **`agent.named` is heard** only by whoever opens the agent's own project
+  beside the place it was said in (`journal::told`), as its row in Agent
+  requests is read.
+- **What a card shows of an agent** is asked as whoever reads the card
+  (`agents::seenon`). Given to one they are not shown, a card's Members, path
+  and lead answer as for a name nobody has. Where the agent had a turn there,
+  did something there, or was put there by somebody who is shown it, its
+  readers see its name, what it does there and what it spent there. They do not
+  see its program, its model, the models offered, what it holds, or what its
+  program printed (`turn_log`).
+- **Where those two part, what is true wins**: a card its owner gave to such an
+  agent never reads as nobody's, so a reader learns that an agent of that name
+  is there. Tests: `namedinwords.rs` in `agents`, `commented.rs` in `talk`,
+  `told.rs` in `journal`, and the API suite's `namedhidden.rs`.
 - **Nothing is hidden at a door that takes `admin`**, which uses
   `somebody_of_all` (the members of a project, a workspace and a group) or
   `whom_of_all` (whom the factory's notices go to). A new door uses

@@ -15,6 +15,7 @@
 use std::collections::BTreeMap;
 
 use deciding::path::{Ahead, Facts, ahead, answered, been, tried, waiting};
+use deciding::rules::an_agent;
 use deciding::spent::{self, Said, Turn};
 use kernel::{Error, Principal, Result};
 use runner::Engine;
@@ -22,6 +23,7 @@ use serde_json::{Map, Value, json};
 
 use crate::Agents;
 use crate::released::Keeps;
+use crate::seenon::Seen;
 
 /// The table of a board's rules, and the one of who is in each role.
 const STAGES: &str = "stages";
@@ -72,14 +74,27 @@ impl Agents {
         let assignee = card.card.assignee.clone().unwrap_or_default();
         let number = |name: &str| card.card.more.get(name).and_then(Value::as_i64).unwrap_or(0);
         let turns = self.turns_in(&spent::conversations(id), by).await?;
-        let keeps = self.keeps_card(&assignee).await?;
+        // Given to an agent whoever reads this is not shown, it is given to a name nobody has, but where it is on the
+        // card (`crate::seenon`): a card that is worked is never said to have nobody on it.
+        let seen = match an_agent(&assignee) {
+            Some(name) => self.seen_on(name, id, &lines, by).await?,
+            None => Seen::Whole,
+        };
+        let keeps = if seen == Seen::Nobody { Keeps::Gone } else { self.keeps_card(&assignee).await? };
         let current = if keeps == Keeps::Gone { "" } else { &assignee };
         // A rung of the project's chain looks at a card because it waits, and so ends no wait of its own.
         let at_work =
             turns.iter().any(|(thread, turn)| turn.status == "running" && !thread.starts_with("chain:"));
-        let now = self.now_on(id, &turns, &lines, current).await?;
+        let now = self.now_on(id, &turns, &lines, (current, by)).await?;
         let answering = self.turns_in(&[format!("{}{id}", spent::ANSWERING)], by).await?;
-        let plans = self.card_plans(id, &assignee, &lines, turns.iter().chain(&answering)).await?;
+        let mut plans = self.card_plans(id, &assignee, &lines, turns.iter().chain(&answering)).await?;
+        // A plan says the project of the agent whose it is, which is not said of one they are not shown.
+        let hidden = self.hidden_from(by).await?;
+        for plan in &mut plans {
+            if plan["slot"].as_str().is_some_and(|slot| hidden.agent(slot)) {
+                plan["project"] = json!(project);
+            }
+        }
         let times = crate::timeline::times_of(&columns, &lines, Self::of_card(id, turns.clone()));
         let rounds = spent::rounds(&columns, &said, Self::of_card(id, turns));
         let mut past = been(&columns, &said, &card.card.status, &assignee, &rounds);

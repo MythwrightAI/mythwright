@@ -943,7 +943,9 @@ table, pinned as `name@version`.
   moment ago is written first, as an edit's is. `reply_of` hands them with a page's replies.
 - `data.as_said` keeps, from the first change on, which agents the comment
   named and whether it told one to stop: what an edit says asks no agent and
-  takes back no asking (`agents::carded::Comment`). A person an edit newly
+  takes back no asking (`agents::carded::Comment`). An agent whoever said it
+  is not shown is not among them, since whoever reads the record reads this,
+  but where it did something there. A person an edit newly
   names is told once, from what is owed.
 - **Removed words are owed** (`comments.owed` in the `kv` of the journal that
   keeps the line, `topics::comments::OWED`), since

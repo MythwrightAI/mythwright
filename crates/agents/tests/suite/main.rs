@@ -31,6 +31,7 @@ mod leaving;
 mod linked;
 mod loaned;
 mod moved;
+mod namedinwords;
 mod onlyread;
 mod outlives;
 mod path;

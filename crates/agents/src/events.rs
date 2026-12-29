@@ -106,8 +106,9 @@ pub fn events() -> Vec<EventSpec> {
             "agent.named",
             "A name said in words was taken to be an agent's (card 1245): in a channel's message, a page's or a \
              document's reply or comment, or on a card. It says whether the agent was asked, with the turn it was \
-             given, which is said in the same write, or that it was not, and why. Heard by whoever may read the \
-             agents and open where it was said; of a channel kept to its members, by its members alone.",
+             given, which is said in the same write, or that it was not, and why. A name of an agent whoever said it \
+             is not shown is nobody's, and nothing is said of it. Heard by whoever may read the agents and open both \
+             where it was said and the agent's own project; of a channel kept to its members, by its members alone.",
         )
         .field("by", String, "who said it, as an actor")
         .field("from", String, "where it was said: `channel`, `reply` (one that named nobody and asked the agent it replied to), `card`, `page`, `document`, `article` (a comment on words of an article read beside the page that links it, kept on that page) or `row` (a comment on a row of another table, which asks nobody)")

@@ -338,6 +338,7 @@ mod models;
 mod moment;
 mod moved;
 mod moving;
+mod namedhidden;
 mod noted;
 mod notices;
 mod observed;

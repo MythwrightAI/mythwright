@@ -154,6 +154,22 @@ pub struct Parts {
     pub all: Vec<(Option<String>, String)>,
 }
 
+/// The agents a record's history says are on it, each an actor: one that did something with it, and with who put it
+/// there, one a card was given to last or that was said to do something on its Members. Whoever reads the record reads
+/// their names there, but a name somebody put there may be that of an agent they are not shown: what asks after it asks
+/// whether whoever put it there was (`agents::seenon`, `talk::commented`).
+pub fn there(history: &[Line]) -> Vec<(String, Option<String>)> {
+    let did = parts(history).all.into_iter().filter_map(|(actor, _)| Some((actor?, None)));
+    let gives = |line: &&Line| {
+        line.data["changed"].as_array().is_some_and(|changed| changed.iter().any(|one| one == "assignee"))
+    };
+    let given = history.iter().rev().find(gives).map(|line| (line, "assignee"));
+    let put = history.iter().map(|line| (line, "member")).chain(given).filter_map(|(line, key)| {
+        Some((line.data[key].as_str()?.to_string(), Some(line.actor.clone().unwrap_or_default())))
+    });
+    did.chain(put).filter(|(actor, _)| actor.starts_with("agent:")).collect()
+}
+
 /// Who has had a part in a card, as its history says.
 pub fn parts(history: &[Line]) -> Parts {
     let mut parts = Parts::default();

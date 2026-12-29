@@ -519,7 +519,19 @@ impl Collections {
             Some(parent) => self.who_replied(&collection.project, record, parent, identity).await,
             None => None,
         };
-        crate::named::comment(collection, record, event, whose, follow, told, replied)
+        let comment = crate::named::comment(collection, record, event, whose, follow, told, replied)?;
+        // Which agents are on the record, for what names one: a key that put one there is its maker.
+        let mut there = Vec::new();
+        if !talk::channels::mentions(&comment.body).is_empty() {
+            for (agent, by) in crate::done::there(&self.history(record).await.unwrap_or_default()) {
+                let holds = match &by {
+                    Some(by) => identity.holder(by).await.ok().flatten().map(|holds| holds.actor()),
+                    None => None,
+                };
+                there.push((agent, holds.or(by)));
+            }
+        }
+        Some(talk::commented::Comment { there, ..comment })
     }
 
     /// What a change of `record` is to whoever follows it, or a page above

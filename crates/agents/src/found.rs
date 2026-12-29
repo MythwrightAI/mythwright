@@ -13,11 +13,20 @@
 //!
 //! What knows no slot asks the same through what is handed to it:
 //! `talk`, whom a word names (`talk::telling::Hides`).
+//!
+//! **Named in words** (`@name` in a channel, on a page or on a card), an
+//! agent is looked up as whoever wrote them ([`Agents::unshown`]): one
+//! they are not shown is taken for no name, so nothing is asked, told,
+//! brought in or said back. Each listener asks it before it does anything
+//! with the names, and leaves out of it only an agent whose name the
+//! writer reads there: one in the channel already, or whose message
+//! theirs answers; and on a page or a card, one that did something there
+//! or was put there by somebody who is shown it (`crate::seenon`).
 
 use std::sync::Arc;
 
 use journal::optional;
-use kernel::{Error, Principal, Result};
+use kernel::{Error, Event, Opens, Principal, Result};
 
 use crate::{Agents, Slot};
 
@@ -38,11 +47,69 @@ pub(crate) fn no_agent(name: &str) -> Error {
     Error::not_found(format!("there is no agent called `{name}`"))
 }
 
-fn shown_to(slot: &Slot, who: &Principal) -> bool {
-    slot.shown_to(who) || slot.principal().actor() == who.actor()
+pub(crate) fn shown_to(slot: &Slot, who: &Principal) -> bool {
+    shown_as(slot, &who.actor(), &who.opens)
+}
+
+/// Whether `slot`'s agent is shown to `actor`, who opens `opens`.
+pub(crate) fn shown_as(slot: &Slot, actor: &str, opens: &Opens) -> bool {
+    slotted::slot::shown(slot.project.as_deref(), opens) || slot.principal().actor() == actor
 }
 
 impl Agents {
+    /// Those of `names`, said in words by `writer` (an actor), that are agents of `slots` the writer is not shown: to
+    /// them each is a name nobody has.
+    pub(crate) async fn unshown(&self, slots: &[Slot], names: &[String], writer: &str) -> Vec<String> {
+        let named: Vec<&Slot> = slots.iter().filter(|slot| names.contains(&slot.name)).collect();
+        if named.is_empty() {
+            return Vec::new();
+        }
+        let opens = self.opens_of(writer).await;
+        let hidden = named.into_iter().filter(|slot| !shown_as(slot, writer, &opens));
+        hidden.map(|slot| slot.name.clone()).collect()
+    }
+
+    /// [`Agents::unshown`] of words said on the record `id`, but for those whose names the writer reads there: each
+    /// that did something with it or was rightly put on it (`crate::seenon`), and each of `spoke`, the actors of what
+    /// was said there, which its history may not have yet.
+    pub(crate) async fn unshown_on(
+        &self,
+        id: &str,
+        slots: &[Slot],
+        (names, writer): (&[String], &str),
+        spoke: &[&str],
+    ) -> Vec<String> {
+        let mut unshown = self.unshown(slots, names, writer).await;
+        if unshown.is_empty() {
+            return unshown;
+        }
+        let lines = self.inner.studio.collections.history(id).await.unwrap_or_default();
+        for slot in slots {
+            if !unshown.contains(&slot.name) {
+                continue;
+            }
+            if spoke.contains(&slot.principal().actor().as_str()) || self.is_on(slot, &lines).await {
+                unshown.retain(|name| *name != slot.name);
+            }
+        }
+        unshown
+    }
+
+    /// Who wrote the message `said`, as an actor: whoever said it, or, for one a behaviour's step said, whoever its
+    /// instance runs as. What the factory says by itself is the factory's.
+    pub(crate) async fn writer_of(&self, said: &Event) -> String {
+        let engine = self.inner.engine.get().and_then(runner::Downgraded::upgrade);
+        if let (Some(engine), Some(instance)) = (engine, said.data["said_by"]["instance"].as_str())
+            && let Ok(instance) = engine.process(instance).await
+        {
+            return instance.principal.actor();
+        }
+        match said.data["author_kind"].as_str() {
+            Some("user" | "agent") => said.data["author"].as_str().unwrap_or_default().to_string(),
+            _ => Principal::system().actor(),
+        }
+    }
+
     /// The agents `who` is shown.
     pub async fn slots_for(&self, who: &Principal) -> Result<Vec<Slot>> {
         Ok(self.slots().await?.into_iter().filter(|slot| shown_to(slot, who)).collect())
