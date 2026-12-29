@@ -1673,8 +1673,9 @@ external agent is in a kept channel as a person is.
   (`say_not_asked`): stopped, leaving or from outside (`not_up`), may not read the place (`not_asked_on`, the card's
   `not_asked`), past what a card's Members allow, not in a channel kept to its members, held back as agents that
   answer one another are, refused by the queue, an agent's words on a page, or said on a row of a table that asks
-  nobody (`named_on_a_row`). Heard by whoever may read the agents and open the place; one of a kept channel or a
-  private table takes what hearing it there takes.
+  nobody (`named_on_a_row`). Heard by whoever may read the agents and open both the place and the agent's own project;
+  one of a kept channel or a private table takes what hearing it there takes. A name of an agent whoever said it is
+  not shown is nobody's: nothing is said of it, and no row is made (*An agent named in words* in `security.md`).
 - **Kept from events as they come** (`Requested::follow`, its cursor `agent-requests`/`cursor` in the factory's kv):
   `agent.named`, `agent.turn.queued` (which says its `kind` and `asking` since), `.started`, `.finished`,
   `.called_off`, `.handed` and `.again`. What each comes to is `requested::rows::of`, of the row its key finds (a

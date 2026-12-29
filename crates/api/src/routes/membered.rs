@@ -16,12 +16,14 @@
 //! seats of its review (`deciding::policy`), and who is told what is said
 //! on it (`talk::commented`).
 
+use agents::seenon::Seen;
 use axum::extract::{Path, Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use kernel::members::{self, Member};
 use kernel::{Error, Principal};
 use serde_json::{Map, Value, json};
+use studio::history::Line;
 
 use crate::http::ApiResult;
 use crate::state::{App, Auth};
@@ -127,7 +129,7 @@ async fn listed_as(app: &App, id: &str, who: &Principal, counted: bool) -> kerne
     let mut shown = Vec::new();
     for on in &all {
         let member = members::of(&named, &on.actor);
-        let mut laid = one(app, &card, on, member, followed.follows, &seats).await;
+        let mut laid = one(app, &card, on, member, followed.follows, &seats, (&history, who)).await?;
         // Somebody who has left is called what they were as they last did something with it.
         let was =
             parts.all.iter().find(|(actor, _)| actor.as_deref() == Some(&on.actor)).map(|(_, name)| name);
@@ -143,7 +145,10 @@ async fn listed_as(app: &App, id: &str, who: &Principal, counted: bool) -> kerne
 }
 
 /// One of those on the card: who, marked as which, with what the card says
-/// of them and what applies.
+/// of them and what applies, as `who` is shown it. An agent they are not
+/// shown is laid out as a name nobody has, or, where it is rightly on the
+/// card, by what it does there alone (`agents::seenon`): nothing of its
+/// program, its model or what it holds.
 async fn one(
     app: &App,
     card: &studio::Item,
@@ -151,8 +156,17 @@ async fn one(
     member: Option<&Member>,
     board_follows: bool,
     seats: &[(String, String)],
-) -> Value {
-    let held = app.studio.identity.holder(&on.actor).await.ok().flatten();
+    (history, who): (&[Line], &Principal),
+) -> kernel::Result<Value> {
+    let agent = on.actor.strip_prefix("agent:");
+    let seen = match agent {
+        Some(name) => app.agents.seen_on(name, &card.id, history, who).await?,
+        None => Seen::Whole,
+    };
+    let held = match seen {
+        Seen::Nobody => None,
+        _ => app.studio.identity.holder(&on.actor).await.ok().flatten(),
+    };
     let name = match &held {
         Some(held) => held.name.clone(),
         None => on.actor.split_once(':').map_or(on.actor.as_str(), |(_, name)| name).to_string(),
@@ -170,18 +184,24 @@ async fn one(
     };
     let mut applies = Map::new();
     applies.insert("role".into(), role);
-    let agent = on.actor.strip_prefix("agent:");
     let mut models = Value::Null;
     if let Some(slot_name) = agent {
         let (follows, from) = members::follows(member, board_follows);
         applies.insert("follows".into(), json!({ "value": follows, "from": from }));
         let holds = held.as_ref().is_some_and(|held| held.can("board:write"));
         let (may, from) = members::may_change(member, holds);
-        applies.insert(
-            "may".into(),
-            json!({ "value": if may { "change" } else { "read" }, "from": from, "holds": holds }),
-        );
-        let slot = app.agents.slot(slot_name).await.ok();
+        let may = json!({ "value": if may { "change" } else { "read" }, "from": from, "holds": holds });
+        // What it holds is its own: of one they are not shown, only what the card itself says it may do here.
+        let said = member.and_then(|one| one.may.as_deref());
+        let may = match seen {
+            Seen::Here => json!({ "value": said, "from": said.map(|_| members::FROM_CARD), "holds": null }),
+            _ => may,
+        };
+        applies.insert("may".into(), may);
+        let slot = match seen {
+            Seen::Whole => app.agents.slot(slot_name).await.ok(),
+            _ => None,
+        };
         let own = slot.as_ref().and_then(|slot| slot.model.clone());
         let (model, from) = match member.and_then(|one| one.model.clone()) {
             Some(model) => (Some(model), members::FROM_CARD),
@@ -210,7 +230,7 @@ async fn one(
         let (notify, from) = members::notify(member);
         applies.insert("notify".into(), json!({ "value": notify, "from": from }));
     }
-    json!({
+    Ok(json!({
         "actor": on.actor,
         "name": name,
         // Whether there is such a person or agent still.
@@ -220,7 +240,7 @@ async fn one(
         "own": member.map(Member::settings).unwrap_or_default(),
         "applies": applies,
         "models": models,
-    })
+    }))
 }
 
 /// What an agent answering on a card its Members set to read and comment

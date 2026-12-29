@@ -205,9 +205,10 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/settings/src/fills.rs",
-        "pub type Told<'a> = dyn Fn(&runner::RunInfo) -> bool + Sync + 'a;",
+        "fn whole<'a>(&'a self, rounds: &'a [&'a runner::RunInfo]) -> BoxFut<'a, HashSet<String>>;",
         1,
-        "the question the route hands down for each round (`Inner::told_of`): the type named, nothing read",
+        "the question the route hands down for the rounds that are shown, all of them together \
+         (`handed::ToldRounds`, which asks `Inner::told_of`, card 1909): the type named, nothing read",
     ),
     (
         "crates/settings/src/fills.rs",
@@ -236,7 +237,7 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
         1,
         "a pipeline's rounds, for its Pipelines page (`/api/fills`): what each gave (what it wrote, left out \
          and why it failed) is said only where its reader may read the table it fills (`reads_table`) and be \
-         told what set it off (`told`, which the route gives as `Inner::told_of`), and to anybody else as \
+         told what set it off (`told`, which the route gives as `handed::ToldRounds`), and to anybody else as \
          `handed` says a run: when, and how it went, `kept_from`",
     ),
     (

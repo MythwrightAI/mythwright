@@ -26,7 +26,8 @@
 //! ([`crate::channels`]), whatever the event says of a project. Anything
 //! else that says a channel (an agent's turn that answers in one, whose
 //! words are the channel's) is asked for as its channel is and as its
-//! project is, both. What a process said of neither is its project's, and
+//! project is, both. A name said that was an agent's (`agent.named`) is asked
+//! for by the agent's own project too. What a process said of neither is its project's, and
 //! what says a workspace is the workspace's members'. Anything else is the
 //! factory's own only where it is listed ([`crate::FACTORYS`]); what is
 //! not is kept back, and told only to whoever opens everything.
@@ -34,6 +35,7 @@
 use std::any::Any;
 use std::sync::{Arc, OnceLock};
 
+use kernel::place::AGENT_PROJECT;
 use kernel::principal::{OWN, covers, kept_to};
 use kernel::{Event, Opens, Principal};
 
@@ -203,7 +205,7 @@ impl Journal {
     pub fn may_tell_of(&self, who: &Principal, event: &Event, whose: &Whose) -> bool {
         self.tells(event, &who.scopes, || who.actor())
             && opened(&who.opens, whose)
-            && self.channel_opened(&who.opens, event)
+            && self.beside_opened(&who.opens, event)
     }
 
     /// What `actor` opens now, where the node said what answers it (`Opened`): what a process acts with at each step
@@ -226,7 +228,14 @@ impl Journal {
 
     /// Whether `opens` opens what `event` is of.
     fn opens(&self, opens: &Opens, event: &Event) -> bool {
-        opens.every() || (opened(opens, &self.whose(event)) && self.channel_opened(opens, event))
+        opens.every() || (opened(opens, &self.whose(event)) && self.beside_opened(opens, event))
+    }
+
+    /// Whether `opens` opens what `event` is of beside what it is asked for by ([`Journal::whose`]): the channel it was
+    /// said in, and the project of the agent a name said there was ([`AGENT_PROJECT`]), whose own that is to tell.
+    fn beside_opened(&self, opens: &Opens, event: &Event) -> bool {
+        let agents = said(event, AGENT_PROJECT).filter(|_| event.topic.starts_with("agent."));
+        agents.is_none_or(|project| opens.project_opened(project)) && self.channel_opened(opens, event)
     }
 
     /// Whether `opens` opens the channel that something of a project says it was said in or answers in.

@@ -320,9 +320,10 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/studio/src/documents.rs", 1, NOT_AN_ACTOR),
     (
         "crates/studio/src/done.rs",
-        1,
+        2,
         "who did something with a card is a person or an agent there: what a conductor did is the factory's, which \
-         the card's Members lists as its project's conductor beside them",
+         the card's Members lists as its project's conductor beside them; and which agents are on a record (`there`, \
+         card 1904) are asked for by `agent:`, a conductor being none",
     ),
     ("crates/studio/src/mockups.rs", 1, NOT_AN_ACTOR),
     ("crates/studio/src/pressed.rs", 1, AS_THE_FACTORY),

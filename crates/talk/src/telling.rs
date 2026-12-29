@@ -293,7 +293,7 @@ impl Channels {
         self.journal.db().call(move |connection| channels.hidden_in(connection, &name, &opens)).await
     }
 
-    fn hidden_in(
+    pub(crate) fn hidden_in(
         &self,
         connection: &rusqlite::Connection,
         name: &str,

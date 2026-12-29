@@ -688,6 +688,39 @@ gives nothing in a project not opened.
   `Channels::whom` and `tell` leave such an agent out before a word is
   matched, for automations, buttons and a behaviour's own telling.
   `Channels::hides_agent` answers for one asked by name.
+- **An agent named in words** (`@name`, card 1904) is looked up as whoever
+  wrote them, by the same finder: `unshown`, asked by each listener (`heard`,
+  `topical`, `carded`, `named_on_a_row`) before it does anything with a name.
+  One they are not shown is taken for no name. It is not brought in, asked or
+  told, nothing is said back, and no `agent.named` is said of it. What a
+  behaviour's step says is looked up as whoever the step runs as.
+- **One whose name they read there is still named**: an agent in the channel
+  already, or whose message theirs answers; and on a page or a card, one that
+  did something there or that somebody who is shown it put there
+  (`studio::done::there`). The box of an agent from outside asks the same
+  (`talk::commented`, `Comment::writer` and `there`).
+- **A name in a history is not the agent's doing**, unless the journal's actor
+  is the agent and no step said it. A step's `decided`, a question it asks in
+  an agent's name, and a round said to be worked (`card.worked`, which anybody
+  with `emit` may say) put the agent there as whoever said it, for a step as
+  whoever it runs as.
+- **A refusal names no project** (`Agents::may_be_asked`): what the agent opens
+  beyond its asker is "projects you do not open". On a card, what it holds is
+  named only to somebody who is shown it.
+- **`agent.named` is heard** only by whoever opens the agent's own project
+  beside the place it was said in (`journal::told`), as its row in Agent
+  requests is read.
+- **What a card shows of an agent** is asked as whoever reads the card
+  (`agents::seenon`). Given to one they are not shown, a card's Members, path
+  and lead answer as for a name nobody has. Where the agent had a turn there,
+  did something there, or was put there by somebody who is shown it, its
+  readers see its name, what it does there and what it spent there. They do not
+  see its program, its model, the models offered, what it holds, or what its
+  program printed (`turn_log`).
+- **Where those two part, what is true wins**: a card its owner gave to such an
+  agent never reads as nobody's, so a reader learns that an agent of that name
+  is there. Tests: `namedinwords.rs` in `agents`, `commented.rs` in `talk`,
+  `told.rs` in `journal`, and the API suite's `namedhidden.rs`.
 - **Nothing is hidden at a door that takes `admin`**, which uses
   `somebody_of_all` (the members of a project, a workspace and a group) or
   `whom_of_all` (whom the factory's notices go to). A new door uses
@@ -1939,7 +1972,7 @@ An id does not say whose something in the Trash is where two projects have had i
   said the event, or by nothing.
   - So a packed run is judged by the event as its archive keeps it, which
     `Engine::places` has in hand and carries (`Places::event`). `api::handed`
-    asks `Places::whole_for`, and never `told_of` of such a row.
+    asks `Places::whole_for`, and never the row.
   - The answer of a list still says no more of that event than that there
     was one.
   - A list reads its rows first and its steps after. `Store::acted_in` reads
@@ -1948,8 +1981,17 @@ An id does not say whose something in the Trash is where two projects have had i
     (`Places::why`), and is kept as one whose steps cannot be read.
   - `packedtold.rs` plays the first of these over the routes, and the
     runner's `partgone.rs` the rest.
-  - The rounds of a pipeline (`/api/fills`) are still judged by their rows
-    (`Inner::told_of`), so a packed round is not yet held to this.
+  - The rounds of a pipeline (`/api/fills`, card 1909) are held to this too.
+    `settings::fills` hands those it shows, and no others, to one question
+    (`fills::Told`, which is `handed::ToldRounds`). A page names the twenty
+    latest and at most twenty that failed, and a window of its Runs holds
+    200 at most.
+  - Only the event is asked for there, not where the round's steps acted. A
+    round whose part cannot be read is said to everybody as one that is kept:
+    when it was and how it went. `packedrounds.rs` plays it.
+  - Packed runs that are together in the archive are read from it once
+    (`Store::acted_in_packed`). One that is not found so is read alone, which
+    looks for it again and says why where it does not read.
 - **Bringing an agent into a channel from a blueprint** (`channel.bring`,
   card 1076 P3) takes `agents:write` of whoever applied it, as the route
   that brings one in does (`Agents::bring_in`, `POST

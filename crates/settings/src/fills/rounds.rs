@@ -5,6 +5,8 @@
 //! A round of a pipeline that keeps no history says only its counts. Said whole to whoever may read the table and hear
 //! what set it off, as a round is everywhere; to anybody else, when it was and how it went.
 
+use std::collections::HashSet;
+
 use kernel::{Principal, Result};
 use serde_json::{Map, Value, json};
 
@@ -28,7 +30,7 @@ impl Fills {
         after: Option<&str>,
         limit: usize,
         by: &Principal,
-        told: &Told<'_>,
+        told: &dyn Told,
     ) -> Result<Value> {
         let row = self.row(project, name, by).await?;
         let engines = self.engines(project, super::ENGINE).await?;
@@ -57,10 +59,12 @@ impl Fills {
         let mut rounds = all.into_iter().skip(from).take(limit + 1).collect::<Vec<_>>();
         let more = rounds.len() > limit;
         rounds.truncate(limit);
+        // Asked of this window's alone, together: what set a packed round off is read from the archive.
+        let told = if reads { told.whole(&rounds).await } else { HashSet::new() };
         let mut looked = 0;
         let mut said = Vec::new();
         for run in rounds {
-            let whole = reads && told(run);
+            let whole = told.contains(&run.id);
             let mut one = super::round(run, whole);
             if whole {
                 one["wrote"] = json!(self.written(&run.outputs, &mut looked).await);
