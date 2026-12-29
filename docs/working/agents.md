@@ -626,6 +626,13 @@ A fleet already under one environment cannot name another.
   is checked as the wall is made (`security.md`, *Other rules*).
   `Agents::renewal_error` names the sign-in drawn on the last attempt or
   tells the daemon's user which program to run to sign in again.
+- A home is readied right before the start and not as the wall is planned
+  (`Behind::readies`, set by `Agents::enters`): only then is all that will be
+  shown known, the program among it. It takes links and files left by a wall
+  away, makes the folders that will be shown and writes down what this one will
+  lay (`laid.rs`), all from a folder held open (`hosting::opened`), never by a
+  path. Planning a wall makes the home and changes nothing in it.
+  `Behind::cannot` is why a wall that was planned is not to be used after all.
 - Settings of the program are declared apart from the sign-in
   (`agent.wall.reads`) and shown to read (`Shown::share_in_to_read`). A folder
   a program is pointed at (a variable, a sign-in that is a folder) is laid out

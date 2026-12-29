@@ -1,0 +1,219 @@
+//! A folder held open, and what is in it looked at and changed there.
+//!
+//! A home of an agent's own is the agent's to change while the daemon sees to
+//! it: a program at work there can put a link in a folder's place between any
+//! two things the daemon does by a path. Looked at by its path a name is in the
+//! home; removed by the same path a moment later it is in whatever folder of
+//! the person's the link leads to.
+//!
+//! So nothing in such a home is done by a path from the top. Whoever keeps it
+//! opens a folder no such program can put another in the place of
+//! ([`Folder::at`]), and goes on from there a name at a time, each folder opened
+//! within the one before and never by way of a link ([`Folder::within`]). What
+//! is then looked at, taken away, made or let be written is a name in the
+//! folder that is held open, or that folder itself, wherever it has been moved
+//! to since. A program that turns a folder and a link about over and over is
+//! given up on after a few tries ([`Stopped::Turned`]).
+//!
+//! A file to be written in such a home needs the same: made beside what is
+//! there and given its name within the held folder. That is one more thing done
+//! to a name in `held`, and is not here yet.
+//!
+//! Where the system is not a Unix no wall is held, so no program is behind one
+//! that could change only its home: there the same is done by a path (`bypath`).
+
+use std::ffi::{OsStr, OsString};
+use std::io::{self, ErrorKind};
+use std::path::{Component, Path, PathBuf};
+
+#[cfg(unix)]
+#[path = "opened/unix.rs"]
+mod held;
+
+#[cfg(not(unix))]
+#[path = "opened/bypath.rs"]
+mod held;
+
+/// How many times one name is come to again, because it was something else
+/// when it was to be opened or changed, before it is given up. Two are had
+/// where nobody turns anything about: a link taken away, and a folder made.
+const TRIES: usize = 8;
+
+/// What a name in a folder is, a link never followed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Is {
+    Nothing,
+    Link,
+    Folder,
+    /// A file that is empty and that nobody may write (0444), as what holds a
+    /// wall leaves one it made to lay something on.
+    Left,
+    /// Any other file, or whatever else a system keeps under a name.
+    Other,
+}
+
+/// Why something in a folder could not be seen to.
+#[derive(Debug)]
+pub enum Stopped {
+    /// A link was there again each time it had been taken away.
+    Turned(PathBuf),
+    /// This folder is shut against writing, and was not to be opened now.
+    Shut(PathBuf),
+    /// The system would not, at this place.
+    Not(PathBuf, io::Error),
+}
+
+/// A folder held open.
+#[derive(Debug)]
+pub struct Folder {
+    held: held::Held,
+    /// What it was opened as: to say it, and never to go by.
+    at: PathBuf,
+}
+
+impl Folder {
+    /// The folder at `path`, links followed: only one that whoever asks can
+    /// vouch for, all the way to it.
+    pub fn at(path: &Path) -> io::Result<Folder> {
+        Ok(Folder { held: held::Held::at(path)?, at: path.to_path_buf() })
+    }
+
+    /// The folder `name` in this one. `None` where that is no folder now, a
+    /// link to one included.
+    pub fn within(&self, name: &OsStr) -> io::Result<Option<Folder>> {
+        Ok(self.held.within(name)?.map(|held| Folder { held, at: self.at.join(name) }))
+    }
+
+    /// What `name` in it is.
+    pub fn is(&self, name: &OsStr) -> io::Result<Is> {
+        self.held.is(name)
+    }
+
+    /// The names of what is in it.
+    pub fn names(&self) -> io::Result<Vec<OsString>> {
+        self.held.names()
+    }
+
+    /// Takes `name` in it away: a file or a link, and never a folder.
+    pub fn take_away(&self, name: &OsStr) -> io::Result<()> {
+        self.held.take_away(name)
+    }
+
+    /// Makes the folder `name` in it.
+    pub fn make(&self, name: &OsStr) -> io::Result<()> {
+        self.held.make(name)
+    }
+
+    /// Lets whoever owns it write in it, as they may say of what is theirs.
+    pub fn opens_to_us(&self) -> io::Result<()> {
+        self.held.opens_to_us()
+    }
+
+    /// Sees to it that no link is on the way to `within`, from the top of this
+    /// folder and that name included: each is taken away. Answers what is
+    /// there then. Where nothing is, something can be made there: a folder on
+    /// the way that is shut against writing is opened, where `may_open`.
+    pub fn without_links(&self, within: &Path, may_open: bool) -> Result<Is, Stopped> {
+        self.sees_to(within, may_open, false).map(|(is, _)| is)
+    }
+
+    /// The folder `within`, from the top of this one, made where it is not
+    /// there, and in the place of a link on the way to it.
+    pub fn folder(&self, within: &Path, may_open: bool) -> Result<Folder, Stopped> {
+        let (_, folder) = self.sees_to(within, may_open, true)?;
+        folder.ok_or_else(|| Stopped::Not(self.at.join(within), ErrorKind::NotADirectory.into()))
+    }
+
+    /// What `within` is, with the folder it is in and its name there, where it
+    /// is come to by no link. Nothing is changed.
+    pub fn look(&self, within: &Path) -> Option<(Folder, OsString, Is)> {
+        let mut names = names_of(within).ok()?;
+        let last = names.pop()?;
+        let mut here = self.again().ok()?;
+        for name in names {
+            here = here.within(&name).ok()??;
+        }
+        let is = here.is(&last).ok()?;
+        Some((here, last, is))
+    }
+
+    fn again(&self) -> io::Result<Folder> {
+        Ok(Folder { held: self.held.again()?, at: self.at.clone() })
+    }
+
+    fn sees_to(&self, within: &Path, may_open: bool, make: bool) -> Result<(Is, Option<Folder>), Stopped> {
+        let not = |at: &Path, err: io::Error| Stopped::Not(at.to_path_buf(), err);
+        let names = names_of(within).map_err(|err| not(&self.at.join(within), err))?;
+        let mut here = self.again().map_err(|err| not(&self.at, err))?;
+        for (nth, name) in names.iter().enumerate() {
+            let (at, last) = (here.at.join(name), nth + 1 == names.len());
+            let mut tries = 0;
+            here = loop {
+                if tries == TRIES {
+                    return Err(Stopped::Turned(at));
+                }
+                tries += 1;
+                // What it is may be otherwise by the next line: then that
+                // comes to nothing, in this folder, and it is asked again.
+                match here.is(name).map_err(|err| not(&at, err))? {
+                    Is::Link => {
+                        let taken = here.changing(may_open, |here| here.take_away(name))?;
+                        let gone = |err: &io::Error| {
+                            matches!(err.kind(), ErrorKind::NotFound | ErrorKind::IsADirectory)
+                        };
+                        taken.or_else(|err| if gone(&err) { Ok(()) } else { Err(not(&at, err)) })?;
+                    }
+                    Is::Folder if last && !make => return Ok((Is::Folder, None)),
+                    Is::Folder => {
+                        if let Some(next) = here.within(name).map_err(|err| not(&at, err))? {
+                            break next;
+                        }
+                    }
+                    Is::Nothing if make => {
+                        let made = here.changing(may_open, |here| here.make(name))?;
+                        let there = |err: &io::Error| err.kind() == ErrorKind::AlreadyExists;
+                        made.or_else(|err| if there(&err) { Ok(()) } else { Err(not(&at, err)) })?;
+                    }
+                    Is::Nothing => {
+                        here.changing(may_open, |here| here.held.may_be_written())?
+                            .map_err(|err| not(&here.at, err))?;
+                        return Ok((Is::Nothing, None));
+                    }
+                    is if last && !make => return Ok((is, None)),
+                    // A file, where a folder is to be.
+                    _ if make => return Err(not(&at, ErrorKind::NotADirectory.into())),
+                    _ => return Ok((Is::Other, None)),
+                }
+            };
+        }
+        Ok((Is::Folder, Some(here)))
+    }
+
+    /// Does `what` in this folder, and once more with the folder opened to
+    /// whoever owns it where it was shut against them and `may_open`.
+    fn changing(
+        &self,
+        may_open: bool,
+        what: impl Fn(&Folder) -> io::Result<()>,
+    ) -> Result<io::Result<()>, Stopped> {
+        match what(self) {
+            Err(err) if err.kind() == ErrorKind::PermissionDenied => {
+                if !may_open {
+                    return Err(Stopped::Shut(self.at.clone()));
+                }
+                self.opens_to_us().map_err(|err| Stopped::Not(self.at.clone(), err))?;
+                Ok(what(self))
+            }
+            came => Ok(came),
+        }
+    }
+}
+
+/// The names of a path that goes only down, one after another.
+fn names_of(within: &Path) -> io::Result<Vec<OsString>> {
+    let down = |part| match part {
+        Component::Normal(name) => Ok(name.to_os_string()),
+        _ => Err(io::Error::new(ErrorKind::InvalidInput, "it does not go only down from the folder")),
+    };
+    within.components().map(down).collect()
+}

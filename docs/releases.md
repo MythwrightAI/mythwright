@@ -64,6 +64,20 @@ next release's notes when that is made.
     in again outside the factory.
   - A package of your own that names `reads` needs `signin` too.
   - Each `codex` agent has an installation id of its own, and no longer yours.
+- **Security: an agent can no longer have another of your files shown through a
+  sign-in that is a link.** If your program's sign-in is a link into a folder an
+  agent works in, that agent could put a link of its own there, to a key of
+  yours. The next agent to start was then shown the key.
+  - One link is followed now, and no second. A sign-in is refused too where it
+    leads into a folder the agent may change, or to what it may only read
+    ([extensions.md](extensions.md), *`signin`*).
+  - **An agent that worked with such a sign-in may now not start.** Its turn says
+    which link it is and what to do: link to the file itself, or keep it where
+    no agent works.
+  - An agent can also no longer have an empty file made in your home by a link in
+    its own, nor get at what it is asked in a private channel it joins later.
+  - An empty file that an agent's program made read-only in its own home is no
+    longer taken away at its next start.
 - **Security: a git repository inside a card's worktree can no longer have the
   factory run a command.** The settings of one that an agent made or cloned
   there, or of a submodule, were gone by when its card was committed, merged or

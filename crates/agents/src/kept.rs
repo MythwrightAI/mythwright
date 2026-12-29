@@ -447,6 +447,7 @@ impl Agents {
         self.forget_said(slot, kept).await;
         // The folder last: gone, nothing of the channel is the agent's.
         let _ = std::fs::remove_dir_all(self.place_for(slot, kept));
+        self.forget_laid(slot, Some(kept));
     }
 
     /// Forgets what the program of the agent called `slot` remembered

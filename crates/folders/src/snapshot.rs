@@ -654,6 +654,8 @@ fn write(
                 .is_ok_and(|mut files| files.any(|file| file.is_ok_and(|file| file.file_name() != TOKEN)))
         })
         .map(|slot| slot.file_name().to_string_lossy().into_owned())
+        // What the factory keeps of them beside their own is no agent's.
+        .filter(|name| !name.starts_with('.'))
         .collect();
     slots.sort();
     let (mut held, mut left) = (Vec::new(), Vec::new());

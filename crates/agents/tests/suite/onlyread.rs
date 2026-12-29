@@ -78,7 +78,7 @@ fn may_change(folder: &str) -> SlotSpec {
 }
 
 /// Has each of `agents` draw `folder`, which the factory holds for them.
-async fn handed(walled: &Walled, folder: &Path, agents: &[&str]) {
+pub(crate) async fn handed(walled: &Walled, folder: &Path, agents: &[&str]) {
     let new = agents::NewSignIn {
         name: "team".into(),
         package: "standin".into(),
@@ -96,7 +96,7 @@ async fn handed(walled: &Walled, folder: &Path, agents: &[&str]) {
 }
 
 /// A folder of its own for a program to be pointed at, outside the factory's.
-fn a_folder() -> PathBuf {
+pub(crate) fn a_folder() -> PathBuf {
     let folder =
         PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("pointed-{}", &kernel::id::secret()[..12]));
     std::fs::create_dir_all(&folder).unwrap();
