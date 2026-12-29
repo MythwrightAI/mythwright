@@ -37,6 +37,7 @@ mod watch;
 mod within;
 mod without;
 mod wrapped;
+mod written;
 
 use std::path::PathBuf;
 use std::sync::Arc;

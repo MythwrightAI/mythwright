@@ -547,7 +547,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     running.sort_unstable();
     assert_eq!(
         running,
-        ["std/board@28", "std/cards@9"],
+        ["std/board@29", "std/cards@9"],
         "the board and what looks after its cards, and nothing for the card"
     );
     let said = |history: &Value| -> Vec<String> {
@@ -674,7 +674,9 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     assert!(fields.iter().all(|topic| kept.contains(&(*topic, true))), "{kept:?}");
     // And that a turn that met its sign-in file being written was tried again (`rewritten.rs`).
     assert!(kept.contains(&("agent.turn.again", true)), "{kept:?}");
-    assert_eq!(kept.len(), 52);
+    // And that a link was taken away where git writes in its repository (`through.rs`, the agents' suite).
+    assert!(kept.contains(&("place.unlinked", true)), "{kept:?}");
+    assert_eq!(kept.len(), 53);
     let instance = rig.read(&format!("/api/processes/{}", applied["instance"].as_str().unwrap())).await;
     assert_eq!(
         instance["instance"]["holds"],
@@ -749,7 +751,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         (&versions[0]["by_name"], versions[0]["by"].as_str().unwrap().starts_with("user:")),
         (&json!("Ada"), true)
     );
-    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@28"), "{history}");
+    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@29"), "{history}");
     assert!(versions[0]["applied"].as_i64().unwrap() >= versions[2]["applied"].as_i64().unwrap());
     let (status, _) = rig.get("/api/processes/in_nothing/versions").await;
     assert_eq!(status, StatusCode::NOT_FOUND);

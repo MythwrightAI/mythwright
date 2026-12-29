@@ -1022,6 +1022,20 @@ placed. A turn's brief says its limit (`brief/memory.md`).
   `place.take`, `place.follows`). A test fails on a shipped blueprint, or Rust
   outside `kernel::git`, that calls git another way. New git needs are an
   action over `kernel::git`.
+- **A git that may write is started through `hosting::written::ready`** (card
+  1894), as `Place::run_with` and `shaped::committed` do. It looks for links
+  where git keeps its files, and starts git behind a wall that lets it write only
+  in the repository and the folder it works in (`security.md`, *The daemon's git
+  writes in no file outside the repository*).
+  - What only reads is listed in `kernel::git` (`READS`). A new word that is not
+    there is taken to write.
+  - Behind that wall `.git/worktrees`, `.lanes` and `.builds` are only there to
+    read, but for a `worktree` or a `maintenance` (`git::lists`). `TMPDIR` is a
+    place that goes with it.
+  - Git behind the wall is started by its holder, so ending the holder is not
+    enough: the group is ended where nobody waits any more (`written::Ends`).
+  - The agents suite's `through.rs` leaves a link at each name git writes, and
+    plays each action of `places` over it.
 - What a blueprint does step by step is a Rust action; steps that only branch
   on a command's answer, or an expression that builds a command line, are a
   missing action.

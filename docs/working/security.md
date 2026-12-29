@@ -1445,10 +1445,57 @@ session. So whoever could have a command run could be the owner.
       terminal of the project that runs in the worktree.
     - So run no service of a project you do not trust in a card's worktree, and
       keep its agents behind their walls.
+- **The daemon's git writes in no file outside the repository** (card 1894). Git
+  keeps files of its own in `.git` and in each worktree's part of it, and follows
+  a link there. Whatever may commit may write there too.
+  - **Each git that writes is started behind a wall of its own**
+    (`hosting::written`). It reads the whole device, and may change only the
+    repository and the folder it works in. The settings, the hooks and the other
+    worktrees are only there to read. A link put there while git runs leads it
+    nowhere else.
+  - **The places git writes are looked at just before.** A link where git keeps a
+    file of its own is taken away, and the work goes on. The step's log says
+    where, and the card does (`place.unlinked`).
+  - A link that a person may have made is left, and git is not asked: `objects`,
+    `refs`, `logs`, `rr-cache`, `packed-refs`, `shallow` and a worktree's
+    `index`. The step fails with what to do. To keep such a folder on another
+    disk, mount it there (`mount --bind`) and do not link it.
+  - **Three things have the look alone**, and no wall: a fetch, a pull or a push,
+    since your ssh and what keeps your passwords write in your home; a commit
+    that your settings have signed (`commit.gpgSign`); and any git where the
+    system holds no such wall, or under `--walls off`. Where a wall was to be held
+    and could not be, the step's log says so.
+  - **There, what still runs at that moment is a limit.** It can put a link back
+    between the look and git.
+    - A card's own agent cannot once its turn is over: its program is ended
+      first, with all it started.
+    - A command, a service or a terminal of the project can, and an agent with
+      `git: write` that works in the project's own folder. So let none of a
+      project you do not trust run while it is fetched or pushed, or while your
+      signed commits are made.
+    - What runs with no wall can write your files by itself, and nothing here
+      holds it.
+  - Behind the wall, such a program can still make that git fail, or have it write
+    elsewhere in the same repository.
+  - Your own filters and merge drivers run behind that wall too. One that writes
+    outside the repository, such as a store of large files kept in another folder,
+    fails with `Read-only file system`. Keep its store in the repository.
+  - A merge in a project that was cloned in part fetches what it lacks behind the
+    wall. Where your ssh has to write in your home for that, it fails: fetch the
+    project first, or clone it whole.
+  - Your own git is not held. Before you commit in a card's worktree by hand, look
+    for links in its part of `.git/worktrees`.
+  - Two gits are asked with neither: the first commit of a project the factory
+    has just made, before anything runs in it, and `worktree repair` once a
+    project's folder was moved, which writes only what a wall holds anyway
+    (`projects`).
+  - It costs about 8 ms for each git that writes, and 15 to 25 ms for a card kept
+    or merged (measured 29 December 2026, a debug build).
 - **What still runs with no wall** (from a clean environment all the same,
   below): the factory's own upkeep (`system`),
   which runs what the program says and nothing a project wrote; the
-  daemon's git (`kernel::git`, no hooks, no `fsmonitor`); a package's own
+  daemon's git where it only reads, and the few that write without one, said
+  above (`kernel::git`, no hooks, no `fsmonitor`); a package's own
   program for its declared actions (`extensions::performed`); an agent
   told `--no-wall`; the owner's commands where their project's setting
   says `wall = "off"` or no wall can be held; everybody's under `--walls

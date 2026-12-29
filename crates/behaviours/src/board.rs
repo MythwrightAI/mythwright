@@ -19,7 +19,7 @@ use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 pub const NAME: &str = "std/board";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "A project's board: its cards, its columns and where they are kept.";
-pub const VERSION: &str = "28";
+pub const VERSION: &str = "29";
 
 /// The columns a board starts with, left to right.
 pub const COLUMNS: [&str; 5] = ["backlog", "ready", "doing", "review", "done"];
@@ -105,14 +105,15 @@ pub fn behaviour() -> Stands {
 /// kinds a card of it may be part of (`parents`, 24), and before a card
 /// said which stages it skips and goes through (`skips`, `through`, 25), and
 /// before a card said where its change can be tried (`try`, 26), and before
-/// its history said its branch, its commits and where it landed (27). A
+/// its history said its branch, its commits and where it landed (27), and
+/// before it said that a link was taken away in its repository (28). A
 /// board applied under one
 /// goes on under what it is now: what it lacks is given it as the daemon
 /// starts (`setup::kinds`, `setup::released`, `setup::grown`, which pairs
 /// `after` with `blocking` and fills it from what the cards wait on, and
 /// gives a `status` that says no colours those of the columns that ship).
-pub fn was() -> [Stands; 12] {
-    ["16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27"].map(|version| {
+pub fn was() -> [Stands; 13] {
+    ["16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -359,6 +360,7 @@ pub fn history() -> Value {
         "card.pushed": "its branch {branch} was sent to {remote}",
         "card.proposed": "a pull request was opened for it: {url}",
         "card.unkept": "what was changed could not be committed: {why}",
+        "place.unlinked": "a link was where git keeps a file of its own ({at}), as a program that works there may leave one: it was taken away before git wrote there",
         "card.left": "it was left for a person[, having been sent back {rounds} times][: {why}]",
         "card.waits": "{why}",
         "card.council": "{said}",

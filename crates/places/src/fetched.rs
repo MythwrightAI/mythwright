@@ -49,8 +49,14 @@ impl Said {
 
 /// Asks git `asked` of the repository in `dir`, for at most `within`.
 async fn ask(dir: &Path, asked: &[&str], within: Duration) -> Result<Said, Error> {
-    let mut command = tokio::process::Command::from(git::git(dir));
-    command.args(asked).kill_on_drop(true);
+    let mut command = git::git(dir);
+    command.args(asked);
+    answer(command, asked, within).await
+}
+
+async fn answer(command: std::process::Command, asked: &[&str], within: Duration) -> Result<Said, Error> {
+    let mut command = tokio::process::Command::from(command);
+    command.kill_on_drop(true);
     match tokio::time::timeout(within, command.output()).await {
         Ok(Ok(output)) => Ok(Said {
             ok: output.status.success(),
@@ -99,6 +105,26 @@ pub async fn branches(project: &str, dir: Result<PathBuf, Error>) -> Result<Valu
     }
 }
 
+/// The words that ask every remote, for the git that is here.
+async fn every_remote() -> Vec<&'static str> {
+    let mut asking = tokio::process::Command::from(git::asking_version());
+    let said = tokio::time::timeout(LISTING, asking.kill_on_drop(true).output()).await;
+    let version =
+        said.ok().and_then(Result::ok).and_then(|said| git::version(&String::from_utf8_lossy(&said.stdout)));
+    git::leaving_no_fetch_head(&["fetch", "--all", "--prune", "--no-recurse-submodules"], version.as_ref())
+}
+
+/// Asks `asked`, which speaks to remotes, of the repository in `dir`, once
+/// each place git would write there was looked at (`hosting::written`):
+/// what it said, and where a link was taken away.
+async fn reach(dir: &Path, asked: &[&str]) -> Result<(Said, Vec<String>), Error> {
+    let mut command = git::git(dir);
+    command.args(asked);
+    let ready = hosting::written::ready(&hosting::Walls::Open, dir, command, asked, false)
+        .map_err(Error::unavailable)?;
+    Ok((answer(ready.git, asked, FETCHING).await?, ready.taken))
+}
+
 /// Asks every remote of `project`'s repository in `dir` what it has now,
 /// and says what that brought: by the remotes' branches before and after,
 /// never by what git printed. How long it took is measured
@@ -112,8 +138,8 @@ pub async fn fetch(journal: &Journal, project: &str, dir: &Path) -> Result<Value
     }
     let before = listed(dir).await?;
     let started = Instant::now();
-    let mut said =
-        ask(dir, &["fetch", "--all", "--prune", "--no-recurse-submodules"], LISTING.max(FETCHING)).await?;
+    let asked = every_remote().await;
+    let (mut said, mut taken) = reach(dir, &asked).await?;
     // Another git holding a lock had done nothing: it is asked again, for a while.
     // In the world's time, as that git keeps it (`git::Waited`).
     let mut waited = git::Waited::default();
@@ -123,7 +149,9 @@ pub async fn fetch(journal: &Journal, project: &str, dir: &Path) -> Result<Value
             break;
         }
         waited.moment().await;
-        said = ask(dir, &["fetch", "--all", "--prune", "--no-recurse-submodules"], FETCHING).await?;
+        let again = reach(dir, &asked).await?;
+        said = again.0;
+        taken.extend(again.1);
     }
     let took = started.elapsed().as_secs_f64() * 1000.0;
     journal.measure("project.fetched", &[("project", project)], took, said.ok);
@@ -137,7 +165,10 @@ pub async fn fetch(journal: &Journal, project: &str, dir: &Path) -> Result<Value
     }
     let after = listed(dir).await?;
     let came = git::fetched(&before, &after);
-    Ok(
-        json!({ "project": project, "said": came.said(), "fetched": came, "remotes": remotes, "branches": after }),
-    )
+    let mut says = came.said();
+    if !taken.is_empty() {
+        let at = taken.iter().map(|at| format!("`{at}`")).collect::<Vec<_>>().join(", ");
+        says.push_str(&format!(". A link was where git keeps a file of its own, and was taken away: {at}"));
+    }
+    Ok(json!({ "project": project, "said": says, "fetched": came, "remotes": remotes, "branches": after }))
 }

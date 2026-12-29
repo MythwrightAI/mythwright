@@ -51,6 +51,7 @@ pub mod wall;
 mod watch;
 mod without;
 pub mod wrapped;
+pub mod written;
 
 use std::collections::HashMap;
 use std::path::PathBuf;

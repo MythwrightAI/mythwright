@@ -293,9 +293,22 @@ pub fn events() -> Vec<EventSpec> {
             String,
             "what is wrong with it",
         ).field("package",String,"the package folder, or installation for a batch"),
+        // Said by `places`, whose actions are registered with the agents'.
+        EventSpec::new(
+            "place.unlinked",
+            "A link was where git keeps a file of its own, in the repository of a piece of work, and was taken away \
+             before git was asked to write there: git makes none, so a program that worked there had left it.",
+        )
+        .field("card", String, "the piece of work git was being asked for, a card's id where it is a card")
+        .maybe("project", String, "its project")
+        .field("at", String, "where each was, from the top of the project")
+        .field("count", Int, "how many"),
     ];
     // Who may be told of each: whoever may see the agents, what they run on
     // and what they sign in with (never the sign-in itself, which no event
-    // carries).
-    behaviour::events::heard(all, &[("agent", "agents:read"), ("package", "agents:read")])
+    // carries). What was found in a card's repository is the board's.
+    behaviour::events::heard(
+        all,
+        &[("agent", "agents:read"), ("package", "agents:read"), ("place", "board:read")],
+    )
 }

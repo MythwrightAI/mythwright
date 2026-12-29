@@ -131,21 +131,28 @@ fn path_in(said: &[u8]) -> PathBuf {
     return PathBuf::from(String::from_utf8_lossy(&said[..ends]).into_owned());
 }
 
+/// Where git asked in `dir`, a whole path, works, as it finds that from there:
+/// the top of the files, and the folder it keeps what is that worktree's in.
+pub(crate) fn asked_in(dir: &Path) -> Option<(PathBuf, PathBuf)> {
+    dir.ancestors().find_map(|top| {
+        let own = top.join(".git");
+        if own.is_file() {
+            return led_by(&own).map(|own| (top.to_path_buf(), own));
+        }
+        // One with no files beside it is its own folder.
+        let is_all = |at: &Path| kernel::git::is_one(at) && at.join("objects").is_dir();
+        let own = [own.as_path(), top].into_iter().find(|at| is_all(at))?;
+        Some((top.to_path_buf(), own.to_path_buf()))
+    })
+}
+
 /// The folder that all worktrees of the repository `project` is in share,
 /// whole, as git finds it from there: its own; that of the repository it is
 /// itself a worktree or a submodule of, where its `.git` is a file; or that
 /// of the one it is a folder of.
-fn common_of(project: &Path) -> Option<PathBuf> {
+pub(crate) fn common_of(project: &Path) -> Option<PathBuf> {
     let project = whole::whole(project).ok()?;
-    let found = project.ancestors().find_map(|dir| {
-        let own = dir.join(".git");
-        if own.is_file() {
-            return led_by(&own);
-        }
-        // One with no files beside it is its own folder.
-        let is_all = |at: &Path| kernel::git::is_one(at) && at.join("objects").is_dir();
-        [own.as_path(), dir].into_iter().find(|at| is_all(at)).map(Path::to_path_buf)
-    })?;
+    let (_, found) = asked_in(&project)?;
     // The daemon's git is told where one of the project's own is (`kernel::git::own`).
     let own = whole::same(&found, &project.join(".git"));
     let says = if own { None } else { std::fs::read(found.join(COMMON)).ok() };
@@ -217,14 +224,14 @@ pub const LANES: &str = ".lanes";
 /// person's git runs; the settings and hooks of what is inside it from
 /// elsewhere; and remotes as they were once written down. With them, what
 /// the branches of pieces of work are called.
-const FOLDERS: [&str; 5] = ["hooks", "modules", "remotes", "branches", NAMES];
+pub(crate) const FOLDERS: [&str; 5] = ["hooks", "modules", "remotes", "branches", NAMES];
 
 /// The file that leads git from a worktree's part to the repository, and
 /// from a repository's own folder to another's where it has one.
-const COMMON: &str = "commondir";
+pub(crate) const COMMON: &str = "commondir";
 
 /// The folder of a repository's own that has a part for each worktree.
-const PARTS: &str = "worktrees";
+pub(crate) const PARTS: &str = "worktrees";
 
 /// What git would run or go by, in a repository's own folder: shown as it
 /// is, whatever else there may be changed. Asked once [`holds`] said that

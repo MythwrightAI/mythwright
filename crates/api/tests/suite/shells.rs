@@ -52,6 +52,12 @@ const LET_THROUGH: &[(&str, &str, &str)] = &[
          program that holds walls, which only Linux has. It starts no program of anybody's",
     ),
     (
+        "crates/hosting/src/written.rs",
+        "\"/bin/sh\", \"-c\", \":\"",
+        "the same trial of the wall the factory's own git writes behind, which shows the whole device to read and \
+         so is another one: a command that does nothing. It starts no program of anybody's",
+    ),
+    (
         "crates/ran/src/limited.rs",
         "vec![\"/bin/sh\".into(), \"-c\".into(), script, \"sh\".into()]",
         "a page's block of code held to the system's own limits of a process (memory, the processor, a file's \

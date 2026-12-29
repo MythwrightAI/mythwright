@@ -651,6 +651,7 @@ page events/part.updated.md
 page events/part.vouched.md
 page events/part.waiting.md
 page events/pipeline.due.md
+page events/place.unlinked.md
 page events/poll.failed.md
 page events/pool.freed.md
 page events/pool.refused.md
