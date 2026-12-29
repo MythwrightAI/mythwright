@@ -22,7 +22,7 @@ use crate::walls::Walled;
 use crate::{ada, soon};
 
 /// What is in `folder`, by name.
-fn inside(folder: &Path) -> Vec<String> {
+pub(crate) fn inside(folder: &Path) -> Vec<String> {
     let there = std::fs::read_dir(folder).unwrap();
     let mut names: Vec<String> =
         there.map(|entry| entry.unwrap().file_name().into_string().unwrap()).collect();
@@ -72,13 +72,13 @@ async fn a_link_the_agent_put_in_its_home_has_nothing_made_where_it_leads() {
 
 /// A turn of `builder`'s that does `first`, says so in its project, and then
 /// waits to be told to go on; and does `then`.
-struct AtWork {
+pub(crate) struct AtWork {
     turn: String,
     gate: PathBuf,
 }
 
 impl AtWork {
-    async fn begun(walled: &Walled, first: &str, then: &str) -> AtWork {
+    pub(crate) async fn begun(walled: &Walled, first: &str, then: &str) -> AtWork {
         let (gate, asked) = (walled.project().join("gate"), walled.project().join("asked"));
         let request = TurnRequest {
             slot: "builder".into(),
@@ -94,7 +94,7 @@ impl AtWork {
         AtWork { turn, gate }
     }
 
-    async fn goes_on(self, walled: &Walled) -> TurnInfo {
+    pub(crate) async fn goes_on(self, walled: &Walled) -> TurnInfo {
         // Open both ways, which waits for nobody, and until the turn is over:
         // what is written is lost where nobody has it open.
         let mut lets_go = std::fs::File::options().read(true).write(true).open(&self.gate).unwrap();

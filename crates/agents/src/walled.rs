@@ -175,13 +175,7 @@ impl Agents {
         // For a turn of a kept channel, the one that is that channel's.
         let own = self.home_for(&slot.name, kept);
         // Why it is not to be started after all, where something is so.
-        let mut cannot = None;
-        match kept {
-            Some(_) => cannot = self.of_its_own(&slot.name, &own).err(),
-            None => {
-                let _ = std::fs::create_dir_all(&own);
-            }
-        }
+        let cannot = self.home_made(&slot.name, kept).err();
         if let Some(home) = &home {
             shown.never(home);
             shown.put(&own, home);
@@ -270,13 +264,11 @@ impl Agents {
                 // It works in the folder that is its own, and what it
                 // kept of each kept channel is in there: not for a turn
                 // of anything else. Hidden whether or not it has kept
-                // anything yet, and so there first: it could make the
-                // folder itself, and leave something in it for the turns
-                // of a channel to come.
-                let of_kept = config.home.join(&slot.name).join(crate::kept::PLACES);
+                // anything yet: it could make the folder itself, and leave
+                // something in it for the turns of a channel to come. The
+                // folder is made right before the start (`crate::laid`).
                 if kept.is_none() {
-                    cannot = self.of_its_own(&slot.name, &of_kept).err();
-                    shown.hide(&of_kept);
+                    shown.hide_within(&config.home.join(&slot.name), Path::new(crate::kept::PLACES));
                 }
             }
         }
@@ -308,17 +300,13 @@ impl Agents {
         let mut inherits = Vec::new();
         // Whether a folder its program is pointed at is one of its own.
         let mut in_place = false;
-        let mut points_at = |shown: &mut Shown, folder: &Path| match pointed_at(shown, &needs, &own, folder) {
-            Ok(own) => in_place |= own,
-            Err(why) => cannot = Some(why),
-        };
         match handed {
             Some(handed) => {
                 for folder in &handed.folders {
                     // One that is not its own is every such agent's.
                     match *folder == own {
                         true => shown.change(folder),
-                        false => points_at(&mut shown, folder),
+                        false => in_place |= pointed_at(&mut shown, &needs, &own, folder),
                     }
                 }
             }
@@ -355,7 +343,7 @@ impl Agents {
                 for folder in named {
                     let folder = PathBuf::from(folder);
                     if folder.is_absolute() && folder.is_dir() {
-                        points_at(&mut shown, &folder);
+                        in_place |= pointed_at(&mut shown, &needs, &own, &folder);
                     }
                 }
             }
@@ -444,33 +432,22 @@ impl Agents {
 /// change, and what it only reads. The person's own program goes by what else
 /// is in the real one with no wall, or every agent that draws it does. Whole,
 /// where its package does not tell its sign-in from the rest. Says whether it
-/// is the agent's own, or why nothing may be shown there.
-fn pointed_at(
-    shown: &mut Shown,
-    needs: &Needs,
-    own: &Path,
-    folder: &Path,
-) -> std::result::Result<bool, String> {
+/// is the agent's own.
+///
+/// What is in the agent's home is the agent's to change, and a link it made
+/// there leads, on this device, wherever it says: shown, that would be shown
+/// to it. So nothing is looked up there now, and the folder is made right
+/// before the start, in the place of a link on the way to it (`crate::laid`).
+fn pointed_at(shown: &mut Shown, needs: &Needs, own: &Path, folder: &Path) -> bool {
     let within = needs.folder();
     match within {
-        Some(within) => shown.put_in_place_of(&folder_in(own, within)?, folder),
+        Some(within) => {
+            let own = kernel::whole::whole(own).unwrap_or_else(|_| own.to_path_buf());
+            shown.put_in_place_of(&own.join(within), folder);
+        }
         None => shown.change(folder),
     }
     needs.signin_within().for_each(|signin| shown.share_in(folder, signin));
     needs.reads_within().for_each(|read| shown.share_in_to_read(folder, read));
-    Ok(within.is_some())
-}
-
-/// The folder `within` of `own`, which is an agent's to change, made where it
-/// is not there. A link the agent made there leads, on this device, wherever
-/// it says: shown, that would be shown to it. So a link on the way is taken
-/// away, and a folder made in its place; and where that cannot be, nothing is
-/// shown and the sentence says why.
-pub(crate) fn folder_in(own: &Path, within: &Path) -> std::result::Result<PathBuf, String> {
-    crate::laid::without_links(own, within)?;
-    let folder = own.join(within);
-    std::fs::create_dir_all(&folder).map_err(|err| {
-        format!("the folder `{}` could not be made, in what is the agent's own ({err})", folder.display())
-    })?;
-    Ok(folder)
+    within.is_some()
 }

@@ -1052,6 +1052,15 @@ says what to do with it. It is not tried again. Refused is a link that leads:
 For settings (`reads`, below) only the first two hold. It is safest to keep a
 sign-in where it is, or to link it into a folder no agent works in.
 
+One honest set-up is stopped by this: a sign-in kept in a folder that the
+agent's own row also lists under `reads`. An example is `~/dotfiles`, listed so
+that the agent finds your tools, with the sign-in in it and a link to that.
+The agent may only read the folder, and would change the sign-in through the
+link. Do one of these:
+
+- move the sign-in out of the folder, back to where the program keeps it;
+- or list in the row only the folders in it that the agent needs.
+
 The rest of what the program keeps (its history, its conversations, and
 settings that `reads` does not name) belongs to that home. So a sign-in
 renewed in one home is the one every other home reads, and the program sees

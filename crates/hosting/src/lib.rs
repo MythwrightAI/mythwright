@@ -22,6 +22,7 @@ pub mod machine;
 pub mod measured;
 pub mod memory;
 pub mod named;
+pub mod opened;
 pub mod outlives;
 pub mod owned;
 pub mod placed;

@@ -2,7 +2,7 @@
 //! taken away before a program is started in one.
 //!
 //! To lay a file over a home, what holds the wall first makes an empty one
-//! there that nobody may write (`hosting::wall::left_behind`), and leaves it.
+//! there that nobody may write (`hosting::opened::Is::Left`), and leaves it.
 //! While something is laid on it each time it is never seen. Once nothing is
 //! (a package no longer names the file, the person took theirs away or signed
 //! out), it is what the program finds at a name that should be its own, and
@@ -98,7 +98,7 @@ impl Agents {
             return there;
         };
         let needs = self.extension(&slot.adapter).map(|package| package.wall.clone());
-        let laying = self.laying(&slot.name, kept, needs);
+        let laying = self.laying(slot, kept, needs);
         let home = (slot.name.clone(), kept.map(str::to_string));
         let (at_work, id) = (self.inner.at_work.clone(), id.to_string());
         behind.readies = Some(Readies(Arc::new(move |shown: &Shown| {

@@ -21,6 +21,16 @@ pub struct Laid {
 }
 
 impl Shown {
+    /// Each folder in `own`, a home of the program's own as this device has it,
+    /// that is shown in place of one the program is pointed at, from the top of
+    /// that home ([`Shown::put_in_place_of`]): to be there before the start.
+    pub fn put_from(&self, own: &Path) -> Vec<PathBuf> {
+        let own = real(own);
+        let put = self.given.iter().filter(|given| self.own.contains(&given.at));
+        let within = put.filter_map(|given| given.from.as_ref()?.strip_prefix(&own).ok());
+        within.filter(|within| !within.as_os_str().is_empty()).map(Path::to_path_buf).collect()
+    }
+
     /// Each place in `own`, a home or a folder of the program's own as this
     /// device has it, that something is laid on, wherever in the view it is
     /// seen. Not what is laid in something nearer that is itself laid there: a

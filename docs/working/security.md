@@ -2670,12 +2670,42 @@ An id does not say whose something in the Trash is where two projects have had i
   sets a wall up it has the whole device at `/oldroot`. A link an agent wrote
   so in its home had an empty file made in the person's, under any name. So
   each link on the way to such a place is taken away before a start
-  (`without_links`), that name included.
-  - Also while another program of the agent is at work there: what was laid in
-    its view is on the file, and not on the link.
-  - Left open: such a program can put one back in the moment until the holder
-    comes to it. An empty file, or empty folders, may then be made where the
-    person may write. Nothing is shown by it and nothing is written over.
+  (`Folder::without_links`), that name included. Also while another program of
+  the agent is at work there: what was laid in its view is on the file, and not
+  on the link.
+- **Nothing is looked at or changed in a home by its path** while a wall is
+  readied (`hosting::opened`). A program at work there can put a link in a
+  folder's place between two things the daemon does. By a path the second was
+  then done in the person's folder: their own sign-in was taken away so.
+  - Each folder on the way is opened within the one before, by no link
+    (`openat`, `O_NOFOLLOW`). What is taken away, made or given another mode is
+    a name in the folder held open, or that folder.
+  - It begins at a folder no program behind a wall can put another in the place
+    of: the ordinary home, which is bound in every view, or the agent's own
+    folder. New code that changes something in a home begins there too.
+  - A link that is back each time it is taken away ends the start after a few
+    tries, with a sentence.
+  - While another program of the agent is at work there, links are taken away
+    and folders made, and no more. No file is taken away and no mode changed. A
+    start that needs a folder opened, which the agent shut against writing, is
+    refused until that program has ended.
+  - Writing an agent's standing instructions (`crates/agents/src/told.rs`) still
+    goes by a path. That is to go the same way.
+- **What is left open is the moment until the holder follows a path itself.** A
+  program of the same agent, at work in the home, can put a link back in it.
+  The daemon itself removes and changes nothing of the person's then. The
+  holder, which runs as them, can:
+  - **It can empty any file they may write.** It looks whether the place it lays
+    something on is there, and where it is not makes it, which empties what is
+    there by then (`creat`). A program that puts a link there and takes it away
+    in a loop had a file nothing names emptied by 445 of 500 starts, played on
+    29 December 2026 with bubblewrap 0.11.1. It takes a second start in the
+    same home, such as a try beside a turn. No option of the holder's closes it:
+    `--bind-fd` is for what is shown, and not for where.
+  - It may make an empty file or empty folders where the person may write.
+  - Where a folder of the home is shown in place of one the program is pointed
+    at, the program that starts may be shown, to change, what the link leads to.
+    `--bind-fd` would close this one.
 - An agent of no project works in the folder that its kept channels' homes are
   in (`kept`). At each start that is not of such a channel that folder is
   hidden, and made first where it is not there. Otherwise the agent could make
@@ -2690,9 +2720,10 @@ An id does not say whose something in the Trash is where two projects have had i
     makes there is found by the person's program or by another agent.
   - The agent may put a link where that folder of its home is. Bound from the
     device, it would show whatever it leads to. So a link on the way is taken
-    away before each start (`folder_in`), also where the agent shut its home
-    against writing. Where it cannot be, nothing is started. Whatever else is
-    bound from an agent's home needs the same.
+    away and the folder made right before each start (`Folder::folder`), also
+    where the agent shut its home against writing. Where it cannot be, nothing
+    is started. The path is planned as it is written, and never looked up in the
+    home. Whatever else is bound from an agent's home needs the same.
   - Being in the home is no reason to refuse where a link there leads, as for
     the home itself (`Shown::leads_to_what_is_never`).
 - Only an agent on a package that names no `signin`, or whose `signin` is the

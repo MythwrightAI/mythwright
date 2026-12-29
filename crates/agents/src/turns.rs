@@ -63,8 +63,8 @@ impl Agents {
                 .ok_or_else(|| format!("its project `{project}` is gone"))?,
             (None, None) => self.inner.config.home.join(&slot.name),
             (None, Some(kept)) => {
-                let place = self.place_for(&slot.name, kept);
-                self.of_its_own(&slot.name, &place)?
+                self.place_made(&slot.name, kept, "")?;
+                self.place_for(&slot.name, kept)
             }
         };
         let Some(cwd) = cwd else { return Ok(base) };
@@ -678,9 +678,8 @@ impl Agents {
             };
             let held = drawn.as_ref().map(|drawn| drawn.name.clone());
             let mut env = self.environment(&slot);
-            let home = self.home_for(&slot.name, turn.kept.as_deref());
-            let home_of_its_own = home.clone();
-            let handed = match drawn.as_ref().map(|drawn| self.hand(drawn, &slot, home)) {
+            let home_of_its_own = self.home_for(&slot.name, turn.kept.as_deref());
+            let handed = match drawn.as_ref().map(|drawn| self.hand(drawn, &slot, turn.kept.as_deref())) {
                 Some(Ok(handed)) => Some(Arc::new(handed)),
                 Some(Err(why)) => {
                     if let Some(drawn) = drawn {

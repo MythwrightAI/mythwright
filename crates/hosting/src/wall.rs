@@ -246,22 +246,6 @@ fn real(path: &Path) -> PathBuf {
     there.next().unwrap_or_else(|| path.to_path_buf())
 }
 
-/// Whether `path` is what the holder of a wall made to lay a file on, in a
-/// folder that had none of the name, and left there: an empty file that
-/// nobody may write (0444). A link to one is not.
-#[cfg(unix)]
-pub fn left_behind(path: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    path.symlink_metadata()
-        .is_ok_and(|meta| meta.is_file() && meta.len() == 0 && meta.permissions().mode() & 0o7777 == 0o444)
-}
-
-/// Nothing holds a wall there, and nothing is left.
-#[cfg(not(unix))]
-pub fn left_behind(_: &Path) -> bool {
-    false
-}
-
 impl Shown {
     /// A view for a program started in `work`, which is given nothing yet.
     pub fn starting_in(work: &Path) -> Shown {
@@ -323,6 +307,13 @@ impl Shown {
         self.given.push(Given { at: real(path), from: None, access: Access::Hidden });
     }
 
+    /// The same of `within` in the folder `own`, which is the program's to
+    /// change: by that very name, whatever it is now. A link the program left
+    /// there is not looked behind, and is taken away before the start.
+    pub fn hide_within(&mut self, own: &Path, within: &Path) {
+        self.given.push(Given { at: real(own).join(within), from: None, access: Access::Hidden });
+    }
+
     /// The file at `path` reads as nothing and cannot be written, whether
     /// or not there is one: for a file that something outside the wall
     /// would act on if it were made (a repository's settings for one of
@@ -349,11 +340,18 @@ impl Shown {
     /// shared in ([`Shown::share_in`]). A folder that is, or holds, one that
     /// is never shown whole is refused as it is anywhere, when the wall is
     /// made: covered, it would take the home's own place.
+    ///
+    /// `own` is a folder of the program's home, and is taken as it is said:
+    /// what is there is the program's to change, and a link it left would be
+    /// shown for what it leads to. Whoever keeps the home makes the folder
+    /// right before the start ([`Shown::put_from`]).
     pub fn put_in_place_of(&mut self, own: &Path, folder: &Path) {
-        match self.holds_what_is_never(&real(folder)) {
-            true => self.change(folder),
-            false => self.put(own, folder),
+        if self.holds_what_is_never(&real(folder)) {
+            return self.change(folder);
         }
+        let at = real(folder);
+        self.own.push(at.clone());
+        self.given.push(Given { at, from: Some(own.to_path_buf()), access: Access::Change });
     }
 
     /// Share one entry under a home replaced by `put`. Follow links on

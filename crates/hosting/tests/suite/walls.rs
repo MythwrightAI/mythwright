@@ -327,23 +327,26 @@ fn a_folder_a_program_is_pointed_at_is_its_own_there_and_a_link_in_it_is_followe
 
 #[test]
 fn what_a_holder_makes_to_lay_a_file_on_is_told_from_what_anybody_else_does() {
+    use hosting::opened::{Folder, Is};
     use std::os::unix::fs::PermissionsExt;
     let dir = scratch("laid-on");
     let own = dir.join("slots/one/home");
     let file = own.join(".tool/neither");
     put(&file, "");
+    let tool = Folder::at(&own.join(".tool")).unwrap();
+    let is = |name: &str| tool.is(name.as_ref()).unwrap();
     let of_mode = |mode| std::fs::set_permissions(&file, std::fs::Permissions::from_mode(mode)).unwrap();
     for (mode, left) in [(0o644, false), (0o400, false), (0o555, false), (0o444, true)] {
         of_mode(mode);
-        assert_eq!(hosting::wall::left_behind(&file), left, "{mode:o}");
+        assert_eq!(is("neither") == Is::Left, left, "{mode:o}");
     }
     let link = own.join(".tool/link");
     std::os::unix::fs::symlink(&file, &link).unwrap();
-    assert!(!hosting::wall::left_behind(&link) && !hosting::wall::left_behind(&own.join("not-there")));
+    assert_eq!((is("link"), is("not-there")), (Is::Link, Is::Nothing));
     of_mode(0o644);
     std::fs::write(&file, "something").unwrap();
     of_mode(0o444);
-    assert!(!hosting::wall::left_behind(&file));
+    assert_eq!(is("neither"), Is::Other);
     std::fs::remove_dir_all(dir).unwrap();
 }
 

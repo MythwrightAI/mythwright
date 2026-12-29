@@ -383,21 +383,6 @@ impl Agents {
         }
     }
 
-    /// `place`, made where it is not there, in the folder that is `slot`'s:
-    /// where an agent of no project works, and may have left a link before
-    /// what is kept there was held from it (`Agents::behind`). None is
-    /// followed.
-    pub(crate) fn of_its_own(
-        &self,
-        slot: &str,
-        place: &std::path::Path,
-    ) -> std::result::Result<PathBuf, String> {
-        let of_the_slot = self.inner.config.home.join(slot);
-        let within =
-            place.strip_prefix(&of_the_slot).map_err(|_| format!("{}: not {slot}'s", place.display()))?;
-        crate::walled::folder_in(&of_the_slot, within)
-    }
-
     /// The kept channel `slot` is asked nowhere but in, by its id, where
     /// it is in one that says so of its agents. Never handed to
     /// anybody: what is said of it names no channel.

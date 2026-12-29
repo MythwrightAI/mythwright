@@ -26,16 +26,26 @@
 //! A home from before there were records has none until its next start. What
 //! may be the holder's there is then written down by the rule there was:
 //! every such file in the folders its package names.
+//!
+//! **Nothing in a home is looked at or changed by its path.** A program at work
+//! there could put a link in the place of a folder between the two, and have
+//! the daemon do to a file of the person's what it meant for one of the
+//! agent's. The home is held open, and everything goes on from there
+//! ([`hosting::opened`]). And while another program of the agent is at work in
+//! it, no more is done than a start cannot do without: a link on the way is
+//! taken away and a folder made in its place. What would take more than that
+//! is refused until that program has ended.
 
 use std::collections::BTreeSet;
 use std::io;
 use std::path::{Path, PathBuf};
 
 use hosting::Shown;
-use hosting::wall::left_behind;
+use hosting::opened::{Folder, Is, Stopped};
 
-use crate::Agents;
+use crate::kept::PLACES;
 use crate::walled::Needs;
+use crate::{Agents, Slot};
 
 /// The folder of the records, beside the agents' own: no agent can be called
 /// it (a name has no dot), and none is shown it.
@@ -43,8 +53,15 @@ const RECORDS: &str = ".laid";
 
 /// One home, and what readying it goes by.
 pub(crate) struct Laying {
+    /// The folder that is the agent's, which its homes are in.
+    top: PathBuf,
     /// The home, on this device.
     own: PathBuf,
+    /// Where it is from `top`, for one that is a kept channel's.
+    of_a_channel: Option<PathBuf>,
+    /// Whether the agent works in `top` itself, and is not shown its homes
+    /// for kept channels there.
+    works_in_top: bool,
     /// Where what was made in it is written down.
     record: PathBuf,
     /// What the agent's package says, where it has one.
@@ -53,15 +70,55 @@ pub(crate) struct Laying {
 
 impl Agents {
     /// The home `slot` has for `kept`, or its ordinary one, to be readied.
-    pub(crate) fn laying(&self, slot: &str, kept: Option<&str>, needs: Option<Needs>) -> Laying {
+    pub(crate) fn laying(&self, slot: &Slot, kept: Option<&str>, needs: Option<Needs>) -> Laying {
+        let (top, own) = (self.inner.config.home.join(&slot.name), self.home_for(&slot.name, kept));
+        let of_a_channel = kept.and_then(|_| Some(own.strip_prefix(&top).ok()?.to_path_buf()));
+        Laying {
+            own: kernel::whole::whole(&own).unwrap_or(own),
+            top,
+            of_a_channel,
+            works_in_top: slot.project.is_none() && kept.is_none(),
+            record: self.record_of(&slot.name, kept),
+            needs,
+        }
+    }
+
+    /// The home `slot` has for `kept`, or its ordinary one, there from now on.
+    /// The ordinary one is made and looked at by its path: it is bound in the
+    /// view of every program of the agent, which then cannot put another there,
+    /// and a person may have it on another disk, by a link.
+    pub(crate) fn home_made(&self, slot: &str, kept: Option<&str>) -> Result<PathBuf, String> {
         let own = self.home_for(slot, kept);
-        Laying { own: kernel::whole::whole(&own).unwrap_or(own), record: self.record_of(slot, kept), needs }
+        match kept {
+            Some(kept) => self.place_made(slot, kept, "home")?,
+            None => std::fs::create_dir_all(&own).map_err(|err| format!("{}: {err}", own.display()))?,
+        }
+        Ok(own)
+    }
+
+    /// Makes `within`, in the folder that is `slot`'s own for the kept channel
+    /// `kept`, where it is not there. By no link: an agent of no project works
+    /// in the folder all of it is in, and may have left one before what is
+    /// kept there was held from it (`Agents::behind`).
+    pub(crate) fn place_made(&self, slot: &str, kept: &str, within: &str) -> Result<(), String> {
+        let top = self.inner.config.home.join(slot);
+        let made = std::fs::create_dir_all(&top).and_then(|()| Folder::at(&top));
+        let made = made.map_err(|err| format!("{}: {err}", top.display()))?;
+        let place = Path::new(PLACES).join(kept).join(within);
+        made.folder(&place, false).map(|_| ()).map_err(|stopped| match stopped {
+            Stopped::Shut(at) => format!(
+                "`{}` is shut against writing, and what the agent is to have for that channel is in it. Let it be \
+                 written again (`chmod u+rwx`)",
+                at.display()
+            ),
+            other => why(other),
+        })
     }
 
     fn record_of(&self, slot: &str, kept: Option<&str>) -> PathBuf {
         let of = self.records_of(slot);
         match kept {
-            Some(kept) => of.join(crate::kept::PLACES).join(format!("{kept}.json")),
+            Some(kept) => of.join(PLACES).join(format!("{kept}.json")),
             None => of.join("home.json"),
         }
     }
@@ -85,26 +142,39 @@ impl Laying {
     /// Readies the home for a wall that shows `shown`, where `alone` says
     /// whether no other program of the agent is at work in it: only then is a
     /// file taken away, since what is laid on it in another's view goes from
-    /// that view with it. The sentence says why nothing may be started.
+    /// that view with it, and a folder the agent shut opened. The sentence
+    /// says why nothing may be started.
     pub(crate) fn before_a_start(&self, shown: &Shown, alone: bool) -> Result<(), String> {
-        let laid = shown.laid_in(&self.own);
-        for place in &laid {
-            without_links(&self.own, &place.within)?;
+        if self.works_in_top {
+            self.held(&self.top)?.folder(Path::new(PLACES), alone).map_err(why)?;
         }
-        let over: BTreeSet<PathBuf> =
-            laid.into_iter().filter(|place| place.file).map(|place| place.within).collect();
+        let home = match &self.of_a_channel {
+            Some(within) => self.held(&self.top)?.folder(within, alone).map_err(why)?,
+            None => self.held(&self.own)?,
+        };
+        for folder in shown.put_from(&self.own) {
+            home.folder(&folder, alone).map_err(why)?;
+        }
+        // What the holder is about to make is what is not there yet.
+        let (mut over, mut keeps) = (BTreeSet::new(), BTreeSet::new());
+        for place in shown.laid_in(&self.own) {
+            let is = home.without_links(&place.within, alone).map_err(why)?;
+            if place.file && is == Is::Nothing {
+                keeps.insert(place.within.clone());
+            }
+            if place.file {
+                over.insert(place.within);
+            }
+        }
         let was = self.written()?;
-        // What the holder is about to make.
-        let mut keeps: BTreeSet<PathBuf> =
-            over.iter().filter(|file| self.own.join(file).symlink_metadata().is_err()).cloned().collect();
-        for file in was.clone().unwrap_or_else(|| self.by_the_rule_before()) {
-            let is_left = self.is_left(&file);
+        for file in was.clone().unwrap_or_else(|| self.by_the_rule_before(&home)) {
+            let left = home.look(&file).filter(|(_, _, is)| *is == Is::Left);
             // One that is no longer as the holder left it is the program's own
             // now, and one that is gone is nobody's.
             let stays = match over.contains(&file) {
                 _ if !alone => true,
-                true => is_left,
-                false => is_left && std::fs::remove_file(self.own.join(&file)).is_err(),
+                true => left.is_some(),
+                false => left.is_some_and(|(folder, name, _)| folder.take_away(&name).is_err()),
             };
             if stays {
                 keeps.insert(file);
@@ -123,11 +193,11 @@ impl Laying {
         })
     }
 
-    /// Whether `file` of the home is as the holder leaves one, and is come to
-    /// by no link, which may lead into the person's home.
-    fn is_left(&self, file: &Path) -> bool {
-        let by_a_link = file.ancestors().any(|part| self.own.join(part).is_symlink());
-        !by_a_link && left_behind(&self.own.join(file))
+    /// The folder at `path` held open, which is one no program of the agent
+    /// can put another in the place of ([`Agents::home_made`]).
+    fn held(&self, path: &Path) -> Result<Folder, String> {
+        Folder::at(path)
+            .map_err(|err| format!("`{}`, the agent's own, could not be opened ({err})", path.display()))
     }
 
     /// What is written down; `None` where nothing is yet. One that cannot be
@@ -146,7 +216,7 @@ impl Laying {
     /// What may be a holder's in a home there is no record of: directly in a
     /// folder the package says its program keeps, or that its sign-in or what
     /// it only reads is in, or one it keeps that is a file.
-    fn by_the_rule_before(&self) -> BTreeSet<PathBuf> {
+    fn by_the_rule_before(&self, home: &Folder) -> BTreeSet<PathBuf> {
         let Some(needs) = &self.needs else { return BTreeSet::new() };
         let kept = needs.keeps.iter().map(PathBuf::from);
         let of_those = needs.signin.iter().chain(&needs.reads).filter_map(|file| Path::new(file).parent());
@@ -156,10 +226,12 @@ impl Laying {
             .chain(kept.clone())
             .collect();
         let within = folders.iter().flat_map(|folder| {
-            let there = std::fs::read_dir(self.own.join(folder)).into_iter().flatten().flatten();
-            there.map(|entry| folder.join(entry.file_name()))
+            let there = home.look(folder).and_then(|(around, name, _)| around.within(&name).ok()?);
+            let names = there.and_then(|there| there.names().ok()).unwrap_or_default();
+            names.into_iter().map(|name| folder.join(name))
         });
-        kept.chain(within).filter(|file| self.is_left(file)).collect()
+        let is_left = |file: &PathBuf| home.look(file).is_some_and(|(_, _, is)| is == Is::Left);
+        kept.chain(within).filter(is_left).collect()
     }
 }
 
@@ -169,41 +241,24 @@ fn only_within(files: &BTreeSet<PathBuf>) -> bool {
     files.iter().all(|file| !file.as_os_str().is_empty() && file.components().all(down))
 }
 
-/// Takes away each link on the way from `own`, which is an agent's to change,
-/// to `within` in it, that name included.
-pub(crate) fn without_links(own: &Path, within: &Path) -> Result<(), String> {
-    let mut place = own.to_path_buf();
-    for part in within.components() {
-        place.push(part);
-        if !place.is_symlink() {
-            continue;
-        }
-        let taken = std::fs::remove_file(&place).or_else(|err| {
-            // The agent may have shut the folder the link is in.
-            let folder = place.parent().filter(|_| err.kind() == io::ErrorKind::PermissionDenied);
-            open_to_us(folder.ok_or(err)?)?;
-            std::fs::remove_file(&place)
-        });
-        taken.map_err(|err| {
-            format!(
-                "`{}` is a link the agent made in its own home, where something is to be shown to it, and could not \
-                 be taken away ({err}). Take it away by hand",
-                place.display()
-            )
-        })?;
+/// Why nothing is started, where something in what is the agent's own could
+/// not be seen to.
+fn why(stopped: Stopped) -> String {
+    match stopped {
+        Stopped::Turned(at) => format!(
+            "`{}`, in the agent's own home, was a link again each time the link there was taken away. A program of the \
+             agent is at work there and puts it back. Ask again once that one has ended",
+            at.display()
+        ),
+        Stopped::Shut(at) => format!(
+            "`{}`, in the agent's own home, is shut against writing, and something is to be laid there. It is not \
+             opened while another program of the agent is at work there. Ask again once that one has ended",
+            at.display()
+        ),
+        Stopped::Not(at, err) => format!(
+            "`{}`, in the agent's own home, could not be made ready for what is to be shown there ({err}). Look at \
+             what is there",
+            at.display()
+        ),
     }
-    Ok(())
-}
-
-/// Lets whoever owns `folder` write in it, as they may say of what is theirs.
-#[cfg(unix)]
-fn open_to_us(folder: &Path) -> io::Result<()> {
-    use std::os::unix::fs::PermissionsExt;
-    let mode = folder.metadata()?.permissions().mode();
-    std::fs::set_permissions(folder, std::fs::Permissions::from_mode(mode | 0o700))
-}
-
-#[cfg(not(unix))]
-fn open_to_us(_: &Path) -> io::Result<()> {
-    Ok(())
 }
