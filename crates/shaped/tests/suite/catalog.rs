@@ -98,6 +98,24 @@ fn a_blueprint_written_in_rust_is_read_as_a_loaded_one_the_same_with_the_setting
         format!("std/working {segments}"),
     ];
     assert_eq!(naming, wanted);
+    // And the words that stand there for something else, where a name alone is asked for (`Setting::words`).
+    let mut words = Vec::new();
+    for setting in shipped.all().flat_map(|one| one.meta().takes.iter().map(move |takes| (one.meta(), takes)))
+    {
+        let (meta, setting) = setting;
+        let said = setting.words.iter().map(|(of, words)| format!("{} {of}: {}", meta.name, words.join(" ")));
+        words.extend(said);
+    }
+    words.sort();
+    words.dedup();
+    let usual = format!("{} {}", agents::reacting::USUAL, agents::reacting::NONE);
+    let wanted = [
+        format!("std/agent activates: {usual}"),
+        format!("std/fleet activates: {usual}"),
+        "std/fleet does: plan work review".into(),
+        format!("std/role activates: {usual}"),
+    ];
+    assert_eq!(words, wanted);
     // As a project's own copy of one is said by its text, and read as it is loaded (card 1865).
     for one in shipped.all().filter(|one| !named_by(one.meta()).is_empty()) {
         let read = modules::said::meta(&modules::said::meta_json(one.meta())).unwrap();

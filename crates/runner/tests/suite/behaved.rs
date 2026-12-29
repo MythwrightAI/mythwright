@@ -57,6 +57,7 @@ pub(crate) fn setting(name: &str, kind: &str, default: Value) -> Setting {
         optional: false,
         offers: None,
         offers_in: Vec::new(),
+        words: Default::default(),
     }
 }
 

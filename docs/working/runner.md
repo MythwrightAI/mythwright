@@ -44,7 +44,8 @@ happens when the daemon stops in the middle of any of this is in
   is of: what ships finds every version, and a text somebody loaded only
   what its own project finds (`Engine::may_name`; [security.md](security.md),
   *Where a person or an agent names a version*, and what follows it). An
-  action that uses `apply` for a step asks `Engine::may_begin_for` first.
+  action that uses `apply` for a step asks `Engine::may_begin_for` first,
+  which asks a name with no version too where it is begun in another project.
 - How an instance comes to a text is one rule, held by `Engine::reapply`
   (`update.rs`) for every kind of asker (`Asker`): its steps run again, it
   takes the text where it is (`current.rs`), or it is carried over

@@ -38,6 +38,18 @@ fn a_setting_names_blueprints_whole_or_in_the_cells_of_each_row_it_is_handed() {
 }
 
 #[test]
+fn a_word_said_for_something_else_names_no_blueprint_where_it_is_one_and_does_in_any_other_cell() {
+    let words = |of: &str| [(of.to_string(), vec!["work".to_string(), "usual".into()])].into();
+    let whole = Setting { words: words("a"), ..setting(Some("blueprints"), &[]) };
+    assert_eq!(begun(&whole, json!(["usual", "b@1", "c"])), json!([["b@1", {}], ["c", {}]]));
+
+    let cells = Setting { words: words("does"), ..setting(None, &["does", "review"]) };
+    assert_eq!(begun(&cells, json!([{ "does": "work", "review": "work" }])), json!([["work", {}]]));
+    // With a version it is a blueprint's, whatever the word.
+    assert_eq!(begun(&cells, json!({ "does": "work@2" })), json!([["work@2", {}]]));
+}
+
+#[test]
 fn what_a_row_hands_is_a_mapping_or_lines_of_a_name_and_a_value() {
     let cases = [
         (json!({ "a": [1] }), json!({ "a": [1] })),

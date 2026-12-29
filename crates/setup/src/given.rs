@@ -85,21 +85,39 @@ async fn set_up(cx: &ActionCx, studio: &Studio, args: &Fields) -> ActionResult {
 /// who may open what the step's own project does not find. Beside them, a
 /// sentence for each of those, in the words a row is left out in whose
 /// blueprint nobody has.
+///
+/// What needs such a row is given where the project has what the row
+/// names already, which would tell that it has: a row whose blueprint is
+/// not there for the step names none from here on ([`NOBODYS`]). One
+/// everybody has, such as the board that ships, is there or not as ever.
 pub(crate) async fn may_begin(
     cx: &ActionCx,
     project: &str,
     mut rows: Vec<Row>,
 ) -> kernel::Result<(Vec<Row>, Vec<String>)> {
+    let (engine, nobody) = (cx.engine(), cx.principal().opening_alone(None));
     let mut unfound = Vec::new();
-    for row in rows.iter_mut().filter(|row| row.on) {
+    for row in &mut rows {
+        // Of one that is off only the name is asked: nothing is handed to it.
+        let with = if row.on { row.with.clone() } else { Fields::new() };
         let named = (given_as(row), Some(project));
-        if let Err(why) = cx.engine().may_begin_for(cx.process(), named, &row.with, cx.principal()).await {
+        let Err(why) = engine.may_begin_for(cx.process(), named, &with, cx.principal()).await else {
+            continue;
+        };
+        if row.on {
             unfound.push(setups::failed(row, project, &why.message, brand::CLI));
-            row.on = false;
+        }
+        row.on = false;
+        if engine.source_named_by(given_as(row), None, &nobody).await.is_none() {
+            row.behaviour = NOBODYS.to_string();
         }
     }
     Ok((rows, unfound))
 }
+
+/// What a row names whose blueprint is not there for whoever asks: no
+/// blueprint can be called so.
+const NOBODYS: &str = "@";
 
 /// What a project was `given`, with `unfound` first among what was left out.
 pub(crate) fn leaving(mut given: Value, mut unfound: Vec<String>) -> Value {

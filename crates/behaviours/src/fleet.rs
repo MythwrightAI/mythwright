@@ -18,7 +18,8 @@ use serde_json::{Map, Value, json};
 
 use crate::stage::{Handler, handler, heard, heard_or, heard_text};
 use crate::stepped::{
-    Did, SEGMENT_CELLS, STAGE_CELLS, Stands, Steps, ended, naming, naming_in, one_of, shown, takes,
+    ACTIVATES_WORDS, Did, SEGMENT_CELLS, STAGE_CELLS, STAGE_WORDS, Stands, Steps, ended, naming, naming_in,
+    one_of, shown, takes, wording,
 };
 use crate::tables;
 
@@ -130,6 +131,8 @@ const SAYS: &[&str] = &[
 fn named(settings: Vec<Setting>) -> Vec<Setting> {
     let settings = naming(naming(settings, "review"), "proposal");
     let settings = naming_in(naming_in(settings, "agents", &["activates"]), "stages", STAGE_CELLS);
+    let settings = wording(settings, "agents", "activates", ACTIVATES_WORDS);
+    let settings = wording(settings, "stages", "does", STAGE_WORDS);
     naming_in(naming_in(settings, "segments", SEGMENT_CELLS), "gate", SEGMENT_CELLS)
 }
 

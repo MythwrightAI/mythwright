@@ -1,5 +1,7 @@
 //! What a behaviour says of itself.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -233,6 +235,10 @@ pub struct Setting {
     /// the same, and so is what the row's `with` hands them ([`Setting::begins`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub offers_in: Vec<String>,
+    /// The words said there for something else, by the setting's own name or by the cell of a row: `work` of a stage's
+    /// `does`. What takes the setting never looks one up as a blueprint, whoever has one called that.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub words: BTreeMap<String, Vec<String>>,
 }
 
 /// What a setting, or a field of a table, may say it names (`offers`).

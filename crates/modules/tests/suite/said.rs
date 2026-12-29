@@ -18,7 +18,7 @@ fn a_meta_is_read_with_its_settings_what_it_hears_and_its_cases_and_written_back
             { "name": "into", "kind": "table" },
             { "name": "begins", "kind": "list", "default": [], "offers": "blueprints" },
             { "name": "plain", "offers": null },
-            { "name": "rows", "kind": "list", "default": [], "offers_in": ["does", "review"] },
+            { "name": "rows", "kind": "list", "default": [], "offers_in": ["does", "review"], "words": { "does": ["work"] } },
         ],
         "hears": [
             { "name": "moved", "on": "card.moved", "where": { "to": "review" }, "turn": "card" },
@@ -43,6 +43,7 @@ fn a_meta_is_read_with_its_settings_what_it_hears_and_its_cases_and_written_back
     assert_eq!(named, [false, false, false, false, false, true, false, false]);
     // And one that is handed rows whole, in those of their cells it says (card 1892).
     assert_eq!(meta.takes[7].offers_in, ["does", "review"]);
+    assert_eq!(meta.takes[7].words["does"], ["work"]);
     assert_eq!(meta.hears[0].matches["to"], json!("review"));
     assert_eq!(meta.hears[0].turn.as_deref(), Some("card"));
     // Its handler is called what it says, and the rest by their places.
@@ -135,6 +136,10 @@ fn a_meta_that_is_not_one_is_refused_with_what_is_wrong_in_it() {
         (
             json!({ "name": "x", "takes": [{ "name": "a", "offers_in": "does" }] }),
             "its setting `a` offers in \"does\", where that is a list of a row's cells, by name",
+        ),
+        (
+            json!({ "name": "x", "takes": [{ "name": "a", "words": ["work"] }] }),
+            "its setting `a` has the words [\"work\"], where those are a list for itself or for a row's cell",
         ),
         (
             json!({ "name": "x", "hears": [{ "on": "card.moved", "where": { "to": { "in": [1] } } }] }),

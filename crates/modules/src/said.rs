@@ -9,6 +9,8 @@
 //! outcomes and actions are names. Whether each action it may decide is
 //! one of the registry's is for whoever runs it, which knows them.
 
+use std::collections::BTreeMap;
+
 use behaviour::{Kind, Meta};
 use serde_json::{Value, json};
 
@@ -252,10 +254,21 @@ fn setting(value: &Value) -> Result<Value, String> {
             format!("its setting `{name}` offers in {cells}, where that is a list of a row's cells, by name")
         })?,
     };
+    // And the words said there for something else, by the setting or the cell (`words: { does: ["work"] }`).
+    let words = value.get("words").cloned().unwrap_or(Value::Null);
+    let words: BTreeMap<String, Vec<String>> = match words {
+        Value::Null => BTreeMap::new(),
+        words => serde_json::from_value(words.clone()).map_err(|_| {
+            format!(
+                "its setting `{name}` has the words {words}, where those are a list for itself or for a row's cell, \
+                 each by its name"
+            )
+        })?,
+    };
     let default = if default.is_null() { None } else { Some(default) };
     Ok(json!({
         "name": name, "kind": kind, "default": default, "sentence": sentence, "optional": optional,
-        "choices": choices, "label": label, "offers": offers, "offers_in": offers_in,
+        "choices": choices, "label": label, "offers": offers, "offers_in": offers_in, "words": words,
     }))
 }
 

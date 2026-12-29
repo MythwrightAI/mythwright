@@ -29,7 +29,7 @@ impl Setting {
     /// Each blueprint `value`, handed to this setting, names to be begun.
     pub fn begins(&self, value: &Value) -> Vec<Begins> {
         let mut found: Vec<Begins> = match self.names_blueprints() {
-            true => names_in(value).into_iter().map(|name| Begins { name, with: Map::new() }).collect(),
+            true => self.names(&self.name, value).map(|name| Begins { name, with: Map::new() }).collect(),
             false => Vec::new(),
         };
         let rows = match value {
@@ -37,16 +37,20 @@ impl Setting {
             row => std::slice::from_ref(row),
         };
         for row in rows.iter().filter_map(Value::as_object) {
-            found.extend(begun_by(row, self.offers_in.iter().map(String::as_str)));
+            let with = handed(row.get(WITH).unwrap_or(&Value::Null));
+            for cell in &self.offers_in {
+                let names = self.names(cell, row.get(cell).unwrap_or(&Value::Null));
+                found.extend(names.map(|name| Begins { name, with: with.clone() }));
+            }
         }
         found
     }
-}
 
-/// Each blueprint the cells `cells` of `row` name, handed what the row's `with` says.
-pub fn begun_by<'a>(row: &Map<String, Value>, cells: impl Iterator<Item = &'a str>) -> Vec<Begins> {
-    let named = cells.filter_map(|cell| row.get(cell)).flat_map(names_in);
-    named.map(|name| Begins { name, with: handed(row.get(WITH).unwrap_or(&Value::Null)) }).collect()
+    /// The names `value` says in `of`, this setting or a cell of a row, but the words that are none there (`words`).
+    fn names<'a>(&'a self, of: &str, value: &Value) -> impl Iterator<Item = String> + use<'a> {
+        let words = self.words.get(of).map(Vec::as_slice).unwrap_or_default();
+        names_in(value).into_iter().filter(move |name| !words.contains(name))
+    }
 }
 
 /// What a `with` hands: a mapping as it is, or lines of `name=value` as a

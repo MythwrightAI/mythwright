@@ -32,13 +32,18 @@ next release's notes when that is made.
   project has, those the factory keeps and those that ship, whoever it runs
   as. A version of another project is answered as one that is not there, also
   where it is handed to a blueprint that ships or named in a followed
-  settings file.
+  settings file. A name with no version is asked too, where it is begun in
+  another project than the blueprint's own.
+  - **This narrows the hole and does not close it yet.** A step of such a
+    blueprint can still write another project's version into a row, or give it
+    to an agent, and it is then begun from there. Until that is closed, load
+    only blueprints whose writer you trust with every project you open.
 - **This stops working, on purpose:** a blueprint loaded in one project that
-  begins another project's version by its number (`recipe@2`), also where you
-  open both. So does a project's own copy of a shipped blueprint that takes
-  such a number from a row. Load that version in the project that uses it:
-  `mw blueprint load <name> <file> --project <project>`. What is running
-  already goes on.
+  begins another project's version by its number (`recipe@2`), or that
+  project's own by its name alone there, also where you open both. So does a
+  project's own copy of a shipped blueprint that takes such a number from a
+  row. Load that version in the project that uses it: `mw blueprint load
+  <name> <file> --project <project>`. What is running already goes on.
 - **Security: an agent behind its wall can no longer change the settings of
   your own program.** Such settings can name commands, which your program then
   ran with no wall. It was open for agents signed in as whoever runs the

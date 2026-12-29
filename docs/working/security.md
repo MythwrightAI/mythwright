@@ -1647,6 +1647,11 @@ An id does not say whose something in the Trash is where two projects have had i
   hidden version and one nobody has are refused alike. A new cell that
   names a blueprint to begin says `offers: blueprints`, or is added to
   that list.
+- What the points below say of a loaded text's step **narrows the hole and
+  does not close it**, until mythwright-1805 is in. Such a step may still
+  write a hidden name into a row, or give it to an agent (`record.set`,
+  `agent.ensure`), and is asked nothing there. What begins it from the row
+  is what ships, which is asked nothing either.
 - A **step** that names a version is asked by whose text it is of (card
   1892, `Names::Step` in `reach.rs`). A step of what ships names what a
   row or a setting says, whose writer was asked, and is asked nothing. A
@@ -1669,6 +1674,20 @@ An id does not say whose something in the Trash is where two projects have had i
   `project.begin`, `interview.start` and `compare.start`. A new action
   that begins a blueprint by a name it is handed does the same, or goes
   through `apply_within`.
+- **A name with no version** hides nothing by itself (`Engine::hides`): it
+  finds what the project it is begun in has. In the step's own project it
+  goes on, there or not yet. `interview.start` and `project.begin` may
+  begin it in another project, where that project's own comes first. So
+  `may_begin_for` asks there of what is found, both what is to be begun
+  and what is handed over, and refuses a name nobody has in the same words.
+  What ships and what the factory keeps are found by their names alone.
+- Where that project has its own copy of a blueprint that ships, a loaded
+  text from outside is refused the name. The one that ships is not begun
+  in its place, since the project chose its own. That one thing is told.
+- A row left out so names nothing from then on (`given::may_begin`): what
+  needs it would else be given only where the project runs it already.
+- `call`, `start`, `instance.start`, `project.set_up` and `compare.start`
+  begin only in the project of their step, whatever they are told.
 - A setting may name blueprints too, which what takes it begins and asks
   nobody. Such a setting says `offers: "blueprints"` (`Setting::offers`):
   `activates` of `std/agent` and `std/role`, `review` and `proposal` of
@@ -1679,6 +1698,11 @@ An id does not say whose something in the Trash is where two projects have had i
   `set_up` of `std/starter`, `test` of `std/contended`. What a row hands
   the blueprint it names (`with`) is read by that one's own marks, however
   deep (`Engine::named_in`).
+- A word said there for something else is listed with the mark
+  (`Setting::words`): `plan`, `work` and `review` in a stage's `does`,
+  `usual` and `none` in `activates`. It is never looked up, so nothing is
+  asked of it. A mark that leaves one out has it refused as no blueprint
+  where it is handed over in another project.
 - Each version named so is asked of whoever hands it, somebody or a step,
   before anything is made (`Engine::may_name_in`, `may_hand`). A
   comparison's way asks the same of its `with`, and so does a row of a
@@ -1708,9 +1732,6 @@ An id does not say whose something in the Trash is where two projects have had i
   Trash. Such a door hands the apply its source, found by the factory
   (`Engine::source_written`). The factory's own programs are asked
   nothing.
-- Not asked yet (mythwright-1805): a step of a loaded text that writes such
-  a name into a row or gives it to an agent (`record.set`,
-  `agent.ensure`).
 - Tests: the API suite's `ownbegun.rs` and `ownstepped.rs`, and the small
   suites of `runner` (`named.rs`, `ownstep.rs`), `behaviour`
   (`naming.rs`), `setup` (`ownstep.rs`), `comparisons` (`asked.rs`),

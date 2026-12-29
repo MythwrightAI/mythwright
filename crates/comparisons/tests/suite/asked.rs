@@ -412,6 +412,20 @@ async fn a_loaded_text_starts_none_with_a_way_that_its_own_project_does_not_find
         assert!(hidden.contains("test/shops@1"), "{hidden}");
         assert_eq!(hidden, starts(true, "tones", of, nobodys).await.replace("@9", "@1"));
     }
+    // Nor by its name alone for the project that has it: a comparison is of the project its step is of, and no other.
+    let elsewhere = async |named: &str| {
+        let way = json!({ "name": "a", "blueprint": named });
+        let with = json!({ "name": "tones", "project": "shop", "of": "test/work", "ways": [way] });
+        let text = plan("own-starts", &[], vec![tolerated("start", "compare.start", with)], json!({}));
+        rig.planned.add_for("yard", text.clone());
+        let request = runner::Apply { force: true, ..rig.request(text, json!({})) };
+        let applied = rig.engine.apply(request).await.unwrap();
+        let run = rig.engine.wait_run(applied.run.as_ref().unwrap()).await.unwrap();
+        run.steps[0].error.clone().unwrap_or_default().replace(named, "<name>")
+    };
+    let hidden = elsewhere("test/shops").await;
+    assert!(!hidden.is_empty());
+    assert_eq!(hidden, elsewhere("test/nobodys").await);
     assert!(rig.compared.comparisons(None).await.is_empty(), "nothing was started");
 
     // A step of what ships names what a row says; and a loaded text, one that is hidden from nobody.

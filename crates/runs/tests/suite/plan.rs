@@ -157,6 +157,7 @@ fn made(name: &str, takes: &[&str], env: Value, steps: Vec<Step>, outputs: Value
             optional: false,
             offers: None,
             offers_in: Vec::new(),
+            words: Default::default(),
         })
         .collect();
     let env = env.as_object().cloned().unwrap_or_default();
@@ -281,6 +282,20 @@ impl Behaviours for Planned {
             Some(one) if version.is_none_or(|version| version == one.meta().version) => Ok(one),
             _ => Err(format!("there is no blueprint called `{name}`")),
         }
+    }
+
+    /// By its name alone, one kept for a project is found in that project and in no other.
+    fn find_for(
+        &self,
+        project: Option<&str>,
+        name: &str,
+        version: Option<&str>,
+    ) -> Result<Arc<dyn Behaviour>, String> {
+        let kept_for = self.kept_for.lock().unwrap().get(name).cloned();
+        if version.is_none() && kept_for.is_some_and(|kept_for| project != Some(kept_for.as_str())) {
+            return Err(format!("there is no blueprint called `{name}`"));
+        }
+        self.find(name, version)
     }
 
     /// What is kept for a project was loaded for it by somebody.

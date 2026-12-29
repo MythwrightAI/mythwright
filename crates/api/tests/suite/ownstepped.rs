@@ -2,7 +2,8 @@
 //! finds what the project it runs in finds, whoever it runs as, and another project's version is one nobody has, in
 //! the same words, by whatever begins it: somebody at a door, a stage or a segment of a fleet the owner applied, a
 //! pipeline. So is one handed to a blueprint that ships, one named in a settings file that is followed, and one an
-//! agent set up by a project's own text is told. What a row names of its own project's goes on as it did.
+//! agent set up by a project's own text is told. What a row names of its own project's goes on as it did. Begun in
+//! another project, a name with no version is asked there of what it finds.
 //!
 //! The setup is `ownhidden`'s: Grace opens `yard` alone, and `shop` has `recipe@soup-1`, whose text says `Zanzibar`.
 //! In a fleet's play it is the other way about: the fleet is the shop's, and the yard keeps the recipe.
@@ -173,6 +174,83 @@ async fn a_step_of_a_loaded_blueprint_still_begins_its_own_projects_version_the_
         let soup = cooked(&rig, &rig.token, "shop", json!({ "how": how })).await;
         assert_eq!(why(&soup), "", "the shop's own by {how}: {soup}");
     }
+}
+
+/// A text of somebody's own whose one step asks the action it is told to with what it is told, and says what came.
+const GUEST: &str = r#"var meta = {
+  name: "guest", version: "own-1", does: ["interview.start", "project.begin"], ends: ["on"],
+  takes: [{ name: "asks", kind: "text" }, { name: "handing", kind: "table", default: {} }],
+};
+
+function next(view) {
+  var asked = (view.done || []).filter(function (one) { return one.key === "asked"; })[0];
+  if (!asked || asked.status === "in hand") {
+    return { do: [{ key: "asked", do: view.about.asks, with: view.about.handing }] };
+  }
+  return { end: "on", said: { why: asked.why || "", out: asked.output || {} } };
+}
+"#;
+
+/// What `guest@own-1`, applied in the yard by Ada, came to as it asked `asks` with `handing`.
+async fn visited(rig: &Rig, asks: &str, handing: Value) -> Value {
+    let body = json!({
+        "blueprint": "guest@own-1", "project": "yard", "params": { "asks": asks, "handing": handing }, "wait": true,
+        "key": format!("guest-{}", kernel::id::secret()),
+    });
+    let applied = rig.send("/api/apply", body).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    applied["finished"]["outputs"].clone()
+}
+
+#[tokio::test]
+async fn a_step_of_a_loaded_blueprint_begins_in_another_project_none_of_its_own_by_its_name_alone() {
+    let (rig, _) = yard().await;
+    load_for(&rig, "yard", GUEST).await;
+    // The shop's own of what the factory has too.
+    load_for(&rig, "shop", &text("bread", "soup-2", "Zanzibar")).await;
+    let row = |blueprint: &str, with: Value| json!({ "name": "Shop", "set_up": [{ "name": "x", "blueprint": blueprint, "with": with }] });
+    // As what is to be begun, in a marked setting, in a row's cell, and in what a row hands on.
+    let ways = |named: &str| {
+        let hand = json!({ "role": "hand", "activates": [named] });
+        let rows = json!({ "rows": [{ "name": "hand", "blueprint": "std/role", "with": hand }] });
+        [
+            ("interview.start", json!({ "project": "shop", "blueprint": named })),
+            ("project.begin", row(named, json!({}))),
+            ("project.begin", row("std/role", hand)),
+            ("project.begin", row("std/fleet", json!({ "stages": [{ "title": "x", "does": named }] }))),
+            ("project.begin", row("std/project", rows)),
+        ]
+    };
+    let there = |name: &str| {
+        ["recipe", "bread", "std/role", "std/fleet", "std/project"].contains(&kernel::text::unversioned(name))
+    };
+    let before = begun(&rig, there).await;
+    for hidden in ["recipe", "bread"] {
+        for ((asks, handing), (_, nobodys)) in ways(hidden).into_iter().zip(ways("broth")) {
+            let came = visited(&rig, asks, handing.clone()).await.to_string();
+            let says =
+                [format!("there is no blueprint called `{hidden}`"), format!("names `{hidden}`, which is")];
+            assert!(says.iter().any(|says| came.contains(says)), "{asks} {handing}: {came}");
+            reads_none("of what came", &came, &["Zanzibar", "soup-1", "soup-2"]);
+            assert_eq!(came, visited(&rig, asks, nobodys).await.to_string().replace("broth", hidden));
+        }
+    }
+    assert_eq!(begun(&rig, there).await, before, "something was begun");
+
+    // In its own project a name alone is what it was, and so is what everybody has in another and in a new one.
+    let salad = json!({ "name": "Yard", "set_up": [{ "name": "x", "blueprint": "salad" }] });
+    let came = visited(&rig, "project.begin", salad).await;
+    assert!(came["out"]["set_up"]["x"].is_string(), "{came}");
+    let ships = row("std/role", json!({ "role": "hand", "count": 0, "activates": ["usual"] }));
+    let came = visited(&rig, "project.begin", ships).await;
+    assert!(came["out"]["set_up"]["x"].is_string(), "{came}");
+    let annex = json!({ "name": "Annex", "set_up": ["board", "docs", "fleet"] });
+    let came = visited(&rig, "project.begin", annex).await;
+    let given = &came["out"]["set_up"];
+    for name in ["board", "docs", "fleet"] {
+        assert!(given[name].is_string(), "{name}: {came}");
+    }
+    assert_eq!(given["left"], Value::Null, "{came}");
 }
 
 /// Blueprints that ship and begin what they are handed, each handed `named` where it takes a name.

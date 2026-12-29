@@ -297,6 +297,7 @@ impl Engine {
         (params, had): (&Fields, Option<&Fields>),
         by: &Principal,
     ) -> Result<()> {
+        // What a step begins so is begun in its own project, where a name alone finds nothing hidden.
         let new = self.newly_named((source, project), params, had);
         if new.is_empty() {
             return Ok(());
@@ -314,6 +315,14 @@ impl Engine {
     /// blueprint `name`, for `project`, and what `params` hand it. Every
     /// such action asks this before it makes anything, or a loaded text
     /// would find through it what its own project does not.
+    ///
+    /// Such an action may begin it in **another project** than the step's.
+    /// A name alone finds that project's own there, before the factory's
+    /// and what ships. So it is asked there of the version it finds, both
+    /// the one to begin and those handed over, and one nobody has is
+    /// refused here too, in the same words: refused later it would tell the
+    /// two apart. In the step's own project a name alone goes on, there or
+    /// not yet.
     pub async fn may_begin_for(
         &self,
         instance: &str,
@@ -322,12 +331,17 @@ impl Engine {
         by: &Principal,
     ) -> Result<()> {
         let Some(finder) = self.loaded_finder(instance, project, by).await? else { return Ok(()) };
-        if self.hides(name, &finder) {
-            return Err(self.none_called(name, project));
+        let elsewhere = self.project_of(instance, project).await.as_deref() != project;
+        let source = self.source_named(name, project).await;
+        let found = source.as_ref().is_some_and(|source| !self.hides(source, &finder));
+        if self.hides(name, &finder) || (elsewhere && !found) {
+            // Said as for no project: what this one has under the name is not told by the words either.
+            return Err(self.none_called(name, None));
         }
         // One nobody has is refused by the apply, in the same words.
-        let Some(source) = self.source_named(name, project).await else { return Ok(()) };
-        let new = self.newly_named((&source, project), params, None);
+        let Some(source) = source else { return Ok(()) };
+        let mut new = Vec::new();
+        self.named_in((&source, project), params, elsewhere, &mut new);
         self.unfound(&new, project, &finder).await.map_or(Ok(()), Err)
     }
 
@@ -355,12 +369,18 @@ impl Engine {
     /// themselves. So what they find both find: the project alone, and
     /// `by`.
     async fn finder(&self, step: &Step, project: Option<&str>, by: &Principal) -> Principal {
-        let known = match self.whose_now(&step.instance) {
-            None => self.process(&step.instance).await.ok().map(|asked| asked.project),
+        let project = self.project_of(&step.instance, project).await;
+        by.opening_alone(project.as_deref().filter(|project| by.opens(project)))
+    }
+
+    /// The project `instance` runs in, where it runs in one; `project`,
+    /// where it is not known here.
+    async fn project_of(&self, instance: &str, project: Option<&str>) -> Option<String> {
+        let known = match self.whose_now(instance) {
+            None => self.process(instance).await.ok().map(|asked| asked.project),
             known => known,
         };
-        let project = known.as_ref().map_or(project, |known| known.as_deref());
-        by.opening_alone(project.filter(|project| by.opens(project)))
+        known.unwrap_or_else(|| project.map(str::to_string))
     }
 
     /// Whether what `step` names is named by a text somebody loaded: the
@@ -448,10 +468,11 @@ impl Engine {
     }
 
     /// Why one of `new` cannot be handed over: the first that `who` does
-    /// not find in `project`.
+    /// not find in `project`, or that finds there what is hidden from them.
     async fn unfound(&self, new: &[Named], project: Option<&str>, who: &Principal) -> Option<Error> {
         for Named { setting, of, name } in new {
-            if self.source_named_by(name, project, who).await.is_none() {
+            let found = self.source_named_by(name, project, who).await;
+            if found.is_none_or(|source| self.hides(&source, who)) {
                 return Some(Error::invalid(format!(
                     "`{setting}` of `{of}` names `{name}`, which is no blueprint here: `{} blueprint list` says \
                      which there are",
@@ -471,18 +492,25 @@ impl Engine {
         had: Option<&Fields>,
     ) -> Vec<Named> {
         let mut now = Vec::new();
-        self.named_in((source, project), params, &mut now);
+        self.named_in((source, project), params, false, &mut now);
         if let Some(had) = had.filter(|_| !now.is_empty()) {
             let mut before = Vec::new();
-            self.named_in((source, project), had, &mut before);
+            self.named_in((source, project), had, false, &mut before);
             now.retain(|named| !before.contains(named));
         }
         now
     }
 
     /// Each version named in `params`, handed to the blueprint `source`
-    /// names, and in what those they name are handed there.
-    fn named_in(&self, (source, project): (&str, Option<&str>), params: &Fields, found: &mut Vec<Named>) {
+    /// names, and in what those they name are handed there; with those named
+    /// with no version, where they are to be asked too (`alone`).
+    fn named_in(
+        &self,
+        (source, project): (&str, Option<&str>),
+        params: &Fields,
+        alone: bool,
+        found: &mut Vec<Named>,
+    ) {
         let Some(it) = behaviour::of_source(source)
             .and_then(|(name, version)| self.behaviour_found(project, name, Some(version)).ok())
         else {
@@ -490,14 +518,14 @@ impl Engine {
         };
         for setting in &it.meta().takes {
             for begins in params.get(&setting.name).map(|value| setting.begins(value)).unwrap_or_default() {
-                if behaviour::split(&begins.name).is_some() {
+                if alone || behaviour::split(&begins.name).is_some() {
                     let (setting, of) = (setting.name.clone(), it.meta().name.clone());
                     found.push(Named { setting, of, name: begins.name.clone() });
                 }
                 if !begins.with.is_empty()
                     && let Some(source) = self.behaviour_source_in(&begins.name, project)
                 {
-                    self.named_in((&source, project), &begins.with, found);
+                    self.named_in((&source, project), &begins.with, alone, found);
                 }
             }
         }
