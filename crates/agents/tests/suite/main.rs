@@ -25,6 +25,8 @@ mod found;
 mod gitted;
 mod given;
 mod homes;
+#[cfg(unix)]
+mod inner;
 mod kept;
 mod keys;
 mod leaving;

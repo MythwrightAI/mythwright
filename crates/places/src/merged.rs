@@ -215,7 +215,20 @@ async fn in_the_way(
 /// where it does not go in, the project's files and index are as they
 /// were.
 async fn into_project(it: &Place, message: &str, item: &str, branch: &str) -> Result<Merged, ActionError> {
-    let project = &it.project;
+    let beside = it.beside().await?;
+    let merged = merged_in(it, beside.as_deref().unwrap_or(&it.project), message, item, branch).await?;
+    it.brought_in(beside, merged).await
+}
+
+/// What [`into_project`] does in the checkout of the project's branch at
+/// `project`.
+async fn merged_in(
+    it: &Place,
+    project: &Path,
+    message: &str,
+    item: &str,
+    branch: &str,
+) -> Result<Merged, ActionError> {
     let under_way = ["rev-parse", "--verify", "--quiet", "MERGE_HEAD"];
     let mut waited = git::Waited::default();
     loop {

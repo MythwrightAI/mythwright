@@ -322,6 +322,7 @@ mod loaded;
 mod logfiles;
 mod made;
 mod madecopies;
+mod madeinside;
 mod managed;
 mod marked;
 mod measured;

@@ -1363,6 +1363,23 @@ session. So whoever could have a command run could be the owner.
   - It does not hold a command with no wall: the owner's, where the project's
     setting says `wall = "off"` or no wall can be held, and everybody's under
     `--walls off`. What such a command makes there, the daemon goes by.
+- **A repository inside a project is not looked into by the daemon's git** (card
+  1893): a submodule, or one that an agent or a command made in a folder there.
+  Its settings are whoever made it's, and git run in it goes by them
+  (`agents.md`, *Repositories and keys*).
+  - Your own git does look into it. `git status` in a lane is enough, and so are
+    most editors that show what changed. Before you use git in a lane that holds
+    one you did not make, read its `.git/config`, or take its `.git` away.
+  - The daemon does not fetch, push or check out submodules with the project,
+    whatever your settings say. Push a submodule's commits yourself, and update
+    it in the project's folder (`git submodule update`) after a merge moved it.
+  - It says that a submodule is at another commit, and no longer that files in
+    it were changed and not committed.
+  - A project that was cloned in part (`git clone --filter`) and has a submodule
+    checked out is merged with nothing fetched. A merge that lacks a file stops
+    and says so: merge that one yourself, or clone the project whole.
+  - Have git 2.45 or newer. An older one cannot be told to fetch nothing, which
+    a merge of a submodule needs for this to hold.
 - **What still runs with no wall** (from a clean environment all the same,
   below): the factory's own upkeep (`system`),
   which runs what the program says and nothing a project wrote; the

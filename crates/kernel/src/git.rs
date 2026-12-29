@@ -45,6 +45,16 @@
 //!   program behind a wall may write there, and what it wrote is not to
 //!   lead a git that is asked with none anywhere else.
 //!
+//! - A repository inside this one is not looked into. Git asks another git
+//!   there, or reads it itself, by the settings of that one: a filter, or
+//!   where what it lacks is fetched from. Whoever made it wrote them, and no
+//!   one setting keeps git out of it. So what goes there because a person's
+//!   settings say so is turned off ([`APART_FROM`]); a question that looks at
+//!   a worktree's files goes through [`outside`]; what joins two histories is
+//!   told to fetch nothing ([`NO_FETCHING`]); and what was changed is put
+//!   forward with each such repository named by itself (`places::inside`).
+//!   Nothing else here may ask `add` or `commit` of a whole worktree.
+//!
 //! Git does not wait at a lock another git holds: it refuses at once. What
 //! that looks like in git's words, how long such a lock is waited for and
 //! what is said when it is still there after that, are here too
@@ -89,6 +99,63 @@ pub const WHO: &[&str] =
 /// and a new project its first commit.
 pub const TELL_WHO: &str = "tell it in the project (git config user.name, and git config user.email)";
 
+/// What git may be set to do that takes it into a repository inside the one
+/// it is asked of, each turned off, whatever the person's settings say:
+/// - to say what changed in one by asking git there (`diff.submodule`), or
+///   to list its commits (`status.submoduleSummary`);
+/// - to check out, fetch and push in each together with the one around it;
+/// - to put away what is changed and not committed before a merge or a
+///   replay, which looks into each. What somebody has not committed is not
+///   the daemon's to put away either.
+///
+/// The last is for what takes no argument for it, such as a commit; a
+/// `.gitmodules` that says otherwise goes before it, so it is never all that
+/// is relied on.
+pub const APART_FROM: &[&str] = &[
+    "diff.submodule=short",
+    "status.submoduleSummary=false",
+    "submodule.recurse=false",
+    "fetch.recurseSubmodules=false",
+    "push.recurseSubmodules=no",
+    "merge.autoStash=false",
+    "rebase.autoStash=false",
+    "diff.ignoreSubmodules=dirty",
+];
+
+/// What a `status` and a `diff` are told, so that of a repository inside
+/// they say whether it is at another commit and ask nothing of its files.
+/// Said as an argument, no `.gitmodules` takes it back.
+const OUTSIDE: &str = "--ignore-submodules=dirty";
+
+/// `asked` of git, held out of the repositories inside the worktree where it
+/// is a question that would look into them. Everything asked of a worktree
+/// goes through this.
+pub fn outside<'a>(asked: &[&'a str]) -> Vec<&'a str> {
+    let mut held = asked.to_vec();
+    if matches!(asked.first(), Some(&("status" | "diff"))) && !asked.contains(&OUTSIDE) {
+        held.insert(1, OUTSIDE);
+    }
+    held
+}
+
+/// The variable a setting of `.gitmodules` that has git look into a
+/// repository inside is answered with (`--config-env`), for what takes no
+/// argument for it: a merge, which looks at every file before it begins.
+pub const LEFT_ALONE: (&str, &str) = ("FACTORY_LEFT_ALONE", "dirty");
+
+/// The variable that has git fetch nothing it finds missing. Where both of
+/// two histories moved a repository inside, git looks for their commits in
+/// it, and one that says it was cloned in part is fetched from wherever and
+/// however its own settings say. A git from before 2.45 does not know it.
+pub const NO_FETCHING: (&str, &str) = ("GIT_NO_LAZY_FETCH", "1");
+
+/// Whether what is asked joins two histories, and so may look for the
+/// commits of a repository inside. Calling one off joins nothing.
+pub fn joins(asked: &[&str]) -> bool {
+    matches!(asked.first(), Some(&("merge" | "rebase" | "revert" | "cherry-pick")))
+        && !asked.contains(&"--abort")
+}
+
 /// The folder of the repository that is `dir`'s own: `.git` in it, whole,
 /// where that is a folder and a repository. Nothing for a worktree of
 /// another, whose `.git` is a file; for a folder inside another's
@@ -129,6 +196,9 @@ pub fn git(dir: &Path) -> Command {
         "-c",
         "maintenance.auto=false",
     ]);
+    for setting in APART_FROM {
+        git.args(["-c", setting]);
+    }
     git.env("GIT_TERMINAL_PROMPT", "0");
     // Git's own word for it: no lock is taken that the asking can do without.
     git.env("GIT_OPTIONAL_LOCKS", "0");
@@ -384,7 +454,8 @@ impl Fetched {
 /// What git is asked for the branch the folder is on and what is changed
 /// there: the porcelain that does not change between versions, each entry
 /// ended by a nul so that no path is taken apart. Read by [`status`].
-pub const STATUS: &[&str] = &["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=normal"];
+pub const STATUS: &[&str] =
+    &["status", OUTSIDE, "--porcelain=v2", "--branch", "-z", "--untracked-files=normal"];
 
 /// How many changed paths are kept of a working tree. A folder nothing
 /// ignores (a build's output) is one untracked line, but a tree with many

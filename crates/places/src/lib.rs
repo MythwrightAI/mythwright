@@ -63,6 +63,10 @@
 //! worktree whose `.git` file leads to a repository that is not the one the
 //! project belongs to: git would go by the settings of that one.
 //!
+//! Nor is a repository inside a place looked into: what it is set to do is
+//! whoever made it's to say ([`inside`]). One the project has none of keeps
+//! the work from being kept until somebody decided what it is to be.
+//!
 //! What a project's Git page shows of its repository as it stands, and
 //! being told that it may have changed, is here too ([`seen`]): it only
 //! reads, and takes no turn.
@@ -92,6 +96,7 @@ pub mod fetched;
 mod follows;
 mod forwarded;
 mod gathered;
+mod inside;
 mod kept;
 mod merged;
 pub mod noted;
@@ -204,6 +209,8 @@ struct Place {
     /// The folder the repository's worktrees share, where it is one, once
     /// asked (`turns`).
     common: tokio::sync::OnceCell<Option<PathBuf>>,
+    /// Whether the project was cloned in part, once asked (`inside`).
+    in_part: tokio::sync::OnceCell<bool>,
     /// A use of the project's folder, held while git is asked there: it
     /// is not moved from under the action.
     _use: runner::WorkdirUse,
@@ -221,8 +228,8 @@ impl Place {
         let (project, held) = cx.workdir_briefly(action).await;
         led(&project, format!("{UNDER}/{item}"))?;
         let branch = branched::usual(&item);
-        let common = tokio::sync::OnceCell::new();
-        let mut place = Place { hosting, git, project, cx, item, branch, common, _use: held };
+        let (common, in_part) = (tokio::sync::OnceCell::new(), tokio::sync::OnceCell::new());
+        let mut place = Place { hosting, git, project, cx, item, branch, common, in_part, _use: held };
         place.branch = place.branch_said(args).await?;
         Ok(place)
     }
@@ -292,10 +299,25 @@ impl Place {
         Ok(address.map_or_else(|| git::git(dir), |address| git::git_as_key(dir, address)))
     }
 
+    /// The same for what is `asked`, kept out of the repositories inside
+    /// where it joins two histories (`inside`).
+    async fn git_for(
+        &self,
+        dir: &Path,
+        address: Option<&str>,
+        asked: &[&str],
+    ) -> Result<std::process::Command, ActionError> {
+        let mut git = self.git_in(dir, address)?;
+        if git::joins(asked) {
+            self.kept_out(dir, &mut git).await?;
+        }
+        Ok(git)
+    }
+
     /// Asks once, whatever is in the way: for what has itself to put
     /// something right before it is asked again.
     async fn ask_once(&self, dir: &Path, asked: &[&str]) -> Result<Said, ActionError> {
-        let said = self.run(self.git_in(dir, None)?, asked, false).await?;
+        let said = self.run(self.git_for(dir, None, asked).await?, asked, false).await?;
         self.kept_up(asked, said).await
     }
 
@@ -322,7 +344,8 @@ impl Place {
     ) -> Result<Said, ActionError> {
         let mut waited = git::Waited::default();
         loop {
-            let mut said = self.run(self.git_in(dir, address)?, asked, address.is_some()).await?;
+            let git = self.git_for(dir, address, asked).await?;
+            let mut said = self.run(git, asked, address.is_some()).await?;
             // Done, it is done, whatever was said of a lock on the side (`asking`).
             let Some(lock) = git::lock_met(&said.err).filter(|_| !said.ok()) else {
                 return self.kept_up(asked, said).await;
@@ -381,6 +404,7 @@ impl Place {
         handed: bool,
         whole: bool,
     ) -> Result<Said, ActionError> {
+        let asked = &git::outside(asked)[..];
         git.args(asked);
         let mut git = tokio::process::Command::from(git);
         git.stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
@@ -749,6 +773,10 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
         // Not on the item's own branch at its tip, what was committed there
         // may have no other name, and git would take it away without a word.
         if !discard && let Some(why) = it.unbranched(&place).await? {
+            return came("place_kept", &why);
+        }
+        // Nor is a repository somebody made in it, whose files no branch here has.
+        if !discard && let Some(why) = inside::held(&it.inside(&project.join(&place), "").await?) {
             return came("place_kept", &why);
         }
         // Not forced: a worktree holding changes that were never committed

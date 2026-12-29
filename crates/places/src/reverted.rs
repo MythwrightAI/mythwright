@@ -86,6 +86,12 @@ pub(super) async fn revert(it: &Place, _args: &Fields) -> ActionResult {
                    commit them, or take them back with `git restore --staged .`";
         return came("stuck", &merge, "", why, Vec::new());
     }
+    // Asked to take back nothing, git shows a status instead, and that one looks into a repository inside.
+    if changed.is_empty() {
+        let why =
+            format!("the merge of {} ({}) changed no file, so nothing is taken back", it.item, short(&merge));
+        return came("stuck", &merge, "", &why, Vec::new());
+    }
     let format =
         format!("--format=%x01%h%x00%(trailers:key={},valueonly,separator=%x2C)%x00%s", follows::ITEM);
     let listed = ["log", "--first-parent", "-m", "--name-only", &format, "-n", LOOKED, &since, "--"];

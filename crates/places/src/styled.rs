@@ -82,9 +82,21 @@ pub(super) async fn squash(
     item: &str,
     branch: &str,
 ) -> Result<Merged, ActionError> {
-    let project = &it.project;
-    let tip = it.does(project, &["rev-parse", branch]).await?.out.trim().to_string();
+    let tip = it.does(&it.project, &["rev-parse", branch]).await?.out.trim().to_string();
     let last = format!("{item}\n{SQUASHED}: {tip}");
+    let beside = it.beside().await?;
+    let squashed = squash_in(it, beside.as_deref().unwrap_or(&it.project), message, &last, branch).await?;
+    it.brought_in(beside, squashed).await
+}
+
+/// What [`squash`] does in the checkout of the project's branch at `project`.
+async fn squash_in(
+    it: &Place,
+    project: &Path,
+    message: &str,
+    last: &str,
+    branch: &str,
+) -> Result<Merged, ActionError> {
     let mut waited = git::Waited::default();
     loop {
         let squashed = it.ask_once(project, &["merge", "--squash", branch]).await?;
@@ -94,7 +106,7 @@ pub(super) async fn squash(
                 forget_message(it).await?;
                 return Ok(Merged::Made(squashed.out));
             }
-            true => it.ask_once(project, &["commit", "--quiet", "-m", message, "-m", &last]).await?,
+            true => it.ask_once(project, &["commit", "--quiet", "-m", message, "-m", last]).await?,
             false => squashed,
         };
         if said.ok() {
@@ -216,7 +228,7 @@ async fn replayed_aside(
 }
 
 /// The project's branch moved on to `to`, which was made from where it is.
-async fn moved_on(it: &Place, to: &str) -> Result<Merged, ActionError> {
+pub(super) async fn moved_on(it: &Place, to: &str) -> Result<Merged, ActionError> {
     let project = &it.project;
     let mut waited = git::Waited::default();
     loop {
