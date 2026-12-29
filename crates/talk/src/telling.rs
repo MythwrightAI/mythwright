@@ -7,7 +7,9 @@
 //! and of an agent by whether one of that name holds anything; each is
 //! read in the write that tells, so that everybody is told or nobody
 //! is. A handle that names nobody, and an actor that is a bot or is
-//! nobody's, are refused before anything is written.
+//! nobody's, are refused before anything is written. An agent of a
+//! project the applier does not open is a name nobody has
+//! ([`Hides`], decision 0012).
 //!
 //! **Said as its applier.** The words are the behaviour's, and telling
 //! takes what changing a box takes ([`crate::inbox::WRITE`]) of whoever
@@ -59,7 +61,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use kernel::principal::covers;
-use kernel::{Error, ErrorKind, Principal, Result};
+use kernel::{Error, ErrorKind, Opens, Principal, Result};
 
 use crate::Channels;
 use crate::channels::{bot_actor, kind_of};
@@ -110,6 +112,13 @@ pub struct Telling {
 pub type Columns =
     dyn Fn(String, String) -> Pin<Box<dyn Future<Output = Result<Vec<String>>> + Send>> + Send + Sync;
 
+/// Whether the agent of a name is kept from whoever opens these: one of a
+/// project they do not open (decision 0012). A name that is no agent's is
+/// kept from nobody, there being nothing to keep. Asked in the write that
+/// tells, and of a connection for that: what keeps agents answers it
+/// (`agents::found`), since this crate knows no slot.
+pub type Hides = dyn Fn(&rusqlite::Connection, &str, &Opens) -> rusqlite::Result<bool> + Send + Sync;
+
 /// Who a telling came to.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Told {
@@ -146,6 +155,8 @@ impl Channels {
         let mut asked = asked;
         self.keep_cards(&mut asked.parts).await?;
         let applier = by.actor();
+        // Whom the factory's own line is for is the daemon's to say, or the owner's: nobody's asking hides any of them.
+        let opens = if asked.kind.is_empty() { by.opens.clone() } else { Opens::Every };
         let from = bot_actor(&self.speaker.name());
         let (channels, now) = (self.clone(), self.journal.now_ms());
         let wrote = self.journal.write(move |writing| {
@@ -157,7 +168,7 @@ impl Channels {
                 for one in crate::notices::named(writing.transaction(), &asked.kind)? {
                     let held = channels.inbox.holds_now(writing.transaction(), &one)?;
                     let boxed = held.is_none_or(|held| covers(&held, READ));
-                    if boxed && channels.named_by(writing.transaction(), &one, &applier)?.is_ok() {
+                    if boxed && channels.named_by(writing.transaction(), &one, &applier, &opens)?.is_ok() {
                         named.push(one);
                     }
                 }
@@ -170,7 +181,7 @@ impl Channels {
             // each holds, which says whether they have a box at all.
             let mut owners: Vec<String> = Vec::new();
             for word in &to {
-                let named = match channels.named_by(writing.transaction(), word, &applier)? {
+                let named = match channels.named_by(writing.transaction(), word, &applier, &opens)? {
                     Ok(named) => named,
                     Err(why) => return Ok(Err(why)),
                 };
@@ -220,8 +231,20 @@ impl Channels {
     /// (`passed`). Nothing is written, and nobody is told: it is for what
     /// names them in words somebody reads (a question said on a record,
     /// whose naming is what tells them). A word that names nobody is
-    /// refused, as a telling refuses it.
+    /// refused, as a telling refuses it, and so is one that names only an
+    /// agent `by` is not shown.
     pub async fn whom(&self, by: &Principal, to: &[String]) -> Result<Told> {
+        self.whom_opening(by, to, by.opens.clone()).await
+    }
+
+    /// [`Channels::whom`] of words `by` did not say, among everybody: those
+    /// somebody else wrote (whoever a question on a page asks), of which
+    /// `by` is told nothing, or those of whoever holds `admin`.
+    pub async fn whom_of_all(&self, by: &Principal, to: &[String]) -> Result<Told> {
+        self.whom_opening(by, to, Opens::Every).await
+    }
+
+    async fn whom_opening(&self, by: &Principal, to: &[String], opens: Opens) -> Result<Told> {
         let (channels, to, applier) = (self.clone(), to.to_vec(), by.actor());
         let found = self
             .journal
@@ -229,7 +252,7 @@ impl Channels {
             .call(move |connection| {
                 let mut owners: Vec<String> = Vec::new();
                 for word in &to {
-                    match channels.named_by(connection, word, &applier)? {
+                    match channels.named_by(connection, word, &applier, &opens)? {
                         Ok(named) => {
                             for one in named {
                                 if !owners.contains(&one) {
@@ -251,6 +274,35 @@ impl Channels {
             })
             .await?;
         found.map_err(Error::invalid)
+    }
+
+    /// Says what answers whether an agent is kept from somebody who names
+    /// it, for every keeper of these channels. Said once; a second is not
+    /// taken. With nothing said there are no agents, and none is kept.
+    pub fn hides_with(&self, hides: Arc<Hides>) {
+        let _ = self.hides.set(hides);
+    }
+
+    /// Whether the agent called `name` is kept from `who`, for a door that
+    /// is to answer it as a name nobody has. It is not kept from itself.
+    pub async fn hides_agent(&self, name: &str, who: &Principal) -> Result<bool> {
+        if who.actor() == format!("agent:{name}") {
+            return Ok(false);
+        }
+        let (channels, name, opens) = (self.clone(), name.to_string(), who.opens.clone());
+        self.journal.db().call(move |connection| channels.hidden_in(connection, &name, &opens)).await
+    }
+
+    pub(crate) fn hidden_in(
+        &self,
+        connection: &rusqlite::Connection,
+        name: &str,
+        opens: &Opens,
+    ) -> rusqlite::Result<bool> {
+        match self.hides.get() {
+            Some(hides) => hides(connection, name, opens),
+            None => Ok(false),
+        }
     }
 
     /// Says what reads which cards a column of a board holds, for every
@@ -277,13 +329,21 @@ impl Channels {
     }
 
     /// The actors `word` names, or why it names nobody that can be told.
+    /// An agent kept from whoever opens `opens` is left out before the word
+    /// is matched, so that it is a name nobody has, or the name of the
+    /// person who shares it.
     fn named_by(
         &self,
         connection: &rusqlite::Connection,
         word: &str,
         applier: &str,
+        opens: &Opens,
     ) -> rusqlite::Result<std::result::Result<Vec<String>, String>> {
         let word = word.trim();
+        let kept = |actor: &str| match actor.split_once(':') {
+            Some(("agent", name)) if actor != applier => self.hidden_in(connection, name, opens),
+            _ => Ok(false),
+        };
         if word == APPLIER {
             return Ok(match kind_of(applier) {
                 "user" | "agent" => Ok(vec![applier.to_string()]),
@@ -297,7 +357,7 @@ impl Channels {
             let there = match self.inbox.holds_now(connection, word)? {
                 Some(held) => !held.is_empty(),
                 None => true,
-            };
+            } && !kept(word)?;
             return Ok(match kind_of(word) {
                 "user" | "agent" if there => Ok(vec![word.to_string()]),
                 "bot" => {
@@ -319,7 +379,7 @@ impl Channels {
         // An agent is called what it is: one of that name, where one
         // holds anything.
         let agent = format!("agent:{handle}");
-        if self.inbox.holds_now(connection, &agent)?.is_some_and(|held| !held.is_empty()) {
+        if self.inbox.holds_now(connection, &agent)?.is_some_and(|held| !held.is_empty()) && !kept(&agent)? {
             named.push(agent);
         }
         Ok(if named.is_empty() { Err(nobody(word)) } else { Ok(named) })

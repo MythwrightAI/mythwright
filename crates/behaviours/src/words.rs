@@ -271,6 +271,7 @@ pub const WORDS: &[(&str, &str)] = &[
     shipped!("brief/git/on.md"),
     shipped!("brief/git/read.md"),
     shipped!("brief/git/unbranched.md"),
+    shipped!("brief/git/unheld.md"),
     shipped!("brief/git/write.md"),
     shipped!("brief/handed.md"),
     shipped!("brief/keys.md"),

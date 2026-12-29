@@ -66,7 +66,69 @@ async fn set_up(cx: &ActionCx, studio: &Studio, args: &Fields) -> ActionResult {
     let later = args.get("later").and_then(Value::as_bool).unwrap_or(false);
     may_give(cx.principal(), &rows)?;
     let project = studio.projects.get(project).await?;
-    Ok(give(cx.engine(), studio, &project, cx.principal(), &rows, later).await)
+    let (rows, unfound) = may_begin(cx, &project.id, rows).await?;
+    let given = give(
+        cx.engine(),
+        studio,
+        &project,
+        cx.principal(),
+        &rows,
+        later,
+        cx.labels().get(Engine::SHIPPED_ONLY).map(String::as_str),
+    )
+    .await;
+    Ok(leaving(given, unfound))
+}
+
+/// `rows`, with each off that the step asking may not have begun for
+/// `project` (`Engine::may_begin_for`): each is applied as somebody would,
+/// who may open what the step's own project does not find. Beside them, a
+/// sentence for each of those, in the words a row is left out in whose
+/// blueprint nobody has.
+///
+/// What needs such a row is given where the project has what the row
+/// names already, which would tell that it has: a row whose blueprint is
+/// not there for the step names none from here on ([`NOBODYS`]). One
+/// everybody has, such as the board that ships, is there or not as ever.
+pub(crate) async fn may_begin(
+    cx: &ActionCx,
+    project: &str,
+    mut rows: Vec<Row>,
+) -> kernel::Result<(Vec<Row>, Vec<String>)> {
+    let (engine, nobody) = (cx.engine(), cx.principal().opening_alone(None));
+    let mut unfound = Vec::new();
+    for row in &mut rows {
+        // Of one that is off only the name is asked: nothing is handed to it.
+        let with = if row.on { row.with.clone() } else { Fields::new() };
+        let named = (given_as(row), Some(project));
+        let Err(why) = engine.may_begin_for(cx.process(), named, &with, cx.principal()).await else {
+            continue;
+        };
+        if row.on {
+            unfound.push(setups::failed(row, project, &why.message, brand::CLI));
+        }
+        row.on = false;
+        if engine.source_named_by(given_as(row), None, &nobody).await.is_none() {
+            row.behaviour = NOBODYS.to_string();
+        }
+    }
+    Ok((rows, unfound))
+}
+
+/// What a row names whose blueprint is not there for whoever asks: no
+/// blueprint can be called so.
+const NOBODYS: &str = "@";
+
+/// What a project was `given`, with `unfound` first among what was left out.
+pub(crate) fn leaving(mut given: Value, mut unfound: Vec<String>) -> Value {
+    if !unfound.is_empty()
+        && let Some(given) = given.as_object_mut()
+    {
+        let left = given.remove("left").and_then(|left| serde_json::from_value::<Vec<String>>(left).ok());
+        unfound.extend(left.unwrap_or_default());
+        given.insert("left".into(), json!(unfound));
+    }
+    given
 }
 
 /// Gives `project` each of `rows` that is on, as `who`, and says what it
@@ -80,6 +142,7 @@ pub async fn give(
     who: &Principal,
     rows: &[Row],
     later: bool,
+    limit: Option<&str>,
 ) -> Value {
     let id = project.id.as_str();
     let on: Vec<&Row> = rows.iter().filter(|row| row.on).collect();
@@ -115,9 +178,24 @@ pub async fn give(
             }
             Came::Left(why) => left.push(why),
             Came::Give => {
+                let mut caller;
+                let (who, limit) = if let Some(extra) = limit.and_then(|v| v.strip_prefix("setup:"))
+                    && !engine.ships_for(given_as(row), Some(id))
+                {
+                    caller = who.clone();
+                    caller.scopes.retain(|scope| !extra.split(',').any(|lent| lent == scope));
+                    // Only a row the caller could run independently may leave the restriction.
+                    if let Err(why) = caller.require_apply(given_as(row)) {
+                        left.push(setups::failed(row, id, &why.message, brand::CLI));
+                        continue;
+                    }
+                    (&caller, None)
+                } else {
+                    (who, limit)
+                };
                 let applied = match given_as(row) == FLEET_SHIPS {
-                    true => fleet(engine, studio, project, who, row).await,
-                    false => apply(engine, row, id, who).await.map(Ok),
+                    true => fleet(engine, studio, project, who, row, limit).await,
+                    false => apply(engine, row, id, who, limit).await.map(Ok),
                 };
                 match applied {
                     Ok(Ok(instance)) => {
@@ -201,6 +279,7 @@ async fn fleet(
     project: &Project,
     who: &Principal,
     row: &Row,
+    limit: Option<&str>,
 ) -> std::result::Result<Fleet, String> {
     let id = &project.id;
     may_start(studio, id, who).await.map_err(|err| err.message)?;
@@ -231,7 +310,7 @@ async fn fleet(
             ships.told.push(told.to_string());
         }
     }
-    apply(engine, &ships, id, who).await.map(Ok)
+    apply(engine, &ships, id, who, limit).await.map(Ok)
 }
 
 /// Applies `row`'s behaviour to the project as `who`, handed what the row
@@ -242,6 +321,7 @@ async fn apply(
     row: &Row,
     project: &str,
     who: &Principal,
+    limit: Option<&str>,
 ) -> std::result::Result<String, String> {
     let behaviour = &row.behaviour;
     // What whoever asked set of it, and what it is told of the project:
@@ -261,7 +341,7 @@ async fn apply(
         project: Some(project.to_string()),
         principal: who.clone(),
         force: false,
-        labels: Default::default(),
+        labels: crate::usual::labels(limit),
         // What a project starts with looks after its tables, which are
         // the project's whatever it deploys to: under no environment, said
         // so, in a project that has some too (`environments::held::chosen`).
@@ -379,6 +459,6 @@ pub async fn fleet_for(
             row.told.push(told.to_string());
         }
     }
-    let instance = apply(engine, &row, &project.id, who).await.map_err(kernel::Error::conflict)?;
+    let instance = apply(engine, &row, &project.id, who, None).await.map_err(kernel::Error::conflict)?;
     Ok(json!({ "instance": instance, "there": false }))
 }

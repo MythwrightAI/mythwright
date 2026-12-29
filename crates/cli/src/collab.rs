@@ -182,8 +182,10 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             // say; and how many more rounds than its stage allows it is given.
             let mut change =
                 json!({ "status": column, "note": args.value("note"), "give": args.value("give") });
-            // Moved to the last column, why it is closed, and what it duplicates: said only where given.
-            for (flag, field) in [("closed-as", "closed_as"), ("duplicate-of", "duplicate_of")] {
+            // Moved to the last column, why it is closed, and what it duplicates; and the commit of its branch that
+            // was looked at, which it is moved only while its branch is at: each said only where given.
+            let flags = [("closed-as", "closed_as"), ("duplicate-of", "duplicate_of"), ("seen", "seen")];
+            for (flag, field) in flags {
                 args.value(flag).inspect(|said| change[field] = json!(said));
             }
             let card =

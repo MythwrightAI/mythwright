@@ -353,6 +353,9 @@ pub fn setting(name: &str, kind: &str, default: Option<Value>, sentence: &str) -
         label: label(name),
         choices: Vec::new(),
         optional: false,
+        offers: None,
+        offers_in: Vec::new(),
+        words: Default::default(),
     }
 }
 
@@ -399,6 +402,48 @@ pub fn one_of(mut settings: Vec<Setting>, name: &str, choices: &[&str]) -> Vec<S
     }
     settings
 }
+
+/// `settings` with the setting `name` saying that it names blueprints,
+/// begun by what it is handed to (`Setting::offers`).
+pub fn naming(mut settings: Vec<Setting>, name: &str) -> Vec<Setting> {
+    if let Some(setting) = settings.iter_mut().find(|one| one.name == name) {
+        setting.offers = Some(behaviour::BLUEPRINTS.into());
+    }
+    settings
+}
+
+/// `settings` with the setting `name`, which is handed a row or a list of
+/// them, saying that the cells `cells` of one name blueprints
+/// (`Setting::offers_in`).
+pub fn naming_in(mut settings: Vec<Setting>, name: &str, cells: &[&str]) -> Vec<Setting> {
+    if let Some(setting) = settings.iter_mut().find(|one| one.name == name) {
+        setting.offers_in = cells.iter().map(|cell| cell.to_string()).collect();
+    }
+    settings
+}
+
+/// `settings` with the setting `name` saying that `words` are no
+/// blueprint's name in `of`, itself or a cell of a row (`Setting::words`).
+pub fn wording(mut settings: Vec<Setting>, name: &str, of: &str, words: &[&str]) -> Vec<Setting> {
+    if let Some(setting) = settings.iter_mut().find(|one| one.name == name) {
+        setting.words.insert(of.into(), words.iter().map(|word| word.to_string()).collect());
+    }
+    settings
+}
+
+/// What `activates` says for the blueprints that ship for every agent and
+/// for none (`agents::reacting::activated`).
+pub const ACTIVATES_WORDS: &[&str] = &["usual", "none"];
+/// What `does` of a row of `stages` says for what a stage does with its
+/// cards (`runs` of `std/arrangement`): any other names a blueprint.
+pub const STAGE_WORDS: &[&str] = &["plan", "work", "review"];
+
+/// The cells of a row of `stages`, and of what a stage is handed of one,
+/// that name what it begins.
+pub const STAGE_CELLS: &[&str] =
+    &["does", "begins", "runs", "review", "proposal", "merges", "hands", "routes"];
+/// The cells of a row of `segments` that name what it begins.
+pub const SEGMENT_CELLS: &[&str] = &["does", "ready"];
 
 /// Settings written as a text's params are: `(name, kind, default,
 /// sentence)`, no default where one must be said.

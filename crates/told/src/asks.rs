@@ -292,8 +292,9 @@ impl Asks {
     /// kept and told to whoever could make it, the person `to` names
     /// where they could (an account's id, name or email); anything else
     /// is refused as the change would be. `place` is where it was asked
-    /// from (`channel`, `thread`), for telling what came of it.
-    pub async fn ask(
+    /// from (`channel`, `thread`), for telling what came of it. The record
+    /// is whole: [`Asks::ask`] hands it as `by` may read it.
+    pub(crate) async fn asked(
         &self,
         by: &Principal,
         record: &str,
@@ -310,6 +311,8 @@ impl Asks {
         // First of all, in the words of a number nobody has: a page's number tells whoever does not open it nothing.
         reads_row(&collection, &kept, by, || Error::not_found(format!("there is no record `{record}`")))?;
         self.studio.collections.not_its_own(&collection, record, by).await?;
+        // Before whether it is so already is said: a list guessed whole would be confirmed.
+        self.studio.collections.names_only_seen(&collection, &fields, by).await?;
         let cells = approvals::changed(&kept.data, &fields);
         if cells.is_empty() {
             // Unknown cells are refused as a change of them would be.
@@ -325,6 +328,8 @@ impl Asks {
                 typed::fields::check_scopes(field, &cell.after)?;
             }
         }
+        // What a cell names is asked of whoever asks, before anybody else's rights are: refused as a write of theirs is.
+        self.may_begin(&collection, &kept.data, &cells, by).await?;
         let cells_json = cells_json(&cells);
         // Asked again with the same words (a turn begun again), it is the ask there is.
         let waiting =
@@ -425,6 +430,25 @@ impl Asks {
             .await?;
         self.tell(&ask).await?;
         Ok(Came::Asked(ask))
+    }
+
+    /// Refuses `cells` of the row `kept` where one newly names a version of
+    /// a blueprint that is not there for `who` (`Collections::may_begin`),
+    /// read beside the rest of the row, whose cells say what is handed what.
+    async fn may_begin(
+        &self,
+        collection: &Collection,
+        kept: &Map<String, Value>,
+        cells: &[Cell],
+        who: &Principal,
+    ) -> Result<()> {
+        let said = |of: fn(&Cell) -> &Value| -> Map<String, Value> {
+            cells.iter().map(|cell| (cell.name.clone(), of(cell).clone())).collect()
+        };
+        let mut after = kept.clone();
+        after.extend(said(|cell| &cell.after));
+        let before = said(|cell| &cell.before);
+        self.studio.collections.may_begin(collection, &after, Some(&before), who).await
     }
 
     /// The change made by `by` with what `by` holds: under the record's
@@ -537,7 +561,9 @@ impl Asks {
     /// them: told twice, a line is told once (`said_by`).
     async fn tell(&self, ask: &Ask) -> Result<()> {
         let says = approvals::told(&ask.asker().name, &ask.record, &ask.collection, &cells_of(&ask.cells));
-        let project = self.project_of(ask).await?;
+        let (project, beside) = self.held_to(ask).await?;
+        let mut parts = vec![json!({ "kind": "change", "project": ask.project, "ask": ask.id })];
+        parts.extend(beside);
         for owner in &ask.named {
             let tell = Tell {
                 owner: owner.clone(),
@@ -548,7 +574,7 @@ impl Asks {
                 why: why_of(ask),
                 says: Some(says.clone()),
                 said_by: Some(ask.id.clone()),
-                parts: Some(json!([{ "kind": "change", "project": ask.project, "ask": ask.id }])),
+                parts: Some(json!(parts)),
                 agent: None,
                 noticed: None,
                 project: project.clone(),
@@ -620,7 +646,7 @@ impl Asks {
         }
         let (collection, record) = kept.expect("a record that is there");
         let fields = ask.fields();
-        self.may_make(&collection, &record, &fields, by).await?;
+        self.may_decide(&collection, &record, &fields, by).await?;
         // A change is made as whoever asked, opening what their rows say now (decision 0012): what they no longer open
         // is not made as them.
         let asker =
@@ -645,13 +671,22 @@ impl Asks {
                 asker.name, ask.record
             )));
         }
+        // Nor one that names a blueprint its asker has none of now, whether one is kept from them or there is none.
+        let cells = approvals::changed(&record.data, &fields);
+        if approve && self.may_begin(&collection, &record.data, &cells, &asker).await.is_err() {
+            return Err(Error::conflict(format!(
+                "{} has no such blueprint as this names, and a change is made as whoever asked for it: make it \
+                 yourself, or decline this",
+                asker.name
+            )));
+        }
         let decided = json!({ "by": actor(by), "name": by.name, "at": now, "why": why.trim() });
         let source = Source::actor(actor(by)).taking(collection.reads.as_deref());
         if !approve {
             return self.close(&ask, Status::Declined, decided, source).await;
         }
         // What it asks for is so already, and nothing is made.
-        if approvals::changed(&record.data, &fields).is_empty() {
+        if cells.is_empty() {
             return self.close(&ask, Status::Approved, decided, source).await;
         }
         let more = json!({ "approved_by": actor(by), "asked": ask.id });
@@ -820,6 +855,7 @@ impl Asks {
             },
         };
         if !posted {
+            let (project, beside) = self.held_to(ask).await?;
             let tell = Tell {
                 owner: asker.actor(),
                 kind: Kind::Told,
@@ -829,10 +865,10 @@ impl Asks {
                 why: why_of(ask),
                 says: Some(sentence),
                 said_by: Some(format!("{}:{}", ask.id, ask.status)),
-                parts: None,
+                parts: Some(beside).filter(|beside| !beside.is_empty()).map(Value::Array),
                 agent: None,
                 noticed: None,
-                project: self.project_of(ask).await?,
+                project,
             };
             channels.inbox.tell(tell).await?;
         }

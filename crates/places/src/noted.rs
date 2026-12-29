@@ -19,7 +19,7 @@ use std::path::Path;
 use kernel::git::Commit;
 
 use crate::branches::{Heads, Moved};
-use crate::{BRANCHES, seen};
+use crate::{BRANCHES, branched, seen};
 
 /// The most commits said one by one of one move of an item's branch: those before them are counted.
 pub const MOST: usize = 20;
@@ -49,10 +49,13 @@ pub async fn noted(dir: &Path, moved: &[Moved], was: &Heads) -> Vec<Noted> {
         Ok((true, name, _)) => name.trim().to_string(),
         _ => String::new(),
     };
-    let names = match seen::asked(dir, &["config", "--local", "--get-regexp"], &[&named_keys()]).await {
+    let mut called = match seen::asked(dir, &["config", "--local", "--get-regexp"], &[&named_keys()]).await {
         Ok((true, listed, _)) => renamed(&listed),
         _ => BTreeMap::new(),
     };
+    // What is written down of an item now stands over what its settings once said.
+    called.extend(seen::common(dir).await.iter().flat_map(|common| branched::all_written(common)));
+    let names: BTreeMap<String, String> = called.into_iter().map(|(item, branch)| (branch, item)).collect();
     // The project's own branch is what its folder is on, but where somebody works on an item in the folder itself: then
     // it is the one a repository usually has.
     let usual = || ["main", "master"].into_iter().find(|name| was.contains_key(*name)).unwrap_or_default();
@@ -188,17 +191,17 @@ pub fn named(words: &str) -> Vec<String> {
     all
 }
 
-/// The settings of the repository that say what an item's branch is called, as git is asked for them.
+/// The settings of the repository that once said what an item's branch is called, as git is asked for them.
 fn named_keys() -> String {
     format!("^{BRANCHES}\\..*\\.branch$")
 }
 
-/// The item of each branch called otherwise than always, by the branch, of what git lists of [`named_keys`].
+/// The branch of each item whose is called otherwise than always, by the item, of what git lists of [`named_keys`].
 fn renamed(listed: &str) -> BTreeMap<String, String> {
     let one = |line: &str| {
         let (key, branch) = line.split_once(' ')?;
         let item = key.strip_prefix(BRANCHES)?.strip_prefix('.')?.strip_suffix(".branch")?;
-        Some((branch.trim().to_string(), item.to_string()))
+        Some((item.to_string(), branch.trim().to_string()))
     };
     listed.lines().filter_map(one).collect()
 }

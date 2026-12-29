@@ -55,6 +55,7 @@ asked=$(cat)
 { env > "HERE/env"; printf '%s\n' "$*" > "HERE/args"; } 2>/dev/null
 case "$asked" in *crash*) echo "cannot find my settings" >&2; exit 3 ;; esac
 case "$asked" in *spent*) echo "You have hit your spend limit. It resets at 5pm." >&2; exit 1 ;; esac
+case "$asked" in *plainly) sh -c "$(printf '%s\n' "$asked" | tail -n 1)"; exit $? ;; esac
 said=$(sh -c "$(printf '%s\n' "$asked" | tail -n 1)" standin "$@" 2>&1 | sed 's/\\/\\\\/g; s/"/\\"/g' | awk 'NR>1{printf "\\n"} {printf "%s", $0}')
 printf '{"text":"%s"}\n' "$said"
 "#;
@@ -826,7 +827,7 @@ async fn what_a_table_keeps_private_is_hidden_behind_the_wall_of_an_agent_that_d
     assert!(!hidden(&said, &project.join(".git")), "{said:#?}");
     assert!(shows(&said, "--ro-bind", &project.join(".git")), "{said:#?}");
     // Once it does, its history would show what the wall hides: it is not there either.
-    crate::repositories::git(&project, &["add", "-f", "notes/days/2026-11-14.md"]);
+    crate::gitted::git(&project, &["add", "-f", "notes/days/2026-11-14.md"]);
     walled.does("builder", "echo done", None).await;
     let said = words(&told);
     assert!(hidden(&said, &project.join(".git")), "{said:#?}");

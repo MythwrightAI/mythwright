@@ -99,6 +99,15 @@ pub fn plan_taking(name: &str, takes: &[(&str, Value)], steps: Vec<Step>, output
     Arc::new(made)
 }
 
+/// `plan` with its setting `setting` saying that it names blueprints
+/// (`Setting::offers`).
+pub fn naming(plan: Arc<Plan>, setting: &str) -> Arc<Plan> {
+    let mut made = Arc::try_unwrap(plan).ok().expect("made here");
+    let named = made.meta.takes.iter_mut().find(|one| one.name == setting).expect("a setting it takes");
+    named.offers = Some(behaviour::BLUEPRINTS.into());
+    Arc::new(made)
+}
+
 /// A behaviour that stands and, for each event on `topic` it hears (its
 /// handler called `handler`), decides `steps` one after another, their
 /// holes filled from the event too (`${event.data.id}`). Its own steps,
@@ -146,6 +155,9 @@ fn made(name: &str, takes: &[&str], env: Value, steps: Vec<Step>, outputs: Value
             label: String::new(),
             choices: Vec::new(),
             optional: false,
+            offers: None,
+            offers_in: Vec::new(),
+            words: Default::default(),
         })
         .collect();
     let env = env.as_object().cloned().unwrap_or_default();
@@ -240,6 +252,8 @@ impl Behaviour for Plan {
 #[derive(Default)]
 pub struct Planned {
     found: Mutex<HashMap<String, Arc<dyn Behaviour>>>,
+    /// Those kept for a project alone, each by its name, with the project.
+    kept_for: Mutex<HashMap<String, String>>,
 }
 
 impl Planned {
@@ -252,6 +266,13 @@ impl Planned {
     pub fn add_as(&self, one: Arc<dyn Behaviour>) {
         self.found.lock().unwrap().insert(one.meta().name.clone(), one);
     }
+
+    /// Has `plan` kept for `project` alone, as one loaded for it is: hidden
+    /// from whoever does not open it.
+    pub fn add_for(&self, project: &str, plan: Arc<Plan>) {
+        self.kept_for.lock().unwrap().insert(plan.meta.name.clone(), project.to_string());
+        self.add(plan);
+    }
 }
 
 impl Behaviours for Planned {
@@ -261,5 +282,29 @@ impl Behaviours for Planned {
             Some(one) if version.is_none_or(|version| version == one.meta().version) => Ok(one),
             _ => Err(format!("there is no blueprint called `{name}`")),
         }
+    }
+
+    /// By its name alone, one kept for a project is found in that project and in no other.
+    fn find_for(
+        &self,
+        project: Option<&str>,
+        name: &str,
+        version: Option<&str>,
+    ) -> Result<Arc<dyn Behaviour>, String> {
+        let kept_for = self.kept_for.lock().unwrap().get(name).cloned();
+        if version.is_none() && kept_for.is_some_and(|kept_for| project != Some(kept_for.as_str())) {
+            return Err(format!("there is no blueprint called `{name}`"));
+        }
+        self.find(name, version)
+    }
+
+    /// What is kept for a project was loaded for it by somebody.
+    fn loaded(&self, name: &str, version: &str) -> bool {
+        self.kept_for.lock().unwrap().contains_key(name) && self.find(name, Some(version)).is_ok()
+    }
+
+    fn hidden_from(&self, name: &str, version: &str, who: &kernel::Principal) -> bool {
+        let project = self.kept_for.lock().unwrap().get(name).cloned();
+        self.find(name, Some(version)).is_ok() && project.is_some_and(|project| !who.opens(&project))
     }
 }

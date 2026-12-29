@@ -34,7 +34,9 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
             let (id, path) = (text(&args, "id").unwrap_or_default(), text(&args, "path").unwrap_or_default());
             let by = cx.principal();
             by.require("projects:read")?;
-            let (collection, _) = studio.collections.record(&id).await?;
+            // The record first, and then the file: whoever is not shown the record learns nothing of either. It is
+            // asked again once the file is read (`attach`), since the record may have changed meanwhile.
+            let (collection, _) = studio.records.may_attach(&id, by).await?;
             let projects = &studio.projects;
             projects.may_read_path(&collection.project, &path, by).await?;
             let bytes = projects.read_bytes(&collection.project, &path).await?;

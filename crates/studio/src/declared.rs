@@ -21,6 +21,9 @@ pub(crate) struct Checks {
     mode: Arc<OnceLock<CheckMode>>,
     model: Arc<OnceLock<ResolveModel>>,
     contest: Arc<OnceLock<CheckContest>>,
+    /// Whether nobody can say who wrote the rows but that they could write in the project's folder
+    /// ([`crate::Records::from_the_folder`]).
+    unsaid: bool,
 }
 
 type CheckContest =
@@ -82,9 +85,80 @@ impl crate::Collections {
         }
         Ok(())
     }
+
+    /// Refuses a row that newly names a version of a blueprint which is not
+    /// there for `by` (`typed::begins`): what begins it later is the
+    /// factory, which asks nobody, so it is asked here, once, of whoever
+    /// writes it. One kept for a project they do not open and one nobody has
+    /// are refused in the same words, since being told which is learning of
+    /// it (decision 0012). Whoever opens every project may write one that is
+    /// not loaded yet, as anybody may a name alone: nothing is kept from
+    /// them, and the work says what it did not find. A row given back from
+    /// the Trash was written before, and is not asked again. Where a change
+    /// is asked for and another makes it (`told::Asks`), it is asked of
+    /// whoever asks: a check of the row as the other answers for them alone.
+    ///
+    /// What the row hands to a blueprint it names (a segment's `with`) may
+    /// name a version too, which is begun with it and is asked in the same
+    /// way (`Engine::may_name_in`). `data` is the whole row.
+    ///
+    /// Rows nobody can say the writer of ([`crate::Records::from_the_folder`])
+    /// are asked for as of somebody who opens the row's project alone,
+    /// whoever they are written as and whatever that one opens.
+    pub async fn may_begin(
+        &self,
+        collection: &Collection,
+        data: &Map<String, Value>,
+        was: Option<&Map<String, Value>>,
+        by: &Principal,
+    ) -> Result<()> {
+        let project = Some(collection.project.as_str());
+        let alone;
+        let by = match self.checks.unsaid {
+            true => {
+                alone = by.opening_alone(project);
+                &alone
+            }
+            false => by,
+        };
+        if by.opens.every() {
+            return Ok(());
+        }
+        let named = ::typed::begins::versions(collection, data, was);
+        let handed = ::typed::begins::handed(collection, data, was);
+        let any = !named.is_empty() || !handed.is_empty();
+        let Some(engine) = self.said_by.engine().filter(|_| any) else { return Ok(()) };
+        for (cell, name) in named {
+            if engine.source_named_by(&name, project, by).await.is_none() {
+                return Err(Error::invalid(format!(
+                    "the `{cell}` of `{}` names the blueprint `{name}`, and there is none: `{} blueprint list` says \
+                     which there are",
+                    collection.name,
+                    brand::CLI
+                )));
+            }
+        }
+        for one in handed {
+            // One nobody has takes no settings: its work says that there is none.
+            if let Some(source) = engine.source_named(&one.name, project).await {
+                engine.may_name_in(&source, project, &one.with, one.had.as_ref(), by).await?;
+            }
+        }
+        Ok(())
+    }
 }
 
 impl crate::Records {
+    /// To write rows with that somebody saved in the project's folder, and
+    /// nobody can say who: a blueprint's version they newly name is one the
+    /// project itself has, or none ([`crate::Collections::may_begin`]). All
+    /// else is asked of whoever they are written as.
+    pub fn from_the_folder(&self) -> crate::Records {
+        let mut records = self.clone();
+        records.collections.checks.unsaid = true;
+        records
+    }
+
     /// An unchanged row needs a new writer exactly when the fleet would refuse its old one.
     pub(crate) async fn writer_holds(&self, actor: &str, scope: &str) -> Result<bool> {
         Ok(actor == "system" || self.identity.holder(actor).await?.is_some_and(|who| who.can(scope)))

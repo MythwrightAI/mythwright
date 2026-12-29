@@ -54,14 +54,14 @@ async fn an_open_channel_is_renamed_by_whoever_manages_it_and_its_old_name_is_fr
     rig.send("/api/channels", json!({ "name": "elsewhere" })).await;
     rig.send(&format!("/api/channels/{id}/agents"), json!({ "name": "helper" })).await;
     say(&rig, &rig.token, "general", json!({ "body": "the quince ledger" })).await;
-    // An agent asked by a step, of the channel by its name, which its turn keeps.
+    // An agent asked by a step, of the channel by its name: its turn keeps the id.
     let asking = "blueprint: asks\npermissions: [agents, channels]\nsteps:\n  ask: { do: agent.task, with: { slot: helper, prompt: quince, channel: general } }\n";
     // The assistant that is built in does no such work: what is held is the turn it was given.
     rig.send("/api/apply", json!({ "source": asking, "wait": true })).await;
     let turns = rig.read("/api/agents/helper/turns").await;
     let named: Vec<&str> =
         turns["turns"].as_array().unwrap().iter().filter_map(|turn| turn["channel"].as_str()).collect();
-    assert!(named.contains(&"general"), "{turns}");
+    assert!(named.contains(&id.as_str()) && !named.contains(&"general"), "{turns}");
 
     // Whoever may only read it may not rename it, nor may somebody who
     // writes there and is none of its managers (`talk::managed`).

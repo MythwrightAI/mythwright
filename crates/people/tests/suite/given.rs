@@ -49,6 +49,38 @@ async fn a_scope_given_is_held_at_once_by_the_person_and_given_once() {
     assert_eq!(said.await.unwrap().len(), 1);
 }
 
+/// What is left of a run nobody can say the places of is shown to whoever holds all there is (`api::handed`, card
+/// 1855): a scope added later that the owner's role does not hold would shut them out of it, and fails here.
+#[tokio::test]
+async fn only_the_owner_elevated_now_holds_every_scope_and_opens_everything_and_no_key_or_member_does() {
+    let rig = Rig::new().await;
+    let identity = &rig.identity;
+    let signed = identity.register("ada@example.com", "Ada", "correct horse", None, true).await.unwrap();
+    let (ada, session) = (signed.account.id.clone(), signed.token);
+    assert!(!identity.authenticate(&session).await.unwrap().holds_all(), "at rest");
+    identity.elevate_with_password(&session, "correct horse", None).await.unwrap();
+    let owner = identity.authenticate(&session).await.unwrap();
+    let lacked = kernel::principal::SCOPES.iter().find(|(scope, _)| !owner.can(scope));
+    assert!(lacked.is_none() && owner.holds_all(), "{lacked:?}");
+    let every = kernel::principal::SCOPES.iter().map(|(scope, _)| scope.to_string());
+    let every: Vec<String> = every.filter(|scope| !kernel::principal::elevated(scope)).collect();
+    let key = identity.issue(CredentialKind::Key, &ada, "wide", Some(every)).await.unwrap();
+    assert!(!identity.authenticate(&key).await.unwrap().holds_all(), "a key of the owner's, elevated");
+
+    // A member may be given reading what is kept, and everything else besides, and opens no more by it.
+    let code = identity.invite(&owner, None).await.unwrap();
+    let grace =
+        identity.register("grace@example.com", "Grace", "correct horse", Some(&code), true).await.unwrap();
+    for (scope, _) in kernel::principal::SCOPES {
+        identity.give(&grace.account.id, scope, &owner).await.unwrap();
+    }
+    identity.elevate_with_password(&grace.token, "correct horse", None).await.unwrap();
+    let member = identity.authenticate(&grace.token).await.unwrap();
+    assert!(member.can("elevated:read") && !member.holds_all(), "{member:?}");
+    identity.end_elevation(&session).await.unwrap();
+    assert!(!identity.authenticate(&session).await.unwrap().holds_all(), "ended");
+}
+
 #[tokio::test]
 async fn nobody_gives_what_they_do_not_hold_or_without_admin_and_only_a_scope_there_is() {
     let rig = Rig::new().await;

@@ -221,9 +221,13 @@ async fn a_project_forgotten_is_in_the_trash_and_comes_back_in_its_workspace_or_
     rig.trash.restore(&trashed, false, &ada()).await.unwrap();
     assert_eq!(spaces.of_project("yard").await.unwrap(), usual);
 
-    // One forgotten and added again is not given back over it.
+    // One forgotten and made again, as could be before its id was kept for it (`samename.rs`), is not given back over
+    // it: made by hand, with the first set aside as the second is made.
     let trashed = rig.studio.projects.forget("yard", &ada()).await.unwrap().unwrap();
+    let db = rig.journal.db();
+    db.call(|connection| connection.execute("UPDATE trash SET kind = 'aside'", [])).await.unwrap();
     rig.studio.projects.create("yard", Some(rig.dir.join("elsewhere")), &ada()).await.unwrap();
+    db.call(|connection| connection.execute("UPDATE trash SET kind = 'project'", [])).await.unwrap();
     let refused = rig.trash.restore(&trashed, false, &ada()).await.unwrap_err();
     assert!(refused.message.contains("again"), "{}", refused.message);
 }

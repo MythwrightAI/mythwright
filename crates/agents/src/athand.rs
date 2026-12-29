@@ -17,6 +17,7 @@ use std::collections::{BTreeMap, HashMap};
 use journal::Journal;
 use kernel::{Principal, Result};
 
+use crate::kept::Leave;
 use crate::turns::{TURN, read_turn};
 use crate::{Agents, Slot, TurnInfo};
 
@@ -45,8 +46,8 @@ impl Agents {
         };
         let turns: Vec<TurnInfo> =
             self.of_each(self.may_hold(slot), asked).await?.into_iter().flatten().collect();
-        let since = self.since(slot).await;
-        self.hand_of(turns, since, by, &mut HashMap::new()).await
+        let agent = self.find(slot).await?;
+        self.hand_of(turns, agent.as_ref(), by, &mut Leave::new()).await
     }
 
     /// What each of `slots` has in hand, by its name, as [`Agents::at_hand`]
@@ -74,43 +75,40 @@ impl Agents {
                 }
             }
         }
-        let mut reads = HashMap::new();
+        let mut leave = Leave::new();
         let mut hands = HashMap::with_capacity(slots.len());
         for slot in slots {
             let turns = found.remove(&slot.name).unwrap_or_default();
-            hands.insert(slot.name.clone(), self.hand_of(turns, slot.since, by, &mut reads).await?);
+            hands.insert(slot.name.clone(), self.hand_of(turns, Some(slot), by, &mut leave).await?);
         }
         Ok(hands)
     }
 
-    /// `turns` of one agent made what it has in hand: those after `since`
-    /// in the order they were asked, each of a channel `by` does not read
-    /// without its words. Whether `by` reads a channel is kept in `reads`
-    /// for whoever asks of several agents.
+    /// `turns` of one name, which `agent` has now where anybody has, made
+    /// what it has in hand: its own in the order they were asked, those
+    /// that are there for `by` (`crate::kept::opened`), each of a kept
+    /// channel `by` does not read without its words. What `by` may read is
+    /// kept in `leave` for whoever asks of several agents.
     async fn hand_of(
         &self,
         mut turns: Vec<TurnInfo>,
-        since: i64,
+        agent: Option<&Slot>,
         by: &Principal,
-        reads: &mut HashMap<String, bool>,
+        leave: &mut Leave,
     ) -> Result<Hand> {
+        let since = agent.map_or(0, |agent| agent.since);
         turns.retain(|turn| turn.nth > since);
         turns.sort_by_key(|turn| turn.nth);
-        let channels = &self.inner.studio.channels;
         let mut hand = Hand::default();
         for turn in turns {
+            if !self.there_for(&turn, agent, by, leave).await {
+                continue;
+            }
             let queued = turn.status == "queued";
-            let whole = match &turn.kept {
-                None => true,
-                Some(kept) => match reads.get(kept) {
-                    Some(may) => *may,
-                    None => {
-                        let may = channels.may_read(kept, by).await.is_ok();
-                        reads.insert(kept.clone(), may);
-                        may
-                    }
-                },
-            };
+            if let Some(kept) = &turn.kept {
+                self.ask_leave(kept, by, leave).await;
+            }
+            let whole = turn.kept.as_ref().is_none_or(|kept| leave[kept].is_some());
             let turn = if whole { turn } else { turn.without_its_words() };
             let turn = Held::of(&turn, crate::holding::card_in(&turn.thread));
             if queued {

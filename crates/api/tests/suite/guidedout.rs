@@ -27,7 +27,7 @@ async fn ticking(label: &str) -> (Rig, ManualClock) {
 }
 
 /// `walls`, an external agent of `shop`, joined: its token.
-async fn walls(rig: &Rig) -> String {
+pub(crate) async fn walls(rig: &Rig) -> String {
     let asked =
         json!({ "name": "walls", "project": "shop", "role": "writer", "scopes": ["inbox", "board:read"] });
     let (status, invited) = rig.call(Method::POST, "/api/agent/invite", Some(&rig.token), Some(asked)).await;

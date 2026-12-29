@@ -5,6 +5,12 @@
 use behaviour::{Behaviour, Behaviours, Done, DoneStatus, View, read};
 use serde_json::{Map, Value, json};
 
+/// A role emptied and filled again, faster than its stage takes it in.
+mod emptied;
+
+/// A card worked here before that is given again, with nobody to take it.
+mod given_again;
+
 /// The row a stage is handed, as the fleet hands it.
 fn row(does: &str) -> Value {
     let column = if does == "review" { "review" } else { "ready" };
@@ -24,13 +30,20 @@ struct Asked {
     over: Value,
     kept: Value,
     done: Vec<Done>,
+    /// The version asked; the latest, where none is said.
+    version: Option<&'static str>,
 }
 
 fn asked(name: &'static str, by: &'static str, heard: Value) -> Asked {
-    Asked { name, by, heard, over: json!({}), kept: json!({}), done: Vec::new() }
+    Asked { name, by, heard, over: json!({}), kept: json!({}), done: Vec::new(), version: None }
 }
 
 impl Asked {
+    fn at(mut self, version: &'static str) -> Asked {
+        self.version = Some(version);
+        self
+    }
+
     fn with(mut self, over: Value) -> Asked {
         self.over = over;
         self
@@ -47,7 +60,7 @@ impl Asked {
     }
 
     fn view(&self) -> (std::sync::Arc<dyn Behaviour>, View) {
-        let found = behaviours::shipped().find(self.name, None).unwrap();
+        let found = behaviours::shipped().find(self.name, self.version).unwrap();
         let mut about = Map::new();
         for setting in &found.meta().takes {
             about.insert(setting.name.clone(), setting.default.clone().unwrap_or(Value::Null));
@@ -163,9 +176,9 @@ fn card(status: &str, more: Value) -> Value {
 fn each_stage_is_found_by_its_name_and_the_version_after_its_texts_last_and_hears_as_its_text_did() {
     let shipped = behaviours::shipped();
     for (name, version, first, last) in [
-        ("std/working", "26", "updated", "departed"),
-        ("std/reviewing", "22", "updated", "marked"),
-        ("std/planning", "9", "updated", "taken_off"),
+        ("std/working", "27", "updated", "departed"),
+        ("std/reviewing", "24", "updated", "marked"),
+        ("std/planning", "10", "updated", "taken_off"),
     ] {
         let found = shipped.find(name, None).unwrap();
         let meta = found.meta();
@@ -342,8 +355,9 @@ fn a_card_moved_out_of_doing_has_its_round_stopped_unless_that_round_began_since
 
 #[test]
 fn the_look_at_a_column_says_each_card_due_as_one_decision_over_the_column() {
-    let first =
-        || asked("std/working", "first", its_own("instance.active")).kept(json!({ "catch_up": true }));
+    // As a stage begins, which keeps both.
+    let begins = json!({ "catch_up": true, "anew": true });
+    let first = || asked("std/working", "first", its_own("instance.active")).kept(begins.clone());
     assert_eq!(first().decides(), ["taken set"]);
     let ids: Vec<String> = (1..=1000).map(|n| format!("shop-{n}")).collect();
     let looked =
@@ -379,15 +393,14 @@ fn a_row_changed_where_it_is_is_taken_in_as_the_texts_on_update_took_it() {
     assert_eq!(answer["do"][0]["with"]["now"], "std/review/3/0");
     let played = asked("std/reviewing", "updated", its_own("instance.active"))
         .with(json!({ "row": { "seats": 3 } }))
-        .kept(json!({ "row": row("review") }))
+        .kept(json!({ "row": row("review"), "catch_up": true }))
         .played();
     let keys: Vec<&str> = played.iter().map(|(key, _)| key.as_str()).collect();
-    assert_eq!(
-        keys,
-        ["row-taken emit", "row-arranged emit", "row-told channel.post", "row-person drop", "row set"]
-    );
-    let (_, set) = played.last().unwrap();
-    assert_eq!((&set["catch_up"], &set["row"]), (&json!(true), &now));
+    let taken =
+        ["row-taken emit", "row-arranged emit", "row-told channel.post", "row-person drop", "row set"];
+    // The look it owes since it was given the row is made once that is taken in.
+    assert_eq!((&keys[..5], &keys[5..]), (&taken[..], &["taken set", "look-waiting board.list"][..]));
+    assert_eq!(played[4].1, json!({ "catch_up": true, "row": now }));
     // A stage taken over from its text, which kept no row, keeps it.
     let kept = asked("std/working", "updated", its_own("instance.active")).decides();
     assert_eq!(kept, ["row-kept set"]);
@@ -470,6 +483,44 @@ fn a_card_moved_out_of_review_is_taken_off_what_is_kept_whatever_was_kept_as_the
 }
 
 #[test]
+fn a_persons_pass_hands_on_the_commit_they_looked_at_and_one_that_cannot_be_held_to_it_comes_back() {
+    const SEEN: &str = "1111111111111111111111111111111111111111";
+    let came = |seen: Value, done: Vec<Done>| {
+        let mut moved =
+            json!({ "id": "shop-1", "from": "review", "to": "done", "title": "Add a cart", "moves": 3 });
+        if !seen.is_null() {
+            moved["seen"] = seen;
+        }
+        let row = json!({ "column": "review", "pass": "done", "fail": "doing", "by_hand": "merge", "hands": "std/merge-each" });
+        let done = [vec![ended("left", "drop", json!({}))], done].concat();
+        asked("std/reviewing", "came", event("board.item.moved", moved))
+            .with(json!({ "row": row }))
+            .done(done)
+    };
+    let called = |seen: Value| came(seen, vec![]).answer().1["do"][1]["with"].clone();
+    let (named, unnamed) = (called(json!(SEEN)), called(Value::Null));
+    assert_eq!((&named["blueprint"], &named["with"]["seen"]), (&json!("std/merge-each"), &json!(SEEN)));
+    // With none named, what merges is asked what it always was.
+    assert_eq!(unnamed["with"].get("seen"), None, "{unnamed}");
+    let mut same = named.clone();
+    same["with"].as_object_mut().unwrap().remove("seen");
+    assert_eq!(same, unnamed);
+
+    // What merges here takes no commit: the card is back where it was passed from, with why.
+    let refused = || failed("pass", "call", "`ours` has no param `seen`; it takes: project, item");
+    let (decided, answer) = came(json!(SEEN), vec![refused()]).answer();
+    assert_eq!(decided, ["left drop", "pass call", "not-passed board.move"]);
+    let back = &answer["do"][2]["with"];
+    assert_eq!((&back["to"], &back["had"], &back["uncounted"]), (&json!("review"), &json!(3), &json!(true)));
+    let note = back["note"].as_str().unwrap();
+    assert!(note.contains("as of 1111111111") && note.contains("no param `seen`"), "{note}");
+    // One that failed with none named is as it was.
+    assert_eq!(came(Value::Null, vec![refused()]).decides(), ["end on"]);
+    // A stage begun under the version before is found still.
+    assert!(behaviours::shipped().find("std/reviewing", Some("22")).is_ok());
+}
+
+#[test]
 fn a_card_due_where_it_is_planned_is_put_to_an_agent_and_handed_on_after() {
     let due =
         || asked("std/planning", "begun", event("stage.due", json!({ "card": "shop-1", "stage": "ready" })));
@@ -518,7 +569,7 @@ fn what_a_pool_says_to_the_stage_it_gives_places_for_is_heard_only_from_the_stag
         }
     }
     // Every version of the stage that is still found, and not only the one that ships now.
-    for version in ["18", "19", "20", "21", "22", "23", "24", "25", behaviours::working::VERSION] {
+    for version in ["18", "19", "20", "21", "22", "23", "24", "25", "26", behaviours::working::VERSION] {
         assert!(heard.contains(&format!("std/working@{version}")), "{version}: {heard:?}");
     }
     let working = shipped.find("std/working", None).unwrap();

@@ -2,7 +2,8 @@
 //! maker and its workspace's default, a workspace its maker and, while the factory says so, everybody `whole`
 //! somewhere; and a project moved says who gains and who loses it.
 
-use studio::membered::Reach;
+use serde_json::json;
+use studio::membered::{HELD, Reach};
 
 use crate::{Rig, ada, agent};
 
@@ -50,6 +51,26 @@ async fn a_workspace_made_takes_in_its_maker_and_while_the_factory_says_so_every
     studio.workspaces.remove("back", None, &ada()).await.unwrap();
     let kept = identity.membered().kept();
     assert!(!kept.workspaces.contains_key("back") && kept.workspaces["side"].contains_key("user:ada"));
+}
+
+#[tokio::test]
+async fn a_held_agent_given_a_workspace_by_hand_opens_it_and_no_project_of_a_later_one() {
+    let rig = Rig::new().await;
+    let (studio, identity) = (&rig.studio, &rig.studio.identity);
+    studio.workspaces.create("Front", &ada()).await.unwrap();
+    studio.projects.create_in("Shop", None, &ada(), false, Some("front")).await.unwrap();
+    for (name, held) in [("fern", json!({ "project_only": true })), ("moss", json!({ "by": "user:grace" }))] {
+        rig.journal.write(move |writing| writing.keep(HELD, name, &held)).await.unwrap();
+        identity.put_member("front", &format!("agent:{name}"), Reach::Whole, &ada()).await.unwrap();
+    }
+
+    studio.workspaces.create("Side", &ada()).await.unwrap();
+    studio.projects.create_in("Yard", None, &ada(), false, Some("side")).await.unwrap();
+    for member in ["agent:fern", "agent:moss"] {
+        let opens = identity.opens_of(member, false);
+        assert!(opens.workspace_opened("front") && opens.project_opened("shop"), "{member}: given by hand");
+        assert!(!opens.workspace_opened("side") && !opens.project_opened("yard"), "{member}: made later");
+    }
 }
 
 #[tokio::test]

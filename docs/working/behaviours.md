@@ -84,7 +84,7 @@ version:
 | Field | What it says | Checked at load |
 |---|---|---|
 | `name`, `version` | What it is called and which meaning this is. A script's version is its content's hash unless it says one | A version is one text: loading other text under a version is refused |
-| `takes` | Its settings: each a name, a kind (`text`, `number`, `flag`, `list`, `table`), a default, a sentence and the words a person reads it as (`label`, card 1572; its name where none) | Kinds known; every default fits |
+| `takes` | Its settings: each a name, a kind (`text`, `number`, `flag`, `list`, `table`), a default, a sentence and the words a person reads it as (`label`, card 1572; its name where none); one whose words are blueprints it has begun says `offers: "blueprints"` (card 1865); one handed rows whole says which of their cells do, `offers_in: ["does"]` (card 1892); words said there for something else are listed, `words: { does: ["work"] }` | Kinds known; every default fits; `offers` is a word known, `offers_in` a list of names, `words` a list for the setting or a cell. A version named in either is asked for whoever hands it (security.md) |
 | `takes_more` | That it may be handed settings beside those it names, and is shown only those it names (below) | A flag |
 | `hears` | For a behaviour that stands (a stage, a keeper): what it is begun for, each `{ on, where, turn }` (a topic, plain equalities on the event's fields, the key it takes turns by) | Topics are events the program emits; `where` is equalities only |
 | `does` | The actions it may decide, by name; one written `"code.run?"` it uses only where it is here (`Meta::optional`) | Each is an action of the registry, but for one it uses only where it is; the principal it will run as holds what each needs; what one it uses only where it is takes is granted by the rest of what it holds (`Engine::needs_of`), since it may come after whoever loaded it vouched; deciding one not here fails that decision with `behaviour::not_here` |
@@ -761,9 +761,13 @@ tests see its merge and those before it, never one after it; a merge
 after one that broke the tests and was kept still fails them, as before.
 Version 1 is kept registered, without the hold, for instances begun
 under it (`MergeEach::unheld`), and so are the texts' versions it stood
-in for then (`std/merge@6`, `std/pass-by-hand@5`); a row from before the
-merge cells now starts `std/merge@7` and `std/pass-by-hand@6`, which
-hold. `std/merge-train@1` merges a card passed by hand as version 1
+in for then (`std/merge@6`, `std/pass-by-hand@5`). Version 2 holds, and
+stood in as `std/merge@7` and `std/pass-by-hand@6`. Version 3 also takes
+`seen`, the commit whoever passed the card looked at (`fleet.md`, *Reviews
+and councils*); a row from before the merge cells now starts it as
+`std/merge@8` and `std/pass-by-hand@7`. **Not raced**: with no `seen`,
+version 3 decides what 2 decided, and with one, 2 refuses it. The train's is
+`std/merge-train@3`, on the keeper it had. `std/merge-train@1` merges a card passed by hand as version 1
 does. Raced first: the API suite's `mergeheld.rs` races `@1` against
 `@2` per card on cards merged one after another, where version 1 was
 right, and every card comes to the same; and holds the fault itself,
@@ -3032,7 +3036,9 @@ version, by key. `GET /api/projects/{id}/blueprints` gives each behaviour
 each instance its version and `from`; the client's Behaviours page says
 "This project's own" beside the version and, where new work runs another
 than what runs now, which. `GET /api/blueprints/{name}?project=p` says
-`finds` too, and each kept version the projects that run it.
+`finds` too, and each kept version the projects that run it, of those
+whoever asks opens ([security.md](security.md) says which versions are
+there for whom).
 
 **Forking a behaviour that ships in Rust: no JavaScript copy** (core
 behaviour can be changed in JavaScript without one). A copy of

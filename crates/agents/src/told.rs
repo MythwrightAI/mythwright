@@ -37,11 +37,13 @@ pub(crate) struct Head {
 
 /// Where `dir` is, as git has it; nothing where it is not the top of a
 /// repository with a commit (a folder inside another's repository is not
-/// its own), or git cannot say. Asked once a turn, as the daemon asks git
+/// its own), or git cannot say; nor where a card's place leads git to
+/// another repository. Asked once a turn, as the daemon asks git
 /// everywhere (`kernel::git`), and never of the agent.
 pub(crate) async fn head(dir: &Path) -> Option<Head> {
     let dir = dir.to_path_buf();
     tokio::task::spawn_blocking(move || {
+        hosting::repository::may_be_asked(&dir).ok()?;
         let said = |args: &[&str]| {
             let out = kernel::git::git(&dir).args(args).stderr(std::process::Stdio::null()).output().ok()?;
             out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
@@ -187,7 +189,7 @@ impl Agents {
         &self,
         slot: &Slot,
         cwd: Option<&str>,
-        git: Option<crate::repository::Git>,
+        git: Option<(crate::repository::Git, Option<&crate::repository::Unheld>)>,
         head: Option<&Head>,
         keys: &[String],
         docs: &str,
@@ -223,8 +225,13 @@ impl Agents {
         // word, and the words for each are the file's.
         // And, shown the repository, where it works as git has it: a branch or none, and the commit.
         let wall = match git {
-            Some(git) => {
+            Some((git, unheld)) => {
                 let mut said = tell(prompts::git(git), &[]);
+                // What it may only read all the same, and why: it would otherwise meet the system's words for it.
+                if let Some(unheld) = unheld {
+                    let with = [("what", unheld.only.words()), ("why", unheld.why.as_str())];
+                    said = format!("{} {}", said.trim_end(), tell(&prompts::GIT_UNHELD, &with).trim());
+                }
                 let at = match head {
                     Some(Head { branch: Some(branch), tip }) => {
                         tell(&prompts::GIT_ON, &[("branch", branch.as_str()), ("tip", tip.as_str())])

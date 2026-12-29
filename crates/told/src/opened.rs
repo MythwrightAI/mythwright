@@ -4,6 +4,8 @@
 //! three kinds of ask, before any scope is, so that every answer of it is
 //! that of an ask that never was.
 
+use kernel::parts;
+use kernel::topics::Place;
 use kernel::{Error, ErrorKind, Principal, Result};
 use serde_json::{Map, Value};
 use studio::{Collection, Record};
@@ -76,13 +78,33 @@ impl Asks {
         Ok(ask)
     }
 
-    /// The project a line about `ask` is held to: a page's own, and not the
-    /// factory's place it is kept at. A workspace's page has none to say.
-    pub(crate) async fn project_of(&self, ask: &Ask) -> Result<Option<String>> {
+    /// What a line about `ask` is held to, as its row says where it is
+    /// (`kernel::Opens::row_opened`): the project the line says, and what
+    /// else it keeps among its parts (`kernel::parts::opened`), since a line
+    /// says one project. An ask of an agent's is the agent's project's, and
+    /// is held to where it was asked beside it; a page is its own project's,
+    /// and one of a workspace is held to that.
+    pub(crate) async fn held_to(&self, ask: &Ask) -> Result<(Option<String>, Vec<Value>)> {
         if ask.is_take() || !kernel::place::is_factory(&ask.project) {
-            return Ok(ask.of_project());
+            return Ok((ask.of_project(), Vec::new()));
         }
-        let place = kernel::topics::Place::of(&self.cells_now(ask).await?);
-        Ok(place.and_then(|place| place.project().map(str::to_string)).or_else(|| ask.of_project()))
+        let cells = self.cells_now(ask).await?;
+        let agent = cells
+            .get(kernel::place::AGENT_PROJECT)
+            .and_then(Value::as_str)
+            .filter(|agent| ask.collection == kernel::place::AGENT_REQUESTS && !agent.is_empty())
+            .map(str::to_string);
+        let (own, workspace) = match Place::of(&cells) {
+            Some(Place::Project(project)) => (Some(project), None),
+            Some(Place::Workspace(workspace)) => (None, Some(workspace)),
+            None => (None, None),
+        };
+        let mut beside: Vec<Value> = workspace.iter().map(|one| parts::held_to_workspace(one)).collect();
+        if let (Some(agent), Some(own)) = (&agent, &own)
+            && agent != own
+        {
+            beside.push(parts::held_to_project(own));
+        }
+        Ok((agent.or(own).or_else(|| ask.of_project()), beside))
     }
 }

@@ -24,7 +24,7 @@ async fn each_person_and_agent_is_counted_by_what_they_did_and_nothing_is_scored
                 let seq = at as i64 + 1;
                 write(connection, &Said { record, seq, ts: 1000 * seq, topic, actor, data });
             }
-            counted(connection, "shop-", Some(0), Some(7000), Some("done"))
+            counted(connection, "shop-", (Some(0), Some(7000)), Some("done"), None)
         })
         .await
         .unwrap();

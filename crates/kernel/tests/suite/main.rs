@@ -28,6 +28,7 @@ mod importmap;
 mod inked;
 mod laid;
 mod librarylinks;
+mod looked;
 mod members;
 mod memory;
 mod merged;
@@ -292,6 +293,8 @@ fn git_is_asked_with_nothing_of_the_repositorys_run_for_it_and_nobody_prompted()
     // Nor is anything left running after it: git's own upkeep, which it
     // would start detached after a commit, a merge or a fetch, is asked
     // for by whoever asked those, in its turn.
+    // And whatever would take it into a repository inside this one is off,
+    // each by its name: a person's settings may say otherwise of any.
     assert_eq!(
         args,
         [
@@ -302,7 +305,23 @@ fn git_is_asked_with_nothing_of_the_repositorys_run_for_it_and_nobody_prompted()
             "-c",
             "core.fsmonitor=false",
             "-c",
-            "maintenance.auto=false"
+            "maintenance.auto=false",
+            "-c",
+            "diff.submodule=short",
+            "-c",
+            "status.submoduleSummary=false",
+            "-c",
+            "submodule.recurse=false",
+            "-c",
+            "fetch.recurseSubmodules=false",
+            "-c",
+            "push.recurseSubmodules=no",
+            "-c",
+            "merge.autoStash=false",
+            "-c",
+            "rebase.autoStash=false",
+            "-c",
+            "diff.ignoreSubmodules=dirty"
         ]
     );
     // No lock is taken that the asking can do without; and a remote that
@@ -310,6 +329,107 @@ fn git_is_asked_with_nothing_of_the_repositorys_run_for_it_and_nobody_prompted()
     // wait for ever.
     let told = |name: &str| (name.to_string(), "0".to_string());
     assert_eq!(env, [told("GIT_OPTIONAL_LOCKS"), told("GIT_TERMINAL_PROMPT")]);
+}
+
+#[test]
+fn what_looks_at_a_worktrees_files_is_held_out_of_the_repositories_inside_it() {
+    let held = "--ignore-submodules=dirty";
+    let cases: [(&[&str], &[&str]); 6] = [
+        (&["status", "--porcelain"], &["status", held, "--porcelain"]),
+        (&["diff"], &["diff", held]),
+        (&["diff", "--stat", "one", "--", "status"], &["diff", held, "--stat", "one", "--", "status"]),
+        // Said once, however often it is asked.
+        (&["diff", held, "--quiet"], &["diff", held, "--quiet"]),
+        // Nothing else takes it.
+        (&["log", "diff"], &["log", "diff"]),
+        (&[], &[]),
+    ];
+    for (asked, told) in cases {
+        assert_eq!(kernel::git::outside(asked), told, "{asked:?}");
+    }
+    assert_eq!(kernel::git::outside(kernel::git::STATUS), kernel::git::STATUS);
+    // What joins two histories is what may look for a commit in one of them.
+    for asked in [["merge", "one"], ["rebase", "one"], ["revert", "one"], ["cherry-pick", "one"]] {
+        assert!(kernel::git::joins(&asked), "{asked:?}");
+    }
+    for asked in [&["merge-base", "one", "other"][..], &["fetch"], &["merge", "--abort"], &[]] {
+        assert!(!kernel::git::joins(asked), "{asked:?}");
+    }
+}
+
+#[test]
+fn which_git_is_here_is_read_from_what_it_says_and_one_that_is_older_or_does_not_say_is_said_to_be() {
+    let cases = [
+        ("git version 2.53.0\n", Some(("2.53.0", (2, 53))), true),
+        ("git version 2.45.0", Some(("2.45.0", (2, 45))), true),
+        ("git version 2.45.0-rc0", Some(("2.45.0-rc0", (2, 45))), true),
+        ("git version 3.0.1", Some(("3.0.1", (3, 0))), true),
+        ("git version 2.44.9", Some(("2.44.9", (2, 44))), false),
+        // As Debian, a Mac and Git for Windows write it.
+        ("git version 2.39.5", Some(("2.39.5", (2, 39))), false),
+        ("git version 2.39.5 (Apple Git-154)", Some(("2.39.5", (2, 39))), false),
+        ("git version 2.45.1.windows.1", Some(("2.45.1.windows.1", (2, 45))), true),
+        // What does not read as a version is none.
+        ("git version 1", None, false),
+        ("git version new", None, false),
+        ("git", None, false),
+        ("", None, false),
+    ];
+    for (answered, wanted, new_enough) in cases {
+        let version = kernel::git::version(answered);
+        let read = version.as_ref().map(|version| (version.said.as_str(), version.at));
+        assert_eq!(read, wanted, "{answered}");
+        let says = kernel::git::too_old(version.as_ref());
+        assert_eq!(says.is_none(), new_enough, "{answered}: {says:?}");
+        let Some(says) = says else { continue };
+        let here = match wanted {
+            Some((said, _)) => format!("Git here is {said}, which is older than 2.45."),
+            None => {
+                "Git here did not say which version it is, and is taken to be older than 2.45.".to_string()
+            }
+        };
+        assert!(says.starts_with(&here) && says.contains("Install git 2.45 or newer"), "{says}");
+    }
+    let asking = kernel::git::asking_version();
+    assert_eq!((asking.get_program().to_str(), asking.get_args().count()), (Some("git"), 1));
+}
+
+#[test]
+fn git_is_told_where_a_repository_of_its_own_is_and_finds_any_other_by_itself() {
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("git-{}", kernel::id::secret()));
+    let told = |dir: &std::path::Path| {
+        let (_, env) = asked(&kernel::git::git(dir));
+        env.into_iter().find(|(name, _)| name == "GIT_COMMON_DIR").map(|(_, at)| std::path::PathBuf::from(at))
+    };
+    let (shop, lane) = (dir.join("shop"), dir.join("lane"));
+    std::fs::create_dir_all(shop.join(".git")).unwrap();
+    std::fs::create_dir_all(&lane).unwrap();
+    // A folder of that name with nothing in it is no repository; one inside another's finds that.
+    assert_eq!((told(&shop), kernel::git::own(&shop)), (None, None));
+    std::fs::write(shop.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+    let own = kernel::whole::whole(&shop).unwrap().join(".git");
+    assert_eq!((told(&shop), kernel::git::own(&shop)), (Some(own.clone()), Some(own)));
+    // A worktree of another says itself where its repository is, in a file.
+    std::fs::write(lane.join(".git"), "gitdir: ../shop/.git/worktrees/lane\n").unwrap();
+    assert_eq!((told(&lane), told(&dir.join("nowhere"))), (None, None));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_folder_is_a_repository_by_what_its_git_folder_holds_and_a_worktree_by_its_file() {
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("git-{}", kernel::id::secret()));
+    let (shop, lane) = (dir.join("shop"), dir.join("lane"));
+    std::fs::create_dir_all(&shop).unwrap();
+    std::fs::create_dir_all(&lane).unwrap();
+    assert!(!kernel::git::is_repository(&shop), "nothing of that name");
+    std::fs::create_dir(shop.join(".git")).unwrap();
+    assert!(!kernel::git::is_repository(&shop), "an empty folder of that name, as a wall leaves one");
+    std::fs::write(shop.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+    assert!(kernel::git::is_repository(&shop));
+    assert!(!kernel::git::is_repository(&shop.join("inside")), "a folder inside another's is not one itself");
+    std::fs::write(lane.join(".git"), "gitdir: ../shop/.git/worktrees/lane\n").unwrap();
+    assert!(kernel::git::is_repository(&lane), "a worktree or a submodule says where its own is, in a file");
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]

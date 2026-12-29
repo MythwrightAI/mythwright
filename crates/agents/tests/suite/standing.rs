@@ -207,6 +207,9 @@ async fn a_card_that_waits_its_turn_says_the_limit_and_which_cards_have_the_plac
         label: String::new(),
         choices: Vec::new(),
         optional: false,
+        offers: None,
+        offers_in: Vec::new(),
+        words: Default::default(),
     });
     let hears = Hears { name: Some("asked".into()), on: "pool.asked".into(), ..Default::default() };
     rig.planned.add_as(Arc::new(Pool(Meta {

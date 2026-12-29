@@ -200,13 +200,13 @@ async fn a_project_from_before_stays_in_the_factorys_journal_with_its_cards_and_
     }
     assert_eq!((held(&factory), held(&yard)), ([6, 7, 8], [5, 7, 8]));
 
-    // Taken away and added again, the project from before is given a
+    // Taken away and given back, the project from before is given a
     // journal of its own, which keeps what is run for it and none of
     // its tables: its cards are where they were, and are still its.
     let (status, gone) =
         rig.call(reqwest::Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await;
     assert_eq!(status, reqwest::StatusCode::OK, "{gone}");
-    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    rig.send(&format!("/api/trash/{}/restore", gone["trash"].as_str().unwrap()), json!({})).await;
     assert_eq!(called(&rig), ["factory", "project:shop", "project:yard"]);
     let journal = rig.node().app.journal.clone();
     assert_eq!(journal.keeps_of("shop"), journal::keeps::RUNS);

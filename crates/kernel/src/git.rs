@@ -40,6 +40,22 @@
 //!   start none, and whoever asked for what git would have kept up after
 //!   asks for the upkeep itself, in its turn (`places`).
 //!
+//! - Where a repository's settings, branches and objects are is told to git
+//!   and not left for it to read in the repository's folder ([`own`]): a
+//!   program behind a wall may write there, and what it wrote is not to
+//!   lead a git that is asked with none anywhere else.
+//!
+//! - A repository inside this one is not looked into. Git asks another git
+//!   there, or reads it itself, by the settings of that one: a filter, or
+//!   where what it lacks is fetched from. Whoever made it wrote them, and no
+//!   one setting keeps git out of it. So what goes there because a person's
+//!   settings say so is turned off ([`APART_FROM`]); a question that looks at
+//!   a worktree's files goes through [`outside`]; what joins two histories is
+//!   told to fetch nothing ([`NO_FETCHING`]), or where git is too old to be
+//!   told ([`version`]) is made where there is none; and what was changed is put
+//!   forward with each such repository named by itself (`places::inside`).
+//!   Nothing else here may ask `add` or `commit` of a whole worktree.
+//!
 //! Git does not wait at a lock another git holds: it refuses at once. What
 //! that looks like in git's words, how long such a lock is waited for and
 //! what is said when it is still there after that, are here too
@@ -52,7 +68,7 @@
 //! This builds a command and starts nothing: whoever asks runs it, with
 //! whatever else its environment is to hold.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -84,6 +100,144 @@ pub const WHO: &[&str] =
 /// and a new project its first commit.
 pub const TELL_WHO: &str = "tell it in the project (git config user.name, and git config user.email)";
 
+/// What git may be set to do that takes it into a repository inside the one
+/// it is asked of, each turned off, whatever the person's settings say:
+/// - to say what changed in one by asking git there (`diff.submodule`), or
+///   to list its commits (`status.submoduleSummary`);
+/// - to check out, fetch and push in each together with the one around it;
+/// - to put away what is changed and not committed before a merge or a
+///   replay, which looks into each. What somebody has not committed is not
+///   the daemon's to put away either.
+///
+/// The last is for what takes no argument for it, such as a commit; a
+/// `.gitmodules` that says otherwise goes before it, so it is never all that
+/// is relied on.
+pub const APART_FROM: &[&str] = &[
+    "diff.submodule=short",
+    "status.submoduleSummary=false",
+    "submodule.recurse=false",
+    "fetch.recurseSubmodules=false",
+    "push.recurseSubmodules=no",
+    "merge.autoStash=false",
+    "rebase.autoStash=false",
+    "diff.ignoreSubmodules=dirty",
+];
+
+/// What a `status` and a `diff` are told, so that of a repository inside
+/// they say whether it is at another commit and ask nothing of its files.
+/// Said as an argument, no `.gitmodules` takes it back.
+const OUTSIDE: &str = "--ignore-submodules=dirty";
+
+/// `asked` of git, held out of the repositories inside the worktree where it
+/// is a question that would look into them. Everything asked of a worktree
+/// goes through this.
+pub fn outside<'a>(asked: &[&'a str]) -> Vec<&'a str> {
+    let mut held = asked.to_vec();
+    if matches!(asked.first(), Some(&("status" | "diff"))) && !asked.contains(&OUTSIDE) {
+        held.insert(1, OUTSIDE);
+    }
+    held
+}
+
+/// The variable a setting of `.gitmodules` that has git look into a
+/// repository inside is answered with (`--config-env`), for what takes no
+/// argument for it: a merge, which looks at every file before it begins.
+pub const LEFT_ALONE: (&str, &str) = ("FACTORY_LEFT_ALONE", "dirty");
+
+/// The variable that has git fetch nothing it finds missing. Where both of
+/// two histories moved a repository inside, git looks for their commits in
+/// it, and one that says it was cloned in part is fetched from wherever and
+/// however its own settings say. A git from before [`KNOWS_NO_FETCHING`]
+/// does not know it, and says nothing of that.
+pub const NO_FETCHING: (&str, &str) = ("GIT_NO_LAZY_FETCH", "1");
+
+/// The first version of git that goes by [`NO_FETCHING`], whatever it is asked.
+pub const KNOWS_NO_FETCHING: (u32, u32) = (2, 45);
+
+/// Which git is here, by what it says of itself.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Version {
+    /// As git says it: `2.39.5`.
+    pub said: String,
+    /// The first two of its numbers, which is what a version is held to.
+    pub at: (u32, u32),
+}
+
+impl Version {
+    /// Whether it can be told to fetch nothing.
+    pub fn fetches_nothing_when_told(&self) -> bool {
+        self.at >= KNOWS_NO_FETCHING
+    }
+}
+
+/// What git is asked for its version, of no repository. Read by [`version`].
+pub fn asking_version() -> Command {
+    let mut git = Command::new("git");
+    git.arg("--version").stdin(Stdio::null());
+    git
+}
+
+/// The version in what git answered [`asking_version`] with (`git version
+/// 2.39.5 (Apple Git-154)`); nothing where that does not read as one, which
+/// is held to be older than any.
+pub fn version(answered: &str) -> Option<Version> {
+    let said = answered.trim().strip_prefix("git version ")?.split_whitespace().next()?;
+    let mut numbers = said.split('.');
+    let mut number = || numbers.next().and_then(|number| number.parse::<u32>().ok());
+    let at = (number()?, number()?);
+    Some(Version { said: said.to_string(), at })
+}
+
+/// What is said where git is older than is needed, or did not say which it
+/// is: nothing of one that is new enough.
+pub fn too_old(version: Option<&Version>) -> Option<String> {
+    let which = match version {
+        Some(version) if version.fetches_nothing_when_told() => return None,
+        Some(version) => format!("Git here is {}, which is older than", version.said),
+        None => "Git here did not say which version it is, and is taken to be older than".to_string(),
+    };
+    let (major, minor) = KNOWS_NO_FETCHING;
+    Some(format!(
+        "{which} {major}.{minor}. Where a card's worktree holds a git repository of its own, a merge is made in a \
+         checkout beside it, and one that conflicts is left for a person. Install git {major}.{minor} or newer, and \
+         start the daemon again."
+    ))
+}
+
+/// Whether what is asked joins two histories, and so may look for the
+/// commits of a repository inside. Calling one off joins nothing.
+pub fn joins(asked: &[&str]) -> bool {
+    matches!(asked.first(), Some(&("merge" | "rebase" | "revert" | "cherry-pick")))
+        && !asked.contains(&"--abort")
+}
+
+/// The folder of the repository that is `dir`'s own: `.git` in it, whole,
+/// where that is a folder and a repository. Nothing for a worktree of
+/// another, whose `.git` is a file; for a folder inside another's
+/// repository, which git finds by itself; and for an empty folder of that
+/// name, as a wall leaves one where it showed that there is none.
+pub fn own(dir: &Path) -> Option<PathBuf> {
+    let own = crate::whole::whole(&dir.join(".git")).ok().filter(|own| own.is_dir())?;
+    is_one(&own).then_some(own)
+}
+
+/// Whether the folder `repository` is one of git's, which has a `HEAD` from
+/// the moment it is made.
+pub fn is_one(repository: &Path) -> bool {
+    std::fs::symlink_metadata(repository.join("HEAD")).is_ok()
+}
+
+/// Whether `dir` is a repository of its own, a worktree or a submodule of
+/// another among them, whose `.git` is a file. One question for whoever
+/// goes by whether a project has one: a folder of that name with none in it
+/// is what a wall leaves that showed there is none, and is no repository.
+/// Nor is a folder inside another's, though git asked there would answer for
+/// the one around it.
+pub fn is_repository(dir: &Path) -> bool {
+    let at = dir.join(".git");
+    at.is_file() || is_one(&at)
+}
+
 /// Git, asked about the repository in `dir`, with nothing said yet of
 /// what is asked: the caller adds that.
 pub fn git(dir: &Path) -> Command {
@@ -97,9 +251,16 @@ pub fn git(dir: &Path) -> Command {
         "-c",
         "maintenance.auto=false",
     ]);
+    for setting in APART_FROM {
+        git.args(["-c", setting]);
+    }
     git.env("GIT_TERMINAL_PROMPT", "0");
     // Git's own word for it: no lock is taken that the asking can do without.
     git.env("GIT_OPTIONAL_LOCKS", "0");
+    // The worktrees of it are asked with the same said, by a `-C` of the caller's: it is theirs too.
+    if let Some(own) = own(dir) {
+        git.env("GIT_COMMON_DIR", own);
+    }
     for name in WHO {
         git.env_remove(name);
     }
@@ -348,7 +509,8 @@ impl Fetched {
 /// What git is asked for the branch the folder is on and what is changed
 /// there: the porcelain that does not change between versions, each entry
 /// ended by a nul so that no path is taken apart. Read by [`status`].
-pub const STATUS: &[&str] = &["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=normal"];
+pub const STATUS: &[&str] =
+    &["status", OUTSIDE, "--porcelain=v2", "--branch", "-z", "--untracked-files=normal"];
 
 /// How many changed paths are kept of a working tree. A folder nothing
 /// ignores (a build's output) is one untracked line, but a tree with many
@@ -374,12 +536,38 @@ pub struct Head {
     pub branch: Option<String>,
     /// The commit it is at, whole; none in a repository with no commit yet.
     pub commit: Option<String>,
-    /// The branch it follows, as `origin/main`, where it follows one.
+    /// The branch it follows, as `origin/main`, where it follows one; or
+    /// the one of its name that a remote has ([`held_against`]).
     pub upstream: Option<String>,
     /// How many commits it has that the one it follows has not, and the
     /// other way round, where git said.
     pub ahead: Option<u32>,
     pub behind: Option<u32>,
+}
+
+/// The remote's branch that the branch of `head` is held against where it
+/// follows none: the one of its name on `origin`, or else on the first of
+/// `remotes` that has one, as it was last fetched or pushed. A card's branch
+/// follows none, since what a branch follows is written in the settings
+/// (`places`), and is pushed all the same.
+pub fn held_against<'a>(head: &Head, branches: &'a [Branch], remotes: &[Remote]) -> Option<&'a Branch> {
+    let (None, Some(_), Some(name)) = (&head.upstream, &head.commit, &head.branch) else { return None };
+    let of = |remote: &str| {
+        let theirs = format!("refs/remotes/{remote}/{name}");
+        branches.iter().find(|branch| branch.refname == theirs)
+    };
+    let names = || remotes.iter().map(|remote| remote.name.as_str());
+    names().filter(|name| *name == "origin").chain(names()).find_map(of)
+}
+
+/// What git is asked for how many commits each of two has that the other
+/// has not; `<one>...<other>` is put after it. Read by [`apart`].
+pub const APART: &[&str] = &["rev-list", "--left-right", "--count", "--end-of-options"];
+
+/// The two numbers git answered [`APART`] with: the first one's, and the other's.
+pub fn apart(said: &str) -> Option<(u32, u32)> {
+    let mut counts = said.split_whitespace().map(|count| count.parse().ok());
+    Some((counts.next()??, counts.next()??))
 }
 
 /// A path that is changed in the working tree, or in what is staged.

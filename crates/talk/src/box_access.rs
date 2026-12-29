@@ -57,9 +57,10 @@ impl Memory {
                 self.access(&tell.owner, &[]).is_some_and(|access| access.opens(project))
             }
             // About an ask: what else is told says no project, and is told on purpose to whom it names.
-            Kind::Told if tell.project.is_some() => {
-                self.access(&tell.owner, &[]).is_some_and(|access| access.opens(tell.project.as_deref()))
-            }
+            // One it is held to beside that (a row with a place of its own) is in its parts (`kernel::parts::opened`).
+            Kind::Told if tell.project.is_some() => self.access(&tell.owner, &[]).is_some_and(|access| {
+                access.opens(tell.project.as_deref()) && access.holds(tell.parts.as_ref())
+            }),
             Kind::Named | Kind::Message | Kind::Decided => {
                 // Only a conversation is told by a line of its own kind.
                 let conversation = tell.kind == Kind::Message;
@@ -76,6 +77,11 @@ impl Access<'_> {
         project.filter(|p| !p.is_empty()).is_none_or(|p| self.who.opens(p))
     }
 
+    /// Whether they open what a line with these parts is held to beside its project.
+    fn holds(&self, parts: Option<&serde_json::Value>) -> bool {
+        parts.is_none_or(|parts| kernel::parts::opened(parts, &self.who.opens))
+    }
+
     /// Whether they open the channel of this id as it is now ([`Journal::opens_channel`]). One the journal does not
     /// know is there for whoever opens everything, and a `conversation` for its people: it is not known yet in the
     /// write that begins it.
@@ -84,8 +90,9 @@ impl Access<'_> {
         known.unwrap_or(conversation)
     }
 
-    /// Those of `lines` that are about an ask of a project the owner does not open now. A line told before lines said
-    /// their project says it in the part that shows the ask, which only a line about an ask begins with.
+    /// Those of `lines` that are about an ask of a project the owner does not open now, or that are held to a place
+    /// beside it they do not open. A line told before lines said their project says it in the part that shows the ask,
+    /// which only a line about an ask begins with.
     pub fn asks_closed(
         &self,
         connection: &rusqlite::Connection,
@@ -94,13 +101,17 @@ impl Access<'_> {
         let mut asked = connection.prepare(
             "SELECT CASE WHEN ifnull(project, '') <> '' THEN project
                 WHEN json_extract(parts, '$[0].kind') IN ('change', 'go', 'take')
-                THEN json_extract(parts, '$[0].project') END
+                THEN json_extract(parts, '$[0].project') END, parts
              FROM inbox WHERE id = ?1 AND kind = 'told'",
         )?;
         let mut closed = Vec::new();
         for id in lines {
-            let project = journal::optional(asked.query_row([id], |row| row.get::<_, Option<String>>(0)))?;
-            if !self.opens(project.flatten().as_deref()) {
+            let read = |row: &rusqlite::Row<'_>| Ok((row.get(0)?, row.get(1)?));
+            let kept: Option<(Option<String>, Option<String>)> =
+                journal::optional(asked.query_row([id], read))?;
+            let (project, parts) = kept.unwrap_or_default();
+            let parts = parts.and_then(|parts| serde_json::from_str(&parts).ok());
+            if !self.opens(project.as_deref()) || !self.holds(parts.as_ref()) {
                 closed.push(id.clone());
             }
         }

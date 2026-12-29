@@ -110,10 +110,13 @@ pub(crate) fn comment(
         return None;
     }
     let from = if from.is_empty() { by.clone() } else { from };
+    let runs_as = event.source.actor.clone().filter(|_| kernel::worded::through(&event.data).is_some());
     Some(Comment {
         record: record.to_string(),
         seq: event.seq,
         from,
+        writer: runs_as.unwrap_or_else(|| by.clone()),
+        there: Vec::new(),
         by,
         body: body.to_string(),
         takes: collection.reading(),

@@ -54,11 +54,13 @@ mod left;
 pub mod mockups;
 mod moded;
 pub mod named;
+mod opened;
 // How a page is made came out of this crate with the library written
 // out as pages and a document and a mockup as files (`pages`), and is
 // offered under the name it had here.
 pub use ::pages::made as pages;
 pub use commented::Talker;
+pub mod posted;
 pub mod pressed;
 pub mod records;
 mod replied;
@@ -82,6 +84,7 @@ mod together;
 pub mod trash;
 pub use ::typed::typedrule;
 mod unsaid;
+pub mod whereto;
 pub mod whole;
 pub mod window;
 pub mod withheld;
@@ -224,7 +227,11 @@ impl Studio {
         projects
             .placed()
             .forgets_with(Arc::new(::workspaces::members::forget_with(identity.membered().clone())));
-        // And given back from the Trash with the channels its forgetting made the workspace's own (card 1483).
+        // And given back from the Trash to whoever opened it, with the channels its forgetting made the
+        // workspace's own (card 1483).
+        projects
+            .placed()
+            .gives_back_with(Arc::new(::workspaces::members::place_back_with(identity.membered().clone())));
         projects.placed().restores_with(Arc::new(::workspaces::restore_channels));
         Ok(Studio {
             identity,

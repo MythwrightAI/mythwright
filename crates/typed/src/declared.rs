@@ -113,6 +113,12 @@ impl Collection {
         Ok(())
     }
 
+    /// Whether `by` opens the row of this that holds `data`: what [`Collection::may_read_row`] asks of where it is and of
+    /// what this is kept private under, without the scope reading takes, for whoever may change a row and not read it.
+    pub fn opens_row(&self, data: &Map<String, Value>, by: &Principal) -> bool {
+        self.open_to(by).is_ok() && by.opens.row_opened(&self.project, &self.name, data)
+    }
+
     /// Refuses where it is kept private and `by` does not hold what it is
     /// kept under.
     /// What reading a record of this takes, every scope of it.

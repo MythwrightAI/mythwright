@@ -42,7 +42,7 @@ fn mira() -> Principal {
 }
 
 /// A channel kept to its members with `builder` in it: its id.
-async fn kept(walled: &Walled, title: &str) -> String {
+pub(crate) async fn kept(walled: &Walled, title: &str) -> String {
     let made = walled.rig.studio.channels.create_kept(title, None, "", &mira()).await.unwrap();
     let into = SlotSpec { name: "builder".into(), channel: Some(made.id.clone()), ..SlotSpec::default() };
     walled.rig.agents.ensure(into, &mira()).await.unwrap();
@@ -51,7 +51,7 @@ async fn kept(walled: &Walled, title: &str) -> String {
 
 /// Asks `builder` for a turn of the kept channel `kept`, or of none,
 /// whose last line is what its program tries.
-async fn does(walled: &Walled, kept: Option<&str>, tries: &str) -> kernel::Result<TurnInfo> {
+pub(crate) async fn does(walled: &Walled, kept: Option<&str>, tries: &str) -> kernel::Result<TurnInfo> {
     let request = TurnRequest {
         slot: "builder".into(),
         kind: "task".into(),
@@ -475,4 +475,136 @@ async fn behind_a_real_wall_an_agent_that_works_in_no_project_finds_nothing_it_k
         assert!(reply.lines().any(|line| line.trim() == expected), "expected `{expected}` in:\n{reply}");
     }
     assert_eq!(std::fs::read_to_string(place.join("working-notes")).unwrap(), "the medlar ledger\n");
+}
+
+const RENEWS: &str = "  retry:\n    renewal: [\"session expired\"]\n    after: 1ms\n";
+
+async fn expiring(walls: Walls) -> Walled {
+    let walled = Walled::holding(walls).await;
+    walled.package_says(&format!("{TELLS_ITS_SIGN_IN}{RENEWS}")).await;
+    crate::program(
+        &walled.here.join("program"),
+        r#"#!/bin/sh
+if [ "$1" = models ]; then
+    printf '{"models":[{"key":"quick"},{"key":"careful"}]}\n'
+    exit 0
+fi
+cat >/dev/null
+if grep -qx renewed "$HOME/.standin/credentials"; then
+    echo '{"text":"signed in"}'
+else
+    echo 'Failed to authenticate: session expired' >&2
+    exit 1
+fi
+"#,
+    );
+    walled
+}
+
+#[tokio::test]
+async fn a_linked_sign_in_is_shown_at_the_name_the_program_reads() {
+    let (walls, told) = stand_in();
+    let walled = expiring(walls).await;
+    let name = walled.home.join(".standin/credentials");
+    let target = walled.home.join("current");
+    std::fs::rename(&name, &target).unwrap();
+    std::os::unix::fs::symlink(&target, &name).unwrap();
+    std::fs::write(&target, "renewed").unwrap();
+    let turn = does(&walled, None, "check").await.unwrap();
+    assert_eq!(turn.status, "done", "{:?}", turn.error);
+    assert!(
+        words(&told).windows(3).any(|args| {
+            args[0] == "--bind" && Path::new(&args[1]) == target && Path::new(&args[2]) == name
+        })
+    );
+}
+
+#[tokio::test]
+async fn a_sign_in_that_leads_to_the_factorys_own_data_ends_the_turn_with_a_sentence_and_no_second_try() {
+    let (walls, told) = stand_in();
+    let walled = expiring(walls).await;
+    // What this rig keeps as the factory's data is its whole folder, and
+    // the home of whoever runs it is a folder in there.
+    let data = &walled.rig.dir;
+    let secret = data.join("tls/secret");
+    std::fs::create_dir_all(secret.parent().unwrap()).unwrap();
+    std::fs::write(&secret, "renewed").unwrap();
+    let name = walled.home.join(".standin/credentials");
+    for target in [data.as_path(), &secret, data.parent().unwrap()] {
+        std::fs::remove_file(&name).unwrap();
+        std::os::unix::fs::symlink(target, &name).unwrap();
+        let turn = does(&walled, None, "check").await.unwrap();
+        assert_eq!(turn.status, "failed", "{} was shown: {:?}", target.display(), turn.reply);
+        let why = turn.error.unwrap();
+        for part in [&name, target] {
+            assert!(why.contains(&format!("`{}`", part.display())), "{why}");
+        }
+        assert!(why.contains("never shown"), "{why}");
+        assert!(!why.contains("sign in again"), "signing in again mends nothing: {why}");
+    }
+    // What holds the wall was tried, and never told to start its program.
+    let program = walled.here.join("program").to_string_lossy().into_owned();
+    assert!(!words(&told).contains(&program), "{:#?}", words(&told));
+    assert!(walled.rig.events("agent.turn.again").await.is_empty());
+}
+
+#[tokio::test]
+async fn every_home_reads_the_persons_renewed_sign_in_on_its_next_turn() {
+    let walls = Walls::system();
+    if let Err(why) = walls.can() {
+        println!("skipped: this system holds no wall ({why})");
+        return;
+    }
+    let walled = expiring(walls).await;
+    walled.rig.agent("sibling", "standin").await;
+    let channel = kept(&walled, "Pay review").await;
+    let stale = walled.rig.dir.join("slots/builder/home/.standin");
+    std::fs::create_dir_all(&stale).unwrap();
+    std::fs::write(stale.join("credentials"), "expired").unwrap();
+
+    let name = walled.home.join(".standin/credentials");
+    let target = walled.home.join("current");
+    std::fs::rename(&name, &target).unwrap();
+    std::os::unix::fs::symlink(&target, &name).unwrap();
+    let why = after_retry(&walled).await;
+    assert!(why.contains("session expired"), "{why}");
+    assert!(why.contains("person running the daemon") && why.contains("standin"), "{why}");
+    assert!(why.contains(&format!("Run `{}`", walled.here.join("program").display())), "{why}");
+
+    let fresh = walled.home.join("fresh");
+    std::fs::write(&fresh, "renewed").unwrap();
+    std::fs::rename(fresh, target).unwrap();
+    for turn in [
+        does(&walled, None, "check").await.unwrap(),
+        does(&walled, Some(&channel), "check").await.unwrap(),
+        walled.does("sibling", "check", None).await,
+    ] {
+        assert_eq!(turn.status, "done", "{:?}", turn.error);
+        assert_eq!(turn.reply, "signed in");
+    }
+    assert_eq!(std::fs::read_to_string(stale.join("credentials")).unwrap(), "expired");
+}
+
+async fn after_retry(walled: &Walled) -> String {
+    let clock = &walled.rig.clock;
+    let next = clock.sleep_count() + 1;
+    let (failed, ()) = tokio::join!(does(walled, None, "check"), async {
+        soon("the retry", clock.sleeps_started(next)).await;
+        clock.advance(std::time::Duration::from_millis(1));
+    });
+    failed.unwrap().error.unwrap()
+}
+
+#[tokio::test]
+async fn a_failed_factory_sign_in_names_the_one_drawn_and_how_to_replace_it() {
+    let (walls, _) = stand_in();
+    let walled = expiring(walls).await;
+    let agents = &walled.rig.agents;
+    agents.signin_add(signin("team", "key", Some("stand-in-value"), None), &ada()).await.unwrap();
+    let draws =
+        SlotSpec { name: "builder".into(), signins: Some(vec!["team".into()]), ..SlotSpec::default() };
+    agents.ensure(draws, &ada()).await.unwrap();
+    let why = after_retry(&walled).await;
+    assert!(why.contains("sign-in `team`") && why.contains(&format!("{} help signin", brand::CLI)), "{why}");
+    assert!(!why.contains("stand-in-value") && !why.contains("person running the daemon"));
 }

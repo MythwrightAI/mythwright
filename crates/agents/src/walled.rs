@@ -19,13 +19,19 @@
 //!   what its program keeps of such a channel is there for that
 //!   channel's turns and for no other;
 //! - its own credential and the command-line program, to read;
-//! - what it signs in with: the folders it was handed, where it draws a
-//!   sign-in the factory holds, and otherwise, in whichever of its homes,
-//!   only what its package says is its sign-in, of what its program keeps
-//!   in the home of whoever runs it, where it is; the rest of what its
-//!   program keeps is that home's own. One whose sign-in its package
-//!   cannot tell from the rest is shown all of what it keeps there, as
-//!   one place, and has no home of its own (`crate::kept::Theirs`);
+//! - what it signs in with: the sign-in it was handed, where it draws one
+//!   the factory holds, and otherwise, in whichever of its homes, only what
+//!   its package says is its sign-in, of what its program keeps in the home
+//!   of whoever runs it, where it is; the rest of what its program keeps is
+//!   that home's own. A folder its program is pointed at in place of its
+//!   usual one (handed as a sign-in, or named to the daemon by a variable)
+//!   is shown the same way: a folder of its home is there, with the sign-in
+//!   of the real one in it (`pointed_at`). One whose sign-in its package
+//!   does not tell from the rest is shown all of what it keeps, as one
+//!   place, and has no home of its own (`crate::kept::Theirs`);
+//! - its program's settings, to read, where its package names them
+//!   (`agent.wall.reads`): the person's own starts of the program go by the
+//!   same files with no wall, and such a file can name commands to run;
 //! - and what its slot adds, to read (`reads`) and to change (`changes`).
 //!
 //! What a table of its project keeps private (`reads`, `studio::closed`)
@@ -47,12 +53,13 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use hosting::{Shown, Walls};
+use kernel::remembered::Home;
 use kernel::{Error, Principal, Result};
 
 pub use extensions::walled::{Behind, Needs, said};
 pub(crate) use extensions::walled::{folders, hint, may_be_the_walls, place};
 
-use crate::repository::Git;
+use crate::repository::{self, Git};
 use crate::signins::Handed;
 use crate::{Agents, Slot, SlotSpec};
 
@@ -202,7 +209,9 @@ impl Agents {
         let project = project.map(|project| kernel::whole::whole(&project).unwrap_or(project));
         // What it may do with the repository: as its slot says, and
         // nothing where the repository holds what is kept from it.
-        let git = Git::of(&slot.git, slot.permission_mode == "read", holds);
+        let mut git = Git::of(&slot.git, slot.permission_mode == "read", holds);
+        // What it is only shown to read against that, and why.
+        let mut unheld = None;
         match project.clone() {
             Some(project) => {
                 let folder = shown.work().to_path_buf();
@@ -211,10 +220,20 @@ impl Agents {
                     // A folder of its own within the project: a card's worktree.
                     shown.read(&project);
                     work(&mut shown, &folder);
+                    unheld = repository::behind_a_link(&project, &folder).filter(|_| !reading);
+                    if unheld.is_some() {
+                        shown.read(&folder);
+                    }
+                } else if !reading && !repository::has_none(&project) {
+                    // The folders other cards are worked in are theirs,
+                    // and so are those that what is built is checked out in.
+                    unheld = repository::show_whole(&mut shown, &project);
                 } else {
                     work(&mut shown, &project);
-                    // The folders other cards are worked in are theirs.
-                    shown.read(&project.join(".lanes"));
+                    repository::show_apart(&mut shown, &project);
+                }
+                if unheld.is_some() {
+                    git = git.min(Git::Read);
                 }
                 // What another piece of work on the same item is done
                 // in, where several are done at once: not its to read.
@@ -222,14 +241,19 @@ impl Agents {
                     shown.hide(&project.join(folder));
                 }
                 let repository = project.join(".git");
-                match repository.exists() {
+                match repository.symlink_metadata().is_ok() {
                     true => {
-                        crate::repository::show(&mut shown, git, &project, own_folder.then_some(&*folder))
+                        let lane = own_folder.then_some(&*folder);
+                        let of_it = repository::show(&mut shown, git, &project, lane).filter(|_| !reading);
+                        if let Some(of_it) = of_it {
+                            git = git.min(Git::Read);
+                            unheld = unheld.or(Some(of_it));
+                        }
                     }
                     // And none can be made where there is none: a
                     // repository of an agent's own design would be one
                     // the daemon then asks git about.
-                    false if !reading && !own_folder => shown.hide(&repository),
+                    false if !reading && !own_folder && unheld.is_none() => shown.hide(&repository),
                     false => {}
                 }
             }
@@ -267,13 +291,20 @@ impl Agents {
         let needs = package.as_ref().map(|package| package.wall.clone()).unwrap_or_default();
         let theirs = package.as_deref().and_then(crate::kept::theirs).filter(|_| handed.is_none());
         // Whether the home it is shown is its own, whatever its program
-        // keeps of the conversations it is asked is kept there.
-        let own_home = theirs.is_none() || kept.is_some();
+        // keeps of the conversations it is asked is kept there: not where
+        // its package leaves its sign-in untold from the rest.
+        let own_home = theirs.is_none() || needs.folder().is_some() || kept.is_some();
         let mut inherits = Vec::new();
+        // Whether a folder its program is pointed at is one of its own.
+        let mut in_place = false;
         match handed {
             Some(handed) => {
                 for folder in &handed.folders {
-                    shown.change(folder);
+                    // One that is not its own is every such agent's.
+                    match *folder == own {
+                        true => shown.change(folder),
+                        false => in_place |= pointed_at(&mut shown, &needs, &own, folder),
+                    }
                 }
             }
             None => {
@@ -284,13 +315,17 @@ impl Agents {
                 // whose sign-in cannot be told from the rest is shown it
                 // whole, as one place (`crate::kept::Theirs`), and is in
                 // no kept channel.
-                let shared = match theirs.is_some() && kept.is_none() {
-                    true => &needs.keeps,
-                    false => &needs.signin,
-                };
+                let shared = if own_home { &needs.signin } else { &needs.keeps };
                 for kept in shared {
                     if let Some(home) = &home {
-                        shown.change(&home.join(kept));
+                        shown.share_in(home, Path::new(kept));
+                    }
+                }
+                // Its settings are only read, either way: the person's own
+                // starts of the program go by them with no wall.
+                for read in &needs.reads {
+                    if let Some(home) = &home {
+                        shown.share_in_to_read(home, Path::new(read));
                     }
                 }
                 // And what whoever runs the daemon told its program by.
@@ -305,7 +340,7 @@ impl Agents {
                 for folder in named {
                     let folder = PathBuf::from(folder);
                     if folder.is_absolute() && folder.is_dir() {
-                        shown.change(&folder);
+                        in_place |= pointed_at(&mut shown, &needs, &own, &folder);
                     }
                 }
             }
@@ -359,6 +394,14 @@ impl Agents {
                 .collect(),
             false => Vec::new(),
         };
+        // What a program from before kept under a sign-in that is a folder is
+        // in that folder, and says the agent's own home: told apart from what
+        // is kept here.
+        let held_in = match (own_home, handed.is_some() && in_place) {
+            (_, true) => Home::InPlace,
+            (true, false) => Home::Own,
+            (false, false) => Home::Theirs,
+        };
         Some(Behind {
             walls,
             reads,
@@ -368,9 +411,45 @@ impl Agents {
             inherits,
             home,
             git,
+            unheld,
             sets,
             instructions,
-            own_home,
+            held_in,
+            in_place,
         })
     }
+}
+
+/// Shows `folder`, which its program is told to keep its things in, as its
+/// home is shown: a folder of the agent's own at that path, the one its
+/// program uses in its home `own`, and from the real one only its sign-in, to
+/// change, and what it only reads. The person's own program goes by what else
+/// is in the real one with no wall, or every agent that draws it does. Whole,
+/// where its package does not tell its sign-in from the rest. Says whether it
+/// is the agent's own.
+fn pointed_at(shown: &mut Shown, needs: &Needs, own: &Path, folder: &Path) -> bool {
+    let within = needs.folder();
+    match within {
+        Some(within) => shown.put_in_place_of(&folder_in(own, within), folder),
+        None => shown.change(folder),
+    }
+    needs.signin_within().for_each(|signin| shown.share_in(folder, signin));
+    needs.reads_within().for_each(|read| shown.share_in_to_read(folder, read));
+    within.is_some()
+}
+
+/// The folder `within` of the agent's home `own`, made where it is not there.
+/// What is in that home is the agent's to change, and a link it made there
+/// leads, on this device, wherever it says: shown, that would be shown to it.
+/// So a link on the way is taken away, and a folder made in its place.
+fn folder_in(own: &Path, within: &Path) -> PathBuf {
+    let mut folder = own.to_path_buf();
+    for part in within.components() {
+        folder.push(part);
+        if folder.is_symlink() {
+            let _ = std::fs::remove_file(&folder);
+        }
+    }
+    let _ = std::fs::create_dir_all(&folder);
+    folder
 }

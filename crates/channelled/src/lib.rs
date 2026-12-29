@@ -43,6 +43,7 @@ use kernel::{Error, Principal};
 use resources::{Caller, Refused};
 use runner::Engine;
 use serde_json::Value;
+use studio::whereto::{self, Goes};
 use studio::{Belongs, Studio};
 
 pub use talk::bots::posts_in;
@@ -91,6 +92,11 @@ pub fn routes() -> Router<App> {
         .merge(extending::routes())
 }
 
+/// Where a channel is to be made or moved, asked as `who` before anything is ([`studio::whereto::opened`]).
+pub async fn opened(studio: &Studio, belongs: Belongs<'_>, who: &Principal) -> Result<Option<String>, Error> {
+    whereto::opened(studio, Goes::Channel, belongs, who).await
+}
+
 /// The texts of the list at `key` of a body, where it has one.
 pub fn strings(body: &Value, key: &str) -> Option<Vec<String>> {
     body.get(key)
@@ -101,7 +107,7 @@ pub fn strings(body: &Value, key: &str) -> Option<Vec<String>> {
 /// What a request says a channel belongs to: a project or a workspace,
 /// and never both. With neither, nothing is said: which a channel that
 /// is being made takes for the usual workspace, and one that is there
-/// is refused.
+/// is refused. Whether whoever asks opens it is `studio::whereto`'s.
 pub fn belonging(body: &Value) -> Result<Belongs<'_>, Error> {
     match (text(body, "project"), text(body, "workspace")) {
         (Some(_), Some(_)) => Err(Error::invalid(

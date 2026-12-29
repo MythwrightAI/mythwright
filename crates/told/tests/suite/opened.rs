@@ -603,6 +603,89 @@ async fn a_line_about_a_page_is_hidden_with_the_pages_project_and_is_there_again
     hidden_and_back(&shop, &ask).await;
 }
 
+impl Shop {
+    /// A second project, which Ben and Grace open.
+    async fn yard(&self, ben: &Principal) {
+        self.rig.studio.projects.create("Yard", None, &self.rig.ada).await.unwrap();
+        for who in [ben, &self.rig.grace] {
+            self.rig.studio.identity.name_member("yard", &who.actor(), &self.rig.ada).await.unwrap();
+        }
+    }
+
+    /// An ask of an agent's, of `place`, asked to be called otherwise by Ben, who is let in where it is.
+    async fn of_an_agent(&self, ben: &Principal, place: Value) -> Ask {
+        let row = self.row_of(("@", "agent-requests"), place).await;
+        self.ours(&reading(&self.now(ben).await), &row).await
+    }
+}
+
+#[tokio::test]
+async fn a_line_about_an_ask_of_an_agent_is_hidden_with_the_agents_project_and_is_there_again_as_it_was() {
+    // Asked at no place that says a project of its own, and in another project than the agent's.
+    for place in [
+        json!({ "project": "@", "agent_project": SHOP }),
+        json!({ "project": "yard", "agent_project": SHOP }),
+        json!({ "project": SHOP, "agent_project": "yard" }),
+        json!({ "project": SHOP, "agent_project": SHOP }),
+    ] {
+        let shop = Shop::new().await;
+        let ben = shop.ben().await;
+        shop.yard(&ben).await;
+        shop.opens(&shop.rig.grace.actor()).await;
+        let ask = shop.of_an_agent(&ben, place).await;
+        hidden_and_back(&shop, &ask).await;
+    }
+}
+
+#[tokio::test]
+async fn a_line_about_an_ask_of_an_agent_made_in_a_workspace_is_hidden_with_the_workspace_too() {
+    let shop = Shop::new().await;
+    let (ada, grace, office) = (shop.rig.ada.clone(), shop.rig.grace.clone(), shop.office().await);
+    let ben = shop.ben().await;
+    let identity = &shop.rig.studio.identity;
+    for who in [&ben, &grace] {
+        identity.put_member(&office, &who.actor(), studio::membered::Reach::Named, &ada).await.unwrap();
+    }
+    shop.opens(&grace.actor()).await;
+    shop.of_an_agent(&ben, json!({ "workspace": office, "agent_project": SHOP })).await;
+    assert_eq!((shop.lines(&grace).await.len(), shop.unread(&grace).await), (1, 1));
+    identity.take_member(&office, &grace.actor(), &ada).await.unwrap();
+    assert_eq!((shop.says(&grace).await, shop.unread(&grace).await), (nothing(), 0));
+    identity.put_member(&office, &grace.actor(), studio::membered::Reach::Named, &ada).await.unwrap();
+    assert_eq!((shop.lines(&grace).await.len(), shop.unread(&grace).await), (1, 1));
+}
+
+#[tokio::test]
+async fn the_answer_to_an_ask_about_an_agents_is_hidden_with_either_project_and_not_told_to_whoever_left_one()
+{
+    let shop = Shop::new().await;
+    let (ada, ben) = (shop.rig.ada.clone(), shop.ben().await);
+    let identity = &shop.rig.studio.identity;
+    shop.yard(&ben).await;
+    let place = json!({ "project": "yard", "agent_project": SHOP });
+    let ask = shop.of_an_agent(&ben, place.clone()).await;
+    shop.asks().decide(&ada, &ask.id, false, "").await.unwrap();
+    let told = shop.lines(&ben).await;
+    assert_eq!((told.len(), shop.unread(&ben).await), (1, 1));
+    // What a line is held to is nothing it is handed out with but its project.
+    let handed = serde_json::to_value(&told[0]).unwrap();
+    assert!(!handed.to_string().contains("held"), "{handed}");
+    for project in [SHOP, "yard"] {
+        identity.unname_member(project, &ben.actor(), &ada).await.unwrap();
+        assert_eq!((shop.says(&ben).await, shop.unread(&ben).await), (nothing(), 0), "{project}");
+        identity.name_member(project, &ben.actor(), &ada).await.unwrap();
+        assert_eq!(shop.lines(&ben).await, told, "{project}");
+    }
+    // Answered while the asker is out of either, it is not told them, nor once they are back.
+    for project in [SHOP, "yard"] {
+        let ask = shop.of_an_agent(&ben, place.clone()).await;
+        identity.unname_member(project, &ben.actor(), &ada).await.unwrap();
+        shop.asks().decide(&ada, &ask.id, false, "").await.unwrap();
+        identity.name_member(project, &ben.actor(), &ada).await.unwrap();
+        assert_eq!(shop.lines(&ben).await.len(), 1, "{project}");
+    }
+}
+
 #[tokio::test]
 async fn an_ask_of_a_page_since_taken_away_is_not_there_for_whoever_did_not_open_it() {
     let shop = Shop::new().await;

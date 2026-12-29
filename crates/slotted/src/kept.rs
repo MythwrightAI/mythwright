@@ -1,5 +1,5 @@
 //! The turns in hand that are of a channel kept to its members, as they are held in memory (`Hand`, `Taking`), and why
-//! a program that signs in as whoever runs the daemon is shown what it keeps in their home (`Theirs`, `theirs`).
+//! a program that signs in as whoever runs the daemon goes by a place of theirs (`Theirs`, `theirs`).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::RwLock;
@@ -90,26 +90,27 @@ impl Drop for Taking<'_> {
     }
 }
 
-/// Why a program that signs in as whoever runs the daemon has to be
-/// shown what it keeps in their home as one place, where it has to: its
-/// sign-in cannot then be told from what it is asked. Such an agent is in
-/// no channel kept to its members (`Agents::unparted`), and has no home
-/// of its own (`Agents::behind`): its program is shown what its package
-/// says it keeps (`agent.wall.keeps`), and is told what it is and how it
-/// stands ahead of what it is asked. Any other is shown, in a home of its
-/// own, only what its package says is its sign-in (`agent.wall.signin`).
+/// Why a program that signs in as whoever runs the daemon goes by a place
+/// of theirs that is not told apart as its usual one in a home of its own
+/// is, where it does. Such an agent is in no channel kept to its members
+/// (`Agents::unparted`), and is told what it is and how it stands ahead of
+/// what it is asked. Any other is shown, in a home of its own, only what
+/// its package says is its sign-in (`agent.wall.signin`), and what it only
+/// reads (`agent.wall.reads`).
 pub enum Theirs {
-    /// The daemon was started with this variable naming a folder for
-    /// the program, where it keeps everything.
+    /// The daemon was started with this variable naming a folder for the
+    /// program, where it keeps everything. Where its package says its
+    /// sign-in, a folder of the agent's own is shown there with that in it
+    /// (`Agents::behind`); where it does not, the folder is shown whole.
     Named(String),
     /// Its package says what it keeps there and not which of it is its
-    /// sign-in.
+    /// sign-in: it is shown all of it (`agent.wall.keeps`), as one place.
     Unsaid,
 }
 
-/// Why `package`'s program, signing in as whoever runs the daemon, has to
-/// be shown what it keeps in their home whole, where it has to. Asked as
-/// things stand: the daemon started another way may change it.
+/// Why `package`'s program, signing in as whoever runs the daemon, goes by
+/// a place of theirs, where it does ([`Theirs`]). Asked as things stand:
+/// the daemon started another way may change it.
 pub fn theirs(package: &extensions::Extension) -> Option<Theirs> {
     let named = package.signin.iter().flat_map(|by| by.variables()).find(|variable| {
         std::env::var_os(variable).is_some_and(|folder| std::path::Path::new(&folder).is_dir())

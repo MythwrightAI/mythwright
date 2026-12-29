@@ -12,8 +12,9 @@
 
 use std::path::{Component, Path, PathBuf};
 
-use hosting::repository::Git;
+use hosting::repository::{Git, Unheld};
 use hosting::{Shown, Walls};
+use kernel::remembered::Home;
 pub use kernel::walled::folders;
 use kernel::{Error, Result};
 use serde_json::Value;
@@ -42,6 +43,15 @@ pub struct Needs {
     /// as whoever runs the daemon has no home of its own and is in no
     /// kept channel (`agents::kept::Theirs`).
     pub signin: Vec<String>,
+    /// Of what it keeps, what it needs to read and is never to change: its
+    /// settings above all, written and held to `keeps` as `signin` is. The
+    /// person's own starts of the program go by the same files with no
+    /// wall, and such a file can name commands to run. Shown where it is,
+    /// to be read, in every home of an agent's own, and in a folder of its
+    /// own that is shown in place of one its program is pointed at
+    /// ([`Needs::folder`]). Said only beside a sign-in: with none said the
+    /// whole of what the program keeps is shown to be changed.
+    pub reads: Vec<String>,
     /// The file its program reads as its own standing instructions,
     /// written from its home (`.tool/INSTRUCTIONS.md`): where the factory
     /// writes what the agent is and how it stands before each turn, in a
@@ -53,7 +63,7 @@ pub struct Needs {
     pub rule_excludes: String,
 }
 
-const FIELDS: &[&str] = &["beside", "keeps", "signin", "instructions", "rule_excludes"];
+const FIELDS: &[&str] = &["beside", "keeps", "signin", "reads", "instructions", "rule_excludes"];
 
 impl Needs {
     /// Reads `agent.wall`, saying what is wrong with it.
@@ -61,7 +71,7 @@ impl Needs {
         let Some(map) = wall.as_object() else {
             check.problem(
                 "agent.wall",
-                "must be a map of `beside`, `keeps`, `signin`, `instructions` and `rule_excludes`",
+                "must be a map of `beside`, `keeps`, `signin`, `reads`, `instructions` and `rule_excludes`",
             );
             return Needs::default();
         };
@@ -94,6 +104,7 @@ impl Needs {
             list("beside", up_and_down, "a folder written from where the program's file is, such as `../..`");
         let keeps = list("keeps", down, from_home);
         let signin = list("signin", down, from_home);
+        let reads = list("reads", down, from_home);
         let instructions = match map.get("instructions") {
             None | Some(Value::Null) => None,
             Some(said) => match said.as_str().filter(|path| !path.is_empty() && down(Path::new(path))) {
@@ -112,29 +123,97 @@ impl Needs {
             },
         };
         let rule_excludes = check.text("agent.wall.rule_excludes", map.get("rule_excludes"), false);
-        let needs = Needs { beside, keeps, signin, instructions, rule_excludes };
-        // A sign-in is of what the program keeps: shown where that is.
+        let needs = Needs { beside, keeps, signin, reads, instructions, rule_excludes };
+        // A sign-in is of what the program keeps, and so is what it only
+        // reads: shown where that is.
         let kept = |path: &str| needs.keeps.iter().any(|keeps| Path::new(path).starts_with(keeps));
-        for stray in needs.signin.iter().filter(|path| !kept(path)) {
+        let lists = [
+            ("signin", "the sign-in is", "is of the sign-in (`signin`)", &needs.signin),
+            ("reads", "what it only reads is", "is of what is only read (`reads`)", &needs.reads),
+        ];
+        for (name, what, of, listed) in lists {
+            for stray in listed.iter().filter(|path| !kept(path)) {
+                check.problem(
+                    &format!("agent.wall.{name}"),
+                    format!(
+                        "`{stray}` is not one of `keeps`, nor within one: {what} of what the program keeps"
+                    ),
+                );
+            }
+            // What is written for each turn is neither: one that was would
+            // be shown from the home of whoever runs the daemon, where
+            // nothing is written for an agent.
+            if let Some(file) = &needs.instructions
+                && listed.iter().any(|listed| Path::new(file).starts_with(listed))
+            {
+                check.problem(
+                    "agent.wall.instructions",
+                    format!("`{file}` {of}: what is written for each turn is the home's own"),
+                );
+            }
+        }
+        // With no sign-in said, all the program keeps is shown to be changed,
+        // and a file in it that is not there yet could be made: only read
+        // would be a promise that is not held.
+        if needs.signin.is_empty() && !needs.reads.is_empty() {
             check.problem(
-                "agent.wall.signin",
-                format!("`{stray}` is not one of `keeps`, nor within one: the sign-in is of what the program keeps"),
+                "agent.wall.reads",
+                "needs `signin` beside it: say too what of `keeps` is the program's sign-in. With none said, an \
+                 agent is shown all the program keeps, to change, and nothing there can be held to being read",
             );
         }
-        // What is written for each turn is no sign-in: one that was would
-        // be shown from the home of whoever runs the daemon, where nothing
-        // is written for an agent.
-        if let Some(file) = &needs.instructions
-            && needs.signin.iter().any(|signin| Path::new(file).starts_with(signin))
-        {
-            check.problem(
-                "agent.wall.instructions",
-                format!(
-                    "`{file}` is of the sign-in (`signin`): what is written for each turn is the home's own"
+        // A sign-in that could only be read could never be renewed; and in
+        // one that is a folder, shown whole to be changed, a file that is not
+        // there yet could be made.
+        for read in &needs.reads {
+            let Some(signin) = needs.signin.iter().find(|signin| Path::new(read).starts_with(signin)) else {
+                continue;
+            };
+            let why = match Path::new(read) == Path::new(signin) {
+                true => {
+                    format!(
+                        "`{read}` is under `signin` too, which the program may change: name it under one of them"
+                    )
+                }
+                false => format!(
+                    "`{read}` is in `{signin}`, which is under `signin` and is shown whole, to change: nothing in it \
+                     can be held to being read. Name under `signin` only what the program renews its sign-in in"
                 ),
-            );
+            };
+            check.problem("agent.wall.reads", why);
         }
         needs
+    }
+
+    /// The folder its program keeps its sign-in in, written from the home:
+    /// what a folder a variable or a sign-in of the factory's points it at
+    /// is in place of, with in it what this one has. `None` where the
+    /// package says no sign-in, or that the whole folder is one: what is in
+    /// such a folder cannot then be told from the sign-in.
+    pub fn folder(&self) -> Option<&Path> {
+        let held = |signin: &str| {
+            let keeps = self.keeps.iter().map(Path::new).find(|keeps| Path::new(signin).starts_with(keeps));
+            keeps.filter(|keeps| *keeps != Path::new(signin))
+        };
+        let folder = self.signin.iter().find_map(|signin| held(signin))?;
+        (!self.signin.iter().any(|signin| Path::new(signin) == folder)).then_some(folder)
+    }
+
+    /// Its sign-in, from the top of such a folder.
+    pub fn signin_within(&self) -> impl Iterator<Item = &Path> {
+        self.within(&self.signin)
+    }
+
+    /// And what is only read, from there.
+    pub fn reads_within(&self) -> impl Iterator<Item = &Path> {
+        self.within(&self.reads)
+    }
+
+    fn within<'a>(&'a self, listed: &'a [String]) -> impl Iterator<Item = &'a Path> {
+        listed.iter().filter_map(|path| {
+            let within = self.keeps.iter().find_map(|keeps| Path::new(path).strip_prefix(keeps).ok())?;
+            (!within.as_os_str().is_empty()).then_some(within)
+        })
     }
 }
 
@@ -158,6 +237,9 @@ pub struct Behind {
     pub home: Option<PathBuf>,
     /// What it may do with its project's repository ([`hosting::repository`]).
     pub git: Git,
+    /// What it may only read against what its slot says, and why: what git
+    /// goes by there could not be held.
+    pub unheld: Option<Unheld>,
     /// Variables it is started with besides: who its commits are by,
     /// where it may make any.
     pub sets: Vec<(String, String)>,
@@ -169,11 +251,13 @@ pub struct Behind {
     /// (the home of whoever runs the daemon is shown there, or a folder
     /// its program is pointed at in place of its home).
     pub instructions: Option<PathBuf>,
-    /// Whether what its program keeps of what it is asked is kept in the
-    /// home of its own it is shown, and not in what is shown there from
-    /// the home of whoever runs the daemon: what it remembers of a
+    /// Where its program keeps what it is asked: what it remembers of a
     /// conversation is carried on only in a home of the same kind.
-    pub own_home: bool,
+    pub held_in: Home,
+    /// Whether it is shown a folder of its own in place of one its program
+    /// is pointed at ([`Needs::folder`]). A program from before showed that
+    /// one whole, so what a turn it began keeps is there and not here.
+    pub in_place: bool,
 }
 
 /// Where something a slot was told of is: written from the top, or from

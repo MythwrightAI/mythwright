@@ -21,7 +21,7 @@
 use behaviour::{Hears, Meta, Setting};
 use serde_json::{Map, Value, json};
 
-use crate::stepped::{Did, Steps, shown, takes};
+use crate::stepped::{Did, SEGMENT_CELLS, STAGE_CELLS, Steps, naming_in, shown, takes, truthy};
 
 /// One of what a stage hears: the text's handler, by its name.
 pub struct Handler {
@@ -124,14 +124,15 @@ pub fn place_waited_of(started: &Value, asked: Value) -> Value {
 /// What a stage is handed, as each text's params say it.
 pub fn settings(row: &str) -> Vec<Setting> {
     let list = || Some(json!([]));
-    takes(&[
+    let settings = takes(&[
         ("project", "text", None, "The project it works in."),
         ("channel", "text", Some(json!("")), "Where it reports; nowhere if empty."),
         ("pool", "text", Some(json!("")), "The pool its cards take turns in (`std/pool`)."),
         ("segments", "list", list(), "The rows of the project's `segments`."),
         ("merged_by_hand", "list", list(), "Columns whose stage merges by hand."),
         ("row", "table", None, row),
-    ])
+    ]);
+    naming_in(naming_in(settings, "segments", SEGMENT_CELLS), "row", STAGE_CELLS)
 }
 
 /// What a stage says of itself: it stands, hears what `heard` says,
@@ -302,13 +303,86 @@ pub fn take(
     Some(true)
 }
 
+/// What a stage keeps as `catch_up` where its column is owed a look for what
+/// was missed alone, its row being as it was. Where the row changed so that
+/// whatever waits there may be begun now, it keeps `true` ([`owes`]).
+pub const MISSED: &str = "missed";
+
+/// What a stage does as it is given its row anew, before it listens again
+/// (`on_update`): with somebody in its role, or where which cards it is for
+/// changed, it notes that its column is owed a look for what was missed
+/// ([`MISSED`]), which the first of its runs that hears of it makes, once.
+///
+/// The row as the stage last took it says nothing of what it was in
+/// between. A role that emptied and was filled again before the stage took
+/// in the 0 left it as it was, and a card due meanwhile, asked about beside
+/// the stage's line or ahead of what takes the row in, found nobody and was
+/// lost. Whoever read the 0 read it before the 1 was given, and this is
+/// asked after that: so the look it owes comes after every such card, and
+/// finds it. What is owed already stays owed.
+///
+/// A stage is given its row anew for much that is none of its row's: a row
+/// of the project's `segments` changed, say. So that look says of itself
+/// which it is, and what is not begun by a look alone is left as it stands
+/// (`std/reviewing`'s `due`, [`crate::passing`]).
+pub fn carried(steps: &mut Steps) -> Option<()> {
+    let is_for = changed(steps).is_some_and(|row| row.moved("only") || row.moved("skip"));
+    let owed = over(&row(steps, "agents"), 0) || is_for;
+    if owed && !truthy(&kept(steps, "catch_up")) {
+        steps.must("owes", "set", json!({ "catch_up": MISSED }))?;
+    }
+    Some(())
+}
+
+/// What is set beside the row as it is taken in: whether the column is owed
+/// a look. Where what changed says that what waits there may be begun now
+/// (`looks`) it is, whatever it was owed; elsewhere it is owed what it was.
+pub fn owes(steps: &Steps, looks: bool) -> Map<String, Value> {
+    let owed = match kept(steps, "catch_up") {
+        _ if looks => json!(true),
+        Value::Null => json!(false),
+        owed => owed,
+    };
+    Map::from_iter([("catch_up".to_string(), owed)])
+}
+
+/// Makes the look the column is owed, where it is owed one, and once: that
+/// it is owed is taken off before. Gives whether it was owed one. Which look
+/// it is stands in the name of the step that takes it off, since a run asked
+/// again after that step finds nothing more in what is kept.
+pub fn catch_up(steps: &mut Steps, reviews: bool) -> Option<bool> {
+    let missed = match kept(steps, "catch_up") {
+        _ if steps.view.done("taken-missed").is_some() => true,
+        _ if steps.view.done("taken").is_some() => false,
+        owed if owed == MISSED => true,
+        owed if truthy(&owed) => false,
+        _ => return Some(false),
+    };
+    steps.must(if missed { "taken-missed" } else { "taken" }, "set", json!({ "catch_up": false }))?;
+    look(steps, "look", reviews, missed)?;
+    Some(true)
+}
+
+/// Whether what was heard is a look's that is only for what was missed.
+pub fn missed(steps: &Steps) -> bool {
+    truthy(heard(steps, "/data/missed"))
+}
+
+/// Whether the row the stage is handed is still to be taken in (`updated`):
+/// a look owed waits for that, since what is taken in with the row is what
+/// lets a card that was left be owed something again.
+pub fn row_waits(steps: &Steps) -> bool {
+    changed(steps).is_some()
+}
+
 /// The stage's look at its column (`std/due`): each card in it is said to
 /// be due what the stage does, one after another, as one decision over the
 /// column (`<at>-each`), as the text's step over the list was, so that a
 /// column of thousands is looked at whole. Whether it could look or not,
 /// and where one could not be said (which ends the look there), the run
-/// goes on.
-pub fn look(steps: &mut Steps, at: &str, reviews: bool) -> Option<()> {
+/// goes on. A look only for what was `missed` says so of each card, for the
+/// card's own turn to go by.
+pub fn look(steps: &mut Steps, at: &str, reviews: bool, missed: bool) -> Option<()> {
     let (project, column) = (steps.text("project"), row_text(steps, "column"));
     let waiting = steps.step(
         &format!("{at}-waiting"),
@@ -323,7 +397,10 @@ pub fn look(steps: &mut Steps, at: &str, reviews: bool) -> Option<()> {
     if ids.is_empty() {
         return Some(());
     }
-    let said = json!({ "topic": topic, "project": project, "stage": column, "note": "" });
+    let mut said = json!({ "topic": topic, "project": project, "stage": column, "note": "" });
+    if missed {
+        said["missed"] = json!(true);
+    }
     let cards = ids.into_iter().map(|id| json!({ "card": id })).collect();
     steps.each(&format!("{at}-each"), "emit", said, cards)?;
     Some(())

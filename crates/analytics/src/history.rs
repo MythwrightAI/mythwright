@@ -131,11 +131,57 @@ impl Place {
 }
 
 /// Where a factory's own pages are, where the history is narrowed: in a
-/// workspace, or in one of some projects.
+/// workspace, or in one of some projects. And where the asks of agents
+/// are, whose agent is of one of some projects too, or of none.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Placed {
     pub workspaces: Vec<String>,
     pub projects: Vec<String>,
+    /// Of the asks of agents: the projects the agent asked may be of.
+    pub agents: Option<Vec<String>>,
+}
+
+impl Placed {
+    /// Where the rows of `table` are that `by` opens, where each of them is
+    /// held to a place of its own (`Collection::held_by_place`); nothing
+    /// where whoever may read the table opens every row of it.
+    pub fn of(table: &studio::Collection, by: &Principal) -> Option<Placed> {
+        let kernel::Opens::Only { projects, workspaces } = &by.opens else { return None };
+        if !table.held_by_place(by) {
+            return None;
+        }
+        let mut projects: Vec<String> = projects.iter().cloned().collect();
+        let mut agents = None;
+        if table.name == kernel::place::AGENT_REQUESTS {
+            agents = Some(projects.clone());
+            // Asked at the factory's own place, which everybody opens.
+            projects.push(kernel::place::FACTORY.into());
+        }
+        Some(Placed { workspaces: workspaces.iter().cloned().collect(), projects, agents })
+    }
+
+    /// That the row whose id is in `column` is at one of these places now,
+    /// as a condition of a statement, with what it is bound with: one place
+    /// and no other, as `Opens::row_opened` reads it. Of a row taken away
+    /// nobody can say where it was, and it is at none.
+    pub fn condition(&self, column: &str) -> (String, Vec<Sql>) {
+        let listed = |of: &[String]| Sql::Text(json!(of).to_string());
+        let cell = |name: &str| format!("coalesce(json_extract(placed.data, '$.{name}'), '')");
+        let (workspace, project) = (cell("workspace"), cell("project"));
+        let mut sql = format!(
+            "EXISTS (SELECT 1 FROM records placed WHERE placed.id = {column} AND json_valid(placed.data) \
+             AND (({project} = '' AND {workspace} IN (SELECT value FROM json_each(?))) \
+             OR ({workspace} = '' AND {project} IN (SELECT value FROM json_each(?))))"
+        );
+        let mut bound = vec![listed(&self.workspaces), listed(&self.projects)];
+        if let Some(agents) = &self.agents {
+            let agent = cell(kernel::place::AGENT_PROJECT);
+            sql.push_str(&format!(" AND ({agent} = '' OR {agent} IN (SELECT value FROM json_each(?)))"));
+            bound.push(listed(agents));
+        }
+        sql.push(')');
+        (sql, bound)
+    }
 }
 
 /// One walk of lines: the beginning of its records' ids as [`KEPT`] says
@@ -246,13 +292,9 @@ pub fn statement(table: &Table, held: &Held, after: Option<&Place>, take: usize)
         ]);
     }
     if let Some(placed) = &table.placed {
-        sql.push_str(
-            " AND EXISTS (SELECT 1 FROM records placed WHERE placed.id = record_history.record \
-             AND json_valid(placed.data) AND (json_extract(placed.data, '$.workspace') IN (SELECT value FROM json_each(?)) \
-             OR json_extract(placed.data, '$.project') IN (SELECT value FROM json_each(?))))",
-        );
-        bound.push(Sql::Text(serde_json::json!(placed.workspaces).to_string()));
-        bound.push(Sql::Text(serde_json::to_string(&placed.projects).unwrap_or_else(|_| "[]".into())));
+        let (condition, places) = placed.condition("record_history.record");
+        sql.push_str(&format!(" AND {condition}"));
+        bound.extend(places);
     }
     sql.push_str(" ORDER BY ts DESC, seq DESC, record DESC LIMIT ?");
     bound.push(Sql::Integer(take as i64));
@@ -499,7 +541,7 @@ impl crate::Analytics {
                 }
                 projects.push(self.studio.projects.get(project).await?.id);
             }
-            placed = Some(Placed { workspaces: Vec::new(), projects });
+            placed = Some(Placed { projects, ..Placed::default() });
         }
         if let Some(space) = said(asked, "workspace") {
             let space = self.studio.workspaces.asked(space, by).await?;
@@ -547,14 +589,8 @@ impl crate::Analytics {
             }
             let pages = kernel::place::is_factory(&table.project);
             let placed = match placed {
-                None if pages && table.name == kernel::topics::TOPICS => match &by.opens {
-                    kernel::Opens::Every => None,
-                    kernel::Opens::Only { projects, workspaces } => Some(Placed {
-                        projects: projects.iter().cloned().collect(),
-                        workspaces: workspaces.iter().cloned().collect(),
-                    }),
-                },
-                None => None,
+                // The pages and the asks of agents, each held to its place: any other table is read whole.
+                None => Placed::of(&table, by),
                 Some(placed) if pages && table.name == kernel::topics::TOPICS => Some(placed.clone()),
                 Some(placed) if !pages && placed.projects.contains(&table.project) => None,
                 Some(_) => continue,

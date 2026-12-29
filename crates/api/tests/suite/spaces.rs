@@ -376,6 +376,7 @@ async fn a_project_forgotten_leaves_its_channels_to_its_workspace_and_what_is_ma
     let mark = rig.mark();
     let (status, gone) = rig.call(Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{gone}");
+    let trash = gone["trash"].as_str().expect("what the project is in the Trash").to_string();
     let (status, gone) = rig.call(Method::DELETE, "/api/channels/plans", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{gone}");
     // The project's channel is the own of the workspace the project was
@@ -389,9 +390,13 @@ async fn a_project_forgotten_leaves_its_channels_to_its_workspace_and_what_is_ma
         (&moved.data["channel"], &moved.data["workspace"], &moved.data["project"]),
         (&talk["id"], &json!("front"), &Value::Null)
     );
-    // One made again under the name is not where the one before it was:
-    // the project is in the usual workspace, as any that nothing is said
-    // of, and the channel is the usual workspace's own.
+    // One made again under the name, once the one before is deleted for
+    // good, is not where that one was: the project is in the usual
+    // workspace, as any that nothing is said of, and the channel is the
+    // usual workspace's own.
+    let (status, gone) =
+        rig.call(Method::DELETE, &format!("/api/trash/{trash}"), Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{gone}");
     let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     assert_eq!(made["workspace"], USUAL);
     let plans = rig.send("/api/channels", json!({ "name": "plans" })).await;

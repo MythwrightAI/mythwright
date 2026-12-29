@@ -36,8 +36,23 @@ after() {
   return 1
 }
 
+# The stamp of the next change: one more than any said, whether or not
+# the count of them was written down before the program was ended.
+next_change() {
+  count=$(cat "$here/changes" 2>/dev/null)
+  count=${count:-0}
+  for stamp in "$here"/tickets/*/stamp; do
+    [ -f "$stamp" ] || continue
+    said=$(sed 's/^t//' "$stamp")
+    # One a case wrote is not one of these.
+    case $said in '' | *[!0-9]*) continue ;; esac
+    [ "$said" -gt "$count" ] && count=$said
+  done
+  echo $((count + 1))
+}
+
 changed() {
-  count=$(($(cat "$here/changes" 2>/dev/null || echo 0) + 1))
+  count=$(next_change)
   printf '%s' "$count" > "$here/changes"
   printf 't%s' "$count" > "$here/tickets/$1/stamp"
 }
@@ -83,14 +98,20 @@ case "$1" in
   new)
     mkdir -p "$here/tickets"
     id=T-$(($(ls "$here/tickets" | wc -l) + 1))
+    # Made whole or not at all, its stamp with it, as a tracker makes one:
+    # the daemon going as it asked ends this program. The count is written
+    # after the move, so that a ticket never made uses up no number; where
+    # that is lost, the ticket's own stamp says it (`next_change`).
+    count=$(next_change)
     making="$here/making"
     rm -rf "$making"
     mkdir -p "$making"
     after --title "$@" > "$making/title"
     after --body "$@" > "$making/body"
     after --mark "$@" > "$making/mark"
+    printf 't%s' "$count" > "$making/stamp"
     mv "$making" "$here/tickets/$id"
-    changed "$id"
+    printf '%s' "$count" > "$here/changes"
     printf '{"id":"%s","url":"%s/%s"}\n' "$id" "$there" "$id"
     ;;
   edit)

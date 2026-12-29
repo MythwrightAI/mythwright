@@ -13,7 +13,8 @@
 //! such an agent already (given before this was held, or whose project
 //! was put in another workspace since) is left as it is and changed in
 //! its other cells; a name that is no agent's is left to whatever reads
-//! it, as it always was; and a person is given a card whatever
+//! it, as it always was, and so is that of an agent whoever gives it is
+//! not shown ([`hidden`]); and a person is given a card whatever
 //! workspace anything is in. Nobody is let in to read anything by it,
 //! and nobody is kept from reading anything.
 //!
@@ -24,7 +25,7 @@
 use std::sync::Arc;
 
 use journal::{Journal, optional};
-use kernel::{Error, Result};
+use kernel::{Error, Principal, PrincipalKind, Result};
 
 use crate::Studio;
 
@@ -55,6 +56,19 @@ pub fn install(journal: &Journal, studio: &Studio) {
             }
         })
     }));
+}
+
+/// Whether `to` is an agent `by`, a person or an agent, is not shown: one of
+/// a project they do not open (decision 0012). It is a name nobody has to
+/// them, and is given a card as one is, since the refusal here says where an
+/// agent works. The factory and a conductor are asked for no more than the
+/// workspace, as ever.
+pub(crate) async fn hidden(journal: &Journal, to: &str, by: &Principal) -> Result<bool> {
+    let Some(name) = to.strip_prefix("agent:") else { return Ok(false) };
+    if !matches!(by.kind, PrincipalKind::User | PrincipalKind::Agent) {
+        return Ok(false);
+    }
+    Ok(works_in(journal, name).await?.is_some_and(|project| !by.opens(&project)))
 }
 
 /// The project an agent works in: nothing for a name that is no agent's,

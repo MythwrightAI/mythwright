@@ -112,3 +112,34 @@ where it was.
 `mw project forget <project>` takes a project out of the factory and
 leaves its folder exactly where it is, into the Trash, to be given back
 (`mw help project`).
+
+While it is in the Trash, its name, its id and its folder are kept for it.
+Nobody makes another project with them, the factory's owner included. The
+owner is told that it is in the Trash, and how to use the name:
+
+- `mw trash restore <id>` gives the project back, with its files, cards,
+  tables, secrets and whoever was on it.
+- `mw trash forget <id>` deletes it for good, and the name is free again.
+
+Deleted for good, everything the factory kept of it goes, but its folder
+stays on your disk. A new project of the name would be given that folder
+with the files in it. So only somebody who holds `admin` may make it, and
+it says that it took the folder up as it stood. To have the name begin
+empty, for anybody, move the folder away or delete it first.
+
+Anybody who does not open everything is told only that the name is taken.
+
+### Two projects that had one name
+
+Before this was so, a second project could be made over one in the Trash.
+It was given what the first had: files, cards, tables, runs and secrets.
+The factory cannot tell the two apart, so it changes nothing of either.
+
+`mw project list --who` says it to the owner, under the list. What to do:
+
+- See who opens that project (`mw member list`), and take away whoever
+  should not: `mw member unname <project> <who>`, and `mw member close
+  <project>` where its whole workspace opens it.
+- Change the secrets the first one had.
+- Delete the first for good if you do not want it back. That takes nothing
+  of the second's away.

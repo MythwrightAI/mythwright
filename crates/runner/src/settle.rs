@@ -94,10 +94,23 @@ impl Engine {
             Box::new(move || *live.previous.lock().expect("live lock") = None) as Box<dyn FnOnce() + Send>
         };
         if outcome.status != RunStatus::Ok {
-            let error = outcome.error.clone().unwrap_or_else(|| "the run did not finish".into());
+            let mut error = outcome.error.clone().unwrap_or_else(|| "the run did not finish".into());
             // A failed *update* does not take down what was working: the
             // instance goes back to its previous definition and stays up.
             let meta = live.meta();
+            // An upgrade can restrict a fallback while an update is in flight.
+            // Never rearm a loaded version with the old loan.
+            let previous = if let Some(back) = &previous
+                && back.labels.as_ref().is_some_and(|labels| labels.contains_key(Self::SHIPPED_ONLY))
+                && self.loaded_source(&back.source)
+            {
+                let name = behaviour::of_source(&back.source).expect("loaded source").0;
+                let why = self.shipped_refusal(name, Some(&live.id), meta.project.as_deref(), true).await;
+                error.push_str(&format!(" {}", why.message));
+                None
+            } else {
+                previous
+            };
             if let Some(previous) = previous
                 && let Ok(shape) = self.compile(&meta.behaviour, &previous.source, meta.project.as_deref())
             {

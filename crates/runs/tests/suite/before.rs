@@ -217,12 +217,12 @@ async fn a_journal_from_before_is_taken_up_as_it_is_and_its_rows_are_told_apart_
     // the rows there were, only what was under way was written to: the
     // two runs told whose they are. Beside them, three instances noted as
     // alive and two runs as under way, two places brought over, the
-    // version, and one note: it had something alive, so what is kept
-    // beside its rows may still be in the factory's journal
-    // (`runs::beside::OWED`). What had ended says nothing, and is reached.
+    // version and two notes. Live work may need data from the factory's
+    // journal (`runs::beside::OWED`) and an old loan check.
     let (mut now_at, now_changed) = stood(&journal).await;
     now_at.retain(|(name, _)| !MADE_SINCE.contains(&name.as_str()));
-    assert_eq!(now_changed - changed, 11, "rows written to as it was taken up");
+    assert_eq!(now_changed - changed, 12, "rows written to as it was taken up");
+    assert!(journal.kv_get("setup", "limit_old_loans").await.unwrap().is_some());
     assert_eq!(say_theirs(&journal).await, 2);
     found_by_project(&journal, &store, ENDED).await;
     // It has kept little, so what is left in it that nothing reads was
@@ -284,12 +284,13 @@ async fn a_journal_from_before_that_has_kept_much_keeps_what_taking_away_would_r
 
     let store = Store::open(&journal).await.unwrap();
 
-    // The same eleven rows, however many there are; and every table and
+    // The same twelve rows, however many there are; and every table and
     // index it had is where it was, those that nothing reads any more
     // among them: taking an index away reads all of it.
     let (mut now_at, now_changed) = stood(&journal).await;
     now_at.retain(|(name, _)| !MADE_SINCE.contains(&name.as_str()));
-    assert_eq!(now_changed - changed, 11, "rows written to as it was taken up");
+    assert_eq!(now_changed - changed, 12, "rows written to as it was taken up");
+    assert!(journal.kv_get("setup", "limit_old_loans").await.unwrap().is_some());
     assert_eq!(now_at, at);
     assert_eq!(left(&journal).await, ["instances_status", "runs_status", "trigger_cursors"]);
     assert_eq!(say_theirs(&journal).await, 2);
@@ -420,4 +421,23 @@ async fn a_copy_an_earlier_program_made_is_ended_as_it_is_and_taken_up_by_a_fact
     assert!(told.contains(&("runs".to_string(), ENDED + 4)), "{told:?}");
     assert_eq!(say_theirs(&journal).await, 0, "what had ended is reached through what it is of");
     assert_eq!(store.project_of_run("shop-fleet-stage.heard").await.unwrap(), Some(Some("shop".to_string())));
+}
+
+#[tokio::test]
+async fn only_live_work_at_upgrade_needs_a_loan_check() {
+    for live in [false, true] {
+        let journal = Journal::memory(Arc::new(ManualClock::new())).await.unwrap();
+        Store::open(&journal).await.unwrap();
+        // Put the journal back at conductor 31, just before shipped_only.
+        journal.db().call(move |db| {
+            db.execute_batch("ALTER TABLE instance_versions DROP COLUMN shipped_only;
+                UPDATE schema_versions SET version=31 WHERE namespace='conductor';")?;
+            db.execute("INSERT INTO instances (id,behaviour,revision,source,params,state,status,key,principal,created,updated)
+                VALUES ('one','example','one','','{}','{}',?1,'one',?2,1,1)",
+                (if live { "active" } else { "finished" }, serde_json::to_string(&Principal::system()).unwrap()))?;
+            Ok(())
+        }).await.unwrap();
+        Store::open(&journal).await.unwrap();
+        assert_eq!(journal.kv_get("setup", "limit_old_loans").await.unwrap().is_some(), live);
+    }
 }

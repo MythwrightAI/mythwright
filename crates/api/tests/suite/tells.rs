@@ -263,6 +263,8 @@ async fn a_fleet_tells_whoever_its_rows_say_of_what_waits_for_a_person_once_wher
     let other = add(rig, "Add a till", &[]).await;
     std::fs::create_dir_all(dir.join(".lanes")).unwrap();
     std::fs::write(dir.join(".lanes").join(&other), "in the way\n").unwrap();
+    let in_the_way =
+        |said: &str| said.contains(&format!("`.lanes/{other}`")) && said.contains("Take away what is there");
     let before = rig.mark();
     move_card(rig, &other, "ready", None).await;
     told_of_running(rig, &grace.actor, before).await;
@@ -271,17 +273,17 @@ async fn a_fleet_tells_whoever_its_rows_say_of_what_waits_for_a_person_once_wher
         let failures = lines(rig, token, "failed").await;
         assert_eq!(failures.len(), 1, "{failures:?}");
         assert!(failures[0].0.starts_with("Something in the fleet for shop failed: "), "{failures:?}");
-        assert!(failures[0].0.contains("could not be made"), "{failures:?}");
+        assert!(in_the_way(&failures[0].0), "{failures:?}");
     }
     // A round that fails leaves its card, which is said of the card
     // too, by the run that asked for the round: a line about the card.
     let its = other.clone();
     let left = rig.event("card.left", move |event| event.data["card"] == its.as_str()).await;
-    assert!(left.data["why"].as_str().unwrap().contains("could not be made"), "{left:?}");
+    assert!(in_the_way(left.data["why"].as_str().unwrap()), "{left:?}");
     heard(rig, "on.left", left.seq).await;
     for token in [&rig.token, &grace.token] {
         let of_it = left_of(rig, token, &other).await;
-        assert!(of_it.contains("could not be made"), "{of_it}");
+        assert!(in_the_way(&of_it), "{of_it}");
     }
 
     // 6b: a card nobody decided is left by those who looked at it,

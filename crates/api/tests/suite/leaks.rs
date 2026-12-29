@@ -1,7 +1,8 @@
 //! The leak suite (decision 0012, §7): Grace is given the project `a` of the workspace `home` alone, and `b`, beside
 //! it, holds a card and a page placed in it, each saying a word nothing of `a` says. Every route that hands out what a
 //! project holds, as `classified.rs` classifies it, is asked of `b`'s as Grace, by every way its path can be filled
-//! from what `b` holds: none answers with the word. And the lists and the search that hand out what is everywhere.
+//! from what `b` holds: none answers with the word. And the lists and the search that hand out what is everywhere. And
+//! a row named in a body or a query, which no path says (card 1849).
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -774,4 +775,100 @@ async fn what_names_a_project_beside_its_path_does_not_say_that_one_not_opened_i
         let (of_b, of_none) = answers.split_at(answers.len() / 2);
         assert_eq!(of_b, of_none);
     }
+}
+
+/// A page made as the owner makes one: its id.
+async fn page(rig: &Rig, said: Value) -> String {
+    let made = rig.send("/api/pages", said).await;
+    made["id"].as_str().or(made["topic"]["id"].as_str()).unwrap().to_string()
+}
+
+/// How often a row was said so far to be changed, taken away or put in the Trash by `actor`.
+async fn done(rig: &Rig, actor: &str) -> usize {
+    let topics = "record.updated,record.removed,topic.revised,trash.put".to_string();
+    let said = rig.said(journal::EventQuery { topics, limit: 10_000, ..Default::default() }).await;
+    said.iter().filter(|event| event.source.actor.as_deref() == Some(actor)).count()
+}
+
+#[tokio::test]
+async fn a_row_of_a_place_not_opened_named_in_a_body_or_a_query_is_answered_as_one_nobody_has() {
+    let rig = Rig::new().await;
+    let person = crate::following::grace(&rig).await;
+    let grace = person.token.clone();
+    let plans = format!("{WORD} plans");
+    let of_b = page(&rig, json!({ "title": plans, "body": WORD, "project": "b" })).await;
+    let under = page(&rig, json!({ "title": format!("{WORD} costs"), "under": of_b })).await;
+    let of_lab = page(&rig, json!({ "title": format!("{WORD} lab"), "workspace": "lab" })).await;
+    let hers = [
+        page(&rig, json!({ "title": "Sheds", "project": "a" })).await,
+        page(&rig, json!({ "title": "Gates", "project": "a" })).await,
+    ];
+    // An agent of `b` named on a card of `a`: it may not read it and is not asked, and the row is held to `b` too.
+    let card = rig.send("/api/board/a/items", json!({ "title": "Sell mugs" })).await;
+    let card = card["id"].as_str().unwrap().to_string();
+    let words = format!("@builder-b the {WORD} numbers?");
+    rig.send(&format!("/api/records/{card}/comments"), json!({ "body": words })).await;
+    let ask = crate::agentrequests::row_at(&rig, "not-asked", |row| row["words"] == words.as_str()).await;
+    let ask = ask["id"].as_str().unwrap().to_string();
+
+    for (table, id) in [("topics", &of_b), ("topics", &under), ("topics", &of_lab), ("agent-requests", &ask)]
+    {
+        let nobodys = format!("@-{table}-99999");
+        let rows = format!("/api/collections/@/{table}/rows");
+        // About it, by its id and by its number.
+        let number = id.rsplit_once('-').unwrap().1;
+        for (said, missing) in [(id.as_str(), nobodys.as_str()), (number, "99999")] {
+            let mut answers = Vec::new();
+            for one in [said, missing] {
+                let path = format!("{rows}?around={one}");
+                let (status, answer) = rig.call(Method::GET, &path, Some(&grace), None).await;
+                assert_eq!(status, StatusCode::NOT_FOUND, "{path}: {answer}");
+                answers.push(answer.to_string().replace(&format!("`{one}`"), "`it`"));
+            }
+            assert_eq!(answers[0], answers[1]);
+        }
+        // Named among others.
+        let path = format!("{rows}?ids={id},{nobodys}");
+        let (status, named) = rig.call(Method::GET, &path, Some(&grace), None).await;
+        assert_eq!(status, StatusCode::OK, "{named}");
+        let nothing = |id: &str| json!({ "id": id, "in": false, "row": null });
+        assert_eq!(named["rows"], json!([nothing(id), nothing(&nobodys)]));
+        // Set and removed, alone and between two pages of her own.
+        let batch = format!("/api/collections/@/{table}/records/batch");
+        for doing in [json!({ "fields": { "status": "answered" } }), json!({ "remove": true })] {
+            for among in [false, true] {
+                let mut answers = Vec::new();
+                for one in [id.as_str(), nobodys.as_str()] {
+                    let mut body = doing.clone();
+                    body["ids"] = if among { json!([hers[0], one, hers[1]]) } else { json!([one]) };
+                    let (status, answer) = rig.call(Method::POST, &batch, Some(&grace), Some(body)).await;
+                    assert_eq!(status, StatusCode::NOT_FOUND, "{batch} of {one}: {answer}");
+                    answers.push(answer.to_string().replace(&format!("{one} "), "it "));
+                }
+                assert_eq!(answers[0], answers[1]);
+            }
+        }
+    }
+    assert_eq!(done(&rig, &person.actor).await, 0, "nothing was done to any of them");
+    for id in [&of_b, &under, &of_lab, &hers[0], &hers[1]] {
+        assert_eq!(rig.read(&format!("/api/records/{id}")).await["id"], id.as_str());
+    }
+
+    // Her own two, by the same two routes, as ever; and the owner is handed a page of `b`.
+    let rows = "/api/collections/@/topics/rows";
+    let path = format!("{rows}?around={}", hers[0]);
+    let (status, about) = rig.call(Method::GET, &path, Some(&grace), None).await;
+    assert_eq!(status, StatusCode::OK, "{about}");
+    assert_eq!(about["around"]["row"]["data"]["title"], "Sheds", "{about}");
+    let about = rig.read(&format!("{rows}?around={of_b}")).await;
+    assert_eq!(about["around"]["row"]["data"]["title"], plans.as_str(), "{about}");
+    let batch = "/api/collections/@/topics/records/batch";
+    let body = json!({ "ids": hers, "remove": true });
+    let (status, gone) = rig.call(Method::POST, batch, Some(&grace), Some(body)).await;
+    assert_eq!((status, &gone["removed"]), (StatusCode::OK, &json!(2)), "{gone}");
+    assert!(done(&rig, &person.actor).await >= 2, "what she does is said as hers");
+    // The owner takes a page of `b` away, and the page under it goes with it.
+    rig.send(batch, json!({ "ids": [of_b], "remove": true })).await;
+    let (status, _) = rig.get(&format!("/api/records/{under}")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 }

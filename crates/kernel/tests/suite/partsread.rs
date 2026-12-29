@@ -3,9 +3,10 @@
 //! each checked as it is told; which tab of the line's page each is in;
 //! and what each comes to of what is handed when it is read.
 
+use kernel::Opens;
 use kernel::parts::{
-    Chosen, Measured, Part, Rows, Runs, RunsOf, chosen, columns, in_seconds, measured, read, run_called,
-    tabbed, tabs,
+    Chosen, Measured, Part, Rows, Runs, RunsOf, chosen, columns, held_to_project, held_to_workspace,
+    in_seconds, measured, opened, read, run_called, shown, tabbed, tabs,
 };
 use serde_json::{Value, json};
 
@@ -197,6 +198,30 @@ fn a_measurement_comes_to_its_latest_value_beside_the_median_of_its_last_few() {
     assert_eq!(measured(&values, 3).unwrap(), Measured { latest: 2.0, at: 5, median: 2.0, of: 3 });
     assert_eq!(measured(&values, 4).unwrap().median, 3.0);
     assert_eq!(measured(&values, 10).unwrap(), Measured { latest: 2.0, at: 5, median: 4.0, of: 5 });
+}
+
+#[test]
+fn a_line_is_held_to_each_place_its_parts_say_and_hands_none_of_them_out() {
+    let change = json!({ "kind": "change", "project": "@", "ask": "ask_1" });
+    let (yard, office) = (held_to_project("yard"), held_to_workspace("ws_1"));
+    let opening = |projects: &[&str], workspaces: &[&str]| Opens::Only {
+        projects: projects.iter().map(|one| one.to_string()).collect(),
+        workspaces: workspaces.iter().map(|one| one.to_string()).collect(),
+    };
+    let both = json!([change, yard, office]);
+    for (opens, all, one) in [
+        (Opens::Every, true, true),
+        (opening(&["yard"], &["ws_1"]), true, true),
+        (opening(&["yard"], &[]), false, true),
+        (opening(&["shop"], &["ws_1"]), false, false),
+    ] {
+        assert_eq!((opened(&both, &opens), opened(&json!([yard]), &opens)), (all, one), "{opens:?}");
+        assert!(opened(&json!([change]), &opens) && opened(&Value::Null, &opens));
+    }
+    assert_eq!(shown(&both), json!([change]));
+    assert_eq!((shown(&json!([yard])), shown(&json!([]))), (Value::Null, json!([])));
+    assert_eq!(tabbed(&both).len(), 1);
+    assert!(read(&json!([yard]), Some("yard")).unwrap_err().contains("is no kind of part"));
 }
 
 #[test]

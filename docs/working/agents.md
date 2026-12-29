@@ -336,6 +336,13 @@ the stand-in program (`crates/hosting/standin`).
   given what it activates as the daemon starts (`Agents::activate_owed`, after the agents are set again),
   so a blueprint added to `BASE` reaches every agent at the next start. An agent this factory does not
   start activates nothing: it reacts itself, through `mw react`.
+- **Under a loan's limit** (`_shipped_only`, security.md). What is activated is given the labels of what brings
+  the agent up, as a `spawn` gives them, so the limit goes down with it (`Agents::activate`). A blueprint somebody
+  loaded is refused by `may_activate` before the slot is touched, and an agent at work stays as it was. One that
+  runs what ships goes on with that version where somebody loads their own of its name (`reacting::goes_on`).
+  At a start, `activate_owed` applies again whatever lacks the limit its parent has. What ships and is activated
+  there begins no project, team or interview: those steps are refused under the limit (`begun::not_lent`). Played by
+  the agents suite's `loaned.rs`, the setup suite's `limited.rs` and the API suite's `firststeps::loans`.
 - **Where it is set and seen (card 1204).** By hand: `POST /api/agents` with `params`
   (`{"params": {"activates": ["none"]}}`), which `mw agent add|set <name> --activates <blueprint>...` sends (`usual`,
   `none`, each said once or with commas; `set` refuses a name that is no agent; `mw help activates`), and the agent's
@@ -543,7 +550,9 @@ A fleet already under one environment cannot name another.
   /api/agents/{name}` takes), or whoever wrote the channel message the turn
   answers and still reads that channel, who needs `agents:read` and nothing
   more; nobody else (403, saying who may). An agent not shown to whoever
-  asks (decision 0012) has no turn there for them (404). An agent holds no
+  asks (decision 0012) has no turn there for them (404), and neither is one
+  asked in a project they do not open or a channel they do not read
+  (`crate::kept::opened`). An agent holds no
   `agents:write` by default, so calls off only what it asked. A card's or a
   page's comment asking an agent is not read for who asked: there it is
   whoever may stop the agent. The client offers it on the same terms, for a
@@ -565,7 +574,14 @@ A fleet already under one environment cannot name another.
 - A shared sign-in can expire at any point. A failure matching the package's
   `agent.retry.renewal` phrases uses the same single retry, even after the
   file rule's startup window. The new process reads the sign-in again.
+  Behind a wall a sign-in that is one file is the file that was there as the
+  program started: renewed by a new file put in its place, the running
+  program goes on reading the old one, and only a new start is shown the new
+  one (`renewed.rs` of the agents suite plays it behind the system's wall).
   A second renewal failure asks a person to sign in again (card 1706).
+- A start the wall refused, for something taken away just then, is made again
+  at once. No package names that, and it leaves the one try above unused.
+  *Repositories and keys* says how it is told apart.
 
 ## Walls, homes and what an agent is told
 
@@ -604,6 +620,21 @@ A fleet already under one environment cannot name another.
   whoever runs the daemon, in place, never copied. Only an agent whose sign-in
   cannot be told apart (`kept::Theirs`, also used by `unparted`) is shown what
   its program keeps whole. Never name a program's file in a crate for this.
+- `Shown::share_in` resolves a linked sign-in again for each attempt and
+  mounts it under the name the package declared. Resolving both ends would
+  leave a stale file visible in the agent's home (`homes.rs`). Where it leads
+  is checked as the wall is made (`security.md`, *Other rules*).
+  `Agents::renewal_error` names the sign-in drawn on the last attempt or
+  tells the daemon's user which program to run to sign in again.
+- Settings of the program are declared apart from the sign-in
+  (`agent.wall.reads`) and shown to read (`Shown::share_in_to_read`). A folder
+  a program is pointed at (a variable, a sign-in that is a folder) is laid out
+  as the home is, from `Needs::folder`, `signin_within` and `reads_within`.
+  Why, and what holds it, is in `security.md`, *Other rules*.
+  Played behind the system's wall by the agents suite's `onlyread.rs`;
+  each shipped package lists what it names under both in its
+  `examples/shown.json`, which the extensions suite asks for and holds it to,
+  so a new package is looked at.
 - A turn holds a use of its project's folder from before it begins until
   it ends (`projects::using`, in `Agents::run`), so a move of the folder is
   refused while it works there and a turn begun during a move waits for
@@ -641,6 +672,11 @@ A fleet already under one environment cannot name another.
   on only in that kind, and with the program that held it (`program`): an
   agent put on another program begins each afresh, and its handles are
   forgotten as its slot is written so (`write_slot`).
+- The kinds are `kernel::remembered::Home`. `in place` is an agent's own folder
+  under a sign-in that is a folder: before, that folder itself held the
+  conversation and was kept as `own`, so the two are told apart and one from
+  before is begun again, once. A turn taken up that a program from before may
+  have started there keeps no conversation (`astray` in `turns.rs`).
 - What an agent's program is said to see is what the running daemon enforces,
   never only what the slot asks (`agents::allowed::seen`, cases in `seen.rs`;
   `sees` in `/api/agents` and the add answer, `mw agent list`, the classic client's `src/sees.ts`).
@@ -692,6 +728,7 @@ A fleet already under one environment cannot name another.
 | `brief/memory.md` | how much memory what it starts may use, where that is held (`hosting::memory`) | `most` |
 | `brief/wall.md` | that it works behind a wall | `git` |
 | `brief/git/{off,read,commit,write}.md` | what it may do with git, by its slot's word (`hosting::repository::Git`) | none |
+| `brief/git/unheld.md` | what it may only read against that word, and why (`hosting::repository::Unheld`) | `what` `why` |
 | `brief/git/{on,unbranched}.md` | where it works as git has it, after that word, where the repository is shown (`told::head`) | `branch` `tip`; `tip` |
 | `brief/written.md` | the head of the standing-instructions file, after the fixed beginning the factory finds its own by | none |
 | `brief/handed.md` | the one line handed where the brief was written to that file | `name` `product` |
@@ -769,12 +806,155 @@ A fleet already under one environment cannot name another.
 
 - Behind a wall a repository is shown as far as the slot's `git` says
   (`hosting::repository`: `off`, `read`, `commit`, `write`). Whatever it says,
-  what git would run or obey stays read-only (`config`, `hooks`,
-  `config.worktree`, a worktree's `commondir`, `gitdir` and `.git` file),
-  because the daemon's next `git` runs with no wall. New such files go in
-  `as_it_is` or `part_as_it_is`. `std/lane-round` still commits what an agent
-  left uncommitted. A merge an agent's work needs is begun for it outside the wall
-  and ended by that commit (`place.merge` with `bring`, `fleet.md`).
+  what git would run or obey stays read-only (`config`, `hooks`, `modules`,
+  `remotes`, `branches`, `config.worktree`, a worktree's `commondir`, `gitdir`
+  and `.git` file), because the daemon's next `git` runs with no wall. New such
+  files go in `as_it_is` or `part_as_it_is`.
+  - So does `.git/lanes`, where `places::branched` writes what a card's branch
+    is called when it has a name of its own.
+  - Where a repository's settings are is told to the daemon's git
+    (`GIT_COMMON_DIR`, `kernel::git::own`), not read from its folder.
+- That holds for a worktree made while the program runs too. A wall says what
+  is so of a folder as it is planned, so the folder is held and not each file
+  in it: `.git/worktrees` is only read, and each worktree's part that is there
+  is given back on top of it. For a command `.lanes` and `.builds` are held the
+  same way (`repository::show_worktrees`), so a lane or a build made later is
+  there to read. One that works in a build changes that build alone.
+  - `git worktree add`, `remove` and `prune` are refused behind a wall. The
+    daemon does those (`places`), and the program's brief says so.
+  - What is laid on a folder or a file goes when somebody outside takes that
+    away or puts another in its place. Git takes `.git/worktrees` away with the
+    last worktree, so `.git/worktrees/.kept` stays in it. It is a folder with a
+    `locked` file and no `gitdir`: git does not list it and does not prune it.
+  - What is to be held is made first where it is not there: `.lanes` and
+    `.builds` with their `.gitignore`, and the folders above in `.git`, empty
+    (`repository::holds`).
+  - `.git/commondir` is made too, saying `.`: the repository is where it is.
+    Without it a program could write one that leads a person's own git to
+    settings of the program's (`leads_nowhere`). Git then passes over
+    `core.worktree` and `core.bare` of `.git/config`. So where the settings say
+    either, or cannot be read, none is made and the repository is only read.
+  - A `.git` folder with no repository in it is hidden, as none is. Neither an
+    agent nor a command can make a repository there: a person does, once
+    (`security.md`, *A project whose folder is no repository of its own*).
+  - Hiding leaves an empty `.git` in the project. So whether a folder is a
+    repository is asked of `kernel::git::is_repository`, never by whether `.git`
+    is there. A worktree or a submodule has a file of that name, and is one.
+- **A link is never taken for what is to be there.** It stays in a folder the
+  program may change, and whoever may change that says where it leads. So files
+  and folders are asked for with `symlink_metadata`, and what is around a link
+  is only read (`repository::Unheld`: what is only read, and why).
+  - All of the project, where `.lanes`, `.builds` or `.git` is a link, a
+    worktree's `.git`, `commondir`, `gitdir` or `config.worktree` is one, or
+    something else in `.git` leads into the project (`none_leads_within`).
+    Nothing is made behind a `.git` that is a link.
+  - The same goes for what is in those folders. In `.git/lanes` and
+    `.git/worktrees` no link is let pass. In `remotes`, `branches` and `info`,
+    and in the place of a submodule's `config`, none that leads into the project.
+  - The repository alone, where the list of worktrees cannot be held, or
+    `hooks`, `config` or another of the names above is a link out of the project.
+  - Hooks kept behind a link into the project are a person's to have there, as
+    with `core.hooksPath`: what they say is any program's to write that may
+    change the project. The daemon's git runs none.
+  - An agent is told so in its brief (`brief/git/unheld.md`). A command or a
+    service is not started, and its error says why; where the repository alone
+    is only read it is started, and its log says why.
+- **`places` asks git nothing through a link either** (`led`, from `Place::of`
+  and `Place::git_in`, the one place its git is made). An action whose lane or
+  build would be behind one fails with that sentence and takes nothing away.
+  - Nor in a lane or build whose `.git` file leads to anything but a worktree's
+    part of the project's own repository (`repository::is_a_worktree`): git
+    would go by the settings of another. That part must lead back there too.
+  - Which repository that is, is read as git finds it (`common_of`). A project
+    may itself be a worktree or a submodule of another repository, or a folder
+    in one, and its lanes' parts are then kept there.
+  - A part that is gone, and a lane with no `.git` yet, are left for git to
+    speak of. New code that asks git where a card is worked asks
+    `repository::may_be_asked` first, as `told::head` does.
+- **The daemon's git looks into no repository inside a worktree**, a submodule
+  or one an agent made or cloned there. Git asked there goes by the settings of
+  that one, which nothing holds, and no one setting keeps it out (card 1893).
+  - A `status` and a `diff` are told so as an argument (`kernel::git::outside`,
+    through which `Place::run_with` and `seen::asked` ask). A `.gitmodules`
+    takes a setting back, and not an argument.
+  - `add` takes no such argument. `Place::put_forward` (`places::inside`) names
+    each repository inside as left out of `add -A`, and records the commit it is
+    at with `update-index`, which reads that and no more. So a submodule moved
+    forward is still kept and merged.
+  - `commit` with nothing to commit shows a `status` of its own. So ask first
+    whether anything is put forward, and never let it get there. A `revert` of
+    nothing does the same.
+  - A `merge` that is no fast-forward begins by itself with a `git stash create`,
+    which looks into each one whose name in `.gitmodules` has an `ignore`. Those
+    are answered one by one on the command line (`Place::kept_out`).
+  - `.gitmodules` could change between that and the merge where others write.
+    So with a repository recorded in the project's own folder, a merge or a
+    squash is made in a checkout beside the item's place, which has none in it,
+    and the project's branch is then only moved on (`Place::beside`).
+  - A `merge`, `rebase` or `revert` looks for commits in one that both sides
+    moved, and fetches what is missing as that one says. It is told to fetch
+    nothing (`NO_FETCHING`, set there too), but where the project was itself
+    cloned in part and has none inside.
+  - Git older than 2.45 does not go by that, and says nothing of it. So git is
+    asked its version once (`Asking::version`). Where it is older or did not say,
+    whatever joins two histories asks `Place::joined_beside` first, and is made
+    beside a worktree that holds one. A join that did not ask is refused.
+    - A merge that conflicts there is called off, with what is needed said
+      (`Place::too_old_for`): there is nobody beside the lane to end it.
+    - `mw status` says it from `kernel::git::too_old`. The suite's `oldergit.rs`
+      plays it with a stand-in for the version alone (`version_said_by`).
+  - The daemon looks, and then asks git. What else writes in the lane in between
+    is a limit (`security.md`, card 1927).
+  - What a person's own settings would do there is off (`APART_FROM`): recursing
+    in a checkout, a fetch or a push, and putting changes away before a merge.
+  - The agents suite's `inner.rs` holds each action of `places` to it. A test's
+    file has to stay as long as it was, or git asks no filter of it.
+- **Work in such a repository is not lost without a word.** Git would keep which
+  commit it is at and none of its files. So `place.keep` keeps nothing while one
+  is there that the project has not and `.gitmodules` does not name: the card
+  goes back as unkept work does (`fleet.md`), named by its folder. `place.clear`
+  leaves any place that holds one (`place_kept`), but for `discard`.
+  - What `.gitignore` names is passed over, as any other ignored file is.
+- `config` is one file, and git puts a new one in its place whenever it writes
+  it. So **nothing the daemon asks of git writes the settings**: no `branch -D`,
+  `branch -M`, `push -u`, `config` or branch that follows another.
+  - `Place::drop_branch` and `rename_branch` stand in for the first two. The
+    agents suite's `settled.rs` holds each action of `places` to it.
+  - `drop_branch` is told the commit the branch was looked at, and git deletes
+    it only there. It writes nothing before. It refuses a branch a worktree has,
+    or is rebasing or bisecting: of those two git's `worktreepath` says nothing,
+    so they are read in each worktree's part (`branched::under_way`).
+  - A card's branch follows none, so git does not count it against the remote's.
+    The Git page does, by reading (`kernel::git::held_against`).
+  - `config.worktree` is such a file too, in `.git` and in each worktree's part.
+    Nothing the daemon asks of git writes one that is there; `settled.rs` holds
+    that as well.
+  - A person's own `git config` still puts a new file there, and their `git
+    config --worktree` a new `config.worktree`, of the project or of the lane
+    they are in. An agent that is running with `git: write`, or a command, can
+    change it until it ends; `security.md` says what to do.
+- `std/lane-round` still commits what an agent left uncommitted. A merge an
+  agent's work needs is begun for it outside the wall and ended by that commit
+  (`place.merge` with `bring`, `fleet.md`).
+- A wall names each worktree's files when it is planned and is held a moment
+  later. One taken away in between makes the holder refuse the start, before it
+  lays or runs anything. The start is then made again with a new plan, up to
+  three times (`hosting::wall::refused::AGAIN`) and with no wait.
+  - It is done only where the program certainly never began. The last thing the
+    holder lays is a mark, a folder in the daemon's `run/walls`
+    (`Shown::marks`), so no mark means nothing was run.
+  - `Marked::refused` also asks that the holder's one line is all there is, and
+    that it names a path this plan showed and that is gone now.
+  - An agent's turn says so as `agent.turn.again` with `gone` true, and `file`
+    names what went. A command of a blueprint says it in its step's log.
+  - A service is planned anew at each start, so its own `restart` serves it. A
+    service told `never`, a health check, a terminal and `mw agent try` still
+    fail with the holder's line.
+- Never pass over a missing path instead (`--ro-bind-try`). What was to be held
+  would then not be, and the program would start all the same. Shutting
+  `config.worktree` has the holder make the folder it is in, which it can no
+  longer do in `.git/worktrees`, and it starts nothing. A worktree already half
+  taken away as the wall is planned is shown whole to be read.
 - An agent gets another service's key by being handed a secret the factory
   keeps (`agents::keys`, the slot's `secrets`), read at turn start and
   scrubbed from output (`Keys::unsaid`). The application never says what such
@@ -857,12 +1037,12 @@ placed. A turn's brief says its limit (`brief/memory.md`).
     of while the project's branch is brought into the item's place, and what
     is in the way looked at again when it is taken back), a revert, a branch
     brought forward;
-  - a git that writes the repository's settings or its list of worktrees
-    (`worktree add`/`remove`/`move`/`unlock`, `branch -D`/`-M`, `config`)
-    is asked through `Place::listed`, one at a time: two such gits at once
-    are refused `.git/config.lock`, or stop reading a worktree the other is
-    half way through adding or removing (`failed to read
-    .git/worktrees/<id>/commondir`). A worktree is added with nothing
+  - a git that writes the repository's list of worktrees, or looks there for
+    where a branch is checked out (`worktree add`/`remove`/`move`/`unlock`,
+    `branch -f`), is asked through `Place::listed`, one at a time: two such
+    gits at once stop reading a worktree the other is half way through adding
+    or removing (`failed to read .git/worktrees/<id>/commondir`). None writes
+    the settings (*Repositories and keys*). A worktree is added with nothing
     checked out and locked `initializing` in the list, checked out outside
     it, then unlocked (`Place::add_worktree`); a branch made for it is made
     first, apart, and taken away again where the worktree could not be;
@@ -1503,8 +1683,9 @@ external agent is in a kept channel as a person is.
   (`say_not_asked`): stopped, leaving or from outside (`not_up`), may not read the place (`not_asked_on`, the card's
   `not_asked`), past what a card's Members allow, not in a channel kept to its members, held back as agents that
   answer one another are, refused by the queue, an agent's words on a page, or said on a row of a table that asks
-  nobody (`named_on_a_row`). Heard by whoever may read the agents and open the place; one of a kept channel or a
-  private table takes what hearing it there takes.
+  nobody (`named_on_a_row`). Heard by whoever may read the agents and open both the place and the agent's own project;
+  one of a kept channel or a private table takes what hearing it there takes. A name of an agent whoever said it is
+  not shown is nobody's: nothing is said of it, and no row is made (*An agent named in words* in `security.md`).
 - **Kept from events as they come** (`Requested::follow`, its cursor `agent-requests`/`cursor` in the factory's kv):
   `agent.named`, `agent.turn.queued` (which says its `kind` and `asking` since), `.started`, `.finished`,
   `.called_off`, `.handed` and `.again`. What each comes to is `requested::rows::of`, of the row its key finds (a

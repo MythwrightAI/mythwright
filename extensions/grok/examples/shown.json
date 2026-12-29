@@ -1,0 +1,5 @@
+{
+  "about": "What an agent is shown of what the person's own program keeps: to be changed (signin), and only to be read (reads). Held to the manifest by the extensions suite (walled.rs). Look at a file before listing it: a sign-in is what the program writes to renew it, never its settings, which can name commands to run.",
+  "signin": [".grok/auth.json"],
+  "reads": [".grok/config.toml"]
+}
