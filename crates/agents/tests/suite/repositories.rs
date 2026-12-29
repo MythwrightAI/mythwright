@@ -13,7 +13,6 @@
 use std::path::{Path, PathBuf};
 
 use agents::SlotSpec;
-use hosting::Walls;
 use kernel::ErrorKind;
 
 use crate::ada;
@@ -177,7 +176,7 @@ async fn a_repository_is_shown_as_far_as_an_agent_may_do_git_with_it_and_what_gi
 #[tokio::test]
 async fn behind_a_real_wall_an_agent_that_may_commit_commits_its_own_work_and_moves_nothing_that_is_not_its()
 {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;
@@ -301,7 +300,7 @@ async fn could_change_what_came(walled: &Walled, cwd: Option<&str>, card: &str) 
 
 #[tokio::test]
 async fn an_agent_cannot_change_what_git_goes_by_in_a_worktree_made_while_it_works_and_goes_on_committing() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;
@@ -396,7 +395,7 @@ async fn an_agent_that_only_reads_after_all_since_a_link_is_in_the_way_is_told_s
 
 #[tokio::test]
 async fn an_edit_program_can_include_the_lanes_commit_folders_in_its_own_sandbox() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;

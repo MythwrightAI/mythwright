@@ -183,7 +183,12 @@ impl Agents {
         shown.change(&own);
 
         // Who it is to the factory, and the program it asks the factory with.
-        shown.read(&self.token_path(&slot.name));
+        // It is in a folder that an agent of no project may change: by its own
+        // name there, and by no link.
+        let token = self.token_path(&slot.name);
+        if let (Some(folder), Some(name)) = (token.parent(), token.file_name()) {
+            shown.read_within(folder, Path::new(name));
+        }
         // And its project's measuring key, where it is handed one (`Agents::environment`).
         if let Some(project) = slot.project.as_ref().filter(|_| !slot.placed)
             && self.measure_key_path(project).is_file()

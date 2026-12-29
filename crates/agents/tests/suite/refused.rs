@@ -47,31 +47,34 @@ struct Landing {
 impl Landing {
     /// Behind the stand-in, and behind the system's own holder where the system holds a wall.
     async fn each() -> Vec<Landing> {
-        let mut each = vec![Landing::held_by(PRETENDS).await];
-        match Walls::system() {
+        let mut each = vec![Landing::held_by(PRETENDS, Walls::Told).await];
+        match crate::system_walls() {
             system @ Walls::Held(_) if system.can().is_ok() => {
                 let Walls::Held(holder) = system else { unreachable!() };
-                each.push(Landing::held_by(&format!("holds() {{ '{}' \"$@\"; }}", holder.display())).await);
+                let holds = format!("holds() {{ '{}' \"$@\"; }}", holder.display());
+                each.push(Landing::held_by(&holds, Walls::Held).await);
             }
             _ => println!("played with the stand-in alone: this system holds no wall"),
         }
         each
     }
 
-    async fn held_by(holds: &str) -> Landing {
+    async fn held_by(holds: &str, by: fn(PathBuf) -> Walls) -> Landing {
         let holder = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
             .join(format!("landing-{}", &kernel::id::secret()[..12]));
         std::fs::create_dir_all(&holder).unwrap();
-        // A start is one told where to work: whether a wall can be held at all is tried with none.
+        // A start is one that leaves a mark: whether a wall can be held at all is tried with none. Of the three
+        // holders of one wall only the first sees this folder.
         let script = format!(
-            "#!/bin/sh\nHERE='{here}'\n{holds}\ncase \" $* \" in *' --chdir '*) ;; *) holds \"$@\"; exit $? ;; esac\n\
+            "#!/bin/sh\nHERE='{here}'\n{holds}\n[ -d \"$HERE\" ] || {{ holds \"$@\"; exit $?; }}\n\
+             case \" $* \" in *' /.wall '*) ;; *) holds \"$@\"; exit $? ;; esac\n\
              echo start >> \"$HERE/starts\"\nn=$(grep -c start \"$HERE/starts\")\n\
              [ -f \"$HERE/before.$n\" ] && . \"$HERE/before.$n\"\nholds \"$@\"\ncode=$?\n\
              [ -f \"$HERE/after.$n\" ] && . \"$HERE/after.$n\"\nexit $code\n",
             here = holder.display()
         );
         crate::program(&holder.join("holder"), &script);
-        let walled = Walled::holding(Walls::Held(holder.join("holder"))).await;
+        let walled = Walled::holding(by(holder.join("holder"))).await;
         let project = walled.project();
         if !project.join(".git").exists() {
             git(&project, &["init", "--quiet", "."]);
@@ -216,6 +219,47 @@ async fn one_that_loses_something_at_every_start_fails_after_the_last_and_says_w
         assert!(why.contains("It was tried 4 times") && why.contains("Nothing of this was done"), "{why}");
         assert!(!why.contains("help wall") && !why.contains("bwrap"), "{why}");
         landing.is_whole(&[2, 3, 4, 5]);
+    }
+}
+
+#[tokio::test]
+async fn a_turn_whose_wall_another_program_was_in_the_way_of_is_started_again_and_after_the_last_says_so() {
+    // Behind the system's holder alone, whose own refusal it is.
+    let mut each = Landing::each().await;
+    if each.len() < 2 {
+        return;
+    }
+    let landing = each.remove(1);
+    // Before a start a link is put in its home where the wall is about to lay something, as a program at work there
+    // could. The next start takes it away.
+    let place = landing.rig().dir.join("slots/builder/home/.standin.json");
+    let in_the_way = |start: usize| {
+        let does = format!("rm -f '{0}'; ln -s /oldroot/nowhere/at-all '{0}'\n", text(&place));
+        std::fs::write(landing.holder.join(format!("before.{start}")), does).unwrap();
+    };
+    in_the_way(1);
+    let turn = landing.walled.does("builder", "echo began >> began; echo done", None).await;
+    assert_eq!((turn.status.as_str(), turn.reply.as_str()), ("done", "done"), "{:?}", turn.error);
+    assert_eq!((landing.starts(), landing.began()), (2, 1));
+    let again = landing.again().await;
+    assert_eq!(again.len(), 1, "{again:?}");
+    assert_eq!((&again[0].data["raced"], &again[0].data["gone"]), (&true.into(), &serde_json::Value::Null));
+    assert_eq!(again[0].data["file"], "a folder that is shown to it");
+
+    // At every start: it fails after the last, its program never having run.
+    (3..=6).for_each(in_the_way);
+    let turn = landing.walled.does("builder", "echo began >> began; echo done", None).await;
+    assert_eq!(turn.status, "failed");
+    assert_eq!((landing.starts(), landing.began()), (6, 1));
+    let why = turn.error.unwrap();
+    assert!(why.contains("was changing something in a folder that is shown to it just then"), "{why}");
+    assert!(why.contains("It was tried 4 times, and nothing of this was done"), "{why}");
+    let said = landing.again().await.into_iter().map(|event| event.data["error"].to_string());
+    for said in said.chain([why]) {
+        assert!(
+            !said.contains("/put/") && !said.contains("/given/") && !said.contains("/proc/self/fd"),
+            "{said}"
+        );
     }
 }
 

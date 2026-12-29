@@ -11,8 +11,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use hosting::Shown;
 use hosting::repository::{self, Git, Only, Unheld};
-use hosting::{Shown, Walls};
 use runner::Apply;
 use serde_json::json;
 
@@ -266,7 +266,7 @@ async fn a_command_cannot_change_what_git_goes_by_in_a_lane_a_card_is_given_whil
     if held().is_none() {
         return;
     }
-    let rig = Rig::holding(Walls::system()).await;
+    let rig = Rig::holding(crate::system_walls()).await;
     let project = Project::at(&rig.dir, &[]);
     with_a_file(&project);
     let all = |new: &str| -> Vec<(String, String)> {
@@ -332,7 +332,7 @@ fn put_there(at: &Path) -> Vec<(String, String)> {
 async fn a_link_or_a_file_where_worktrees_are_made_is_no_programs_to_replace_and_whoever_is_stopped_is_told_why()
  {
     let Some(walls) = held() else { return };
-    let rig = Rig::holding(Walls::system()).await;
+    let rig = Rig::holding(crate::system_walls()).await;
     let shop = Project::at(&rig.dir, &[]);
     with_a_file(&shop);
     for name in [".lanes", ".builds"] {
@@ -387,7 +387,7 @@ fn behind_a_link(at: &Path, led: &Path) {
 #[tokio::test]
 async fn a_link_in_the_place_of_a_file_git_goes_by_in_a_worktree_is_not_taken_for_the_file() {
     let Some(walls) = held() else { return };
-    let rig = Rig::holding(Walls::system()).await;
+    let rig = Rig::holding(crate::system_walls()).await;
     let shop = Project::at(&rig.dir, &[]);
     with_a_file(&shop);
     add(&shop, "shop-1");

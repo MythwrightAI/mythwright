@@ -180,6 +180,7 @@ pub async fn settle(shaped: &Shaped, path: &str, how: How, by: &Principal) -> Re
                 shaped.vouch_taken(path, &merged.text, by).await;
             }
             committed::commit(
+                &shaped.walls(),
                 &folder,
                 &[path.to_string()],
                 &format!("{path}: the new version put together with ours"),

@@ -290,7 +290,7 @@ async fn the_door_of_a_kept_channel_is_its_members_and_answers_everybody_else_as
 async fn agents_come_through_the_door_of_a_kept_channel_only_as_they_may_be_in_one() {
     use crate::kept_agents::holder;
     let rig = Rig::with("api-kept-door-agents", |config, dir| {
-        config.walls = Some(api::Walls::Held(holder(dir)));
+        config.walls = Some(api::Walls::Told(holder(dir)));
     })
     .await;
     let rig = &Rig::owned(rig).await;

@@ -109,7 +109,10 @@ On any system (only Linux has been run), you need:
 - A C compiler (`cc`), which the database and the TLS library it is built
   from are compiled with.
 - Git, for a fleet to work cards. On Linux, bubblewrap (`bwrap`) for the
-  wall an agent's program works behind (`mw help wall`).
+  wall an agent's program works behind (`mw help wall`): one that knows
+  `--bind-fd` (0.10.0, or an older one with your system's security updates),
+  on a system that allows a wall within a wall. `mw status` says which is
+  missing.
 - For a client, the client's repository beside this one
   (`../mythwright-client`), with Node and `npm ci` done there once, and
   what its README asks beside it. Without it, `mw` does everything and

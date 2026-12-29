@@ -285,6 +285,11 @@ impl Shaped {
         &self.inner.engine
     }
 
+    /// How walls are held here, for the git that commits what is written.
+    pub(crate) fn walls(&self) -> hosting::Walls {
+        self.inner.agents.worked_in().walls()
+    }
+
     pub(crate) fn kept(&self) -> &modules::Kept {
         &self.inner.kept
     }

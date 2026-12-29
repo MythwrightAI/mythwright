@@ -400,7 +400,10 @@ impl Hosting {
             shown.hide(folder);
         }
         let marked = mark.and_then(|folder| shown.marks(folder).ok()).map(Arc::new);
-        let args = self.walls().behind(&shown).map_err(|why| {
+        // Its home is kept from one command to the next, and a command before
+        // may have left a link where something is laid now.
+        let readied = shown.readied(&fenced.home);
+        let args = readied.and_then(|()| self.walls().held(&shown)).map_err(|why| {
             format!(
                 "A command run for {} is run behind a wall that keeps it from the factory's own data, and this one \
                  could not be made: {why}. Have it work in its project's folder",

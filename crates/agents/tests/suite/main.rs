@@ -63,6 +63,8 @@ mod slots;
 mod standin;
 mod standing;
 mod tasked;
+#[cfg(unix)]
+mod through;
 mod together;
 mod turned;
 mod walls;
@@ -73,6 +75,20 @@ mod worded;
 /// (`crates/hosting/standin`): this crate's own copy, built with this
 /// suite.
 pub const STANDIN: &str = env!("CARGO_BIN_EXE_agents-standin");
+
+/// Walls as the system's own program holds them, made by the stand-in in the
+/// place of the factory's program, which this one is not. The one way this
+/// suite has of them.
+#[cfg(unix)]
+pub fn system_walls() -> hosting::Walls {
+    hosting::wall::opens::opened_by(std::path::Path::new(STANDIN));
+    held_here::as_said(hosting::Walls::system())
+}
+
+/// Where the system's walls may not be passed over (`crates/hosting/standin/walls.rs`).
+#[cfg(unix)]
+#[path = "../../../hosting/standin/walls.rs"]
+mod held_here;
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::PathBuf;

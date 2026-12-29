@@ -296,7 +296,7 @@ pub async fn node_whose_writer_walled(label: &str, does: &[&str], walled: bool) 
     let rig = Rig::with(label, |config, dir| {
         #[cfg(unix)]
         if walled {
-            config.walls = Some(api::Walls::Held(crate::kept_agents::holder(dir)));
+            config.walls = Some(api::Walls::Told(crate::kept_agents::holder(dir)));
         }
         #[cfg(not(unix))]
         let _ = walled;

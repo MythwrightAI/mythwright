@@ -57,7 +57,7 @@ pub async fn take_up(shaped: &Shaped) -> usize {
         if let Some(folder) = shaped.folder() {
             let message =
                 format!("The parts left as they shipped, as {} {} ships them", brand::DISPLAY, version());
-            committed::commit(&folder, &updated, &message);
+            committed::commit(&shaped.walls(), &folder, &updated, &message);
         }
         let said = json!({ "paths": updated, "count": updated.len() });
         let _ = shaped.keep(|_| {}, Some(("part.updated", said))).await;

@@ -7,8 +7,6 @@
 
 use std::os::unix::fs::{PermissionsExt, symlink};
 
-use hosting::Walls;
-
 use super::*;
 use crate::homes::mira;
 
@@ -67,7 +65,7 @@ fn was_briefed(turn: &TurnInfo, by: &str) {
 
 #[tokio::test]
 async fn behind_a_real_wall_the_persons_instructions_are_as_they_were_and_the_agent_has_its_brief() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;

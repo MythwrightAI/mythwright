@@ -946,19 +946,25 @@ A fleet already under one environment cannot name another.
   agent's work needs is begun for it outside the wall and ended by that commit
   (`place.merge` with `bring`, `fleet.md`).
 - A wall names each worktree's files when it is planned and is held a moment
-  later. One taken away in between makes the holder refuse the start, before it
-  lays or runs anything. The start is then made again with a new plan, up to
-  three times (`hosting::wall::refused::AGAIN`) and with no wait.
+  later. One taken away in between is not there to be opened, and nothing is
+  laid or run. The start is then made again with a new plan, up to three times
+  (`hosting::wall::refused::AGAIN`) and with no wait. So is one whose wall was
+  not whole with nothing gone: another program was changing something in a
+  folder it shows (`Refused::Raced`).
   - It is done only where the program certainly never began. The last thing the
     holder lays is a mark, a folder in the daemon's `run/walls`
     (`Shown::marks`), so no mark means nothing was run.
-  - `Marked::refused` also asks that the holder's one line is all there is, and
-    that it names a path this plan showed and that is gone now.
+  - What went is what this plan showed and is not there now (`Marked::refused`).
+    The holder's words are not gone by: another version may say it otherwise.
   - An agent's turn says so as `agent.turn.again` with `gone` true, and `file`
-    names what went. A command of a blueprint says it in its step's log.
+    names what went; or with `raced` true. A command of a blueprint says it in
+    its step's log.
   - A service is planned anew at each start, so its own `restart` serves it. A
     service told `never`, a health check, a terminal and `mw agent try` still
-    fail with the holder's line.
+    fail with what was said, by this program (`wall: `) or by the holder.
+  - The names of the holders' private places are of one start and are said
+    nowhere: what reads what a program printed takes them out
+    (`wall::apart::plain`).
 - Never pass over a missing path instead (`--ro-bind-try`). What was to be held
   would then not be, and the program would start all the same. Shutting
   `config.worktree` has the holder make the folder it is in, which it can no
@@ -1024,6 +1030,23 @@ placed. A turn's brief says its limit (`brief/memory.md`).
   `place.take`, `place.follows`). A test fails on a shipped blueprint, or Rust
   outside `kernel::git`, that calls git another way. New git needs are an
   action over `kernel::git`.
+- **A git that may write is started through `hosting::written::ready`** (card
+  1894), as `Place::run_with` and `shaped::committed` do. It looks for links
+  where git keeps its files, and starts git behind a wall that lets it write only
+  in the repository and the folder it works in (`security.md`, *Behind its wall
+  the daemon's git writes in no file outside the repository*).
+  - It is told the project, and goes by the names of the worktree, its part and
+    the repository, never by where a link in the place of one leads. Whether
+    there is a wall for it at all is `written::can`.
+  - What only reads is listed in `kernel::git` (`READS`). A new word that is not
+    there is taken to write.
+  - Behind that wall `.git/worktrees`, `.lanes` and `.builds` are only there to
+    read, but for a `worktree` or a `maintenance` (`git::lists`). `TMPDIR` is a
+    place that goes with it.
+  - Git behind the wall is started by its holder, so ending the holder is not
+    enough: the group is ended where nobody waits any more (`written::Ends`).
+  - The agents suite's `through.rs` leaves a link at each name git writes, and
+    plays each action of `places` over it.
 - What a blueprint does step by step is a Rust action; steps that only branch
   on a command's answer, or an expression that builds a command line, are a
   missing action.

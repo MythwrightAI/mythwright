@@ -13,17 +13,19 @@ use std::io::Write;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
-use hosting::{Apart, Ruled, Shows, Walls};
+use hosting::{Apart, Ruled, Shows};
 use kernel::{Cancel, Source, fields};
 use runner::RunInfo;
 use serde_json::{Value, json};
+use tokio::io::AsyncReadExt;
 
 use crate::later::with_a_file;
 use crate::plan::{plan, step as decided};
 use crate::refused::{Project, command, held};
 use crate::without::pipe;
-use crate::{Rig, step, user};
+use crate::{Rig, soon, step, user};
 
 /// What a command does where it works, for as much of it as it may.
 const TAKES: &str = "cat secret; echo x > planted; echo x >> secret; rm -rf .git; true";
@@ -51,7 +53,7 @@ impl Beside {
     /// Nothing where this system holds no wall.
     async fn made() -> Option<Beside> {
         held()?;
-        let rig = Rig::holding(Walls::system()).await;
+        let rig = Rig::holding(crate::system_walls()).await;
         let project = Project::at(&rig.dir, &[]);
         with_a_file(&project);
         let around = Project::with(&[]);
@@ -318,11 +320,16 @@ async fn a_step_a_hub_sends_is_held_the_same_and_one_of_a_project_not_here_works
 }
 
 /// Starts a service of the project that says it works in `cwd`, writes there, and ends each time `go` is written to.
+/// Each check of its health that finds it at work says so in `asked`, and ends once `answer` is written to.
 async fn serves(beside: &Beside, cwd: &Path) -> (runner::Applied, RunInfo) {
     let run = format!("{TAKES}; read -r told < '{}'; exit 1", beside.rig.path("go").display());
     // Healthy only once the service has written, which its check does not wait for.
-    let health =
-        json!({ "cmd": "echo x > checked; test -e planted", "interval": "100ms", "unhealthy_after": 1 });
+    let check = format!(
+        "echo x > checked; test -e planted && echo asked > '{}' && read -r told < '{}'",
+        beside.rig.path("asked").display(),
+        beside.rig.path("answer").display()
+    );
+    let health = json!({ "cmd": check, "interval": "100ms", "timeout": "1m", "unhealthy_after": 1 });
     let with = json!({
         "name": "web", "run": run, "cwd": cwd, "health": health, "restart": "always", "restart_backoff": "1ms",
     });
@@ -346,19 +353,42 @@ async fn a_service_is_started_in_no_such_folder_the_first_time() {
     assert!(all_in(&beside.around.0) == before);
 }
 
+/// Waits for a `topic` of the service's with a reason that is `wanted`. Where none comes, every reason it gave is said.
+async fn said(beside: &Beside, topic: &str, wanted: impl Fn(&str) -> bool) {
+    let reason = |event: &kernel::Event| event.data["reason"].as_str().unwrap_or_default().to_string();
+    let comes = beside.rig.event(topic, |event| wanted(&reason(event)));
+    if tokio::time::timeout(Duration::from_secs(25), comes).await.is_err() {
+        let all = beside.rig.events("service.*").await;
+        let all: Vec<_> = all.iter().map(|event| (event.topic.clone(), reason(event))).collect();
+        panic!("no `{topic}` with the reason that is waited for: {all:#?}");
+    }
+}
+
 #[tokio::test]
 async fn a_service_is_started_again_in_no_such_folder_and_its_health_is_not_asked_there() {
     // Its folder is one it was kept with by a program from before; or one that has become a link since.
     for kept in [true, false] {
         let Some(mut beside) = Beside::made().await else { return };
         let mut go = pipe(&beside.rig.path("go"));
+        // Kept open to write in too, so that what reads it waits for a check, and not for one that writes.
+        let (_open, mut answer) = (pipe(&beside.rig.path("asked")), pipe(&beside.rig.path("answer")));
+        let mut asked =
+            tokio::net::unix::pipe::OpenOptions::new().open_receiver(beside.rig.path("asked")).unwrap();
+        let mut under_way = async || {
+            soon("a check of its health", asked.read_exact(&mut [0; "asked\n".len()])).await.unwrap();
+        };
         let sub = beside.rig.path("sub");
         std::fs::create_dir(&sub).unwrap();
         std::fs::write(sub.join("secret"), "its own\n").unwrap();
         let (applied, run) = serves(&beside, Path::new("sub")).await;
         assert_eq!(step(&run, "one").error, None);
-        beside.rig.event("service.healthy", |_| true).await;
+        under_way().await;
+        writeln!(answer, "well").unwrap();
+        said(&beside, "service.healthy", |_| true).await;
         assert!(sub.join("planted").is_file() && sub.join("checked").is_file());
+        // The next is held until the folder is another: one planned in between would fail for a reason of its own, and
+        // that it is unhealthy is said once only.
+        under_way().await;
 
         let before = all_in(&beside.around.0);
         let elsewhere = beside.at("other/in");
@@ -373,13 +403,13 @@ async fn a_service_is_started_again_in_no_such_folder_and_its_health_is_not_aske
             std::fs::rename(&sub, beside.rig.path("sub-was")).unwrap();
             symlink(&elsewhere, &sub).unwrap();
         }
-        let says = |event: &kernel::Event| {
-            let why = event.data["reason"].as_str().unwrap_or_default();
+        writeln!(answer, "well").unwrap();
+        let says = |why: &str| {
             why.contains(" is not started: ") && why.contains(&format!("`{}`", elsewhere.display()))
         };
-        beside.rig.event("service.unhealthy", says).await;
+        said(&beside, "service.unhealthy", says).await;
         writeln!(go, "go").unwrap();
-        beside.rig.event("service.failed", says).await;
+        said(&beside, "service.failed", says).await;
         assert!(all_in(&beside.around.0) == before, "kept: {kept}");
         beside.rig.engine.stop(&applied.instance).await.unwrap();
     }

@@ -100,6 +100,24 @@ next release's notes when that is made.
     yours. None of these goes on.
   - An agent of no project is no longer told which branch its own folder is on,
     if it made a repository there. It can ask git itself.
+- **Security: an agent at work can no longer have a file of yours emptied as
+  another program starts.** The program that holds an agent's wall, bubblewrap,
+  follows a link as it sets the wall up, and runs as you. An agent that put one
+  in the way in that moment had it empty any file you may write, or make one.
+  0.5.3 and earlier are open to it.
+  - A command that a blueprint or a service runs could do it with no such luck.
+    A link it left in its own home had an empty file made in yours, as the next
+    command of the same person or key was started.
+  - **Agents may no longer start after the upgrade** if your bubblewrap does not
+    know `--bind-fd`: update the package `bubblewrap`. Ubuntu 22.04 and 24.04
+    have it with their security updates.
+  - **They no longer start either on a system that lets a program make one wall
+    and none within it.** The system has to be told to allow it
+    (`mw help wall`). `mw status` and the agent's turn say which of the two it is.
+  - A start takes longer: some 20 ms more, and about three times as long in a
+    project with many cards' worktrees.
+  - An agent that keeps changing a folder it shares can still keep others from
+    starting there. They are tried four times, and then say so.
 - **Security: a git repository inside a card's worktree can no longer have the
   factory run a command.** The settings of one that an agent made or cloned
   there, or of a submodule, were gone by when its card was committed, merged or
@@ -116,6 +134,27 @@ next release's notes when that is made.
     such a repository is merged in a checkout beside it, and one that conflicts
     is left for you and not for its agent. `mw status` says where git is older.
     Everything else goes as before.
+- **Security: an agent that may commit, or a project's command, can no longer
+  have the factory's git write over a file of yours outside the project.** As it
+  commits and merges, that git may now change only the project's repository and
+  the folder it works in. A link found where git keeps a file of its own is
+  taken away, and the card says so.
+  - **If you keep `.git/objects`, or another folder of `.git`, behind a link,**
+    cards of that project now stop with what to do: mount the folder there
+    instead (`mount --bind`). They stop too where `.git` itself is a link.
+  - A git filter or merge driver of yours that writes outside the project may fail
+    as the factory commits or merges, and a file that a filter was to change may
+    be committed as it is. The step says what to set: keep its store in the
+    repository.
+  - **It does not hold for all that git does.** A fetch, a pull, a push and a
+    commit that you have signed, one made by a merge too, are only looked at just
+    before. So is everything on a system that cannot hold git's wall, which may
+    still hold an agent's: `mw status` now says so, and why.
+  - There, an agent that may write in the project's own folder, or a command of
+    the project, could still do it if it runs just then. Let none of a project you
+    do not trust run meanwhile.
+  - Each commit and merge the factory makes takes some 40 ms longer for each git
+    that writes.
 - **Security.** An agent of a project you do not open is a name nobody has
   when you name it with `@` in a channel, on a page or on a card. Up to now the
   factory brought it into the channel, or said why it was not asked, and so
