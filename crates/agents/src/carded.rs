@@ -33,6 +33,7 @@ use kernel::{Event, Principal, PrincipalKind};
 use runner::ProcessFilter;
 use serde_json::{Map, Value, json};
 use studio::models::POLICY;
+use studio::records::Saying;
 
 use crate::together::Answer;
 use crate::{Agents, Slot, TurnInfo, TurnRequest, prompts};
@@ -202,7 +203,6 @@ impl Agents {
     pub(crate) async fn before_failure(&self, cx: &runner::ActionCx, turn: &TurnInfo) -> kernel::Result<()> {
         use deciding::chosen::{decision, without_decision};
         use deciding::spent::{Does, card_in, does};
-        use studio::records::Saying;
 
         let Some(card) = card_in(&turn.thread) else { return Ok(()) };
         if turn.kind != "task" || turn.kept.is_some() || does(&turn.thread, card) != Some(Does::Works) {
@@ -334,7 +334,13 @@ impl Agents {
             let agent = self.holding_now(slot).await;
             if let Some(why) = self.not_asked(&card.project, (slot, &agent), &asker).await {
                 let note = format!("{name} was not asked: {why}");
-                let _ = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
+                // Once on a card for the same asker and the same reason, however often they write there.
+                let once = format!("{}: {note}", asker.actor());
+                let records = &self.inner.studio.records;
+                if !matches!(records.once_at(&id, &once).await, Ok(Some(_))) {
+                    let saying = Saying { parent: Some(under), once: Some(&once), ..Saying::plain(&note) };
+                    let _ = records.say_on(&id, saying, &Principal::system(), None).await;
+                }
                 self.say_not_asked(&saying, slot, &why).await;
                 continue;
             }

@@ -10,6 +10,7 @@ use agents::SlotSpec;
 use kernel::Principal;
 use serde_json::json;
 use studio::CredentialKind;
+use studio::membered::Reach;
 
 use crate::namedinwords::{Place, REFUSED, answers, given, heard, made, played, said, say};
 use crate::plan::{Step, plan, step as step_of};
@@ -121,6 +122,90 @@ async fn an_agent_on_a_card_is_not_asked_by_somebody_who_opens_less_than_it_whic
         assert!(hers.iter().any(|(_, by, _)| by == "user:hazel"), "{hers:?}");
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[tokio::test]
+async fn a_refusal_reads_the_same_of_an_agent_that_opens_every_project_and_of_one_that_opens_two() {
+    let (rig, hazel) = yard().await;
+    let studio = &rig.studio;
+    // Every project there is, one that `helper` does not open among them, in a workspace `roamer` is `whole` in.
+    studio.projects.create("Barn", None, &ada()).await.unwrap();
+    studio.workspaces.create("Farm", &ada()).await.unwrap();
+    let every = ["shop", "yard", "barn"];
+    for project in every {
+        studio.workspaces.place_project(project, Some("farm"), &ada()).await.unwrap();
+    }
+    let roamer = SlotSpec {
+        name: "roamer".into(),
+        adapter: Some("fake".into()),
+        scopes: Some(vec!["board:read".into()]),
+        ..SlotSpec::default()
+    };
+    rig.agents.ensure(roamer, &ada()).await.unwrap();
+    let reaches =
+        [("agent:roamer", Reach::Whole), ("agent:helper", Reach::Named), ("user:hazel", Reach::Named)];
+    for (member, reach) in reaches {
+        studio.identity.put_member("farm", member, reach, &ada()).await.unwrap();
+    }
+    let hers = studio.identity.opens_of_actor("user:hazel");
+    assert_eq!(every.map(|project| hers.project_opened(project)), [false, true, false], "{hers:?}");
+    for (name, opens) in [("roamer", every.len()), ("helper", 2)] {
+        let its = rig.agents.principal_of(&rig.agents.slot(name).await.unwrap()).opens;
+        let opened = every.iter().filter(|project| its.project_opened(project)).count();
+        assert_eq!(opened, opens, "{name}: {its:?}");
+    }
+
+    for place in [Place::Channel, Place::Page, Place::Card] {
+        let id = made(&rig, place, "beds").await;
+        let at = (place, id.as_str());
+        let mut refusals = Vec::new();
+        for name in ["roamer", "helper"] {
+            // There already, so that whoever reads the place reads its name.
+            match place {
+                Place::Channel => {
+                    rig.agents.bring_in(&id, name, &ada()).await.unwrap();
+                }
+                _ => say(&rig, at, &itself(&rig, name).await, "The bed is dug.", None).await,
+            }
+            say(&rig, at, &hazel, &format!("@{name} what does the plan say?"), None).await;
+            heard(&rig, at).await;
+            let notes = answers(&rig, at, name).await;
+            assert_eq!(notes.len(), 1, "{name}, {place:?}: {notes:?}");
+            refusals.push(notes[0].replace(name, "whoever"));
+        }
+        assert_eq!(refusals[0], refusals[1], "{place:?}");
+        assert!(refusals[0].starts_with(&REFUSED.replace("helper", "whoever")), "{place:?}: {refusals:?}");
+    }
+}
+
+#[tokio::test]
+async fn a_card_says_once_to_each_who_may_not_ask_an_agent_there_that_it_was_not_asked() {
+    let (rig, hazel) = yard().await;
+    // The factory's own opens the shop too here, and so is refused her as `helper` is.
+    rig.studio.identity.name_member("shop", "agent:assistant", &ada()).await.unwrap();
+    let card = given(&rig, "helper", &ada()).await;
+    let at = (Place::Card, card.as_str());
+    let digger = itself(&rig, "digger").await;
+    // Who asks whom, and how many notes of that agent the card has then.
+    let asks = [
+        (&hazel, "helper", 1),
+        (&hazel, "helper", 1),
+        (&digger, "helper", 2),
+        (&hazel, "assistant", 1),
+        (&digger, "helper", 2),
+        (&hazel, "helper", 2),
+    ];
+    for (nth, (by, name, notes)) in asks.into_iter().enumerate() {
+        say(&rig, at, by, &format!("@{name} is it dug?"), None).await;
+        heard(&rig, at).await;
+        let said = answers(&rig, at, name).await;
+        assert_eq!(said.len(), notes, "{nth}: {} asks {name}: {said:?}", by.id);
+        assert_eq!(turns(&rig, name).await, 0);
+    }
+    // That it was not asked is said as an event each time.
+    let named = rig.events("agent.named").await;
+    let refused = |event: &&kernel::Event| event.data["slot"] == "helper" && event.data["asked"] == false;
+    assert_eq!(named.iter().filter(refused).count(), 5, "{named:?}");
 }
 
 #[tokio::test]

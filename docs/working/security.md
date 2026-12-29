@@ -716,9 +716,10 @@ gives nothing in a project not opened.
   what people write there who do not open its own. That is the card's content
   and no ask: whoever gives such a card decides it.
 - **A refusal names no project** (`Agents::may_be_asked`): what the agent opens
-  beyond its asker is "projects you do not open". On a card, what it holds is
-  named only to somebody who is shown it. Tests: `cardasked.rs` in `agents` and
-  in the API suite.
+  beyond its asker is "projects you do not open", in the same words of an agent
+  that opens everything, so that nobody reads from it how far one reaches. On
+  a card, what it holds is named only to somebody who is shown it. Tests:
+  `cardasked.rs` in `agents` and in the API suite.
 - **`agent.named` is heard** only by whoever opens the agent's own project
   beside the place it was said in (`journal::told`), as its row in Agent
   requests is read.

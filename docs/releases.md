@@ -61,7 +61,8 @@ next release's notes when that is made.
   project it opens, as in a channel and on a page. Up to now it answered
   anybody who could comment there and held what it holds, with what it could
   read itself. This goes for naming it, for replying to it and for going on in
-  the card's conversation. The card says that it was not asked.
+  the card's conversation. The card says that it was not asked, once for each
+  person.
   - On a page, a key is now held to what its maker opens.
   - If a fleet was set up by somebody who opens less than the agent leading a
     card, that agent no longer answers the fleet's worker there, and a person
