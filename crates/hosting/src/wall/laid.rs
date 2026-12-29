@@ -10,6 +10,7 @@
 use std::path::{Path, PathBuf};
 
 use super::{Access, Given, Shown, real};
+use crate::opened::{Folder, Stopped};
 
 /// A place in a home that something is laid on.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,6 +30,38 @@ impl Shown {
         let put = self.given.iter().filter(|given| self.own.contains(&given.at));
         let within = put.filter_map(|given| given.from.as_ref()?.strip_prefix(&own).ok());
         within.filter(|within| !within.as_os_str().is_empty()).map(Path::to_path_buf).collect()
+    }
+
+    /// Sees to it that no link is on the way to anything that is laid in `own`,
+    /// a home that a program behind this wall is given and keeps from one start
+    /// to the next, or shares with one before it: each is taken away, by its
+    /// name in the folder that is held open. No holder follows one: it starts
+    /// nothing then, and one that a command left would stop every later start.
+    /// A folder that is shut against writing is left so, since another program
+    /// may be at work there. An agent's home is readied by who keeps a record of
+    /// it (`agents::laid`).
+    pub fn readied(&self, own: &Path) -> Result<(), String> {
+        let home =
+            Folder::at(own).map_err(|err| format!("`{}` could not be opened ({err})", own.display()))?;
+        let mut laid = self.laid_in(own).into_iter();
+        laid.try_for_each(|place| home.without_links(&place.within, false).map(|_| ())).map_err(|stopped| {
+            match stopped {
+                Stopped::Turned(at) => format!(
+                    "`{}`, in the home it is given, was a link again each time the link there was taken away. \
+                     Another program is at work there and puts it back: ask again once that one has ended",
+                    at.display()
+                ),
+                Stopped::Shut(at) => format!(
+                    "`{}`, in the home it is given, is shut against writing, and something is to be laid there. Let \
+                     it be written again (`chmod u+rwx`)",
+                    at.display()
+                ),
+                Stopped::Not(at, err) => format!(
+                    "`{}`, in the home it is given, could not be made ready for what is to be shown there ({err})",
+                    at.display()
+                ),
+            }
+        })
     }
 
     /// Each place in `own`, a home or a folder of the program's own as this

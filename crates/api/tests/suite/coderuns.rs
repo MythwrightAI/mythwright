@@ -46,7 +46,7 @@ pub(crate) async fn turned_on(rig: &Rig) -> Value {
 /// A factory with running blocks on, where the wall is held and `languages` can each run; nothing,
 /// said, where they cannot.
 pub(crate) async fn ready(languages: &[&str]) -> Option<Rig> {
-    if let Err(why) = api::Walls::system().can() {
+    if let Err(why) = crate::system_walls().can() {
         println!("skipped: this system holds no wall ({why})");
         return None;
     }

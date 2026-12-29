@@ -708,7 +708,8 @@ impl Tail {
                     self.partial.extend_from_slice(bytes);
                     let text = String::from_utf8_lossy(&self.partial);
                     let fresh = self.replay.is_none_or(|logged| self.offset > logged);
-                    line(self.stream, text.trim_end_matches('\r'), fresh);
+                    // What holds its wall may have spoken, and not the program.
+                    line(self.stream, &crate::wall::apart::plain(text.trim_end_matches('\r')), fresh);
                     self.partial.clear();
                 } else {
                     self.partial.extend_from_slice(piece);

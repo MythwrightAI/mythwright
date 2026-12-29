@@ -9,8 +9,8 @@
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
+use hosting::Shown;
 use hosting::repository::{self, Git};
-use hosting::{Shown, Walls};
 use serde_json::json;
 
 use crate::Rig;
@@ -53,7 +53,7 @@ impl Held {
         git(dir, &["config", "extensions.worktreeConfig", "true"]);
         git(dir, &["config", "--worktree", "shop.own", "yes"]);
         let settings = dir.join(".git/config");
-        let walls = Walls::system();
+        let walls = crate::system_walls();
         let program = match walls.can() {
             Ok(()) => {
                 let mut shown = Shown::starting_in(dir);

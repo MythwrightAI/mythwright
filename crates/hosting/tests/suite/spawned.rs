@@ -83,7 +83,14 @@ const STARTED: &[(&str, usize, For, &str)] = &[
         For::Agent,
         "an agent's turn's program, and asking it its models",
     ),
-    ("crates/hosting/src/wall.rs", 1, For::Factory, "tries whether a wall can be held"),
+    ("crates/hosting/src/wall/tried.rs", 1, For::Factory, "tries whether a wall can be held"),
+    (
+        "crates/hosting/src/wall/opens.rs",
+        1,
+        For::Caller,
+        "what holds a wall, which this program becomes once it has opened what is to be shown: with the \
+         environment it was itself started with, by whoever starts a program behind that wall",
+    ),
     (
         "crates/hosting/src/memory.rs",
         2,

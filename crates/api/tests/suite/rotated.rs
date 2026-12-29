@@ -20,7 +20,7 @@ async fn node(label: &str, walled: bool, names: &[&'static str]) -> Rig {
     let names: Vec<&'static str> = names.to_vec();
     let rig = Rig::with(label, move |config, dir| {
         if walled {
-            config.walls = Some(api::Walls::Held(holder(dir)));
+            config.walls = Some(api::Walls::Told(holder(dir)));
         }
         for name in &names {
             config.adapters.push((name.to_string(), crate::standin::argv(APPROVES)));

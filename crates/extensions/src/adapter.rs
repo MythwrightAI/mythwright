@@ -396,7 +396,7 @@ pub async fn errors(stderr: Option<tokio::process::ChildStderr>) -> String {
         let _ = stderr.read_to_end(&mut bytes).await;
     }
     let from = bytes.len().saturating_sub(KEPT_ERRORS);
-    String::from_utf8_lossy(&bytes[from..]).into_owned()
+    hosting::wall::apart::plain(&String::from_utf8_lossy(&bytes[from..])).into_owned()
 }
 
 /// The last lines of what a process wrote to standard error, for an error message.

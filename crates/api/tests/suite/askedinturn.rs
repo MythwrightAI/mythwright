@@ -39,7 +39,7 @@ impl Shop {
     async fn new(kept: bool, scopes: &[&str]) -> Shop {
         let mut gate = None;
         let rig = Rig::with("api-askedinturn", |config, dir| {
-            config.walls = Some(api::Walls::Held(crate::kept_agents::holder(dir)));
+            config.walls = Some(api::Walls::Told(crate::kept_agents::holder(dir)));
             let pipe = dir.join("gate");
             crate::hold(&pipe);
             let does = ["swallow", "held", &pipe.to_string_lossy(), "waiter", "say", "I asked for one."];

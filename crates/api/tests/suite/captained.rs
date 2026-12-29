@@ -23,7 +23,7 @@ fn program(does: &[&str]) -> Vec<String> {
 async fn node(label: &str, walled: bool, programs: Vec<(&'static str, Vec<String>)>) -> Rig {
     let rig = Rig::with(label, move |config, dir| {
         if walled {
-            config.walls = Some(api::Walls::Held(holder(dir)));
+            config.walls = Some(api::Walls::Told(holder(dir)));
         }
         for (name, does) in &programs {
             let does: Vec<&str> = does.iter().map(String::as_str).collect();

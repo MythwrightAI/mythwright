@@ -1,6 +1,7 @@
 //! The master stays in the daemon. Only the wrapper takes a controlling
 //! terminal, and only the daemon holds the pipe that keeps it running.
 
+use std::borrow::Cow;
 use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io;
@@ -206,6 +207,15 @@ impl Terminal {
         match self.reader.lock().await.read(buffer).await {
             // Linux reports the last slave closing as EIO.
             Err(err) if err.raw_os_error() == Some(rustix::io::Errno::IO.raw_os_error()) => Ok(0),
+            // What holds its wall speaks here where it starts nothing, and the
+            // name of a place of its own is always longer than what stands for it.
+            Ok(read) => match std::str::from_utf8(&buffer[..read]).map(crate::wall::apart::plain) {
+                Ok(Cow::Owned(said)) if said.len() <= read => {
+                    buffer[..said.len()].copy_from_slice(said.as_bytes());
+                    Ok(said.len())
+                }
+                _ => Ok(read),
+            },
             result => result,
         }
     }

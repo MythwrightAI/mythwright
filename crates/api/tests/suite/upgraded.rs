@@ -871,7 +871,7 @@ async fn a_council_left_on_the_version_before_blind_seats_asks_in_its_room_where
     // Card 1076, P3: walls held, `std/council` 8 left to its usual is blind; one applied under 7 and not since keeps no
     // `blind`, and its sessions ask in its room as 7's did. Taken onto 8, it is blind.
     let rig = Rig::with("api-upgraded-blind", |config, dir| {
-        config.walls = Some(api::Walls::Held(crate::kept_agents::holder(dir)));
+        config.walls = Some(api::Walls::Told(crate::kept_agents::holder(dir)));
         let approves = ["read", "say", "Fine.", "say", "DECISION: approve"];
         config.adapters.push(("ann".into(), crate::standin::argv(&approves)));
     })

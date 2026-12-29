@@ -2634,20 +2634,12 @@ An id does not say whose something in the Trash is where two projects have had i
     was started, and it is not tried again.
 - Where such a link leads is asked twice: as the wall is planned, and right
   before its holder is started (`Walls::behind`). A start is refused where the
-  two differ. This is left open:
-  - **The moment between the second asking and the holder's own.** The holder
-    is told a path and follows it once more. An agent that may change the
-    folder a sign-in is linked into, and is at work in that moment, could put a
-    link there. The file it leads to is then shown to the agent that starts, to
-    be changed. A sign-in that is no link, or that leads where no agent may
-    change anything, is not open to it.
-  - bubblewrap 0.11 takes an open file in place of a path (`--bind-fd`), which
-    would close it. An older one does not, and `hosting::kept`'s wrapper hands
-    on no open file but the three every program has.
-  - **A first link an agent made itself.** One given the very folder the sign-in
-    is in to change (`~/.tool` under `changes`) can put a link in the file's
-    place. Its own next start is refused. Another agent's is not: it finds one
-    link, as a person makes. Give no agent that folder.
+  two differ. What it led to is then opened by no link and handed to the holder
+  held open (`hosting::wall::opens`), so another put there since is not shown.
+  - **A first link an agent made itself is left open.** One given the very
+    folder the sign-in is in to change (`~/.tool` under `changes`) can put a
+    link in the file's place. Its own next start is refused. Another agent's is
+    not: it finds one link, as a person makes. Give no agent that folder.
 - The settings of the person's own program are only read behind a wall
   (`agent.wall.reads`, `Shown::share_in_to_read`). They can name commands,
   and the person's own starts of the program go by them with no wall. A
@@ -2682,13 +2674,15 @@ An id does not say whose something in the Trash is where two projects have had i
     file would go from that program's view with it: its sign-in, say.
   - Never by way of a link, which the agent may have put there and which may
     lead into the person's home. Never one with anything in it.
-- The holder follows a link in the place of what it lays something on. As it
-  sets a wall up it has the whole device at `/oldroot`. A link an agent wrote
-  so in its home had an empty file made in the person's, under any name. So
-  each link on the way to such a place is taken away before a start
+- The holder follows a link in the place of what it lays something on. What it
+  could reach by one is held from it (*A wall is made by three holders*, below),
+  so a link left there only stops the start. So each link on the way to such a
+  place is taken away before one
   (`Folder::without_links`), that name included. Also while another program of
   the agent is at work there: what was laid in its view is on the file, and not
-  on the link.
+  on the link. The same goes for the home of a person's or a key's commands
+  (`<data>/run/homes`), which is kept from one command to the next, and for the
+  one that building a page's block and running it share (`Shown::readied`).
 - **Nothing is looked at or changed in a home by its path** while a wall is
   readied (`hosting::opened`). A program at work there can put a link in a
   folder's place between two things the daemon does. By a path the second was
@@ -2722,29 +2716,57 @@ An id does not say whose something in the Trash is where two projects have had i
   - Git is not asked where an agent of no project works: it could lead its own
     folder to a repository of the person's, and was told that one's branch and
     commit in its brief (`Agents::attempt`).
-- Two reads by a path are left, each open only to a program at work in that very
-  moment:
-  - The key is looked up once more as the wall is planned (`Agents::behind`). A
-    second program of an agent of no project that starts then could be shown
-    another file in its place, to read.
-  - The count of what is on disk (`storage::walked`) lists a folder some time
-    after it saw that it was one. What a link leads to is then counted: a size,
-    and no name.
-- **What is left open is the moment until the holder follows a path itself.** A
-  program of the same agent, at work in the home, can put a link back in it.
-  The daemon itself removes and changes nothing of the person's then. The
-  holder, which runs as them, can:
-  - **It can empty any file they may write.** It looks whether the place it lays
-    something on is there, and where it is not makes it, which empties what is
-    there by then (`creat`). A program that puts a link there and takes it away
-    in a loop had a file nothing names emptied by 445 of 500 starts, played on
-    29 December 2026 with bubblewrap 0.11.1. It takes a second start in the
-    same home, such as a try beside a turn. No option of the holder's closes it:
-    `--bind-fd` is for what is shown, and not for where.
-  - It may make an empty file or empty folders where the person may write.
-  - Where a folder of the home is shown in place of one the program is pointed
-    at, the program that starts may be shown, to change, what the link leads to.
-    `--bind-fd` would close this one.
+- The agent's own key is shown by its own name in the agent's folder and by no
+  link (`Shown::read_within`): with a link there nothing is started. Links on
+  the way to that folder are followed, which no agent may change.
+- One read by a path is left, open only to a program at work in that very
+  moment. The count of what is on disk (`storage::walked`) lists a folder some
+  time after it saw that it was one. What a link leads to is then counted: a
+  size, and no name.
+- **A wall is made by three holders, one inside another**
+  (`crates/hosting/src/wall/apart.rs`), whoever is behind it: an agent's turn or
+  try, a command, a service and its check, a terminal, a page's code. The holder
+  runs as the person and, to lay something on a place, makes that place where it
+  is not, by way of a link and emptying what is there (`creat`). One holder had
+  the whole device within reach as it did so. A program at work that put a link
+  there in that moment had any file of the person's emptied: 441 of 500 starts
+  in a folder two agents share (29 December 2026).
+  - `Walls::held` is the one door. `Walls::behind` plans what one holder would
+    be told; it is read by tests and never started. This program, started with
+    `wraps --wall`, reads the plan, opens each path by no link, and becomes the
+    first holder. The daemon never has those open for others to inherit.
+    `Walls::held_as` is the same door for a wall `Shown` cannot say: one that
+    shows the whole device to read, and a few folders to change.
+  - **The first** shows the system and what this wall gives, each at a private
+    place, and nothing else of the device. **The second** puts each folder that
+    something is laid in together by itself, under a name made for this start.
+    **The third** makes the wall of those, and leaves the mark last.
+  - **What is put together apart follows from the plan** (`Plan::apart`): each
+    folder with anything laid inside it, given to be changed or only read, and
+    each that is given to be changed. A word of the plan that is not known stops
+    the start. A new method of `Shown` fails the hosting suite's `threefold.rs`
+    until it is said there what it gives.
+  - The homes, and what of the person's may be written, are laid after all that
+    has nothing to do with them. A link in a shared folder then has nothing of
+    them to lead to.
+  - A device is given by its name in each holder (`--dev-bind`): handed held
+    open it would not open as a device.
+  - `Walls::can` tries this very shape once, as the daemon starts, by trying and
+    by no version. Where the holder cannot be handed anything, or the system
+    allows no wall within a wall, nothing is started and it says which. It is
+    never made with fewer.
+  - bubblewrap 0.12.0 mends one part of this itself (CVE-2026-87766). Many
+    systems have an older one, it cannot be told from outside, and a link inside
+    the new wall still leads to what else is laid there.
+- **What stays open there:**
+  - A program that races can keep others from starting. In a folder two agents
+    share, 54 of 5,000 starts got going beside one that did nothing else. A start
+    is made again three times, and then says so.
+  - A file hidden from one agent, in a folder another may change, can be
+    uncovered by that other: it moves the file and puts a copy there.
+  - Where two folders this wall gives are both in a folder that somebody else
+    may change, a link there can have an empty folder made in the one that was
+    laid first. No file is made or emptied.
 - An agent of no project works in the folder that its kept channels' homes are
   in (`kept`). At each start that is not of such a channel that folder is
   hidden, and made first where it is not there. Otherwise the agent could make

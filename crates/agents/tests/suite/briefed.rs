@@ -47,12 +47,13 @@ fn showing_its_home() -> (Walls, PathBuf) {
     let script = format!(
         "#!/bin/sh\nfor word in \"$@\"; do printf '%s\\n' \"$word\"; done > {told}.$$\nmv {told}.$$ {told}\n\
          own=\nwhile [ \"$1\" != \"--\" ]; do\n  \
-         if [ \"$1\" = \"--bind\" ] && [ \"$3\" = \"$HOME\" ]; then own=$2; fi\n  shift\ndone\nshift\n\
+         if [ \"$1\" = \"--bind\" ] && [ \"$3\" = \"$HOME\" ]; then own=$2; fi\n  \
+         [ \"$3\" = /.wall ] && mkdir \"$2/whole\"\n  shift\ndone\nshift\n\
          if [ -n \"$own\" ]; then HOME=$own; export HOME; fi\nexec \"$@\"\n",
         told = told.display()
     );
     crate::program(&dir.join("holder"), &script);
-    (Walls::Held(dir.join("holder")), told)
+    (Walls::Told(dir.join("holder")), told)
 }
 
 /// The agent's program: it writes down what it was started with, what it
@@ -407,7 +408,7 @@ async fn no_key_an_agent_is_handed_is_in_the_file_of_its_standing_instructions()
 #[tokio::test]
 async fn behind_a_real_wall_its_program_finds_its_brief_and_its_sign_in_in_its_own_home_and_nothing_else_of_the_persons()
  {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;

@@ -31,6 +31,7 @@ mod shell;
 mod spawned;
 mod standin;
 mod tested;
+mod threefold;
 mod volumes;
 mod walls;
 mod watch;
@@ -53,6 +54,15 @@ use serde_json::Value;
 /// (`crates/hosting/standin`): built with this suite, and found by what
 /// cargo says of where.
 pub const STANDIN: &str = env!("CARGO_BIN_EXE_hosting-standin");
+
+/// Walls as the system's own program holds them, made by the stand-in in the
+/// place of the factory's program, which this one is not. The one way this
+/// suite has of them.
+#[cfg(unix)]
+pub fn system_walls() -> hosting::Walls {
+    hosting::wall::opens::opened_by(std::path::Path::new(STANDIN));
+    hosting::Walls::system()
+}
 
 pub struct Rig {
     pub engine: Engine,
