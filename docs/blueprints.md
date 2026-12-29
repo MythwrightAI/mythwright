@@ -214,6 +214,7 @@ saying which.
 | `does` | The actions it may decide, by name (`mw actions` lists them; below). |
 | `holds` | What it may use beyond what its actions take, at the most (`board`, `agents`, `shell`): each step is refused, as it is decided, where whoever started it lacks what that step takes. |
 | `requires` | What whoever applies it must hold before anything starts (`requires: ["fleet:write"]`), by every way of applying; never a scope held only while elevated (below). |
+| `says`, `starts` | The events it says itself, and the blueprints it starts whose own events are then theirs to say. They count for what ships with the program alone: in a copy of yours they change nothing, and each event takes `emit:<topic>` of whoever applied it. |
 | `ends` | The words it may end with (`on`, `back`, `left`, `done`). |
 | `uses` | What is attached to its instance and started beside it, each `{ key, blueprint, with }`: a log feed beside a service (`examples/kv-cache/logged-service.js`). |
 | `env` | What every program it runs is handed: a secret named by a setting (`{ secret: "${params.key}" }`). |

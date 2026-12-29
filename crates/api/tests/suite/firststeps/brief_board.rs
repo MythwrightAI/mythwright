@@ -43,7 +43,8 @@ const SCOPES: &[&str] = &[
     "run:std/table",
 ];
 
-const EVENTS: &[&str] = &[
+/// The board's own events, each said by its part.
+pub(super) const EVENTS: &[&str] = &[
     "card.finished",
     "cards.measured",
     "after.again",
@@ -84,7 +85,13 @@ async fn play(owner: bool, play: Play) {
     assert!(refused.is_empty(), "std/cards was refused {refused:?}");
 }
 
-async fn shop(rig: &Rig, owner: bool) {
+/// The shop begun from its brief by the small key, with the team its owner applied: the key.
+pub(super) async fn begun(rig: &Rig) -> String {
+    shop(rig, false).await.expect("the small key began it")
+}
+
+async fn shop(rig: &Rig, owner: bool) -> Option<String> {
+    let mut small = None;
     if owner {
         briefed(rig).await;
     } else {
@@ -101,6 +108,7 @@ async fn shop(rig: &Rig, owner: bool) {
                 rig.call(Method::POST, "/api/emit/after.clear", Some(&token), Some(data)).await;
             assert_eq!(status, StatusCode::FORBIDDEN, "{reply}");
         }
+        small = Some(token);
     }
     let project = rig.read("/api/projects/shop").await;
     let dir = std::path::Path::new(project["path"].as_str().unwrap());
@@ -120,6 +128,32 @@ role = "worker"
     done(rig, "team.apply", json!({"project":"shop"})).await;
     // A stage still making its first pass could take a card a second way.
     rested(rig).await;
+    small
+}
+
+/// Three cards, the third ready and waiting on the first, with nobody at work: the first and the third.
+pub(super) async fn waiting(rig: &Rig) -> (String, String) {
+    let first = detailed(rig, "Lay the floor").await;
+    detailed(rig, "Paint the walls").await;
+    let id = cart(rig, &[&first]).await;
+    move_card(rig, &id, "ready", None).await;
+    // The row is written before card.waiting is attempted. Waiting
+    // for that event would never reach the manual change on a refusal.
+    rested(rig).await;
+    let waiting = card(rig, &id).await;
+    assert_eq!(waiting["status"], "ready", "{waiting}");
+    assert!(waiting["more"]["waiting"].as_str().is_some_and(|s| s.contains(&first)), "{waiting}");
+    assert!(given(rig, "shop-worker-1").await.is_empty());
+    (first, id)
+}
+
+/// The third card of the shop, which waits on `after`.
+async fn cart(rig: &Rig, after: &[&str]) -> String {
+    let body = json!({"title":"Add a cart", "body":"Show the total.", "fields":{"after":after}});
+    let added = rig.send("/api/board/shop/items", body).await;
+    let id = added["id"].as_str().unwrap();
+    assert_eq!(id, "shop-3");
+    id.to_string()
 }
 
 /// Read each part separately so a busy fleet cannot push the first
@@ -172,24 +206,14 @@ enum Play {
 
 async fn exercise(rig: &Rig, owner: bool, play: Play) {
     shop(rig, owner).await;
-    let first = detailed(rig, "Lay the floor").await;
-    detailed(rig, "Paint the walls").await;
-    let waits = matches!(play, Play::Finished | Play::Cleared);
-    let after = if waits { vec![&first] } else { vec![] };
-    let body = json!({"title":"Add a cart", "body":"Show the total.", "fields":{"after":after}});
-    let added = rig.send("/api/board/shop/items", body).await;
-    let id = added["id"].as_str().unwrap();
-    assert_eq!(id, "shop-3");
-    if waits {
-        move_card(rig, id, "ready", None).await;
-        // The row is written before card.waiting is attempted. Waiting
-        // for that event would never reach the manual change on a refusal.
-        rested(rig).await;
-        let waiting = card(rig, id).await;
-        assert_eq!(waiting["status"], "ready", "{waiting}");
-        assert!(waiting["more"]["waiting"].as_str().is_some_and(|s| s.contains(&first)), "{waiting}");
-        assert!(given(rig, "shop-worker-1").await.is_empty());
-    }
+    let (first, id) = if matches!(play, Play::Finished | Play::Cleared) {
+        waiting(rig).await
+    } else {
+        let first = detailed(rig, "Lay the floor").await;
+        detailed(rig, "Paint the walls").await;
+        (first, cart(rig, &[]).await)
+    };
+    let id = id.as_str();
     if matches!(play, Play::Answered) {
         move_card(rig, id, "ready", None).await;
         rig.event("board.item.updated", |e| e.data["id"] == id && e.data["changed"] == json!(["question"]))

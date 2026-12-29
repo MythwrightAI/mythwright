@@ -47,6 +47,18 @@ pub fn is_topic(text: &str) -> bool {
         })
 }
 
+/// Why whoever is called `who` may not say `topic`. It is said alike
+/// wherever it is asked, so that a behaviour can tell this refusal from any
+/// other failing of an `emit` ([`is_unsaid`]).
+pub fn unsaid(who: &str, topic: &str) -> String {
+    format!("{who} may not say `{topic}` (needs `emit:{topic}`, or `emit`)")
+}
+
+/// Whether `why` is that somebody may not say a topic ([`unsaid`]).
+pub fn is_unsaid(why: &str) -> bool {
+    why.contains(" may not say `") && why.contains("(needs `emit:")
+}
+
 /// Whether `text` is a pattern of topics: words, `*` for one word and
 /// `**` for any number.
 pub fn is_pattern(text: &str) -> bool {

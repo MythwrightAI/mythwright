@@ -334,6 +334,17 @@ happens when the daemon stops in the middle of any of this is in
   or wait that acts on another part's word says `scope: tree`, or names the
   instance it started (`event.source.instance`, which no sender writes).
   Decision 0052 says why, and what it does not reach.
+- What ships says the topics its meta's `says` names by its own word,
+  whoever applied it (`declared.rs`, proposed decision 0060): of its own
+  project, where another that ships and names it in `starts` started it, with
+  that one's settings. `Behaviours::ships` is asked of what is found, never of
+  the name.
+  - Settings somebody changed where it runs, or a comparison did, mark it
+    `_by_hand` (a label), until what started it starts it again.
+  - Whose the things are that an event names is the studio's to answer
+    (`Engine::set_whose_named`). With nobody to answer, nothing is said so.
+  - A refusal is worded in one place (`behaviour::topics::unsaid`), so that a
+    blueprint can tell it from any other failing.
 - Whose an event is, is one function, `Engine::whose`: the project its data
   names, else that of the emitting instance, else nobody's. Nothing else
   works it out, and nothing reads a project out of an id. A workspace's

@@ -39,6 +39,8 @@ const FIELDS: &[&str] = &[
     "cases",
     "holds",
     "requires",
+    "says",
+    "starts",
     "one_at_a_time",
     "stops",
     "held",
@@ -125,6 +127,32 @@ fn required(value: Option<&Value>) -> Result<Vec<String>, String> {
     let said = names("required scope", value)?;
     match said.iter().find(|scope| !behaviour::requires_well(scope)) {
         Some(wrong) => Err(behaviour::requires_wrong(wrong)),
+        None => Ok(said),
+    }
+}
+
+/// The topics it says itself (`says`): each written out, and none only the system says. Read so that a copy of what
+/// ships can be loaded with all that one says of itself; it gives a loaded one nothing (`Meta::says`).
+fn says(value: Option<&Value>) -> Result<Vec<String>, String> {
+    let said = names("topic", value)?;
+    let own =
+        |topic: &str| !behaviour::RESERVED_TOPICS.contains(&topic.split('.').next().unwrap_or_default());
+    match said.iter().find(|topic| !behaviour::is_topic(topic) || !own(topic)) {
+        Some(wrong) => Err(format!(
+            "it says the topic `{wrong}`, which is none of a blueprint's own: each of `says` is a topic written out, \
+             lowercase words joined by dots, in no namespace only the system publishes under"
+        )),
+        None => Ok(said),
+    }
+}
+
+/// The blueprints it starts itself (`starts`), each named with no version; read as [`says`] is.
+fn starts(value: Option<&Value>) -> Result<Vec<String>, String> {
+    let said = names("blueprint started", value)?;
+    match said.iter().find(|name| name.contains(['@', '*'])) {
+        Some(wrong) => {
+            Err(format!("it starts `{wrong}`: each of `starts` is one blueprint's name, with no version"))
+        }
         None => Ok(said),
     }
 }
@@ -540,6 +568,8 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "cases": cases,
         "holds": names("permission", value.get("holds"))?,
         "requires": required(value.get("requires"))?,
+        "says": says(value.get("says"))?,
+        "starts": starts(value.get("starts"))?,
         "one_at_a_time": value.get("one_at_a_time").and_then(Value::as_bool).unwrap_or(false),
         "stops": stops,
         "held": held,

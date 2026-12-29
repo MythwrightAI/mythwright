@@ -86,6 +86,7 @@ pub use ::typed::typedrule;
 mod unsaid;
 pub mod whereto;
 pub mod whole;
+mod whosenamed;
 pub mod window;
 pub mod withheld;
 pub use ::workspaces;
@@ -292,6 +293,7 @@ impl Studio {
             })
         }));
         self.collections.said_by.attach(engine);
+        engine.set_whose_named(whosenamed::answers(self.collections.clone()));
     }
 
     /// Looks for file changes whenever a run that belongs to a project ends.

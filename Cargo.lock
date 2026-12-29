@@ -324,6 +324,7 @@ name = "behaviours"
 version = "0.5.3"
 dependencies = [
  "behaviour",
+ "brand",
  "deciding",
  "journal",
  "kernel",
@@ -3023,6 +3024,7 @@ dependencies = [
 name = "setup"
 version = "0.5.3"
 dependencies = [
+ "acting",
  "agents",
  "behaviour",
  "behaviours",

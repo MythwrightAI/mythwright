@@ -78,6 +78,10 @@ impl Scripts {
 }
 
 impl Behaviours for Scripts {
+    fn ships(&self, name: &str, version: &str) -> bool {
+        self.find(name, Some(version)).is_ok()
+    }
+
     fn find(&self, name: &str, version: Option<&str>) -> Result<Arc<dyn Behaviour>, String> {
         let found = self.compiled(name)?;
         match version {
