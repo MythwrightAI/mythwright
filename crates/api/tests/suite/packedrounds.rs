@@ -71,7 +71,8 @@ async fn pipeline(rig: &Rig, name: &str, topic: &str) -> String {
 
 /// Says something by `path` and `body`, and waits until the round of `instance` it sets off has ended.
 async fn round(rig: &Rig, instance: &str, path: &str, body: Value) {
-    let mut ended = rig.follow("run.finished");
+    // From here on: the round before this one ended too, and is not the one to wait for.
+    let mut ended = rig.follow_after(rig.mark(), "run.finished");
     rig.send(path, body).await;
     let of_it = async {
         loop {
@@ -139,6 +140,9 @@ fn says_of_two(path: &str, said: &Value, word: &str, all: bool, of: &str) {
     let shapes = &said["failed"]["shapes"];
     assert_eq!((&shapes["count"], shapes["why"].is_string()), (&json!(1), all), "{of}");
     assert_eq!(shapes["why"].as_str().is_some_and(|why| why.contains(word)), all, "{of}");
+    // Who set the latest off is said with that round, and to nobody it is kept from.
+    let source = &said["steps"]["source"];
+    assert_eq!((source["from"]["actor"].is_string(), source["last"].is_i64()), (all, true), "{of}");
 }
 
 /// Plays what is asked of the pipeline `name`, whose two rounds were set off by events that say `word`: whole, and
@@ -226,6 +230,7 @@ async fn a_round_whose_part_does_not_read_is_told_as_one_kept_until_it_reads_aga
         let one = &said["rounds"][0];
         assert_eq!((&one["kept_from"], &one["status"]), (&json!(true), &json!("ok")), "{path}: {said}");
         assert!(one["at"].is_i64(), "{path}: {said}");
+        assert!(said["steps"]["source"]["from"].is_null(), "{path}: {said}");
     }
     for (part, bytes) in parts.iter().zip(&bytes) {
         std::fs::write(part, bytes).unwrap();

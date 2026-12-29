@@ -844,8 +844,12 @@ impl Fills {
             at["count"] = json!(at["count"].as_u64().unwrap_or(0) + 1);
         }
         let came = rounds.first().map(|run| &run.event);
-        let source: Option<Source> =
-            came.and_then(|event| serde_json::from_value(event["source"].clone()).ok());
+        // Who said what set the latest off is that round's own, so it is said with the round whole and never beside
+        // one that is kept: when it was (`last`) is what any round says.
+        let said_whole = rounds.first().is_some_and(|run| whole.contains(&run.id));
+        let source: Option<Source> = came
+            .filter(|_| said_whole)
+            .and_then(|event| serde_json::from_value(event["source"].clone()).ok());
         let from = match &source {
             Some(source) => self.said_by(source).await,
             None => Value::Null,

@@ -52,7 +52,8 @@ next release's notes when that is made.
   as when they were new: those who read the table and may hear what set the
   round off. Up to now, a round packed into the archive could be told to
   somebody who does not open the channel its words were said in, or kept from
-  somebody who may read it.
+  somebody who may read it. Who set the latest round off is told with that
+  round, and no longer to somebody it is kept from.
 - A project's commands, services and terminals can no longer make a git
   repository at the top of a project that has none, as an agent already
   could not. A person makes it once, with `git init` in the project's
