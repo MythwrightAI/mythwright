@@ -70,6 +70,7 @@ pub mod paired;
 pub use installed::Over;
 mod kept;
 pub mod keys;
+mod laid;
 pub mod lead;
 mod letgo;
 pub use slotted::moved;
@@ -850,6 +851,12 @@ impl Agents {
     /// is waited for, `most` at the longest (`places::Places::settle`).
     pub async fn settle(&self, most: std::time::Duration) {
         self.inner.places.settle(most).await;
+    }
+
+    /// Where work is given places of its own, for whoever asks which git is
+    /// here (`places::Places::git_version`).
+    pub fn worked_in(&self) -> &places::Places {
+        &self.inner.places
     }
 
     /// Whose repository somebody has looked at, which is followed whole

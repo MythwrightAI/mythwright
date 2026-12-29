@@ -266,14 +266,17 @@ pub fn started(program: &str, turn: &Start<'_>) -> Result<tokio::process::Comman
             let mut shown = behind.shown.clone();
             let path = turn.env.get("PATH").map(String::as_str).unwrap_or_default();
             shown.program(program, path, &behind.beside);
-            let mut held = behind.walls.behind(&shown).map_err(|why| {
-                format!(
+            let mut held = behind.held(&shown).map_err(|why| match behind.walls.can() {
+                Err(_) => format!(
                     "`{slot}` works behind a wall, and none can be held here: {why}. Nothing was started. To let \
                      it work with none, seeing this device as whoever runs the daemon does: \
                      `{cli} agent add {slot} --no-wall`",
                     slot = turn.slot,
                     cli = brand::CLI
-                )
+                ),
+                // One can be held, and not this one. What to do is said by why, and is never to show the agent
+                // everything.
+                Ok(()) => format!("`{}` works behind a wall, and was not started: {why}", turn.slot),
             })?;
             // The wrapper is outside the wall, and what holds the wall is
             // what it starts.

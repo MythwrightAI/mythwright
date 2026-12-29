@@ -552,13 +552,14 @@ impl Agents {
     }
 
     /// What the program's environment gains and loses for a turn that
-    /// holds `drawn`, as the slot's package says. `home` is the folder
-    /// that is the slot's own for this turn (`crate::kept`).
+    /// holds `drawn`, as the slot's package says. `kept` is the kept
+    /// channel the turn is of, where it is of one: its home is then that
+    /// channel's (`crate::kept`).
     pub(crate) fn hand(
         &self,
         drawn: &Drawn,
         slot: &Slot,
-        home: std::path::PathBuf,
+        kept: Option<&str>,
     ) -> std::result::Result<Handed, String> {
         let extension = self.handing(&slot.adapter)?;
         let handing = extension.signin.as_ref().expect("checked by `handing`");
@@ -575,7 +576,7 @@ impl Agents {
                 )
             })?,
         };
-        std::fs::create_dir_all(&home).map_err(|err| format!("{}: {err}", home.display()))?;
+        let home = self.home_made(&slot.name, kept)?;
         let secret = (drawn.kind != Kind::Folder).then(|| (held.clone(), drawn.name.clone()));
         let mut folders = vec![home.clone()];
         if drawn.kind == Kind::Folder {

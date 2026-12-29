@@ -1037,10 +1037,29 @@ its sign-in, writable, where it is. The folder it is in is created in
 that home. For a symbolic link, each turn shows the current target at the
 name the package gives, even if that home has an older file there.
 
-A link may lead to a file elsewhere in that user's home, or outside it. One
-that leads to the factory's own data, to the settings of whoever runs it,
-or to a folder that holds either or the whole home is refused. The turn
-then ends with a sentence that names the link, and is not tried again.
+A link may lead to a file elsewhere in that user's home, or outside it. Some
+are refused, and the turn then ends with a sentence that names the link and
+says what to do with it. It is not tried again. Refused is a link that leads:
+
+- to the factory's own data, to the settings of whoever runs it, or to a
+  folder that holds either or the whole home;
+- to another link, or by way of one. An agent that works in the folder your
+  sign-in is linked into could have put it there. Link to the file itself;
+- into a folder this agent may change: its project, or one of its `changes`;
+- to what this agent may only read: its program, one of its `reads`, or the
+  system's own folders, such as `/usr` and `/opt`.
+
+For settings (`reads`, below) only the first two hold. It is safest to keep a
+sign-in where it is, or to link it into a folder no agent works in.
+
+One honest set-up is stopped by this: a sign-in kept in a folder that the
+agent's own row also lists under `reads`. An example is `~/dotfiles`, listed so
+that the agent finds your tools, with the sign-in in it and a link to that.
+The agent may only read the folder, and would change the sign-in through the
+link. Do one of these:
+
+- move the sign-in out of the folder, back to where the program keeps it;
+- or list in the row only the folders in it that the agent needs.
 
 The rest of what the program keeps (its history, its conversations, and
 settings that `reads` does not name) belongs to that home. So a sign-in

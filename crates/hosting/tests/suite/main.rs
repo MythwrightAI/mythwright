@@ -13,6 +13,8 @@ mod later;
 mod led;
 mod memory;
 mod named;
+mod onelink;
+mod opened;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
 mod ports;

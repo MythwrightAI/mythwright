@@ -249,6 +249,7 @@ impl Agents {
                 slot.name
             ));
         }
+        self.forget_laid(&slot.name, None);
         removed.removed = true;
         Ok(removed)
     }

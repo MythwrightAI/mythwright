@@ -56,7 +56,7 @@ use hosting::{Shown, Walls};
 use kernel::remembered::Home;
 use kernel::{Error, Principal, Result};
 
-pub use extensions::walled::{Behind, Needs, said};
+pub use extensions::walled::{Behind, Needs, Readies, said};
 pub(crate) use extensions::walled::{folders, hint, may_be_the_walls, place};
 
 use crate::repository::{self, Git};
@@ -174,7 +174,8 @@ impl Agents {
         // what its program looks for there it finds, or makes, in its own.
         // For a turn of a kept channel, the one that is that channel's.
         let own = self.home_for(&slot.name, kept);
-        let _ = std::fs::create_dir_all(&own);
+        // Why it is not to be started after all, where something is so.
+        let cannot = self.home_made(&slot.name, kept).err();
         if let Some(home) = &home {
             shown.never(home);
             shown.put(&own, home);
@@ -262,10 +263,12 @@ impl Agents {
                 work(&mut shown, &folder);
                 // It works in the folder that is its own, and what it
                 // kept of each kept channel is in there: not for a turn
-                // of anything else.
-                let of_kept = config.home.join(&slot.name).join(crate::kept::PLACES);
-                if kept.is_none() && of_kept.exists() {
-                    shown.hide(&of_kept);
+                // of anything else. Hidden whether or not it has kept
+                // anything yet: it could make the folder itself, and leave
+                // something in it for the turns of a channel to come. The
+                // folder is made right before the start (`crate::laid`).
+                if kept.is_none() {
+                    shown.hide_within(&config.home.join(&slot.name), Path::new(crate::kept::PLACES));
                 }
             }
         }
@@ -416,6 +419,9 @@ impl Agents {
             instructions,
             held_in,
             in_place,
+            cannot,
+            // Said once who is about to be at work there is (`Agents::enters`).
+            readies: None,
         })
     }
 }
@@ -427,29 +433,21 @@ impl Agents {
 /// is in the real one with no wall, or every agent that draws it does. Whole,
 /// where its package does not tell its sign-in from the rest. Says whether it
 /// is the agent's own.
+///
+/// What is in the agent's home is the agent's to change, and a link it made
+/// there leads, on this device, wherever it says: shown, that would be shown
+/// to it. So nothing is looked up there now, and the folder is made right
+/// before the start, in the place of a link on the way to it (`crate::laid`).
 fn pointed_at(shown: &mut Shown, needs: &Needs, own: &Path, folder: &Path) -> bool {
     let within = needs.folder();
     match within {
-        Some(within) => shown.put_in_place_of(&folder_in(own, within), folder),
+        Some(within) => {
+            let own = kernel::whole::whole(own).unwrap_or_else(|_| own.to_path_buf());
+            shown.put_in_place_of(&own.join(within), folder);
+        }
         None => shown.change(folder),
     }
     needs.signin_within().for_each(|signin| shown.share_in(folder, signin));
     needs.reads_within().for_each(|read| shown.share_in_to_read(folder, read));
     within.is_some()
-}
-
-/// The folder `within` of the agent's home `own`, made where it is not there.
-/// What is in that home is the agent's to change, and a link it made there
-/// leads, on this device, wherever it says: shown, that would be shown to it.
-/// So a link on the way is taken away, and a folder made in its place.
-fn folder_in(own: &Path, within: &Path) -> PathBuf {
-    let mut folder = own.to_path_buf();
-    for part in within.components() {
-        folder.push(part);
-        if folder.is_symlink() {
-            let _ = std::fs::remove_file(&folder);
-        }
-    }
-    let _ = std::fs::create_dir_all(&folder);
-    folder
 }

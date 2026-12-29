@@ -4,7 +4,8 @@
 //! that name it are found under the new id through every door, and the
 //! old id answers for it as an alias for as many days as the factory
 //! keeps one, after which it is refused, saying the new one. Its fleet
-//! takes a new team and works its cards under it. A daemon
+//! takes a new team and works its cards under it, and it runs the
+//! blueprints of its own that it ran (card 1864). A daemon
 //! stopped anywhere in the middle carries the rest as it starts. Refused
 //! where the id cannot be, and while anything works in the project.
 
@@ -16,7 +17,10 @@ use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::Rig;
+use crate::kept::person;
 use crate::outside::{key, told};
+use crate::ownhidden::{SHIPS, text};
+use crate::replaced::{finds, load_for, remove_for};
 
 /// A pipeline that fills `builds` from what a script says on `shop.build`: a topic named after the project.
 const BUILDS: &str = "name = \"builds\"\nfills = \"builds\"\n\n[source]\nkind = \"event\"\ntopic = \"shop.build\"\n\n\
@@ -190,6 +194,129 @@ async fn a_change_of_id_stopped_anywhere_is_carried_as_the_daemon_starts_and_eve
         // Started again, nothing is carried twice nor said twice.
         rig.restart().await;
         found_both_ways(&rig).await;
+    }
+}
+
+/// The names `project` runs blueprints of its own under, as the factory's keeper of them has it.
+fn owns(rig: &Rig, project: &str) -> Vec<String> {
+    let listed = rig.node.as_ref().unwrap().app.behaviours.list_own(project);
+    listed.iter().map(|one| one["name"].as_str().unwrap().to_string()).collect()
+}
+
+/// The versions of the name that ships that whoever holds `token` is shown, but for those that ship.
+async fn shown_to(rig: &Rig, token: &str) -> Vec<String> {
+    let path = format!("/api/blueprints/{}", SHIPS.replace('/', "%2F"));
+    let (status, shown) = rig.call(Method::GET, &path, Some(token), None).await;
+    assert_eq!(status, StatusCode::OK, "{shown}");
+    let versions = shown["versions"].as_array().unwrap().iter().filter(|one| one["shipped"] != true);
+    versions.map(|one| one["version"].as_str().unwrap().to_string()).collect()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_project_given_another_id_even_stopped_anywhere_runs_the_blueprints_of_its_own_and_its_old_id_has_none()
+ {
+    use api::renamed::Stop;
+    for stop in [None, Some(Stop::Journal), Some(Stop::Files)] {
+        let (mut rig, _clock, _) = shop("reid-own").await;
+        // One whose id begins with the shop's, and one whose version the shop ran before its own.
+        for name in ["Shop2", "Yard"] {
+            rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
+        }
+        for (project, name, version) in [
+            ("yard", SHIPS, "yards-1"),
+            ("shop", SHIPS, "yards-1"),
+            ("shop", SHIPS, "own-2"),
+            ("shop", "recipe", "soup-1"),
+            ("shop2", SHIPS, "theirs-1"),
+            ("shop2", "recipe", "stew-1"),
+        ] {
+            load_for(&rig, project, &text(name, version, "own")).await;
+        }
+        // Grace opens the shop and nothing else: what it runs and what it ran are there for her.
+        let grace = person(&rig, "Grace").await;
+        let home = rig.read("/api/workspaces").await["usual"].as_str().unwrap().to_string();
+        for (path, body) in [
+            (format!("/api/workspaces/{home}/members/{}", grace.actor), Some(json!({ "reach": "named" }))),
+            (format!("/api/projects/shop/members/{}", grace.actor), None),
+        ] {
+            let (status, said) = rig.call(Method::PUT, &path, Some(&rig.token), body).await;
+            assert_eq!(status, StatusCode::OK, "{path}: {said}");
+        }
+        assert_eq!(shown_to(&rig, &grace.token).await, ["yards-1", "own-2"]);
+
+        change(&rig).await;
+        rig.stop().await;
+        if let Some(stop) = stop {
+            assert!(api::renamed::carry(&rig.config.data_dir, Some(stop)).is_err(), "stopped at {stop:?}");
+        }
+        rig.start().await;
+        rig.event("project.id.changed", |event| event.data["was"] == "shop").await;
+        for (project, round, recipe) in
+            [("argofab", "own-2", "soup-1"), ("shop2", "theirs-1", "stew-1"), ("yard", "yards-1", "")]
+        {
+            assert_eq!(finds(&rig, project, SHIPS).await, (round.into(), "project".into()), "{project}");
+            if !recipe.is_empty() {
+                assert_eq!(finds(&rig, project, "recipe").await, (recipe.into(), "project".into()));
+            }
+        }
+        assert_eq!(owns(&rig, "argofab"), ["recipe", SHIPS]);
+        assert!(owns(&rig, "shop").is_empty(), "the old id has none: {:?}", owns(&rig, "shop"));
+        assert_eq!(shown_to(&rig, &grace.token).await, ["yards-1", "own-2"], "hers to see still");
+
+        // Taken away it is gone for good, and no row under the id it had brings it back.
+        remove_for(&rig, "argofab", SHIPS).await;
+        rig.restart().await;
+        assert_eq!(finds(&rig, "argofab", SHIPS).await.1, "program");
+        assert_eq!(owns(&rig, "argofab"), ["recipe"]);
+        assert_eq!(finds(&rig, "shop2", SHIPS).await, ("theirs-1".into(), "project".into()));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_version_made_current_by_hand_stays_so_with_its_file_in_the_folder_as_the_projects_id_changes() {
+    let (mut rig, _clock, _) = shop("reid-filed").await;
+    rig.send("/api/projects", json!({ "name": "Depot", "set_up": false })).await;
+    let (status, said) = rig
+        .call(
+            Method::PUT,
+            "/api/projects/shop/settings/following",
+            Some(&rig.token),
+            Some(json!({ "on": true })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    let dir = rig.read("/api/projects/shop").await["path"].as_str().unwrap().to_string();
+    let folder = std::path::Path::new(&dir).join(brand::ID).join("blueprints");
+    std::fs::create_dir_all(&folder).unwrap();
+    // The recipe is loaded by hand, and then saved as another version, which takes its place; and the first is made
+    // current again by hand, with the file as it was.
+    load_for(&rig, "shop", &text("recipe", "soup-1", "by hand")).await;
+    std::fs::write(folder.join("recipe.js"), text("recipe", "stew-1", "saved")).unwrap();
+    rig.event("blueprint.current", |event| event.data["version"] == "stew-1").await;
+    let body = json!({ "version": "soup-1", "project": "shop" });
+    let (status, said) =
+        rig.call(Method::PUT, "/api/blueprints/recipe/current", Some(&rig.token), Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+
+    change(&rig).await;
+    rig.stop().await;
+    std::fs::write(folder.join("sauce.js"), text("sauce", "1", "saved while it was away")).unwrap();
+    rig.start().await;
+    rig.event("project.id.changed", |event| event.data["was"] == "shop").await;
+    // One look over the folder at a time: once a file saved after the first look is loaded, that look is over.
+    rig.event("blueprint.current", |event| event.data["name"] == "sauce").await;
+    std::fs::write(folder.join("salad.js"), text("salad", "1", "saved since")).unwrap();
+    rig.event("blueprint.current", |event| event.data["name"] == "salad").await;
+    assert_eq!(finds(&rig, "argofab", "recipe").await, ("soup-1".into(), "project".into()));
+
+    // No project is given the id it had, made or given another: nothing of its folder is anybody else's to find.
+    let (status, taken) = rig.post("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{taken}");
+    let asked = Some(json!({ "id": "shop" }));
+    let (status, refused) = rig.call(Method::PATCH, "/api/projects/depot", Some(&rig.token), asked).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    for answer in [taken, refused] {
+        assert!(answer.to_string().contains("was the id of `argofab`"), "{answer}");
     }
 }
 

@@ -30,7 +30,7 @@ use serde_json::json;
 
 use super::exact::{Goes, seen_of};
 use super::styled::{self, Style};
-use super::{Place, Said, flag, follows, text};
+use super::{Place, Said, flag, follows, gathered, text};
 
 /// How often at most the item's branch is brought up to date and merged
 /// again, in one asking: more than once only where the project's branch
@@ -215,7 +215,20 @@ async fn in_the_way(
 /// where it does not go in, the project's files and index are as they
 /// were.
 async fn into_project(it: &Place, message: &str, item: &str, branch: &str) -> Result<Merged, ActionError> {
-    let project = &it.project;
+    let beside = it.beside().await?;
+    let merged = merged_in(it, beside.as_deref().unwrap_or(&it.project), message, item, branch).await?;
+    it.brought_in(beside, merged).await
+}
+
+/// What [`into_project`] does in the checkout of the project's branch at
+/// `project`.
+async fn merged_in(
+    it: &Place,
+    project: &Path,
+    message: &str,
+    item: &str,
+    branch: &str,
+) -> Result<Merged, ActionError> {
     let under_way = ["rev-parse", "--verify", "--quiet", "MERGE_HEAD"];
     let mut waited = git::Waited::default();
     loop {
@@ -289,6 +302,9 @@ async fn bring_up(it: &Place) -> Result<Brought, ActionError> {
         return Ok(Brought::Not(format!("{place} holds changes that were never committed")));
     }
     let message = format!("Merge {onto} into {branch}");
+    if it.joined_beside(&at).await? {
+        return bring_up_beside(it, &at, &head, &message).await;
+    }
     let mut waited = git::Waited::default();
     loop {
         let mut merged: Said = it.ask_once(&at, &["merge", "--no-edit", "-m", &message, &head]).await?;
@@ -316,6 +332,34 @@ async fn bring_up(it: &Place) -> Result<Brought, ActionError> {
         }
         return Ok(Brought::Not(merged.words().trim().to_string()));
     }
+}
+
+/// The same where it is not to be merged in the item's place (`inside`): made
+/// in a checkout beside it, and the item's branch then moved on to it. One
+/// that conflicts is called off: nobody works beside the place to put it
+/// right, and to have it under way in the place git would have to merge
+/// there. Nothing is changed, and what is needed is said for a person.
+async fn bring_up_beside(it: &Place, at: &Path, head: &str, message: &str) -> Result<Brought, ActionError> {
+    let _turn = it.turn().await?;
+    let tip = it.does(at, &["rev-parse", "HEAD"]).await?.out.trim().to_string();
+    let beside = it.aside(&tip).await?;
+    let made = match gathered::merge(it, &beside, head, message, None).await? {
+        Ok(()) => Ok(it.does(&beside, &["rev-parse", "HEAD"]).await?.out.trim().to_string()),
+        Err((_, why)) => Err(why),
+    };
+    it.no_aside().await?;
+    let made = match made {
+        Ok(made) => made,
+        Err(why) if why.is_empty() => {
+            let old = it.too_old_for(at).await?;
+            return Ok(Brought::Not(format!(
+                "the two conflict, and that is not left to be put right there: {old}"
+            )));
+        }
+        Err(why) => return Ok(Brought::Not(why.trim().to_string())),
+    };
+    let moved = it.ask(at, &["merge", "--quiet", "--ff-only", &made]).await?;
+    Ok(if moved.ok() { Brought::Made } else { Brought::Not(moved.words().trim().to_string()) })
 }
 
 impl Place {

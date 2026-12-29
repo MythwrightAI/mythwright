@@ -293,6 +293,8 @@ fn git_is_asked_with_nothing_of_the_repositorys_run_for_it_and_nobody_prompted()
     // Nor is anything left running after it: git's own upkeep, which it
     // would start detached after a commit, a merge or a fetch, is asked
     // for by whoever asked those, in its turn.
+    // And whatever would take it into a repository inside this one is off,
+    // each by its name: a person's settings may say otherwise of any.
     assert_eq!(
         args,
         [
@@ -303,7 +305,23 @@ fn git_is_asked_with_nothing_of_the_repositorys_run_for_it_and_nobody_prompted()
             "-c",
             "core.fsmonitor=false",
             "-c",
-            "maintenance.auto=false"
+            "maintenance.auto=false",
+            "-c",
+            "diff.submodule=short",
+            "-c",
+            "status.submoduleSummary=false",
+            "-c",
+            "submodule.recurse=false",
+            "-c",
+            "fetch.recurseSubmodules=false",
+            "-c",
+            "push.recurseSubmodules=no",
+            "-c",
+            "merge.autoStash=false",
+            "-c",
+            "rebase.autoStash=false",
+            "-c",
+            "diff.ignoreSubmodules=dirty"
         ]
     );
     // No lock is taken that the asking can do without; and a remote that
@@ -311,6 +329,69 @@ fn git_is_asked_with_nothing_of_the_repositorys_run_for_it_and_nobody_prompted()
     // wait for ever.
     let told = |name: &str| (name.to_string(), "0".to_string());
     assert_eq!(env, [told("GIT_OPTIONAL_LOCKS"), told("GIT_TERMINAL_PROMPT")]);
+}
+
+#[test]
+fn what_looks_at_a_worktrees_files_is_held_out_of_the_repositories_inside_it() {
+    let held = "--ignore-submodules=dirty";
+    let cases: [(&[&str], &[&str]); 6] = [
+        (&["status", "--porcelain"], &["status", held, "--porcelain"]),
+        (&["diff"], &["diff", held]),
+        (&["diff", "--stat", "one", "--", "status"], &["diff", held, "--stat", "one", "--", "status"]),
+        // Said once, however often it is asked.
+        (&["diff", held, "--quiet"], &["diff", held, "--quiet"]),
+        // Nothing else takes it.
+        (&["log", "diff"], &["log", "diff"]),
+        (&[], &[]),
+    ];
+    for (asked, told) in cases {
+        assert_eq!(kernel::git::outside(asked), told, "{asked:?}");
+    }
+    assert_eq!(kernel::git::outside(kernel::git::STATUS), kernel::git::STATUS);
+    // What joins two histories is what may look for a commit in one of them.
+    for asked in [["merge", "one"], ["rebase", "one"], ["revert", "one"], ["cherry-pick", "one"]] {
+        assert!(kernel::git::joins(&asked), "{asked:?}");
+    }
+    for asked in [&["merge-base", "one", "other"][..], &["fetch"], &["merge", "--abort"], &[]] {
+        assert!(!kernel::git::joins(asked), "{asked:?}");
+    }
+}
+
+#[test]
+fn which_git_is_here_is_read_from_what_it_says_and_one_that_is_older_or_does_not_say_is_said_to_be() {
+    let cases = [
+        ("git version 2.53.0\n", Some(("2.53.0", (2, 53))), true),
+        ("git version 2.45.0", Some(("2.45.0", (2, 45))), true),
+        ("git version 2.45.0-rc0", Some(("2.45.0-rc0", (2, 45))), true),
+        ("git version 3.0.1", Some(("3.0.1", (3, 0))), true),
+        ("git version 2.44.9", Some(("2.44.9", (2, 44))), false),
+        // As Debian, a Mac and Git for Windows write it.
+        ("git version 2.39.5", Some(("2.39.5", (2, 39))), false),
+        ("git version 2.39.5 (Apple Git-154)", Some(("2.39.5", (2, 39))), false),
+        ("git version 2.45.1.windows.1", Some(("2.45.1.windows.1", (2, 45))), true),
+        // What does not read as a version is none.
+        ("git version 1", None, false),
+        ("git version new", None, false),
+        ("git", None, false),
+        ("", None, false),
+    ];
+    for (answered, wanted, new_enough) in cases {
+        let version = kernel::git::version(answered);
+        let read = version.as_ref().map(|version| (version.said.as_str(), version.at));
+        assert_eq!(read, wanted, "{answered}");
+        let says = kernel::git::too_old(version.as_ref());
+        assert_eq!(says.is_none(), new_enough, "{answered}: {says:?}");
+        let Some(says) = says else { continue };
+        let here = match wanted {
+            Some((said, _)) => format!("Git here is {said}, which is older than 2.45."),
+            None => {
+                "Git here did not say which version it is, and is taken to be older than 2.45.".to_string()
+            }
+        };
+        assert!(says.starts_with(&here) && says.contains("Install git 2.45 or newer"), "{says}");
+    }
+    let asking = kernel::git::asking_version();
+    assert_eq!((asking.get_program().to_str(), asking.get_args().count()), (Some("git"), 1));
 }
 
 #[test]

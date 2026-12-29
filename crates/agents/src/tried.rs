@@ -102,10 +102,10 @@ impl Agents {
         let workdir = self.workdir(&slot, None, kept.as_deref()).map_err(Error::invalid)?;
         let env = self.environment(&slot);
         let holds = self.kept_is_held(&slot).await;
-        let behind = self.behind(&slot, &workdir, None, &env, (holds, kept.as_deref(), &[]));
+        let mut behind = self.behind(&slot, &workdir, None, &env, (holds, kept.as_deref(), &[]));
         // It is at work there as a turn's is, beside one or not (`crate::cleared`).
         let id = format!("try.{}", kernel::id::secret());
-        let _there = self.enters(&slot, kept.as_deref(), &id, behind.as_ref(), false);
+        let _there = self.enters(&slot, kept.as_deref(), &id, behind.as_mut(), false);
         let start = Start {
             slot: &slot.name,
             workdir: &workdir,

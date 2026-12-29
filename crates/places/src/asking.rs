@@ -86,8 +86,10 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
+
+use kernel::git;
 
 use crate::Places;
 
@@ -104,7 +106,13 @@ pub(crate) struct Asking {
     items: Mutex<HashMap<(PathBuf, String), Held>>,
     /// Each repository's list of worktrees, by that folder.
     lists: Mutex<HashMap<PathBuf, Held>>,
+    /// Which git is here, once it has said; and what is asked in its place, where a test says so.
+    version: tokio::sync::OnceCell<git::Version>,
+    instead: OnceLock<Vec<String>>,
 }
+
+/// How long git is given to say which version it is.
+const SAYING: Duration = Duration::from_secs(10);
 
 /// A turn, which whoever takes it holds until what it was taken for is over.
 pub(crate) type Held = Arc<tokio::sync::Mutex<()>>;
@@ -144,6 +152,26 @@ impl Asking {
         items.entry((common.to_path_buf(), item.to_string())).or_default().clone()
     }
 
+    /// Which git is here: asked once, and again only until it has said. Nothing where it could not be asked or did not
+    /// say, which whoever goes by it takes for a git older than any it needs.
+    pub(crate) async fn version(&self) -> Option<git::Version> {
+        let asked = || async {
+            let git = match self.instead.get().and_then(|words| words.split_first()) {
+                Some((program, words)) => {
+                    let mut instead = std::process::Command::new(program);
+                    instead.args(words).stdin(std::process::Stdio::null());
+                    instead
+                }
+                None => git::asking_version(),
+            };
+            let mut git = tokio::process::Command::from(git);
+            git.kill_on_drop(true);
+            let said = tokio::time::timeout(SAYING, git.output()).await.map_err(drop)?.map_err(drop)?;
+            git::version(&String::from_utf8_lossy(&said.stdout)).filter(|_| said.status.success()).ok_or(())
+        };
+        self.version.get_or_try_init(asked).await.ok().cloned()
+    }
+
     /// The list of worktrees of the repository whose worktrees share
     /// `common`, for what writes it or goes by it.
     pub(crate) fn list(&self, common: &Path) -> Held {
@@ -152,6 +180,17 @@ impl Asking {
 }
 
 impl Places {
+    /// Which git the daemon asks, where it says ([`git::version`]).
+    pub async fn git_version(&self) -> Option<git::Version> {
+        self.git.version().await
+    }
+
+    /// The program and its words that say which git is here, in place of git itself. Said before anything is asked,
+    /// by a test that plays another version: every other question is still git's.
+    pub fn version_said_by(&self, words: Vec<String>) {
+        let _ = self.git.instead.set(words);
+    }
+
     /// For a daemon that was asked to stop, before it stops what runs:
     /// nothing more is asked of git for a place from now, and what is
     /// being asked is waited for, `most` at the longest. Git stopped in

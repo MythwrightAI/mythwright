@@ -26,7 +26,7 @@ use crate::walls::{Walled, shows, stand_in, words};
 use crate::{ada, soon};
 
 /// Somebody who holds what a person is given and may hand a sign-in out.
-fn mira() -> Principal {
+pub(crate) fn mira() -> Principal {
     let mut scopes: Vec<String> =
         kernel::principal::MEMBER_SCOPES.iter().map(|scope| scope.to_string()).collect();
     scopes.push("secrets:use".into());
@@ -43,8 +43,13 @@ fn mira() -> Principal {
 
 /// A channel kept to its members with `builder` in it: its id.
 pub(crate) async fn kept(walled: &Walled, title: &str) -> String {
+    kept_with(walled, "builder", title).await
+}
+
+/// The same with the agent `name` in it.
+pub(crate) async fn kept_with(walled: &Walled, name: &str, title: &str) -> String {
     let made = walled.rig.studio.channels.create_kept(title, None, "", &mira()).await.unwrap();
-    let into = SlotSpec { name: "builder".into(), channel: Some(made.id.clone()), ..SlotSpec::default() };
+    let into = SlotSpec { name: name.into(), channel: Some(made.id.clone()), ..SlotSpec::default() };
     walled.rig.agents.ensure(into, &mira()).await.unwrap();
     made.id
 }

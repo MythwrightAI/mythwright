@@ -12,14 +12,14 @@ use std::path::{Path, PathBuf};
 use hosting::{Shown, Walls};
 
 /// A folder of a test's own, with what the test puts in it.
-fn scratch(name: &str) -> PathBuf {
+pub(crate) fn scratch(name: &str) -> PathBuf {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
         .join(format!("walls-{name}-{}", &kernel::id::secret()[..12]));
     std::fs::create_dir_all(&dir).unwrap();
     dir.canonicalize().unwrap()
 }
 
-fn put(path: &Path, text: &str) {
+pub(crate) fn put(path: &Path, text: &str) {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, text).unwrap();
 }
@@ -42,14 +42,14 @@ pub(crate) fn program(path: &Path, does: &str) {
 
 /// Something that stands in for the program that holds a wall: it is told
 /// what the real one is, and starts the command as it is.
-fn stand_in(dir: &Path) -> Walls {
+pub(crate) fn stand_in(dir: &Path) -> Walls {
     let holder = dir.join("holder");
     program(&holder, "#!/bin/sh\nwhile [ \"$1\" != \"--\" ]; do shift; done\nshift\nexec \"$@\"\n");
     Walls::Held(holder)
 }
 
 /// Where in what the holder is told `words` are, one after another.
-fn place(told: &[OsString], words: &[&Path]) -> Option<usize> {
+pub(crate) fn place(told: &[OsString], words: &[&Path]) -> Option<usize> {
     let words: Vec<OsString> = words.iter().map(|word| word.as_os_str().to_os_string()).collect();
     told.windows(words.len()).position(|window| window == words.as_slice())
 }
@@ -129,7 +129,7 @@ fn a_folder_that_is_never_shown_whole_is_refused_by_whatever_would_show_it() {
 
 /// A home with a sign-in in it that is a link to `target`, shown under a
 /// home of a program's own, where the factory's data is `data`.
-fn linked(dir: &Path, data: &Path, target: &Path) -> (Shown, PathBuf) {
+pub(crate) fn linked(dir: &Path, data: &Path, target: &Path) -> (Shown, PathBuf) {
     let (home, own) = (dir.join("home"), data.join("slots/one/home"));
     let name = home.join(".tool/sign-in");
     for folder in [name.parent().unwrap(), &own, &dir.join("work")] {
@@ -326,43 +326,27 @@ fn a_folder_a_program_is_pointed_at_is_its_own_there_and_a_link_in_it_is_followe
 }
 
 #[test]
-fn what_is_laid_on_a_file_of_a_home_is_known_wherever_that_home_is_shown() {
-    let dir = scratch("laid-on");
-    let (home, own, tool) = (dir.join("home"), dir.join("slots/one/home"), dir.join("outside/tool"));
-    put(&home.join(".tool/sign-in"), "a stand-in for a sign-in");
-    put(&tool.join("settings"), "its settings");
-    for file in ["sign-in", "settings", "neither"] {
-        put(&own.join(".tool").join(file), "");
-    }
-    std::fs::create_dir_all(dir.join("work")).unwrap();
-    let mut shown = Shown::starting_in(&dir.join("work"));
-    shown.put(&own, &home);
-    shown.change(&own);
-    shown.share_in(&home, Path::new(".tool/sign-in"));
-    let laid = |shown: &Shown| {
-        ["sign-in", "settings", "neither"].map(|file| shown.lays_on(&own.join(".tool").join(file)))
-    };
-    assert_eq!(laid(&shown), [true, false, false]);
-    // Its folder is shown in place of another besides, with a file of that one.
-    shown.put_in_place_of(&own.join(".tool"), &tool);
-    shown.share_in_to_read(&tool, Path::new("settings"));
-    assert_eq!(laid(&shown), [true, true, false]);
-
-    // And what a holder makes to lay one on is told from what anybody else does.
+fn what_a_holder_makes_to_lay_a_file_on_is_told_from_what_anybody_else_does() {
+    use hosting::opened::{Folder, Is};
     use std::os::unix::fs::PermissionsExt;
+    let dir = scratch("laid-on");
+    let own = dir.join("slots/one/home");
     let file = own.join(".tool/neither");
+    put(&file, "");
+    let tool = Folder::at(&own.join(".tool")).unwrap();
+    let is = |name: &str| tool.is(name.as_ref()).unwrap();
     let of_mode = |mode| std::fs::set_permissions(&file, std::fs::Permissions::from_mode(mode)).unwrap();
     for (mode, left) in [(0o644, false), (0o400, false), (0o555, false), (0o444, true)] {
         of_mode(mode);
-        assert_eq!(hosting::wall::left_behind(&file), left, "{mode:o}");
+        assert_eq!(is("neither") == Is::Left, left, "{mode:o}");
     }
     let link = own.join(".tool/link");
     std::os::unix::fs::symlink(&file, &link).unwrap();
-    assert!(!hosting::wall::left_behind(&link) && !hosting::wall::left_behind(&own.join("not-there")));
+    assert_eq!((is("link"), is("not-there")), (Is::Link, Is::Nothing));
     of_mode(0o644);
     std::fs::write(&file, "something").unwrap();
     of_mode(0o444);
-    assert!(!hosting::wall::left_behind(&file));
+    assert_eq!(is("neither"), Is::Other);
     std::fs::remove_dir_all(dir).unwrap();
 }
 

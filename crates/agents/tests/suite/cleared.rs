@@ -35,19 +35,23 @@ printf '{"text":"%s"}\n' "$said"
 "#;
 
 /// Its package as it was, which has the id only read, and as it is.
-const BEFORE: &str = "  wall:\n    beside: [\"..\"]\n    keeps: [\".standin\", \".standin.json\"]\n    \
+pub(crate) const BEFORE: &str = "  wall:\n    beside: [\"..\"]\n    keeps: [\".standin\", \".standin.json\"]\n    \
                       signin: [\".standin/credentials\", \".standin/second\", \".standin.json\"]\n    \
                       reads: [\".standin/settings\", \".standin/id\"]\n";
-const NOW: &str = "  wall:\n    beside: [\"..\"]\n    keeps: [\".standin\", \".standin.json\"]\n    \
+pub(crate) const NOW: &str = "  wall:\n    beside: [\"..\"]\n    keeps: [\".standin\", \".standin.json\"]\n    \
                    signin: [\".standin/credentials\"]\n    reads: [\".standin/settings\"]\n";
 
 const THEIR_ID: &str = "the person's id\n";
 
 /// `builder` on that program behind the system's own wall, where it holds
 /// one, with the package as `wall` says.
-async fn starts_by_writing(wall: &str) -> Option<Walled> {
-    let walls = Walls::system();
-    if let Err(why) = walls.can() {
+pub(crate) async fn starts_by_writing(wall: &str) -> Option<Walled> {
+    starts_behind(Walls::system(), wall).await
+}
+
+/// The same behind what holds a wall by the system's own.
+pub(crate) async fn starts_behind(walls: Walls, wall: &str) -> Option<Walled> {
+    if let Err(why) = Walls::system().can() {
         println!("skipped: this system holds no wall ({why})");
         return None;
     }
@@ -57,23 +61,23 @@ async fn starts_by_writing(wall: &str) -> Option<Walled> {
     Some(walled)
 }
 
-fn own(walled: &Walled) -> PathBuf {
+pub(crate) fn own(walled: &Walled) -> PathBuf {
     walled.rig.dir.join("slots/builder/home")
 }
 
 /// Holds that `file` is what a wall's holder leaves.
-fn is_left(file: &Path) {
+pub(crate) fn is_left(file: &Path) {
     let meta = file.symlink_metadata().unwrap_or_else(|err| panic!("{}: {err}", file.display()));
     assert!(meta.is_file(), "{}", file.display());
     assert_eq!((meta.len(), meta.permissions().mode() & 0o7777), (0, 0o444), "{}", file.display());
 }
 
-fn an_empty_one_only_read(file: &Path) {
+pub(crate) fn an_empty_one_only_read(file: &Path) {
     std::fs::write(file, "").unwrap();
     std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o444)).unwrap();
 }
 
-async fn tries(walled: &Walled) -> agents::tried::Tried {
+pub(crate) async fn tries(walled: &Walled) -> agents::tried::Tried {
     soon("the try to end", walled.rig.agents.try_program("builder", &ada())).await.unwrap()
 }
 

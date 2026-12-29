@@ -70,6 +70,36 @@ next release's notes when that is made.
     in again outside the factory.
   - A package of your own that names `reads` needs `signin` too.
   - Each `codex` agent has an installation id of its own, and no longer yours.
+- **Security: an agent can no longer have another of your files shown through a
+  sign-in that is a link.** If your program's sign-in is a link into a folder an
+  agent works in, that agent could put a link of its own there, to a key of
+  yours. The next agent to start was then shown the key.
+  - One link is followed now, and no second. A sign-in is refused too where it
+    leads into a folder the agent may change, or to what it may only read
+    ([extensions.md](extensions.md), *`signin`*).
+  - **An agent that worked with such a sign-in may now not start.** Its turn says
+    which link it is and what to do: link to the file itself, or keep it where
+    no agent works.
+  - An agent can also no longer have an empty file made in your home by a link in
+    its own, nor get at what it is asked in a private channel it joins later.
+  - An empty file that an agent's program made read-only in its own home is no
+    longer taken away at its next start.
+- **Security: a git repository inside a card's worktree can no longer have the
+  factory run a command.** The settings of one that an agent made or cloned
+  there, or of a submodule, were gone by when its card was committed, merged or
+  shown. They no longer are.
+  - Your own git still goes by them. Look at such a repository before you use
+    git, or an editor that does, in a card's worktree.
+  - Work in one is no longer lost without a word: the card goes back to its
+    agent with the folder's name, until it is said what the folder is to be
+    ([the guide to the fleet](fleet.md)).
+  - A submodule that was moved forward is kept and merged as before. The factory
+    no longer fetches or pushes submodules with the project, nor puts your own
+    uncommitted changes away before a merge, whatever your git settings say.
+  - It holds with any git. With one older than 2.45, a card whose worktree holds
+    such a repository is merged in a checkout beside it, and one that conflicts
+    is left for you and not for its agent. `mw status` says where git is older.
+    Everything else goes as before.
 - **Security.** An agent of a project you do not open is a name nobody has
   when you name it with `@` in a channel, on a page or on a card. Up to now the
   factory brought it into the channel, or said why it was not asked, and so
@@ -79,6 +109,17 @@ next release's notes when that is made.
   - A card you give to such an agent reads as one given to a name nobody has.
     A card its owner gave it shows that it works there, and what it said and
     spent, and not its program, its model or what its program printed.
+- **Security.** On a card, an agent now answers only those who open every
+  project it opens, as in a channel and on a page. Up to now it answered
+  anybody who could comment there and held what it holds, with what it could
+  read itself. This goes for naming it, for replying to it and for going on in
+  the card's conversation. The card says that it was not asked, once for each
+  person.
+  - On a page, a key is now held to what its maker opens.
+  - If a fleet was set up by somebody who opens less than the agent leading a
+    card, that agent no longer answers the fleet's worker there, and a person
+    has to. Narrow the agent to its project (`mw agent narrow <name>`), or have
+    somebody who opens as much set the fleet up.
 - **Security.** What a pipeline's older rounds wrote is told to the same people
   as when they were new: those who read the table and may hear what set the
   round off. Up to now, a round packed into the archive could be told to

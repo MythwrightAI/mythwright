@@ -84,7 +84,7 @@ pub(crate) async fn common(dir: &Path) -> Option<PathBuf> {
 /// What git said, or why it could not be asked.
 pub(crate) async fn asked(dir: &Path, what: &[&str], more: &[&str]) -> Result<(bool, String, String), Error> {
     let mut command = tokio::process::Command::from(git::git(dir));
-    command.args(what).args(more).kill_on_drop(true);
+    command.args(git::outside(what)).args(more).kill_on_drop(true);
     match tokio::time::timeout(ASKING, command.output()).await {
         Ok(Ok(output)) => Ok((
             output.status.success(),

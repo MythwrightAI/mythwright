@@ -63,9 +63,8 @@ impl Agents {
                 .ok_or_else(|| format!("its project `{project}` is gone"))?,
             (None, None) => self.inner.config.home.join(&slot.name),
             (None, Some(kept)) => {
-                let place = self.place_for(&slot.name, kept);
-                std::fs::create_dir_all(&place).map_err(|err| format!("{}: {err}", place.display()))?;
-                place
+                self.place_made(&slot.name, kept, "")?;
+                self.place_for(&slot.name, kept)
             }
         };
         let Some(cwd) = cwd else { return Ok(base) };
@@ -679,9 +678,8 @@ impl Agents {
             };
             let held = drawn.as_ref().map(|drawn| drawn.name.clone());
             let mut env = self.environment(&slot);
-            let home = self.home_for(&slot.name, turn.kept.as_deref());
-            let home_of_its_own = home.clone();
-            let handed = match drawn.as_ref().map(|drawn| self.hand(drawn, &slot, home)) {
+            let home_of_its_own = self.home_for(&slot.name, turn.kept.as_deref());
+            let handed = match drawn.as_ref().map(|drawn| self.hand(drawn, &slot, turn.kept.as_deref())) {
                 Some(Ok(handed)) => Some(Arc::new(handed)),
                 Some(Err(why)) => {
                     if let Some(drawn) = drawn {
@@ -700,7 +698,7 @@ impl Agents {
                 (holds, turn.kept.as_deref(), &turn.hidden),
             );
             let taken_up = outliving.as_ref().is_some_and(|kept| kept.taken_up);
-            let _there = self.enters(&slot, turn.kept.as_deref(), &turn.id, behind.as_ref(), taken_up);
+            let _there = self.enters(&slot, turn.kept.as_deref(), &turn.id, behind.as_mut(), taken_up);
             let marked = self.mark_of(&slot, behind.as_mut(), taken_up);
             let walled = behind.is_some();
             let without = handed.as_ref().map(|handed| handed.loses.clone()).unwrap_or_default();

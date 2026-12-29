@@ -162,6 +162,7 @@ mod visualised;
 mod visualunder;
 mod waited;
 mod watched;
+mod whichgit;
 mod wrapped;
 mod written;
 
