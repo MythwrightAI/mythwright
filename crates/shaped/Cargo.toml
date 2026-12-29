@@ -42,6 +42,9 @@ tokio = { workspace = true }
 toml = { workspace = true }
 received = { workspace = true }
 
+[dev-dependencies]
+folders = { workspace = true }
+
 [[test]]
 name = "suite"
 path = "tests/suite/main.rs"
