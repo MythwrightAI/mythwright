@@ -119,6 +119,9 @@ fn a_meta_that_is_not_one_is_refused_with_what_is_wrong_in_it() {
         (json!({}), "its name is null, where it is a name"),
         (json!({ "name": "two words" }), "is not a name"),
         (json!({ "name": "x", "colour": "red" }), "its meta says `colour`, which a meta does not"),
+        (json!({ "name": "x", "says": ["after.*"] }), "it says the topic `after.*`"),
+        (json!({ "name": "x", "says": ["board.item.moved"] }), "it says the topic `board.item.moved`"),
+        (json!({ "name": "x", "starts": ["std/cards@10"] }), "it starts `std/cards@10`"),
         (json!({ "name": "x", "takes": { "a": 1 } }), "its `takes` is"),
         (
             json!({ "name": "x", "takes": [{ "name": "a", "kind": "colour" }] }),

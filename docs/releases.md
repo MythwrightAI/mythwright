@@ -166,6 +166,23 @@ next release's notes when that is made.
   - A step with no project, and one a hub sends of a project your device does
     not have, works in a home of its own, never where the factory was started.
   - Your own commands are held too, unless you said `wall = "off"`.
+- In a project that an app began from a brief with a small key, a card that
+  waits on another is taken once that one is done, and an answer on a card
+  reaches the agent that asked. Up to now the board's own part was not let say
+  so. Boards begun before go on by themselves after the upgrade, and the key
+  may say nothing more than before.
+  - Whoever may write on such a board can now set its agents to work this way,
+    as on any other board, and that costs turns.
+  - Cards left waiting on others that are done are taken after the upgrade by
+    themselves. One card may need a push: one in Ready that nobody takes,
+    though it says nothing of waiting and waits on no card. Move it out of
+    Ready and back.
+  - Only the project's own board speaks so: the one applied by its name, with no
+    `--key`. A board such a key began under another key, or through a blueprint
+    of its own, stays silent. Apply `std/board` to the project with the
+    settings the other has, and then stop the other.
+  - A key that changes a setting of the board's `std/cards` itself silences it
+    again. The card then says so, with what mends it.
 
 ## 0.5.3: toward headless, and processes a person guides
 

@@ -23,6 +23,7 @@ mod child;
 mod comparing;
 pub mod copy;
 mod current;
+mod declared;
 pub mod deepest;
 mod door;
 mod downgraded;
@@ -94,6 +95,7 @@ pub use action::{
     Action, ActionCx, ActionError, ActionResult, Brought, FailureKind, Registry, RemoteCall, check_args,
 };
 pub use comparing::{Chosen, Compared, Start, Starts};
+pub use declared::WhoseNamed;
 pub use downgraded::Downgraded;
 pub use elsewhere::Placed;
 pub use engine::{Applied, Apply, Engine, Remote, StopHook, WorkdirUse, WorkdirUses, Workdirs};

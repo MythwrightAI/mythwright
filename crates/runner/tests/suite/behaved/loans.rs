@@ -8,6 +8,9 @@ impl Behaviours for WithLocal {
     fn loaded(&self, name: &str, _: &str) -> bool {
         matches!(name, "test/local" | "test/custom")
     }
+    fn ships(&self, name: &str, version: &str) -> bool {
+        self.0.ships(name, version) && !self.loaded(name, version)
+    }
 }
 
 pub(super) fn add(say: &mut impl FnMut(Meta, fn(&View) -> Value)) {
