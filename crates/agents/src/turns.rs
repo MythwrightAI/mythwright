@@ -653,13 +653,22 @@ impl Agents {
                 None => None,
             };
             let holds = self.kept_is_held(&slot).await;
-            let behind = self.behind(
+            let mut behind = self.behind(
                 &slot,
                 &workdir,
                 handed.as_deref(),
                 &env,
                 (holds, turn.kept.as_deref(), &turn.hidden),
             );
+            let client = match self.turn_client(&slot, &mut env, behind.as_mut()) {
+                Ok(client) => client,
+                Err(err) => {
+                    if let Some(drawn) = drawn {
+                        self.give_back(drawn).await;
+                    }
+                    return Err(format!("Could not prepare the agent command: {err}"));
+                }
+            };
             let (walled, git) = (behind.is_some(), behind.as_ref().map(|behind| behind.git));
             let without = handed.as_ref().map(|handed| handed.loses.clone()).unwrap_or_default();
             env.extend(handed.iter().flat_map(|handed| handed.gains.clone()));
@@ -732,7 +741,7 @@ impl Agents {
                 hosting: Some(self.inner.hosting.clone()),
                 behind,
                 permission_mode: slot.permission_mode.clone(),
-                cli: Some(self.client()),
+                cli: Some(client),
                 web: slot.web,
                 steps: slot.steps,
                 commands: slot.commands.clone(),

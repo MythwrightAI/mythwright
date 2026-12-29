@@ -195,6 +195,8 @@ pub struct Shown {
     /// The folder it is started in.
     work: PathBuf,
     given: Vec<Given>,
+    /// Required read-only mounts must survive filtering of optional paths.
+    required: Vec<(PathBuf, PathBuf)>,
     /// Folders that are never shown whole: the home of whoever runs the
     /// daemon, the factory's own data.
     never: Vec<PathBuf>,
@@ -212,7 +214,7 @@ fn real(path: &Path) -> PathBuf {
 impl Shown {
     /// A view for a program started in `work`, which is given nothing yet.
     pub fn starting_in(work: &Path) -> Shown {
-        Shown { work: real(work), given: Vec::new(), never: Vec::new(), offline: false }
+        Shown { work: real(work), ..Default::default() }
     }
 
     /// A folder that no entry may show whole: one that is it, or holds
@@ -233,6 +235,11 @@ impl Shown {
         if path.starts_with("/dev") && path.exists() {
             self.given.push(Given { at: path.to_path_buf(), from: None, access: Access::Device });
         }
+    }
+
+    /// Show a required file read-only at a fixed path inside the wall.
+    pub fn read_at(&mut self, from: &Path, at: &Path) {
+        self.required.push((from.into(), at.into()));
     }
 
     /// It may read this folder or file. One that is not there is left out.
@@ -446,6 +453,12 @@ impl Walls {
                     args.extend(["--remount-ro".into(), given.at.into()]);
                 }
             }
+        }
+        for (from, at) in &shown.required {
+            if brand::config_override().is_some_and(|dir| real(from).starts_with(real(&dir))) {
+                return Err("A file required by the wall is inside the private settings folder.".into());
+            }
+            args.extend(["--ro-bind".into(), from.into(), at.into()]);
         }
         args.extend(["--chdir".into(), shown.work.clone().into(), "--".into()]);
         Ok(args)

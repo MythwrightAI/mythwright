@@ -1,7 +1,7 @@
 //! `measure <name> [--kind build|test|deploy] [--project <p>] -- <command>…`: runs a command as it would run alone,
 //! its output passed through byte for byte, and says how it went as one event of the project's own
 //! (`hosting::measured`): a build, a test run or a deploy, with how long it took, how it ended, the machine as it
-//! began, the most memory it held and, for tests, how many passed and failed. It exits as the command did. A factory
+//! began, the most memory it held and, for tests, how many passed and failed. It checks a list-bound agent before launch. After launch a factory
 //! that does not answer is said so once, on the standard error, and the command's own code is kept.
 //!
 //! It says it with the project's measuring key where one is here for it (an agent's, handed it as a file, or the one
@@ -28,10 +28,18 @@ pub async fn measure(args: &Args) -> ExitCode {
         );
         return ExitCode::from(2);
     };
+    let restricted = match crate::launch::check("measure", Some(&command)).await {
+        Ok(agent) => agent,
+        Err(why) => {
+            eprintln!("error: {why}");
+            return ExitCode::FAILURE;
+        }
+    };
     let flagged = args.value("project").map(str::to_string);
     let client = Client::new(args);
     let dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    let (commit, branch) = measured::repository(&dir);
+    // Git itself is a PATH lookup. Do not start an unlisted helper before the named command.
+    let (commit, branch) = if restricted { (None, None) } else { measured::repository(&dir) };
     let began = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |since| since.as_millis() as i64);

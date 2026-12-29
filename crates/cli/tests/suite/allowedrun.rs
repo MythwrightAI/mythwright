@@ -91,3 +91,168 @@ async fn the_commands_an_agent_may_run_unasked_are_said_when_it_is_added_and_car
     let again = std::fs::read_to_string(&file).unwrap();
     assert!(again.contains("commands = [\"cargo test\", \"make lint\"]"), "{again}");
 }
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn local_launches_are_checked_even_with_no_agent_variables() {
+    play_launches(false, true).await;
+    play_launches(false, false).await;
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn local_launches_behind_a_wall_use_the_mounted_grant() {
+    if hosting::Walls::system().can().is_ok() {
+        play_launches(true, true).await;
+    }
+}
+
+#[cfg(unix)]
+async fn play_launches(walled: bool, held: bool) {
+    use crate::{STANDIN, daemon::Daemon, soon};
+    use serde_json::json;
+    let mut daemon =
+        Daemon::start_told("serve", None, None, if walled { &[] } else { &["--walls", "off"] }).await;
+    let folder = daemon.dir.join("holder");
+    std::fs::create_dir_all(&folder).unwrap();
+    let hit = daemon.dir.join("data/slots/tester/ran");
+    let file = hit.to_str().unwrap();
+    let mut words = vec!["swallow".to_owned()];
+    for name in ["URL", "TOKEN_FILE", "SLOT", "TURN_BIN"] {
+        words.extend(["unset".into(), brand::env_var(name)]);
+    }
+    for op in ["write", "append"] {
+        words.extend(
+            ["run", "(", "${ turn.cli_path }", "measure", "probe", "--", STANDIN, op, file, op, ")"]
+                .map(String::from),
+        );
+    }
+    words.extend(["say".into(), json!({"text":"finished"}).to_string()]);
+    let manifest = format!(
+        r#"extension: holder
+title: Holder
+agent:
+  program: {}
+  args:
+    - {}
+    - each: ${{ turn.commands }}
+      args: ["put", ""]
+  input: ${{ turn.prompt }}
+  output:
+    - when: ${{ event.text != null }}
+      reply: ${{ event.text }}
+"#,
+        json!(STANDIN),
+        json!(words)
+    );
+    let manifest = if held {
+        manifest
+    } else {
+        manifest.replace("    - each: ${ turn.commands }\n      args: [\"put\", \"\"]\n", "")
+    };
+    std::fs::write(folder.join("extension.yaml"), manifest).unwrap();
+    daemon.run(&["package", "add", folder.to_str().unwrap()]).await.ok();
+    daemon.run(&["channel", "create", "checks"]).await.ok();
+    let cli = daemon.dir.join("data/slots/.turns/tester/.turn-bin").join(brand::CLI);
+    let modes = if !held {
+        vec![("edit", "write\nappend\n")]
+    } else if walled {
+        vec![("edit", "append\n")]
+    } else {
+        vec![("edit", "append\n"), ("read", ""), ("full", "write\nappend\n")]
+    };
+    for (mode, expected) in modes {
+        let prefix = format!("{STANDIN} append");
+        let mut add = vec![
+            "agent",
+            "add",
+            "tester",
+            "--adapter",
+            "holder",
+            "--channel",
+            "checks",
+            "--permission",
+            mode,
+            "--scope",
+            "emit:build.ran.shop",
+        ];
+        if held {
+            add.extend(["--command", &prefix]);
+        }
+        daemon.run(&add).await.ok();
+        daemon.run(&["post", "checks", &format!("@tester check {mode}")]).await.ok();
+        soon("tester to answer", async {
+            loop {
+                let said = daemon.run(&["agent", "turns", "tester", "--json"]).await.ok();
+                let turns: serde_json::Value = serde_json::from_str(&said).unwrap();
+                let latest = &turns["turns"][0];
+                if latest["prompt"].as_str().is_some_and(|s| s.contains(&format!("check {mode}")))
+                    && matches!(latest["status"].as_str(), Some("done" | "failed"))
+                {
+                    assert_eq!(latest["reply"], "finished", "{latest}");
+                    break;
+                }
+                tokio::task::yield_now().await;
+            }
+        })
+        .await;
+        assert_eq!(std::fs::read_to_string(&hit).unwrap_or_default(), expected, "{mode}");
+        if hit.exists() {
+            std::fs::remove_file(&hit).unwrap();
+        }
+        if walled || !held {
+            daemon.stop().await;
+            return;
+        }
+        if mode != "edit" {
+            continue;
+        }
+        daemon.run(&["project", "create", "--bare", "Shop"]).await.ok();
+        let measured = tokio::process::Command::new(&cli)
+            .env_clear()
+            .env(brand::env_var("TOKEN_FILE"), daemon.dir.join("data/slots/tester/token"))
+            .env(brand::env_var("URL"), &daemon.url)
+            .args(["measure", "named-check", "--project", "shop", "--", STANDIN, "append", file, "measured"])
+            .output()
+            .await
+            .unwrap();
+        assert!(measured.status.success(), "{measured:?}");
+        assert_eq!(std::fs::read_to_string(&hit).unwrap(), "measured\n");
+        std::fs::remove_file(&hit).unwrap();
+        let events = daemon.run(&["events", "--topics", "build.ran.shop", "--json"]).await.ok();
+        assert!(events.contains("named-check"), "{events} {measured:?}");
+        for args in [
+            vec!["--url", "http://127.0.0.1:1", "measure", "x", "--", STANDIN, "write", file, "bad"],
+            vec!["--profile", "elsewhere", "measure", "x", "--", "sh", "-c", "exit 0"],
+            vec!["up", "--data", file, "--listen", "invalid"],
+            vec!["serve", "--data", file, "--listen", "invalid"],
+            vec!["install", file],
+            vec!["desktop"],
+            vec!["open"],
+            vec!["resource", "x", "--open"],
+            vec![hosting::wrapped::WRAPS],
+        ] {
+            let output = tokio::process::Command::new(&cli)
+                .env_clear()
+                .env(brand::env_var("SLOT"), "other")
+                .args(&args)
+                .output()
+                .await
+                .unwrap();
+            let err = String::from_utf8_lossy(&output.stderr);
+            assert!(
+                !output.status.success() && err.contains("slot does not name") && err.contains("card"),
+                "{args:?}: {err}"
+            );
+            assert!(!hit.exists());
+        }
+    }
+    daemon.stop().await;
+    let output = tokio::process::Command::new(cli)
+        .env_clear()
+        .args(["measure", "probe", "--", STANDIN, "write", file, "bad"])
+        .output()
+        .await
+        .unwrap();
+    assert!(!output.status.success() && !hit.exists());
+}

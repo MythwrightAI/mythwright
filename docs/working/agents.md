@@ -739,6 +739,27 @@ A fleet already under one environment cannot name another.
   agents suite's `extensions.rs`, the API suite's `unasked.rs`, the CLI
   suite's `allowedrun.rs` and the client's `agentcommands.mjs`.
 
+### Local programs started by the command line
+
+For packages that use `turn.commands`, the wall mounts the turn’s origin
+read-only at `/.factory-turn`. The file names the slot, its credential file,
+the daemon address and the original command grant. It contains no token.
+
+Before starting a local child, the CLI asks that daemon at `POST /api/me/launch`
+with the slot credential. The client destination, profile and proxy settings
+have no say. The original grant and the current slot must both permit the
+launch. The usual HTTP refusal counter records a denial without arguments.
+
+`extensions::commands::permits` compares argument words, including the program,
+without shell parsing. Only `measure` takes a child command directly. Other
+launchers require `full`. Programs whose package uses its own sandbox keep
+that sandbox’s rules.
+
+With walls off the supplied CLI runs from a slot-specific directory. On Linux
+it also checks ancestor processes for the original directory when PATH changes.
+An unwalled program has the owner’s filesystem access. Only the wall protects
+the origin against changes by programs running as the owner.
+
 ### Repositories and keys
 
 - Behind a wall a repository is shown as far as the slot's `git` says
