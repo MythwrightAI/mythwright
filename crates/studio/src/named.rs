@@ -110,10 +110,13 @@ pub(crate) fn comment(
         return None;
     }
     let from = if from.is_empty() { by.clone() } else { from };
+    let runs_as = event.source.actor.clone().filter(|_| kernel::worded::through(&event.data).is_some());
     Some(Comment {
         record: record.to_string(),
         seq: event.seq,
         from,
+        writer: runs_as.unwrap_or_else(|| by.clone()),
+        there: Vec::new(),
         by,
         body: body.to_string(),
         takes: collection.reading(),
@@ -175,8 +178,8 @@ pub(crate) struct OnRecords {
 }
 
 impl talk::commented::OnRecords for OnRecords {
-    fn takes(&self, record: &str) -> Option<Vec<String>> {
-        owner(&self.declared, record).map(|table| table.reading())
+    fn takes(&self, record: &str) -> Option<(String, Vec<String>)> {
+        owner(&self.declared, record).map(|table| (table.project.clone(), table.reading()))
     }
 
     fn table_takes(&self, project: &str, name: &str) -> Option<Vec<String>> {

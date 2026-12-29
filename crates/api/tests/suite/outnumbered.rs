@@ -140,9 +140,13 @@ async fn an_arrangement_that_fails_twice_running_fails_those_changes_and_the_fle
     // A row the fleet cannot take (`spoken.rs`), and a second change made
     // before it is put right, as the rate's reviewers were asked for
     // beside its workers: the fleet is arranged twice, and fails twice.
-    let (status, _) = change(&rig, "worker", json!({ "reads": ["[\"~/elsewhere/tools\"]"] })).await;
+    old_reads(&rig, r#"["~/elsewhere/tools"]"#).await;
+    let (status, _) = change(&rig, "worker", json!({ "count": 2 })).await;
     assert_eq!(status, StatusCode::OK);
     let (first, body) = not_taken(&rig, before).await;
+    let worker = rig.read(&format!("/api/records/{}", row(&rig, "agents", "worker").await)).await;
+    assert_eq!(worker["data"]["count"], 2);
+    assert_eq!(worker["data"]["reads"], json!([r#"["~/elsewhere/tools"]"#]));
     assert!(body.contains("cannot be among what an agent may read") && body.contains("as it was"), "{body}");
     let (status, _) = change(&rig, "reviewer", json!({ "count": 2 })).await;
     assert_eq!(status, StatusCode::OK);
@@ -166,11 +170,65 @@ async fn an_arrangement_that_fails_twice_running_fails_those_changes_and_the_fle
     assert!(ended.is_empty(), "{ended:#?}");
     works(&rig, "Add a cart").await;
     // Put right, the fleet takes both.
-    let (status, _) = change(&rig, "worker", json!({ "reads": ["~/elsewhere/tools"] })).await;
-    assert_eq!(status, StatusCode::OK);
+    crate::fleets::change(&rig, "agents", "worker", json!({ "reads": ["~/elsewhere/tools"] })).await;
     let up = agents(&rig).await;
     assert_eq!(
         up,
-        ["shop-architect-1 true", "shop-reviewer-1 true", "shop-reviewer-2 true", "shop-worker-1 true"]
+        [
+            "shop-architect-1 true",
+            "shop-reviewer-1 true",
+            "shop-reviewer-2 true",
+            "shop-worker-1 true",
+            "shop-worker-2 true"
+        ]
     );
+}
+
+/// Leave a row as a daemon from before folder checks could have written it.
+pub(crate) async fn old_reads(rig: &Rig, path: &'static str) {
+    let id = row(rig, "agents", "worker").await;
+    let db = rig.node().app.journal.records_of(Some("shop")).db().clone();
+    let changed = db
+        .call(move |connection| {
+            connection.execute(
+                "UPDATE records SET data = json_set(data, '$.reads', json_array(?2)) WHERE id = ?1",
+                [id.as_str(), path],
+            )
+        })
+        .await
+        .unwrap();
+    assert_eq!(changed, 1);
+}
+
+#[tokio::test]
+async fn a_bad_fleet_folder_is_refused_on_add_change_batch_and_team_apply() {
+    let (rig, _at) = rig().await;
+    shop(&rig, json!({})).await;
+    let rows = "/api/collections/shop/agents/records";
+    let worker = row(&rig, "agents", "worker").await;
+    let reviewer = row(&rig, "agents", "reviewer").await;
+    let export = "/api/projects/shop/settings/team/export";
+    let before = rig.send(export, json!({})).await["text"].as_str().unwrap().to_owned();
+    let title = "title = \"worker\"";
+    assert!(before.contains(title), "{before}");
+    for field in ["reads", "changes"] {
+        let fields = json!({field: ["~/ok", "../tools"], "count": 2});
+        let mut added = fields.clone();
+        added["title"] = json!("tester");
+        added["role"] = json!("tester");
+        let text = before.replacen(title, &format!("{title}\n{field} = [\"../tools\"]"), 1);
+        for (method, path, body) in [
+            (Method::POST, rows.to_string(), json!({"fields":added})),
+            (Method::PATCH, format!("/api/records/{worker}"), json!({"fields":fields})),
+            (Method::POST, format!("{rows}/batch"), json!({"ids":[worker, reviewer], "fields":fields})),
+            (Method::POST, "/api/projects/shop/settings/team/apply".into(), json!({"text":text})),
+        ] {
+            let (status, refused) = rig.call(method, &path, Some(&rig.token), Some(body)).await;
+            assert!(status.is_client_error(), "{path} {refused}");
+            for word in [field, "../tools", "/opt/tools", "~/.cargo"] {
+                assert!(why(&refused).contains(word), "{path} {refused}");
+            }
+            assert_eq!(rig.send(export, json!({})).await["text"], before, "{path}");
+        }
+    }
 }

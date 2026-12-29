@@ -4,10 +4,12 @@
 //! the versions loaded, on a journal in memory.
 
 mod brought;
+mod carried;
 mod costs;
 mod councils;
 mod handbacks;
 mod kept;
+mod known;
 mod modules_own;
 mod said;
 mod sandboxed;

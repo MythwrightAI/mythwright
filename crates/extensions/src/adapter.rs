@@ -112,16 +112,24 @@ pub struct Reply {
 /// Why a turn has no reply, and what its program had given by then: a
 /// package reads that to say whether it was the work that failed or the
 /// sign-in the program was handed, which had reached its limit.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Failure {
     /// The sentence for whoever asked for the turn.
     pub message: String,
-    /// What the agent had answered, if it had.
-    pub reply: String,
+    /// Words from successful answer lines before this failure.
+    pub answer: String,
+    /// All output, including passing remarks and errors used to detect limits.
+    pub reply: Box<Reply>,
     /// The code the program ended with, where it was seen to end.
     pub code: Option<i32>,
     /// The end of what it printed on standard error.
     pub stderr: String,
+}
+
+impl Failure {
+    pub(crate) fn with_reply(message: String, reply: Reply) -> Self {
+        Self { message, reply: Box::new(reply), ..Self::default() }
+    }
 }
 
 impl From<String> for Failure {
@@ -436,7 +444,11 @@ impl Adapter for Command {
                 let stderr = running.errors().await;
                 running.done();
                 let message = format!("`{program}` failed ({}): {}", ended.said, tail(&stderr));
-                return Err(Failure { message, reply: text, code: ended.code, stderr });
+                return Err(Failure {
+                    code: ended.code,
+                    stderr,
+                    ..Failure::with_reply(message, Reply { text, ..Reply::default() })
+                });
             }
             running.done();
             let text = text.trim().to_string();

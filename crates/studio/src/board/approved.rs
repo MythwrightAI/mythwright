@@ -7,6 +7,7 @@
 //! and a card that somebody else moved after whoever passed it looked at
 //! it is not approved for what they saw.
 
+use kernel::looked::{Looked, SEEN};
 use kernel::{Error, Principal, Result, Source};
 use serde_json::{Value, json};
 
@@ -21,18 +22,21 @@ pub struct Approval<'a> {
     pub words: &'a str,
     /// The card as it was looked at when it was passed.
     pub seen: &'a Item,
+    /// The commit of its branch they looked at, where they named one, and where the branch is now.
+    pub looked: Option<&'a Looked>,
 }
 
 impl Approval<'_> {
     /// Refused where the card is no longer where it was seen: in another
-    /// column, or moved since, even back to the same one.
+    /// column, or moved since, even back to the same one; or where its
+    /// branch is no longer at the commit they named.
     pub(crate) fn still(&self, record: &Record) -> Result<()> {
         self.still_here(&Card::read(record.data.clone()), &record.id)
     }
 
     fn still_here(&self, now: &Card, id: &str) -> Result<()> {
         if now.status == self.seen.status && now.moved == self.seen.moved {
-            return Ok(());
+            return self.looked.map_or(Ok(()), |looked| looked.holds(id));
         }
         Err(Error::conflict(format!(
             "{} was moved since it was looked at: it is in `{}` now. Look at it again, and decide it from there",
@@ -49,8 +53,11 @@ impl Approval<'_> {
     /// Who it is said by, and what it says.
     pub(crate) fn told(&self, record: &Record, by: &Principal, said: Option<&str>) -> (Source, Value) {
         let actor = said.map(str::to_string).unwrap_or_else(|| by.actor());
-        let data =
+        let mut data =
             json!({ "card": record.id, "project": record.project, "by": by.name, "words": self.words });
+        if let Some(looked) = self.looked {
+            data[SEEN] = json!(looked.seen);
+        }
         (Source::actor(actor), data)
     }
 }

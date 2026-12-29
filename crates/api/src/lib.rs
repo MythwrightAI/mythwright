@@ -630,6 +630,7 @@ impl Node {
         let mut tasks =
             vec![studio.search.start().abort_handle(), studio.watch_runs(&app.engine).abort_handle()];
         tasks.push(conducted);
+        tasks.push(told::Asks::new(&journal, &studio).reading(&app.engine).watch().await?.abort_handle());
         tasks.push(tokio::spawn(journal::housekept::keep(journal.clone())).abort_handle());
         tasks.push(tokio::spawn(app.studio.identity.clone().expire_elevations()).abort_handle());
         tasks.push(tokio::spawn(hosting::sampled::sample(journal.clone(), data.clone())).abort_handle());

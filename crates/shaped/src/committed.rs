@@ -11,7 +11,7 @@ use std::path::Path;
 /// Commits `paths` of the repository in `dir`, saying `message`; whether it did.
 pub(crate) fn commit(dir: &Path, paths: &[String], message: &str) -> bool {
     if paths.is_empty()
-        || !dir.join(".git").exists()
+        || !kernel::git::is_repository(dir)
         || !ran(dir, &["rev-parse", "--verify", "--quiet", "HEAD"])
     {
         return false;

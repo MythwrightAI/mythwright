@@ -97,10 +97,11 @@ pub async fn heads(dir: &Path) -> Result<Heads, String> {
 
 /// The folders a repository's branches are written in: its own folder,
 /// for `packed-refs`, and `refs/heads` with each folder under it. None
-/// where `.git` is no folder (a worktree of another repository).
+/// where `.git` is no folder (a worktree of another repository), or has no
+/// repository in it.
 pub fn folders(dir: &Path) -> Vec<PathBuf> {
     let own = dir.join(".git");
-    if !own.is_dir() {
+    if !kernel::git::is_one(&own) {
         return Vec::new();
     }
     let mut found = vec![own.clone()];

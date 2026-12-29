@@ -296,10 +296,10 @@ fn nameless() -> Error {
     Error::invalid("a workspace needs a name with at least one letter or digit")
 }
 
-/// The workspace other than `but` that is called as `name` reads, whatever
-/// its capitals, spaces and marks (what makes its id the same): read in
-/// the write that would name another so, so that two never read the same
-/// in the list to choose one from.
+/// The id of the workspace other than `but` that is called as `name` reads,
+/// whatever its capitals, spaces and marks (what makes its id the same):
+/// read in the write that would name another so, so that two never read the
+/// same in the list to choose one from. What is said of it is `taken`'s.
 fn called_so(
     transaction: &rusqlite::Connection,
     name: &str,
@@ -311,18 +311,10 @@ fn called_so(
     for row in rows {
         let (id, called) = row?;
         if Some(id.as_str()) != but && (kernel::text::slug(&called) == wanted || id == wanted) {
-            return Ok(Some(called));
+            return Ok(Some(id));
         }
     }
     Ok(None)
-}
-
-/// What naming a workspace as another is called is refused with.
-fn taken_name(name: &str, other: &str) -> Error {
-    Error::conflict(format!(
-        "there is already a workspace called `{other}`, and two would read the same: call this one something \
-         other than `{name}`"
-    ))
 }
 
 /// What a write of this module's came to, where it may find things
@@ -425,7 +417,8 @@ impl Workspaces {
             .await
     }
 
-    /// A workspace by its id, or by what it is called.
+    /// A workspace by its id, or by what it is called, whoever may see it:
+    /// a door somebody asks for one at asks [`Self::asked`] instead.
     pub async fn get(&self, id_or_name: &str) -> Result<Workspace> {
         let slug = kernel::text::slug(id_or_name);
         let found = self
@@ -557,27 +550,26 @@ impl Workspaces {
         if id.is_empty() {
             return Err(nameless());
         }
-        let (row, source) = ((id.clone(), name, self.journal.now_ms()), Source::actor(by.actor()));
-        let membered = self.membered.clone();
+        let row = (id.clone(), name.clone(), self.journal.now_ms());
+        let (source, membered) = (Source::actor(by.actor()), self.membered.clone());
         let written = self.journal.write(move |writing| {
             if let Some(other) = called_so(writing.transaction(), &row.1, None)? {
-                return Ok(Err(taken_name(&row.1, &other)));
+                return Ok(Some(other));
             }
             writing.transaction().execute(MAKE, params![row.0, row.1, row.2])?;
             writing.say("workspace.created", source.clone(), json!({ "workspace": row.0, "name": row.1 }))?;
             membered.made_workspace(writing, &row.0, &source)?;
-            Ok(Ok(()))
+            Ok(None)
         });
-        written
-            .await
-            .map_err(|err| match err.kind {
-                kernel::ErrorKind::Conflict => {
-                    Error::conflict(format!("there is already a workspace called `{id}`"))
-                }
-                _ => err,
-            })?
-            .0?;
-        self.get(&id).await
+        let has_it = match written.await {
+            Ok((has_it, _)) => has_it,
+            Err(refused) if refused.kind == kernel::ErrorKind::Conflict => Some(id.clone()),
+            Err(refused) => return Err(refused),
+        };
+        match has_it {
+            Some(other) => Err(self.taken(&name, &other, by).await),
+            None => self.get(&id).await,
+        }
     }
 
     /// Calls a workspace something else. Its id is what it was, so
@@ -593,9 +585,10 @@ impl Workspaces {
             return Ok(was);
         }
         let (id, before, source) = (was.id.clone(), was.name, Source::actor(by.actor()));
+        let now = name.clone();
         let written = self.journal.write(move |writing| {
             if let Some(other) = called_so(writing.transaction(), &name, Some(&id))? {
-                return Ok(Err(taken_name(&name, &other)));
+                return Ok(Some(other));
             }
             writing
                 .transaction()
@@ -605,10 +598,12 @@ impl Workspaces {
                 source,
                 json!({ "workspace": id, "name": name, "was": before }),
             )?;
-            Ok(Ok(()))
+            Ok(None)
         });
-        written.await?.0?;
-        self.get(&was.id).await
+        match written.await?.0 {
+            Some(other) => Err(self.taken(&now, &other, by).await),
+            None => self.get(&was.id).await,
+        }
     }
 
     /// The workspace made with the owner a factory made as it first
@@ -826,13 +821,6 @@ impl Workspaces {
             workspace.channels.retain(|channel| !kept.contains(channel));
         }
         Ok(workspace)
-    }
-
-    /// The workspace a list of Settings is asked of (card 1058, decision 0019), as `by` is shown it: one they are not
-    /// shown, or that is not there, answered as not there (decision 0012).
-    pub async fn asked(&self, id: &str, by: &Principal) -> Result<Workspace> {
-        let found = self.get(id).await?;
-        self.shown_to(found, by).await
     }
 
     /// Every workspace as `by` is shown it ([`Self::shown_to`]).

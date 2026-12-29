@@ -188,13 +188,13 @@ async fn a_project_is_moved_with_its_cards_their_history_and_its_agents_turns_fr
     // A board for each but the one made now, with a card that was
     // added and taken in hand; and for the two whose journals keep less
     // than one made now, an agent that was asked something. `one` is
-    // taken away and added again once it has a board: it is given a
+    // taken away and given back once it has a board: it is given a
     // journal that keeps what is run for it and no more, as the
     // factory's file holds its table.
     rig.board("one").await;
     let (status, gone) = rig.call(reqwest::Method::DELETE, "/api/projects/one", Some(&rig.token), None).await;
     assert_eq!(status, reqwest::StatusCode::OK, "{gone}");
-    rig.send("/api/projects", json!({ "name": "One", "set_up": false })).await;
+    rig.send(&format!("/api/trash/{}/restore", gone["trash"].as_str().unwrap()), json!({})).await;
     let journal = rig.node().app.journal.clone();
     let levels = |journal: &journal::Journal| PROJECTS.map(|project| journal.keeps_of(project));
     assert_eq!(levels(&journal), [keeps::RUNS, keeps::NOTHING, keeps::TURNS, keeps::RECORDS, keeps::NOTHING]);
@@ -269,6 +269,7 @@ async fn a_project_is_moved_with_its_cards_their_history_and_its_agents_turns_fr
         parts: None,
         agent: None,
         noticed: None,
+        project: None,
     };
     rig.node().app.studio.channels.inbox.tell(line).await.unwrap().unwrap();
 

@@ -248,6 +248,7 @@ impl Engine {
         let state = initial_state(self, &shape, (&definition.params, seen), &had)?;
         let stood = self.stood(live).await?;
         let before = Definition {
+            labels: None,
             revision: existing.revision.clone(),
             source: existing.source,
             params: existing.params,

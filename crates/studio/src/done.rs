@@ -154,6 +154,38 @@ pub struct Parts {
     pub all: Vec<(Option<String>, String)>,
 }
 
+/// The agents a record's history says are on it, each an actor: one that did something with it, and with who put it
+/// there, one a card was given to last or that was said to do something on its Members. Whoever reads the record reads
+/// their names there, but a name somebody put there may be that of an agent they are not shown: what asks after it asks
+/// whether whoever put it there was (`agents::seenon`, `talk::commented`).
+///
+/// An agent did something itself only where the journal says so of it, and no step said it. A line may say an agent's
+/// name and be anybody's: a step says whose decision a move was (`decided`) or whose question it asks, and whoever may
+/// say an event says which agent worked a card (`card.worked`). Such a line puts the agent there as whoever said it,
+/// for a step whoever it runs as.
+pub fn there(history: &[Line]) -> Vec<(String, Option<String>)> {
+    let did = history.iter().filter_map(|line| {
+        let (agent, _) = doer(line)?;
+        let itself = line.actor.as_ref() == Some(&agent) && kernel::worded::through(&line.data).is_none();
+        Some((agent, (!itself).then(|| line.actor.clone().unwrap_or_default())))
+    });
+    let gives = |line: &&Line| {
+        line.data["changed"].as_array().is_some_and(|changed| changed.iter().any(|one| one == "assignee"))
+    };
+    let given = history.iter().rev().find(gives).map(|line| (line, "assignee"));
+    let put = history.iter().map(|line| (line, "member")).chain(given).filter_map(|(line, key)| {
+        Some((line.data[key].as_str()?.to_string(), Some(line.actor.clone().unwrap_or_default())))
+    });
+    // Each once, however many rounds say it: whoever asks looks up who put each there.
+    let mut there: Vec<(String, Option<String>)> = Vec::new();
+    for one in did.chain(put).filter(|(actor, _)| actor.starts_with("agent:")) {
+        if !there.contains(&one) {
+            there.push(one);
+        }
+    }
+    there
+}
+
 /// Who has had a part in a card, as its history says.
 pub fn parts(history: &[Line]) -> Parts {
     let mut parts = Parts::default();

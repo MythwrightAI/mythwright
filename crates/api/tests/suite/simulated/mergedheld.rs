@@ -153,7 +153,7 @@ async fn place_to_merge(play: &Play) -> Value {
 /// pool's own runs is `std/pool`'s, played with the stages' pools.
 fn holding(place: &Place) -> bool {
     let steps = ["merging", "held", "merged", "after", "undone", "given-back"];
-    let merging = place.behaviour == "std/merge-each@2" && steps.contains(&place.step.as_str());
+    let merging = place.behaviour == "std/merge-each@3" && steps.contains(&place.step.as_str());
     merging && ["step.finished", "step.waiting"].contains(&place.topic.as_str())
 }
 

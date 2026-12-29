@@ -14,7 +14,7 @@ use crate::shown::{list, show, text};
 
 fn usage() -> String {
     format!(
-        "usage: {} page list [--discussions] [--status S] [--followed] | make <title...> [--body TEXT] \
+        "usage: {} page list [--discussions] [--status S] [--followed] [--words on|off] | make <title...> [--body TEXT] \
          [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>] | show <page> | \
          write <page> [--body TEXT|--file PATH] [--title T] | revisions <page> | linked <page> | \
          discussion <page> on|off | web <page> on|off | branch <page> [list|make <name>|choose <branch>] | reply <page> <words...> [--to <reply>] | answer <page> <reply>|--none | \
@@ -44,15 +44,19 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
             if args.has("followed") {
                 narrowed.push("followed=true".into());
             }
+            let filtered = !narrowed.is_empty();
+            if let Some(words) = args.value("words").or((!client.json).then_some("off")) {
+                narrowed.push(format!("words={}", encode(words)));
+            }
             let found = client.get(&format!("/api/pages?{}", narrowed.join("&"))).await?;
             show(client, &found, || {
                 let lines: Vec<String> = list(&found["pages"]).iter().map(topics::printed::line).collect();
                 if !lines.is_empty() {
                     lines.join("\n")
-                } else if narrowed.is_empty() {
-                    "there are no pages yet".to_string()
-                } else {
+                } else if filtered {
                     "no page is so".to_string()
+                } else {
+                    "there are no pages yet".to_string()
                 }
             });
         }

@@ -19,6 +19,8 @@
 //! back, and `shipped` says from the lock and the manifests which crates
 //! the programs can be built from, so that a test holds the one to the
 //! other with no tool.
+//! `again` reads which tests a program says failed, for the second try a
+//! nightly's check gives them.
 //! `homes` finds a path into somebody's home folder or a scratch folder in
 //! a file's bytes, held to canaries before the `homes` gate trusts it.
 //! `generations` says which builds of the client an installed copy
@@ -40,6 +42,7 @@
 //! the client calls no command sends, reading the sources with `sent`, which
 //! reads a request's path and method from the literals `lexed` finds.
 
+pub mod again;
 pub mod brought;
 pub mod changes;
 pub mod clock;

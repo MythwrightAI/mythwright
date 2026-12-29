@@ -7,10 +7,9 @@
 
 use std::collections::HashMap;
 
-use kernel::{Result, Source};
+use kernel::{Principal, Result, Source};
 use rusqlite::params;
 use serde_json::json;
-use studio::CredentialKind;
 
 use crate::filed::NTH;
 use crate::{Agents, Order, Slot};
@@ -247,17 +246,19 @@ impl Agents {
     }
 
     /// Stops a slot at once, what waited for it going as its slot says
-    /// (`crate::stopping`).
+    /// (`crate::stopping`). The factory's own doing, asked of nobody.
     pub async fn deactivate(&self, name: &str) -> Result<()> {
-        self.stop_as(name, None).await.map(|_| ())
+        self.stopped(name, None, None).await.map(|_| ())
     }
 
     /// Has a slot leave when it has nothing in hand: it is given no more
     /// work from now, and is stopped when what it has is finished. One
-    /// with nothing in hand is stopped at once. Whether it is gone.
-    pub async fn leave(&self, name: &str) -> Result<bool> {
+    /// with nothing in hand is stopped at once. Whether it is gone. One from
+    /// outside is told so only by whoever opens its project.
+    pub async fn leave(&self, name: &str, by: &Principal) -> Result<bool> {
         let _held = self.inner.choosing.lock().await;
         let slot = self.slot(name).await?;
+        crate::external::may_change(&slot, by)?;
         if !slot.active {
             return Ok(true);
         }
@@ -299,24 +300,13 @@ impl Agents {
     /// calls holds `choosing`: nothing is given to it in between.
     pub(crate) async fn put_out(&self, name: &str) -> Result<()> {
         let slot = self.slot(name).await?;
-        let (lookup, now) = (slot.name.clone(), self.inner.journal.now_ms());
-        self.inner
-            .journal
-            .db()
-            .call(move |c| {
-                c.execute(
-                    "UPDATE slots SET active = 0, leaving = 0, updated = ?2 WHERE name = ?1",
-                    params![lookup, now],
-                )
-            })
-            .await?;
+        let lookup = slot.name.clone();
+        let identity = self.inner.studio.identity.clone();
+        self.inner.journal.write(move |writing| stop_in(writing, &identity, &lookup)).await?;
         // Its worker takes nothing more that waits for it (`crate::stopping`).
         self.inner.queues.is(&slot.name, kernel::queues::Order::kept(&slot.order), false);
         // An external agent let in no more is away as its stream ends, with no grace to come back in.
         self.inner.presence.ends_grace(&slot.name);
-        self.inner.studio.identity.revoke_subject(CredentialKind::Agent, &slot.name).await?;
-        // And whatever invitation waited to let it in from outside.
-        self.inner.studio.identity.uninvite(CredentialKind::Agent, &slot.name).await?;
         let _ = std::fs::remove_file(self.token_path(&slot.name));
         // Stopped, it leaves each channel it was in to say what it was asked there; where somebody
         // brought it in to listen it stays.
@@ -335,4 +325,18 @@ impl Agents {
         let _ = self.inner.journal.emit("agent.slot.stopped", Source::actor("system"), data).await;
         Ok(())
     }
+}
+
+pub(crate) fn stop_in(
+    writing: &mut journal::Writing<'_>,
+    identity: &studio::Identity,
+    name: &str,
+) -> rusqlite::Result<()> {
+    studio::projects::local::end(writing, name)?;
+    identity.withdraw_agent_in(writing, name)?;
+    writing.transaction().execute(
+        "UPDATE slots SET active=0, leaving=0, updated=?2 WHERE name=?1",
+        params![name, writing.ts()],
+    )?;
+    Ok(())
 }

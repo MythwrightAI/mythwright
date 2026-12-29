@@ -21,17 +21,26 @@
 //! loop (sent back to be worked again) is a step of its own that is not
 //! followed further, so what is expected is a tree of steps from where the
 //! card is.
+//!
+//! Why the card waits where it is now is a value of its own ([`waiting`],
+//! a [`Waits`]): one word of a closed list with who, which and since when.
+//! What the first step says of it is worded from that value and nowhere
+//! else.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::rules::{Driver, Ruled, Takes, Taking, an_agent, called, takes};
+use crate::rules::{Ruled, an_agent, called};
 
 mod been;
+mod standing;
+mod waits;
 
 pub use been::{Visit, answered, been};
+pub use standing::Facts;
+pub use waits::{Halted, Holder, Places, To, ToPress, Waits, Why};
 
 /// The column where cards are in hand while they are worked.
 const DOING: &str = "doing";
@@ -138,6 +147,8 @@ pub struct Ahead {
     pub left: bool,
     pub taken: String,
     pub assignee: String,
+    /// A person stopped this agent, which still has the card.
+    pub stopped: bool,
     /// How many times it was sent back, and how many more rounds than its
     /// stage allows it was given.
     pub sent: i64,
@@ -146,6 +157,8 @@ pub struct Ahead {
     /// calls it, its row's id), for the stages that say which cards they
     /// are for (`only`, `skip`).
     pub kinds: Vec<String>,
+    /// What else may hold it where it is.
+    pub facts: Facts,
 }
 
 /// A rule, as it is read, with the cells of its row.
@@ -166,6 +179,8 @@ struct Walk<'a> {
     rules: Vec<Rule<'a>>,
     steps: Vec<Step>,
     seen: BTreeSet<String>,
+    /// Why the card waits where it is now, which the first step says.
+    waits: Option<Waits>,
 }
 
 /// A role as one of it is named: `a worker`, `an architect`.
@@ -191,14 +206,27 @@ fn number(cells: &Map<String, Value>, name: &str) -> Option<i64> {
 /// line it is expected to take, each step with its branches beside it.
 /// Nothing for a card in the board's last column.
 pub fn ahead(asked: &Ahead) -> Vec<Step> {
-    let rules = asked.rows.iter().map(|(id, cells)| Rule { ruled: Ruled::of(id, cells), cells }).collect();
-    let mut walk = Walk { asked, rules, steps: Vec::new(), seen: BTreeSet::new() };
+    let mut walk = Walk::of(asked);
     let taken = if asked.status == DOING { asked.taken.clone() } else { String::new() };
     walk.from(At { column: asked.status.clone(), taken }, "now", On::Next, String::new(), true);
     walk.steps
 }
 
+/// Why the card waits where it is now, or nothing where it waits for
+/// nothing: what the first step of [`ahead`] says of it is this, in words.
+pub fn waiting(asked: &Ahead) -> Option<Waits> {
+    Walk::of(asked).waits
+}
+
 impl<'a> Walk<'a> {
+    fn of(asked: &'a Ahead) -> Walk<'a> {
+        let rules =
+            asked.rows.iter().map(|(id, cells)| Rule { ruled: Ruled::of(id, cells), cells }).collect();
+        let mut walk = Walk { asked, rules, steps: Vec::new(), seen: BTreeSet::new(), waits: None };
+        walk.waits = walk.standing();
+        walk
+    }
+
     fn last(&self) -> Option<&str> {
         self.asked.columns.last().map(String::as_str)
     }
@@ -226,6 +254,17 @@ impl<'a> Walk<'a> {
     fn push(&mut self, after: &str, on: On, when: String, at: &At, kind: Kind, says: String) -> String {
         let id = format!("e{}", self.steps.len() + 1);
         let here = after == "now" && on == On::Next;
+        let mut also = Vec::new();
+        let says = match self.waits.as_ref().filter(|_| here) {
+            None => says,
+            Some(waits) => {
+                // What is to happen there once it waits no longer is still said, under why it waits.
+                if matches!(kind, Kind::Review | Kind::Plan | Kind::Stage | Kind::Through) {
+                    also.push(says);
+                }
+                waits.says()
+            }
+        };
         self.steps.push(Step {
             id: id.clone(),
             after: after.to_string(),
@@ -234,7 +273,7 @@ impl<'a> Walk<'a> {
             column: at.column.clone(),
             kind: kind.word(),
             says,
-            also: Vec::new(),
+            also,
             who: String::new(),
             rule: String::new(),
             here,
@@ -282,9 +321,10 @@ impl<'a> Walk<'a> {
         if first
             && self.asked.left
             && let Some((ruled, _)) = &rule
-            && ruled.does == "review"
+            && ruled.does != "work"
         {
-            let id = self.push(after, on, when, &at, Kind::Person, "left for a person to move on".into());
+            let says = Waits::Move { left: true }.says();
+            let id = self.push(after, on, when, &at, Kind::Person, says);
             self.review_by_hand(&id, ruled);
             return;
         }
@@ -298,7 +338,7 @@ impl<'a> Walk<'a> {
             None => self.unruled(at, after, on, when),
             Some((ruled, cells)) => match ruled.does.as_str() {
                 "work" if at.column == DOING => self.worked(at, after, on, when, &ruled, cells),
-                "work" => self.waits(at, after, on, when, &ruled),
+                "work" => self.waits(at, after, on, when, &ruled, cells),
                 "review" => self.reviewed(at, after, on, when, &ruled, cells),
                 "plan" => self.planned(at, after, on, when, &ruled, cells),
                 _ => self.started(at, after, on, when, &ruled),
@@ -306,10 +346,9 @@ impl<'a> Walk<'a> {
         }
     }
 
-    /// A column whose stage is not for the card, as its row or the card
-    /// says (`deciding::passing`): it passes through, on to where the stage
-    /// hands it. Whether it did.
-    fn through(&mut self, at: &At, after: &str, on: On, when: &str, ruled: &Ruled) -> bool {
+    /// Where the card goes on to and why, where the stage of its column is
+    /// not for it, as its row or the card says (`deciding::passing`).
+    fn passing(&self, ruled: &Ruled) -> Option<crate::passing::Passes> {
         let words = |name: &str| -> Vec<String> {
             let cell = self.asked.card.get(name);
             match cell {
@@ -331,10 +370,13 @@ impl<'a> Walk<'a> {
             columns: self.asked.columns.clone(),
             came: String::new(),
         };
-        let Ok(came) = crate::passing::passes(&asked) else { return false };
-        if !came.passes {
-            return false;
-        }
+        crate::passing::passes(&asked).ok().filter(|came| came.passes)
+    }
+
+    /// A column the card passes through, on to where its stage hands it.
+    /// Whether it did.
+    fn through(&mut self, at: &At, after: &str, on: On, when: &str, ruled: &Ruled) -> bool {
+        let Some(came) = self.passing(ruled) else { return false };
         let id = self.push(
             after,
             on,
@@ -356,7 +398,7 @@ impl<'a> Walk<'a> {
     fn unruled(&mut self, at: At, after: &str, on: On, when: String) {
         let says = match at.column == DOING {
             true => "in hand, worked by whoever has it".to_string(),
-            false => "waits for a person to move it on".to_string(),
+            false => Waits::Move { left: false }.says(),
         };
         let id = self.push(after, on, when, &at, Kind::Person, says);
         self.step(&id).main = true;
@@ -368,33 +410,21 @@ impl<'a> Walk<'a> {
 
     /// A column a rule takes cards from to be worked: it waits there for
     /// the rule to take it, as the rule and the card say.
-    fn waits(&mut self, at: At, after: &str, on: On, when: String, ruled: &Ruled) {
-        let taking = Taking {
-            driven: ruled.driven.clone(),
-            paused: ruled.paused,
-            gives: ruled.gives.clone(),
-            assignee: self.asked.assignee.clone(),
+    fn waits(
+        &mut self,
+        at: At,
+        after: &str,
+        on: On,
+        when: String,
+        ruled: &Ruled,
+        cells: &Map<String, Value>,
+    ) {
+        let waits = match after == "now" {
+            true => self.waits.clone(),
+            false => self.held_by(ruled, cells, false),
         };
-        let staffed = self.role_count(&ruled.role) > 0 || an_agent(&self.asked.assignee).is_some();
-        let (says, then) = match takes(&taking) {
-            Err(why) => (format!("waits: {why}"), "once its rule is put right".to_string()),
-            Ok(Takes::Paused) => ("waits: its rule is paused".into(), "once the rule is resumed".into()),
-            Ok(Takes::ByHand(Driver::Agent(name))) => {
-                (format!("waits for {name} to move it on"), format!("{name} moves it to {}", called(DOING)))
-            }
-            Ok(Takes::ByHand(_)) => {
-                ("waits for a person to move it on".into(), format!("a person moves it to {}", called(DOING)))
-            }
-            Ok(Takes::Held(_)) => ("waits: it is given to a person".into(), "once they move it on".into()),
-            Ok(Takes::Unpicked) => {
-                ("waits to be given to an agent".into(), "once a person gives it to an agent".into())
-            }
-            Ok(Takes::Take) if !staffed => (
-                format!("waits: nobody is in the {} role", ruled.role),
-                format!("once somebody is in the {} role", ruled.role),
-            ),
-            Ok(Takes::Take) => ("waits its turn".into(), format!("when {} is free", one(&ruled.role))),
-        };
+        let (says, then) =
+            waits.map(|waits| (waits.says(), waits.then(&called(DOING), &ruled.role))).unwrap_or_default();
         let id = self.push(after, on, when, &at, Kind::Wait, says);
         let step = self.step(&id);
         step.main = true;
@@ -423,8 +453,12 @@ impl<'a> Walk<'a> {
         ruled: &Ruled,
         cells: &Map<String, Value>,
     ) {
-        let who = self.worker(ruled);
-        let id = self.push(after, on, when, &at, Kind::Work, format!("worked by {who}"));
+        let worker = self.worker(ruled);
+        let says = format!("worked by {worker}");
+        // Nobody has it while it waits for one of the role, or for the person it is given to.
+        let nobodys = after == "now" && self.waits.is_some() && an_agent(&self.asked.assignee).is_none();
+        let who = if nobodys { String::new() } else { worker };
+        let id = self.push(after, on, when, &at, Kind::Work, says);
         let step = self.step(&id);
         step.main = true;
         step.who = who;
@@ -497,6 +531,15 @@ impl<'a> Walk<'a> {
         }
     }
 
+    /// How many seats its council has and how many are to pass it, by the
+    /// card's own policy over the row's, where the role has `count`.
+    fn council(&self, cells: &Map<String, Value>, count: i64) -> (i64, i64) {
+        let policy = crate::policy::effective(cells, &self.asked.card, count);
+        let said =
+            |name: &str| policy.iter().find(|cell| cell.name == name).and_then(|cell| cell.value.as_i64());
+        (said("seats").unwrap_or(count), said("needed").unwrap_or(0))
+    }
+
     /// Where cards are looked over: by a council of the role, as the card's
     /// own policy over the row's says; on pass on to the row's `pass`, on
     /// fail back to its `fail`, or left for a person once it has been sent
@@ -513,24 +556,13 @@ impl<'a> Walk<'a> {
     ) {
         let count = self.role_count(&ruled.role);
         let policy = crate::policy::effective(cells, &self.asked.card, count);
-        let value = |name: &str| policy.iter().find(|cell| cell.name == name).map(|cell| cell.value.clone());
-        let seats = value("seats").and_then(|seats| seats.as_i64()).unwrap_or(count);
-        let needed = value("needed").and_then(|needed| needed.as_i64()).unwrap_or(0);
-        let text = |name: &str| value(name).map(|said| kernel::text::display(&said)).unwrap_or_default();
-        let short = match (count, seats, needed) {
-            (0, _, _) => Some(format!("waits for a person: nobody is in the {} role", ruled.role)),
-            (_, seats, _) if seats > count => Some(format!(
-                "waits for a person: {} seats, and the role has {}",
-                seats,
-                many(count, &ruled.role)
-            )),
-            (_, seats, needed) if needed > seats => {
-                Some(format!("waits for a person: {needed} to pass, of {}", many(seats, "seat")))
-            }
-            _ => None,
+        let text = |name: &str| {
+            let cell = policy.iter().find(|cell| cell.name == name);
+            cell.map(|cell| kernel::text::display(&cell.value)).unwrap_or_default()
         };
-        if let Some(says) = short {
-            let id = self.push(after, on, when, &at, Kind::Person, says);
+        let (seats, needed) = self.council(cells, count);
+        if let Some(short) = self.short(ruled, cells) {
+            let id = self.push(after, on, when, &at, Kind::Person, short.says());
             self.step(&id).who = ruled.role.clone();
             self.review_by_hand(&id, ruled);
             return;
@@ -555,8 +587,11 @@ impl<'a> Walk<'a> {
             step.main = true;
             step.who = ruled.role.clone();
             step.rule = ruled.id.clone();
-            step.also =
-                vec![seating.to_string(), decides.to_string(), format!("who sits: {}", text("picks"))];
+            step.also.extend([
+                seating.to_string(),
+                decides.to_string(),
+                format!("who sits: {}", text("picks")),
+            ]);
         }
         let left = self.rounds_left(cells, ROUNDS);
         let fail = called(&ruled.fail);

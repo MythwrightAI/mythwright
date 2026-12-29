@@ -1,10 +1,16 @@
 //! Drive the two followers separately so every full project walk is accounted for.
+mod hiddenrows;
+mod postedfiles;
+
 use std::sync::Arc;
 
 use journal::{Db, Journal};
 use kernel::{ManualClock, Principal};
 use serde_json::json;
 use studio::{Store, Studio, collections::Spec};
+
+mod sitetitles;
+mod unopened;
 
 #[tokio::test]
 async fn declarations_walk_only_the_project_whose_libraries_changed() {

@@ -52,7 +52,7 @@ function say(entrant, size, session, measure, value, unit, timing) {
   const at = rows.findIndex((r) => r.row === row.row);
   if (at >= 0) rows[at] = row;
   else rows.push(row);
-  if (given.emit && !emit("design-storage.measured", row)) unsaid++;
+  if (given.emit && !emit("design-storage.measured", { ...row, project: given.project })) unsaid++;
   const said = unit === "ms" ? `${row.value} ms (±${Math.round((row.spread || 0) * 50)}%)` : `${row.value} ${unit}`;
   console.log(`${String(session).padEnd(2)}${entrant.padEnd(3)} ${size.padEnd(6)} ${measure}: ${said}`);
 }

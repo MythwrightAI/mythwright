@@ -72,6 +72,14 @@ it waits for a person, who is expected to move it to the next column. A
 review says how many look it over and how many are to pass it, the card's
 own over its column's (`{cli} board review <card>`).
 
+The first of those steps says why the card waits, where it does: the
+project's work is stopped, by whom and since when (help work); the cards
+it is behind; a role with nobody in it; its turn, with how many are worked
+at a time and which are; or a person, and what for. Where several hold at
+once, work stopped is said before all others. With --json the same is a
+field, `waits`, whose `for` is one word: the guide to the fleet lists
+them, under Why a card waits.
+
 A field of its review policy or of where its worker's questions go,
 given as `seats=3` or `asks_first=channel`, is tried over the card: what
 is expected is said as it would be, and nothing is changed. An empty value

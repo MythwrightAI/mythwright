@@ -298,17 +298,45 @@ pub fn keep(part: &mut Value, cards: Vec<String>) {
     }
 }
 
+/// The kind of what a line is held to beside its project: never written by
+/// a step ([`read`] refuses it), and never handed out ([`shown`]).
+const HELD: &str = "held";
+
+/// What a line keeps to be held to `project` too, beside the one it says: it
+/// is there only for whoever opens both.
+pub fn held_to_project(project: &str) -> Value {
+    json!({ "kind": HELD, "project": project })
+}
+
+/// The same, of a workspace.
+pub fn held_to_workspace(workspace: &str) -> Value {
+    json!({ "kind": HELD, "workspace": workspace })
+}
+
+/// Whether `opens` opens all a line with the parts `kept` is held to beside its project.
+pub fn opened(kept: &Value, opens: &crate::Opens) -> bool {
+    kept.as_array().into_iter().flatten().filter(|part| part["kind"] == HELD).all(|part| {
+        part["project"].as_str().is_none_or(|project| opens.project_opened(project))
+            && part["workspace"].as_str().is_none_or(|workspace| opens.workspace_opened(workspace))
+    })
+}
+
 /// The parts a line keeps, as they are handed out with the line: without
 /// the cards a part kept, which are read for whoever reads the line only
-/// as they may read the board.
+/// as they may read the board, and without what the line is held to.
+/// Nothing, for a line that keeps no more than that.
 pub fn shown(kept: &Value) -> Value {
-    let mut shown = kept.clone();
-    for part in shown.as_array_mut().into_iter().flatten() {
+    let Value::Array(parts) = kept else { return kept.clone() };
+    let mut shown: Vec<Value> = parts.iter().filter(|part| part["kind"] != HELD).cloned().collect();
+    if shown.is_empty() && !parts.is_empty() {
+        return Value::Null;
+    }
+    for part in &mut shown {
         if let Value::Object(part) = part {
             part.remove(KEPT);
         }
     }
-    shown
+    Value::Array(shown)
 }
 
 fn word<'a>(part: &'a Map<String, Value>, key: &str) -> Result<&'a str, String> {

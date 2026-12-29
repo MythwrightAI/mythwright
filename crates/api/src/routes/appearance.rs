@@ -18,13 +18,12 @@ pub(super) fn routes() -> Router<App> {
     Router::new().route("/appearance", get(read).put(keep))
 }
 
-/// What the asker keeps: `{ "appearance": ..., "nth": ..., "changed": ... }`,
-/// the setting nothing where they never kept one.
+/// History sizes have defaults even before the asker chooses an appearance.
 async fn read(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     Ok(Json(json!(app.studio.appearance.of(&who).await?)))
 }
 
-/// Keeps the asker's setting whole: `{ "text": "larger", "width": "wide", "colour": "dark", "contents": "hidden", "typeface": "serif", "folds": "chevrons", "page": "centred", "rows": "50", "writing": "stays", "links": "drawer" }`.
+/// A body with only `back` changes just the supplied channel history sizes.
 async fn keep(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
     Ok(Json(json!(app.studio.appearance.keep(&who, &body).await?)))
 }

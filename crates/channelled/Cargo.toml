@@ -32,3 +32,10 @@ talk = { workspace = true }
 told = { workspace = true }
 topics = { workspace = true }
 trash = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }
+
+[[test]]
+name = "suite"
+path = "tests/suite/main.rs"

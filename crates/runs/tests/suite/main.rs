@@ -10,8 +10,9 @@
 //! are read in (`ordered`), where the text an instance runs is kept
 //! (`texts`), what becomes of a journal an earlier program made
 //! (`before`), what a stop by name leaves be (`unless`), and whether a run
-//! taken up is asked again (`answered`), and what is kept of what a step
-//! was handed once it has ended (`received`).
+//! taken up is asked again (`answered`), what is kept of what a step was
+//! handed once it has ended (`received`), and what a run's steps waited
+//! for and heard, by which who reads it whole is judged (`heard`).
 
 mod addressed;
 mod again;
@@ -21,6 +22,7 @@ mod archived;
 mod before;
 mod deletedcost;
 mod givenback;
+mod heard;
 mod holes;
 mod laid;
 mod moved;

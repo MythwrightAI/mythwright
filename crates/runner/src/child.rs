@@ -356,13 +356,16 @@ pub(crate) async fn start(
     // of its ways, and what is under it is measured with which.
     let mut labels = labels::under(cx, step, scope)?;
     let project = cx.live.meta().project;
+    // A child is its parent's to start: it acts for whoever applied the text
+    // this step is written in, with what they open now.
+    let holder = cx.engine.recorded_now(&cx.principal);
     let start = Start {
         project: project.as_deref(),
         name: &name,
         args: &args,
         parent: &cx.live.id,
         key: &key,
-        whom: &cx.principal,
+        whom: &holder,
     };
     // Done again after a stop, what it said of a name left as it is
     // written it said already, since the step began.
@@ -482,9 +485,7 @@ pub(crate) async fn start(
             parent: Some(cx.live.id.clone()),
             target: None,
             project,
-            // A child is its parent's to start: it acts for whoever
-            // applied the text this step is written in.
-            principal: cx.principal.clone(),
+            principal: holder,
             force: false,
             labels,
             // Under its parent's, or the one the step names where its
@@ -549,6 +550,7 @@ impl Engine {
 
     async fn attach(&self, live: &Arc<Live>, shape: &Shape, missing: bool) -> Result<()> {
         let meta = live.meta();
+        let holder = self.recorded_now(&meta.principal);
         for attachment in &shape.uses {
             let store = &self.inner.store;
             if missing && store.live_process_by_key(Some(&live.id), &attachment.key, None).await?.is_some() {
@@ -566,7 +568,7 @@ impl Engine {
                 args: &params,
                 parent: &live.id,
                 key: &attachment.key,
-                whom: &meta.principal,
+                whom: &holder,
             };
             let by = kernel::Source::process(&live.id);
             let (behaviour, source, params) =
@@ -584,7 +586,7 @@ impl Engine {
                 parent: Some(live.id.clone()),
                 target: Some(live.id.clone()),
                 project: meta.project.clone(),
-                principal: meta.principal.clone(),
+                principal: holder.clone(),
                 force: false,
                 labels,
                 environment: None,

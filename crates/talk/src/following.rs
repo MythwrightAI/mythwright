@@ -42,10 +42,10 @@ use rusqlite::params;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::box_access::Access;
 use crate::channels::Channels;
 use crate::commented::reads;
 use crate::inbox::{Inbox, Kind, Line, Tell, owns};
-use crate::kept::Memory;
 
 /// Why a line of something followed is in a box: told at once, or as a digest.
 pub const WHY: &str = "follows";
@@ -240,34 +240,34 @@ fn of_thing(connection: &rusqlite::Connection, kind: &str, thing: &str) -> rusql
     statement.query_map([thing], read_follow)?.collect()
 }
 
-/// Whether whoever is `owner`, holding `held`, reads the thing `key` names,
-/// as the write under way finds it: a page and a table as what keeps
-/// records says reading it takes, a channel as every reading of one asks,
-/// and a project by the scope reading projects takes.
+/// Both the place (its project, or the workspace a channel is the own of) and the
+/// scopes must still be open at delivery and at reading.
 pub(crate) fn reads_thing(
     connection: &rusqlite::Connection,
-    memory: &Memory,
-    owner: &str,
-    held: &[String],
+    access: &Access<'_>,
     key: &str,
 ) -> rusqlite::Result<bool> {
     let Some((kind, thing)) = of_key(key) else { return Ok(false) };
-    let records = memory.records.get();
+    let held = &access.who.scopes;
     Ok(match kind {
-        "page" => records.and_then(|records| records.takes(thing)).is_some_and(|takes| reads(held, &takes)),
-        "project" => covers(held, PROJECT_READ),
+        "page" => access.reads_record(thing),
+        "project" => access.who.opens(thing) && covers(held, PROJECT_READ),
         "channel" => {
-            let found: Option<(bool, bool)> = optional(connection.query_row(
-                "SELECT kept, EXISTS (SELECT 1 FROM channel_members WHERE channel = id AND member = ?2)
+            let found: Option<(bool, bool, bool)> = optional(connection.query_row(
+                "SELECT kept, EXISTS (SELECT 1 FROM channel_members WHERE channel = id AND member = ?2), conversation
                  FROM channels WHERE id = ?1",
-                params![thing, owner],
-                |row| Ok((row.get(0)?, row.get(1)?)),
+                params![thing, access.owner],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             ))?;
-            found.is_some_and(|(kept, member)| memory.reads_as(kept, member, owner, held))
+            found.is_some_and(|(kept, member, conversation)| {
+                access.opens_channel(thing, conversation)
+                    && access.memory.reads_as(kept, member, access.owner, held)
+            })
         }
         _ => thing
             .split_once('/')
-            .and_then(|(project, name)| records?.table_takes(project, name))
+            .filter(|(project, _)| access.who.opens(project))
+            .and_then(|(project, name)| access.memory.records.get()?.table_takes(project, name))
             .is_some_and(|takes| reads(held, &takes)),
     })
 }
@@ -358,6 +358,7 @@ pub(crate) fn tell_at_once(
         parts: None,
         agent: None,
         noticed: None,
+        project: None,
     };
     Ok(inbox.tell_in(writing, &tell, pended.at)?.is_some())
 }
@@ -408,9 +409,10 @@ impl Channels {
                         continue;
                     }
                     let held = inbox.held(writing.transaction(), follower)?;
+                    let Some(access) = memory.access(follower, &held) else { continue };
                     let place = key(&follow.kind, &follow.thing);
                     if !may(follower, &held, &told.pended.topic, told.pended.takes.as_deref())
-                        || !reads_thing(writing.transaction(), &memory, follower, &held, &place)?
+                        || !reads_thing(writing.transaction(), &access, &place)?
                     {
                         continue;
                     }
@@ -443,12 +445,20 @@ impl Channels {
     /// Everything `by` follows, in the order they followed each.
     pub async fn following(&self, by: &Principal) -> Result<Vec<Follow>> {
         by.require(crate::inbox::READ)?;
-        let who = by.actor();
+        let (who, memory, held) = (by.actor(), self.memory.clone(), by.scopes.clone());
         let found = self.journal.db().call(move |connection| {
+            let Some(access) = memory.access(&who, &held) else { return Ok(Vec::new()) };
             let mut statement = connection.prepare(&format!(
                 "SELECT {FOLLOW} FROM follows WHERE who = ?1 ORDER BY made, kind, thing"
             ))?;
-            statement.query_map([&who], read_follow)?.collect::<rusqlite::Result<Vec<Follow>>>()
+            let mut visible = Vec::new();
+            for follow in statement.query_map([&who], read_follow)? {
+                let follow = follow?;
+                if reads_thing(connection, &access, &key(&follow.kind, &follow.thing))? {
+                    visible.push(follow);
+                }
+            }
+            Ok(visible)
         });
         found.await
     }
@@ -475,7 +485,11 @@ impl Channels {
         let (asked, place) = (by.clone(), key(&kind, &thing));
         let wrote = self.journal.write(move |writing| {
             let transaction = writing.transaction();
-            if !reads_thing(transaction, &memory, &who, &held, &place)? {
+            let allowed = match memory.access(&who, &held) {
+                Some(access) => reads_thing(transaction, &access, &place)?,
+                None => false,
+            };
+            if !allowed {
                 return Ok(Err(Error::denied(format!(
                     "{} may not read `{thing}`, and so cannot follow it",
                     asked.name
@@ -596,7 +610,10 @@ impl Channels {
                 .query_map(params![follow.who, follow.kind, follow.thing, due], read_pended)?
                 .collect::<rusqlite::Result<_>>()?;
             let held = inbox.held(transaction, &follow.who)?;
-            let thing = reads_thing(transaction, &memory, &follow.who, &held, &place)?;
+            let thing = match memory.access(&follow.who, &held) {
+                Some(access) => reads_thing(transaction, &access, &place)?,
+                None => false,
+            };
             let (told, not): (Vec<Pended>, Vec<Pended>) = waited
                 .into_iter()
                 .partition(|one| thing && may(&follow.who, &held, &one.topic, one.takes.as_deref()));
@@ -633,6 +650,7 @@ impl Channels {
                 parts: None,
                 agent: None,
                 noticed: None,
+                project: None,
             };
             inbox.tell_in(writing, &tell, now)
         });

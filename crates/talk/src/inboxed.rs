@@ -243,6 +243,38 @@ pub(crate) fn message_of(line: &Line) -> Option<&str> {
 }
 
 impl Inbox {
+    /// Put away the original requests, preserving any later telling of the result.
+    /// Only announce lines the owner can still see, as when a place is forgotten.
+    pub async fn finish_telling(&self, said_by: &str, about: &str, owners: &[String]) -> Result<()> {
+        use rusqlite::{OptionalExtension, params};
+        let (said_by, about, owners) = (said_by.to_string(), about.to_string(), owners.to_vec());
+        let (inbox, now) = (self.clone(), self.journal.now_ms());
+        self.journal
+            .write(move |writing| {
+                for owner in owners {
+                    let db = writing.transaction();
+                    let id: Option<String> = db
+                        .query_row(
+                            "SELECT id FROM inbox WHERE owner=?1 AND kind='told' AND about=?2
+                     AND said_by=?3 AND away IS NULL",
+                            params![owner, about, said_by],
+                            |row| row.get(0),
+                        )
+                        .optional()?;
+                    let Some(id) = id else { continue };
+                    let held = inbox.held(db, &owner)?;
+                    let shown = inbox.theirs(db, &owner, &held, &id)?;
+                    db.execute("UPDATE inbox SET away=?2, fresh=0 WHERE id=?1", params![id, now])?;
+                    if let Some(line) = shown {
+                        inbox.said_of(writing, "inbox.away", &owner, &[id], Some(&line.place))?;
+                    }
+                }
+                Ok(())
+            })
+            .await?;
+        Ok(())
+    }
+
     /// Check ownership first, then what the caller can still read. A line
     /// in another box is indistinguishable from a missing line.
     pub async fn one(&self, by: &Principal, id: &str) -> Result<Line> {

@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use kernel::{ErrorKind, Principal};
+use kernel::{ErrorKind, Opens, Principal};
 use serde_json::json;
 use talk::inbox::Kind;
 use talk::telling::{Telling, Told};
@@ -265,6 +265,51 @@ async fn a_line_keeps_whose_words_it_hands_on_and_told_again_says_the_latest() {
     let plain = channels.inbox.list(&ada, false).await.unwrap().remove(0);
     assert_eq!(plain.agent, None);
     assert!(serde_json::to_value(&plain).unwrap().get("agent").is_none());
+}
+
+/// What keeps agents says which are kept from whom (`talk::telling::Hides`): here `scout`, and one called what Mira is,
+/// from whoever does not open `shop` (decision 0012, card 1888).
+#[tokio::test]
+async fn an_agent_kept_from_whoever_tells_is_a_name_nobody_has_and_never_in_the_way_of_a_person_who_shares_it()
+ {
+    let opening = |project: &str, one: Principal| Principal { opens: Opens::project(project), ..one };
+    let mira = opening("yard", who("mira", &["inbox"]));
+    let (scout, namesake) = (agent("scout", &["inbox"]), agent("mira", &["inbox"]));
+    let rig = rig_of(std::slice::from_ref(&mira), &[scout.clone(), namesake.clone()]).await;
+    let channels = &rig.channels;
+    channels.hides_with(Arc::new(|_, name, opens| {
+        Ok(["scout", "mira"].contains(&name) && !opens.project_opened("shop"))
+    }));
+    let tells = async |by: &Principal, word: &str| {
+        let whom = channels.whom(by, &[word.to_string()]).await;
+        let told = channels.tell(by, telling(&[word], "Look.", "shop-4", &format!("run {word}"))).await;
+        // Said of the same words alike, whether anybody is told or not.
+        assert_eq!(whom.as_ref().ok(), told.as_ref().ok(), "{word}");
+        told.map_err(|refused| (refused.kind, refused.message))
+    };
+    for form in ["", "@", "agent:"] {
+        let (kind, words) = tells(&mira, &format!("{form}nobody")).await.unwrap_err();
+        assert_eq!(kind, ErrorKind::Invalid);
+        let (hidden, said) = tells(&mira, &format!("{form}scout")).await.unwrap_err();
+        assert_eq!((hidden, said.replace("scout", "nobody")), (kind, words));
+    }
+    assert!(channels.inbox.list(&scout, true).await.unwrap().is_empty(), "nothing was told to it");
+    assert_eq!(tells(&mira, "mira").await.unwrap(), told(&["user:mira"], &[]));
+    assert!(channels.hides_agent("scout", &mira).await.unwrap());
+
+    // Whatever acts for `shop` reaches its agents, and an agent names itself, whatever it opens.
+    let shops = opening("shop", Principal::system());
+    assert_eq!(tells(&shops, "scout").await.unwrap(), told(&["agent:scout"], &[]));
+    let itself = opening("yard", scout.clone());
+    assert_eq!(tells(&itself, "agent:scout").await.unwrap(), told(&["agent:scout"], &[]));
+    assert!(!channels.hides_agent("scout", &itself).await.unwrap());
+
+    // Words somebody else wrote are read among everybody, and so is whom the factory's own line is for.
+    let asks = ["scout".to_string()];
+    assert_eq!(channels.whom_of_all(&mira, &asks).await.unwrap(), told(&["agent:scout"], &[]));
+    let own =
+        Telling { kind: "blueprint.refused".into(), ..telling(&["agent:scout"], "Look.", "shop", "once") };
+    assert_eq!(channels.tell(&mira, own).await.unwrap(), told(&["agent:scout"], &[]));
 }
 
 /// Two steps tell of the same card for the same reason, the second

@@ -182,8 +182,10 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             // say; and how many more rounds than its stage allows it is given.
             let mut change =
                 json!({ "status": column, "note": args.value("note"), "give": args.value("give") });
-            // Moved to the last column, why it is closed, and what it duplicates: said only where given.
-            for (flag, field) in [("closed-as", "closed_as"), ("duplicate-of", "duplicate_of")] {
+            // Moved to the last column, why it is closed, and what it duplicates; and the commit of its branch that
+            // was looked at, which it is moved only while its branch is at: each said only where given.
+            let flags = [("closed-as", "closed_as"), ("duplicate-of", "duplicate_of"), ("seen", "seen")];
+            for (flag, field) in flags {
                 args.value(flag).inspect(|said| change[field] = json!(said));
             }
             let card =
@@ -268,6 +270,9 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
 }
 
 pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
+    if args.word(1) == Some("review") {
+        return crate::pairing::review(client, args).await;
+    }
     match args.word(1) {
         None | Some("list") => {
             let agents = client.get("/api/agents").await?;
@@ -447,6 +452,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                 None => format!("{name} works in no project from its next piece of work"),
             });
         }
+        Some("root") => return crate::pairing::root(client, args).await,
         Some("invite") => return crate::external::invite(client, args).await,
         Some("join") => return crate::external::join(client, args).await,
         Some("leave") => return crate::external::leave(client, args).await,
@@ -618,9 +624,15 @@ pub async fn emit(client: &Client, args: &Args) -> Result<(), String> {
     }
     let asked = if asked.is_empty() { String::new() } else { format!("?{}", asked.join("&")) };
     let said = client.post(&format!("/api/emit/{}{asked}", encode(topic)), Value::Object(data)).await?;
-    show(client, &said, || match said["operation"].as_str() {
-        Some(operation) => format!("said {} ({}), operation {operation}", text(&said, "topic"), said["seq"]),
-        None => format!("said {} ({})", text(&said, "topic"), said["seq"]),
+    show(client, &said, || {
+        let mut line = format!("said {} ({})", text(&said, "topic"), said["seq"]);
+        if let Some(operation) = said["operation"].as_str() {
+            line += &format!(", operation {operation}");
+        }
+        if let Some(unplaced) = said["unplaced"].as_str() {
+            line += &format!("\n{unplaced}.");
+        }
+        line
     });
     Ok(())
 }

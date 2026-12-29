@@ -516,3 +516,73 @@ agent:
         );
     }
 }
+
+#[test]
+fn answers_accumulate_even_when_only_their_tokens_are_new_but_the_last_reply_wins() {
+    let source = r#"
+extension: sample
+agent:
+  program: sample
+  output:
+    - reply: ${ event.text }
+      input_tokens: ${ event.read }
+      output_tokens: ${ event.wrote }
+"#;
+    for (field, words, expected, tokens) in [
+        ("reply", &["one", "two"][..], "two", (2, 4)),
+        ("answer", &["one", ""], "one", (3, 6)),
+        ("answer", &["one", "one"], "one", (3, 6)),
+        ("answer", &["one", "two", "three", "one"], "one\n\ntwo\n\nthree", (10, 20)),
+    ] {
+        let extension = Extension::load(&source.replace("reply", field)).unwrap();
+        let mut reading = Reading::new(&extension);
+        for (index, word) in words.iter().enumerate() {
+            let n = index + 1;
+            let event = json!({"text": word, "read": n, "wrote": n * 2});
+            reading.line(&event.to_string(), &mut |_| {});
+        }
+        assert!(reading.finished);
+        assert_eq!(reading.reply.text, expected);
+        assert_eq!((reading.reply.input_tokens, reading.reply.output_tokens), tokens);
+    }
+}
+
+#[test]
+fn a_package_cannot_mix_reply_and_answer() {
+    for indent in ["    - ", "      "] {
+        let source = format!(
+            "extension: sample\nagent:\n  program: sample\n  output:\n    - reply: ${{ event.text }}\n{indent}answer: ${{ event.text }}\n"
+        );
+        assert_eq!(
+            Extension::load(&source).err().unwrap(),
+            ["`agent.output` must choose either `reply` or `answer`"]
+        );
+    }
+}
+
+fn after_error(field: &str) -> extensions::Failure {
+    let package = packages().into_iter().find(|dir| dir.join("examples/two-results.jsonl").exists()).unwrap();
+    let source = std::fs::read_to_string(package.join(MANIFEST)).unwrap();
+    let source = source.replace("answer: ${ event.result", &format!("{field}: ${{ event.result"));
+    let extension = Extension::load_package(&source, &extensions::extension::beside(&package)).unwrap();
+    let mut reading = Reading::new(&extension);
+    for line in [
+        r#"{"type":"result","result":"Hand-back","is_error":false}"#,
+        r#"{"type":"result","result":"Limit reached","is_error":true}"#,
+    ] {
+        reading.line(line, &mut |_| {});
+    }
+    let message = reading.failure.take().unwrap();
+    assert_eq!(message, "Limit reached");
+    reading.failed(message)
+}
+
+#[test]
+fn an_error_result_is_not_part_of_the_answer() {
+    assert_eq!(after_error("answer").answer, "Hand-back");
+}
+
+#[test]
+fn a_reply_before_an_error_is_not_an_answer() {
+    assert!(after_error("reply").answer.is_empty());
+}

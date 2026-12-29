@@ -198,6 +198,13 @@ async fn editing_a_document_as_a_page_writes_its_file_and_what_it_has_of_a_page_
     assert_eq!(now["page"]["data"]["cover"], "gradient:dawn");
     let listed = rig.read("/api/pages").await;
     assert_eq!(page(&listed, doc)["data"]["icon"], "📘", "listed with its icon");
+    let mut expected = page(&listed, doc).clone();
+    assert_eq!(
+        expected["data"].as_object_mut().unwrap().remove("summary"),
+        Some(json!("How it is put on a machine."))
+    );
+    let short = rig.read("/api/pages?words=off").await;
+    assert_eq!(page(&short, doc), &expected);
     // What a cover may be is held as a page's is.
     let (status, said) = asked(
         &rig,

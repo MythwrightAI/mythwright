@@ -28,6 +28,9 @@ sha2 = { workspace = true }
 tokio = { workspace = true }
 wasmtime = { workspace = true }
 
+[dev-dependencies]
+behaviours = { workspace = true }
+
 [[test]]
 name = "suite"
 path = "tests/suite/main.rs"

@@ -14,6 +14,8 @@
 
 mod keeping;
 mod sharing;
+/// A restricted declaration may follow only the named predecessor or itself.
+pub const NEW_OR_MINE: &str = "new_or_mine:";
 
 use journal::{Journal, Prepared, optional};
 use kernel::{Error, Principal, Result, Source};
@@ -227,6 +229,20 @@ impl Collections {
         owner: Option<&str>,
         by: &Principal,
     ) -> Result<Collection> {
+        self.ensure_from(project, name, spec, owner, by, None).await
+    }
+
+    /// For an anew declaration, allow the verified previous process as well
+    /// as a retry by the declaring process itself.
+    pub async fn ensure_from(
+        &self,
+        project: &str,
+        name: &str,
+        spec: Spec,
+        owner: Option<&str>,
+        by: &Principal,
+        previous: Option<&str>,
+    ) -> Result<Collection> {
         by.require("projects:write")?;
         crate::factory::placed(&self.projects, project, spec.store, by).await?;
         let name = kernel::text::slug(name);
@@ -247,7 +263,11 @@ impl Collections {
         // Made anew, a table is never declared over one the project has that something else declared: a
         // table somebody made from the side panel is not a fleet's, and a fleet's is not theirs.
         // One kept from whoever asks is refused in words that say nothing of it.
-        if let Some(there) = guarded.as_ref().filter(|there| spec.anew && there.owner.as_deref() != owner) {
+        if let Some(there) = guarded.as_ref().filter(|there| {
+            spec.anew
+                && (there.owner.is_none()
+                    || (there.owner.as_deref() != owner && there.owner.as_deref() != previous))
+        }) {
             return Err(Error::conflict(match there.open_to(by) {
                 Ok(()) => format!(
                     "`{project}` has a table called `{name}` already{}: call this one something else",
@@ -359,7 +379,11 @@ impl Collections {
             history: spec.history,
             store: spec.store,
             at,
-            owner: owner.map(str::to_string).or_else(|| existing.as_ref().and_then(|c| c.owner.clone())),
+            owner: if spec.anew {
+                owner.map(str::to_owned)
+            } else {
+                owner.map(str::to_owned).or_else(|| existing.as_ref().and_then(|c| c.owner.clone()))
+            },
             // Named by the door that uses a type alone, and carried by every other declaration.
             of_type: declared_type
                 .as_ref()
@@ -377,7 +401,7 @@ impl Collections {
             updated: now,
             formers: Vec::new(),
         };
-        self.keep(&mut collection, declared_views).await?;
+        self.keep(&mut collection, declared_views, spec.anew, previous).await?;
         crate::closed::say_kept(&collection, &self.projects);
         // A number from before comes to a word of a choice now (`reworded`).
         self.reword(&collection, &reworded, by, through.as_deref()).await?;
@@ -814,6 +838,7 @@ impl Collections {
             by,
         )?;
         self.check_row(collection, &mut data, None, by).await?;
+        self.may_begin(collection, &data, None, by).await?;
         self.pointed(collection, &data, None).await?;
         if collection.store == Store::Documents {
             return self.add_document(collection, data, by, say).await;

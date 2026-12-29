@@ -343,3 +343,141 @@ async fn a_resumed_fleet_cannot_change_a_slot_with_borrowed_rights() {
 async fn a_resumed_interview_cannot_make_a_slot_with_borrowed_rights() {
     resumed_hire(true).await;
 }
+
+#[tokio::test]
+async fn private_labels_stay_out_of_turn_measurements() {
+    let rig = Rig::new().await;
+    rig.agent("builder", "fake").await;
+    rig.fake.will_say("Built.");
+    let task = step_of("build", "agent.task", json!({"slot":"builder","prompt":"Build."}));
+    let work = plan("work", &[], vec![task], json!({}));
+    let mut request = runner::Apply::new(work.named(), crate::ada());
+    rig.planned.add(work);
+    request.project = Some("shop".into());
+    request.labels.insert("_shipped_only".into(), "private-value".into());
+    request.labels.insert("group".into(), "ordinary".into());
+    let applied = rig.engine.apply(request).await.unwrap();
+    let run = rig.engine.wait_run(applied.run.as_ref().unwrap()).await.unwrap();
+    assert_eq!(run.status, RunStatus::Ok);
+    let query = journal::MetricQuery {
+        name: "agent.turn".into(),
+        group_by: vec!["group".into(), "_shipped_only".into()],
+        ..Default::default()
+    };
+    let seen = format!("{:?}", rig.journal.query_metrics(query).await.unwrap());
+    assert!(seen.contains("ordinary") && !seen.contains("private-value"), "{seen}");
+}
+
+async fn worker(rig: &Rig, args: serde_json::Value) {
+    let source = format!(
+        r#"extension: standin
+agent:
+  program: {}
+  models:
+    list:
+      - {{ id: quick, default: true }}
+  args:
+    - {args}
+  input: ${{ turn.prompt }}
+  output:
+    - when: ${{ event.text != null }}
+      answer: ${{ event.text }}
+    - when: ${{ event.error != null }}
+      failed: true
+      error: ${{ event.error }}
+"#,
+        json!(crate::STANDIN)
+    );
+    rig.agents.add_extension(&source, &ada()).await.unwrap();
+    rig.agent("builder", "standin").await;
+}
+
+#[tokio::test]
+async fn a_second_answer_keeps_the_hand_back_and_its_choice() {
+    let rig = Rig::new().await;
+    let first = json!({"text":"Hand-back\nDECISION: blocked"}).to_string();
+    let last = json!({"text":"Nothing left to do."}).to_string();
+    worker(&rig, json!(["swallow", "say", first, "say", last])).await;
+    let id = rig
+        .agents
+        .enqueue(agents::TurnRequest {
+            slot: "builder".into(),
+            kind: "task".into(),
+            thread: "work".into(),
+            channel: Some("shop".into()),
+            prompt: "Build the cart.".into(),
+            options: vec!["done".into(), "blocked".into()],
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    let turn = rig.agents.wait(&id).await.unwrap();
+    assert_eq!(turn.status, "done", "{turn:?}");
+    assert_eq!(turn.reply, "Hand-back\n\nNothing left to do.");
+    assert_eq!(turn.decision.as_deref(), Some("blocked"));
+    let said = rig.studio.channels.messages(&crate::own(), "shop", None, 10).await.unwrap();
+    assert_eq!(said.len(), 1);
+    assert_eq!(said[0].body, turn.reply);
+}
+
+async fn worker_turn(answer: bool, exit: bool) {
+    let rig = Rig::new().await;
+    let mut args = vec!["swallow".to_string()];
+    if answer {
+        args.extend(["say".into(), json!({"text":"Hand-back\nDECISION: blocked"}).to_string()]);
+    }
+    if exit {
+        args.extend(["exit".into(), "7".into()]);
+    } else {
+        args.extend(["say".into(), json!({"error":"Connection broke"}).to_string()]);
+    }
+    worker(&rig, json!(args)).await;
+    rig.studio.board.add("shop", "Add a cart", "", None, vec![], &ada()).await.unwrap();
+    let build = json!({"slot":"builder", "prompt":"Build the cart.", "thread":"lane:shop-1",
+                       "options":["done","blocked"]});
+    let run =
+        rig.run(plan("work", &[], vec![step_of("build", "agent.task", build)], json!({})), json!({})).await;
+    let turn = rig.agents.turns("builder", 1).await.unwrap().remove(0);
+    if exit {
+        assert_eq!(turn.status, "done", "{turn:?}");
+        assert_eq!(turn.error, None);
+        assert_eq!(turn.reply, "Hand-back");
+        assert_eq!(turn.decision.as_deref(), Some("blocked"));
+        assert_eq!(run.status, RunStatus::Ok);
+        assert!(rig.events("record.commented").await.is_empty());
+        return;
+    }
+    assert_eq!(turn.status, "failed", "{turn:?}");
+    let error = turn.error.unwrap();
+    assert!(error.contains("Connection broke"), "{error}");
+    assert_eq!(turn.decision, None);
+    assert_eq!(turn.reply, if answer { "Hand-back\nDECISION: blocked" } else { "" });
+    assert_eq!(run.status, RunStatus::Failed);
+    assert_eq!(step(&run, "build").output["reply"], turn.reply);
+    assert!(step(&run, "build").output["decision"].is_null());
+    let comments = rig.events("record.commented").await;
+    assert_eq!(comments.len(), usize::from(answer));
+    if answer {
+        assert_eq!(
+            comments[0].data["body"],
+            "Answered before its turn failed:\n\nHand-back\n\nIt had chosen: blocked."
+        );
+        assert_eq!(comments[0].data["by"], "agent:builder");
+        assert_eq!(comments[0].data["through"], "test/work");
+    }
+}
+
+#[tokio::test]
+async fn a_failed_worker_keeps_its_answer_without_acting_on_it() {
+    worker_turn(true, false).await;
+}
+
+#[tokio::test]
+async fn a_finished_worker_keeps_its_choice_after_exit_code_seven() {
+    worker_turn(true, true).await;
+}
+
+#[tokio::test]
+async fn a_failed_worker_without_an_answer_keeps_only_the_error() {
+    worker_turn(false, false).await;
+}

@@ -29,8 +29,21 @@
 //! and is taken up with it. A row with no `after` asks for nothing and
 //! waits for nothing. Version 1 is the same without the hold, kept for
 //! what was begun under it.
+//!
+//! **The commit somebody looked at** (version 3, card 1827). A person who
+//! passes a card may name the commit of its branch they looked at (`seen`):
+//! that commit is merged, and nothing the branch was given after it. It is
+//! handed to `place.merge` (or to `place.gather`, onto a branch the row
+//! names), which reads where the branch is in the repository's own turn,
+//! right before it merges. Where the branch has moved on, nothing is merged
+//! and the card goes back to the column it was passed from, uncounted, with
+//! which commits came after; one somebody moved on meanwhile stays where
+//! they put it. With none named it does what version 2 does. The versions
+//! before take none: `seen` handed to one of them is refused, and never
+//! dropped unsaid.
 
 use behaviour::{Behaviour, Failed, Meta, View};
+use kernel::looked::{SEEN, short};
 use serde_json::{Value, json};
 
 use crate::merging;
@@ -39,7 +52,9 @@ use crate::plan::{Plan, end, setting, text_at, view_of};
 pub const NAME: &str = "std/merge-each";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "Merges each card's branch as the card passes, one after another.";
-pub const VERSION: &str = "2";
+pub const VERSION: &str = "3";
+/// The version from before a pass named the commit that was looked at.
+pub const UNSEEN: &str = "2";
 /// The version from before a merge with tests after it held the
 /// project's place to merge: what was begun under it goes on without.
 pub const UNHELD: &str = "1";
@@ -52,35 +67,56 @@ pub struct MergeEach {
 
 impl Default for MergeEach {
     fn default() -> MergeEach {
-        MergeEach { meta: meta(true), holds: true }
+        MergeEach::standing_in(NAME, VERSION, Kind::LATEST)
     }
 }
 
+/// What a version does that one before it did not.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Kind {
+    /// It holds the project's place to merge while the tests after a merge run.
+    pub holds: bool,
+    /// It takes the commit that was looked at, and merges that.
+    pub sees: bool,
+}
+
+impl Kind {
+    const FIRST: Kind = Kind { holds: false, sees: false };
+    const HOLDS: Kind = Kind { holds: true, sees: false };
+    const LATEST: Kind = Kind { holds: true, sees: true };
+}
+
 /// The texts it does the work of, each with the version after its last,
-/// and whether that version holds the project's place to merge: whatever
-/// names one of them (a stage's row from before the merge cells, a running
-/// tree that reached one) is given this under that name. The first two
-/// are as they were before the hold, for what was begun under them.
-pub const STANDS_IN: &[(&str, &str, bool)] = &[
-    ("std/merge", "6", false),
-    ("std/pass-by-hand", "5", false),
-    ("std/merge", "7", true),
-    ("std/pass-by-hand", "6", true),
+/// and what that version does: whatever names one of them (a stage's row
+/// from before the merge cells, a running tree that reached one) is given
+/// this under that name. The first two are as they were before the hold,
+/// and the next two as before a pass named a commit, for what was begun
+/// under them.
+pub const STANDS_IN: &[(&str, &str, Kind)] = &[
+    ("std/merge", "6", Kind::FIRST),
+    ("std/pass-by-hand", "5", Kind::FIRST),
+    ("std/merge", "7", Kind::HOLDS),
+    ("std/pass-by-hand", "6", Kind::HOLDS),
+    ("std/merge", "8", Kind::LATEST),
+    ("std/pass-by-hand", "7", Kind::LATEST),
 ];
 
 impl MergeEach {
     /// The version before the hold ([`UNHELD`]).
     pub fn unheld() -> MergeEach {
-        let mut meta = meta(false);
-        meta.version = UNHELD.into();
-        MergeEach { meta, holds: false }
+        MergeEach::standing_in(NAME, UNHELD, Kind::FIRST)
+    }
+
+    /// The version before a pass named the commit that was looked at ([`UNSEEN`]).
+    pub fn unseen() -> MergeEach {
+        MergeEach::standing_in(NAME, UNSEEN, Kind::HOLDS)
     }
 
     /// The same, called by the name and version of a text it stands in for.
-    pub fn standing_in(name: &str, version: &str, holds: bool) -> MergeEach {
-        let mut meta = meta(holds);
+    pub fn standing_in(name: &str, version: &str, kind: Kind) -> MergeEach {
+        let mut meta = meta(kind);
         (meta.name, meta.version) = (name.into(), version.into());
-        MergeEach { meta, holds }
+        MergeEach { meta, holds: kind.holds }
     }
 }
 
@@ -127,7 +163,16 @@ pub(crate) fn takes() -> Vec<behaviour::Setting> {
     ]
 }
 
-fn meta(holds: bool) -> Meta {
+/// The same, with the commit that was looked at.
+pub(crate) fn takes_seen() -> Vec<behaviour::Setting> {
+    let seen = "The commit of its branch that whoever passed it looked at, by its whole id: that one is merged, and \
+                nothing that came after it. Whatever is at the branch's tip, if empty.";
+    let mut takes = takes();
+    takes.push(setting(SEEN, "text", Some(json!("")), seen));
+    takes
+}
+
+fn meta(kind: Kind) -> Meta {
     let mut does: Vec<String> = [
         "record.list",
         "place.merge",
@@ -148,14 +193,14 @@ fn meta(holds: bool) -> Meta {
     ]
     .map(str::to_string)
     .to_vec();
-    if holds {
+    if kind.holds {
         does.push("instance.start".into());
     }
     Meta {
         name: NAME.into(),
         version: VERSION.into(),
         description: DESCRIPTION.into(),
-        takes: takes(),
+        takes: if kind.sees { takes_seen() } else { takes() },
         does,
         ends: ["on", "back", "left", "nothing", "stuck", "merge"].map(str::to_string).to_vec(),
         ..Meta::default()
@@ -178,6 +223,9 @@ pub fn next(view: &View, holds: bool) -> Value {
         None => plan.answer(),
     }
 }
+
+/// What `place.merge` and `place.gather` say where a branch is no longer at the commit that was looked at.
+pub(crate) const LATER: &str = "later";
 
 /// What a merge came to, as the text's outputs say it.
 pub(crate) struct Came {
@@ -234,6 +282,11 @@ fn merged(plan: &mut Plan<'_>, by: Option<&str>, merging: &merging::Merging) -> 
     if merging.merge_as != "merge" {
         asked["as"] = json!(merging.merge_as);
     }
+    // The commit whoever passed it looked at, where they named one: that goes in, and nothing after it.
+    let seen = plan.text(SEEN);
+    if !seen.is_empty() {
+        asked[SEEN] = json!(seen);
+    }
     let (merged, merge_failed, why) = match merging.into.as_deref() {
         None => match plan.tried("merged", "place.merge", asked)? {
             Ok(out) => (out.clone(), false, text_at(out, "/why").to_string()),
@@ -249,6 +302,14 @@ fn merged(plan: &mut Plan<'_>, by: Option<&str>, merging: &merging::Merging) -> 
         "" => why,
         said => said.to_string(),
     };
+    if came == LATER {
+        let says = format!(
+            "It was passed as of {}, and nothing of it was merged: {why}. Look at it again, and pass what is there.",
+            short(seen)
+        );
+        // Nobody found its work wrong: it is not counted among the times it was sent back.
+        return Some(Came { came: "back".into(), merged: came, says, behind: true, to: None });
+    }
     let person = by.is_some() || plan.flag("person");
     let by = by.map_or_else(|| plan.text("by").to_string(), str::to_string);
     let mut asked = json!({
@@ -441,7 +502,9 @@ fn by_hand(plan: &mut Plan<'_>, held: bool) -> Option<Value> {
             json!({ "topic": "card.merged", "card": item, "project": project, "branch": branch, "by": name });
         plan.decide("said", "emit", said)?;
     }
-    if came.came == "back" {
+    if came.merged == LATER {
+        looks_again(plan, (&item, &from, &to), &came.says, &channel)?;
+    } else if came.came == "back" {
         let fail = plan.text("fail").to_string();
         let back = json!({ "id": item, "to": fail, "note": came.says, "uncounted": came.behind });
         plan.decide("back", "board.move", back)?;
@@ -453,4 +516,30 @@ fn by_hand(plan: &mut Plan<'_>, held: bool) -> Option<Value> {
         plan.decide("tidy", "emit", json!({ "topic": "stage.tidy", "card": item, "project": project }))?;
     }
     Some(came.said())
+}
+
+/// A card whose branch was given more after the commit that was looked at, put back where it was passed from for
+/// whoever passed it to look again; one somebody moved on since stays where they put it. Where it cannot be put back,
+/// that is said where the stage reports, so that nobody takes it for merged.
+fn looks_again(
+    plan: &mut Plan<'_>,
+    (item, from, to): (&str, &str, &str),
+    says: &str,
+    channel: &str,
+) -> Option<()> {
+    let there = plan.tried("there", "board.get", json!({ "id": item }))?;
+    let card = there.ok().cloned().unwrap_or(Value::Null);
+    if !card.is_null() && text_at(&card, "/status") != to {
+        return Some(());
+    }
+    let mut back = json!({ "id": item, "to": from, "note": says, "uncounted": true });
+    // Moved between this look and the move, it is left where it is.
+    if let Ok(moves) = text_at(&card, "/moved/3").parse::<u64>() {
+        back["had"] = json!(moves);
+    }
+    if plan.tried("back", "board.move", back)?.is_err() && !channel.is_empty() {
+        let body = format!("{item} is in {to} and is not merged. {says}");
+        plan.decide("not-back", "channel.post", json!({ "channel": channel, "body": body }))?;
+    }
+    Some(())
 }

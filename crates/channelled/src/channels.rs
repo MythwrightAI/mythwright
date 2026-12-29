@@ -62,24 +62,16 @@ async fn channel_create(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     // Read before anything is made: a channel that names a workspace or
-    // a project there is not, or a project and a workspace both, is not
-    // made. With neither said it is the usual workspace's own: a channel
-    // is a project's or a workspace's, and is written with which.
-    let workspace = match crate::belonging(&body)? {
-        studio::Belongs::Workspace(workspace) => {
-            who.require("channels:write")?;
-            Some(app.studio.workspaces.get(workspace).await?.id)
-        }
-        studio::Belongs::Project(project) => {
-            who.require("channels:write")?;
-            app.studio.projects.get(project).await?;
-            None
-        }
-        studio::Belongs::Nothing => None,
-    };
-    let channels = match &workspace {
-        Some(workspace) => app.studio.channels.asked_in(workspace),
-        None => app.studio.channels.clone(),
+    // a project there is not, or that whoever makes it does not open, or
+    // a project and a workspace both, is not made. With neither said it
+    // is the usual workspace's own, which is asked the same: a channel is
+    // a project's or a workspace's, and is written with which.
+    let belongs = crate::belonging(&body)?;
+    who.require("channels:write")?;
+    let place = crate::opened(&app.studio, belongs, &who).await?;
+    let channels = match (belongs, &place) {
+        (studio::Belongs::Project(_), _) | (_, None) => app.studio.channels.clone(),
+        (_, Some(workspace)) => app.studio.channels.asked_in(workspace),
     };
     let (name, topic) = (required(&body, "name")?, text(&body, "topic").unwrap_or_default());
     // Kept to its members, and whether its agents are asked nowhere
@@ -267,7 +259,13 @@ async fn message_post(
     // What a file of a project it names is now, as whoever posted it may read it.
     let mut answered = [message];
     served::attachments::seen_all(&app.studio, &who, &mut answered).await;
-    Ok(Json(json!(answered[0])))
+    let [message] = &answered;
+    let mut said = json!(message);
+    // Said to whoever posts and to nobody after: not everybody who reads this opens the file's project.
+    if app.agents.kept_from_some(&message.channel, &message.attachments).await {
+        said["kept_from_some"] = json!(true);
+    }
+    Ok(Json(said))
 }
 
 /// What a channel offers its agents of discussions, as whoever reads it
@@ -435,20 +433,25 @@ async fn channel_add_person(
     // an agent is brought in straight away, having no inbox to accept from.
     let reader = app.studio.channels.may_write(&id, &who).await?;
     let actor = required(&body, "actor")?;
-    let invitation = match actor.strip_prefix("agent:") {
+    let (person, invitation) = match actor.strip_prefix("agent:") {
         Some(agent) => {
             app.agents.bring_in(&id, agent, &who).await?;
-            None
+            (None, None)
         }
         None => {
             let person = crate::kept::person(&app, actor).await?;
             match app.studio.channels.invite(&reader, &id, actor, &person.name, &who).await? {
-                talk::invited::Invited::Added(_) => None,
-                talk::invited::Invited::Asked(invitation) => Some(invitation),
+                talk::invited::Invited::Added(_) => (Some(person), None),
+                talk::invited::Invited::Asked(invitation) => (Some(person), Some(invitation)),
             }
         }
     };
-    let mut channel = json!(app.studio.channels.get(&reader, &id).await?);
+    let found = app.studio.channels.get(&reader, &id).await?;
+    let unopened = person.and_then(|person| app.studio.channels.unopened_by(&found, actor, &person.name));
+    let mut channel = json!(found);
+    if let Some(unopened) = unopened {
+        channel["unopened"] = json!(unopened);
+    }
     if let Some(invitation) = invitation {
         channel["invitation"] = json!(invitation);
     }

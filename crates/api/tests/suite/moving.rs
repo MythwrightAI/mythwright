@@ -90,6 +90,9 @@ async fn the_next_round_reads_the_limit_and_returns_a_stalled_visit_to_the_pool(
     let card = fleets::detailed(&rig, "A shelf").await;
     patch(&rig, &format!("/api/board/items/{card}"), json!({"assignee":"agent:stalled"})).await;
     lanes::move_card(&rig, &card, "doing", None).await;
+    // The clock has stood still through three changes of the card, each stamped a millisecond after the one before
+    // (`studio::whole::changed_at`, card 1811): time goes past them here, as it does by itself in a factory.
+    clock.advance(Duration::from_secs(1));
     tick(&rig, &clock).await;
     assert!(rows(&rig, &app, "stalls").await.is_empty());
     let rules = rows(&rig, &app, "reminders").await;

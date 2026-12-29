@@ -13,7 +13,20 @@ use runs::{ProcessFilter, ProcessInfo, RunInfo};
 
 use crate::engine::Engine;
 
+fn opened_projects(by: &kernel::Principal) -> Option<String> {
+    match &by.opens {
+        kernel::Opens::Every => None,
+        kernel::Opens::Only { projects, .. } => Some(serde_json::json!(projects).to_string()),
+    }
+}
+
 impl Engine {
+    /// Limit the list in each journal before merging the most recent runs.
+    pub async fn recent_runs_for(&self, limit: usize, by: &kernel::Principal) -> Result<Vec<RunInfo>> {
+        let opened = opened_projects(by);
+        recent_runs(self, limit, None, opened).await
+    }
+
     /// An instance's runs, the latest first, from whichever conductor keeps it.
     pub async fn runs(&self, process: &str, limit: usize) -> Result<Vec<RunInfo>> {
         let keeper = self.keeper(process).await;
@@ -80,14 +93,15 @@ pub(crate) async fn recent_runs(
     engine: &Engine,
     limit: usize,
     project: Option<String>,
+    opened: Option<String>,
 ) -> Result<Vec<RunInfo>> {
     if engine.inner.set.alone() {
-        let all = engine.inner.store.recent_runs(limit, project).await?;
+        let all = engine.inner.store.recent_runs(limit, project, opened).await?;
         return Ok(all.into_iter().map(|run| engine.with_unwritten(run)).collect());
     }
     let mut all = Vec::new();
     for one in of(engine, project.as_deref()).await? {
-        let theirs = one.inner.store.recent_runs(limit, project.clone()).await?;
+        let theirs = one.inner.store.recent_runs(limit, project.clone(), opened.clone()).await?;
         all.extend(theirs.into_iter().map(|run| one.with_unwritten(run)));
     }
     all.sort_by_key(|one| std::cmp::Reverse(one.started));
@@ -148,16 +162,27 @@ impl Engine {
     /// is named, with only what they are called: those
     /// [`Engine::processes`] lists asked for roots alone, in its order,
     /// for what finds them by name at every keystroke (card 1344).
-    pub async fn called(&self, project: Option<String>, limit: usize) -> Result<Vec<Called>> {
+    pub async fn called(
+        &self,
+        project: Option<String>,
+        limit: usize,
+        by: &kernel::Principal,
+    ) -> Result<Vec<Called>> {
+        if project.as_deref().is_some_and(|p| !by.opens(p)) {
+            return Ok(Vec::new());
+        }
+        let opened = opened_projects(by);
         if self.inner.set.alone() {
-            return self.inner.store.called(project, limit).await;
+            return self.inner.store.called(project, limit, opened).await;
         }
         // Asked of every conductor at once, each on its own database's
         // thread (each is handed its work as it is asked, before any
         // answer is waited for), and put together in the order asked.
         let conductors = of(self, project.as_deref()).await?;
-        let asked: Vec<_> =
-            conductors.iter().map(|one| one.inner.store.called(project.clone(), limit)).collect();
+        let asked: Vec<_> = conductors
+            .iter()
+            .map(|one| one.inner.store.called(project.clone(), limit, opened.clone()))
+            .collect();
         let mut all = Vec::new();
         for one in asked {
             all.extend(one.await?);
@@ -170,13 +195,24 @@ impl Engine {
     /// The `limit` most recent runs, of a project's where one is named,
     /// with only what they are called: those [`Engine::recent_runs`]
     /// lists, in its order.
-    pub async fn runs_called(&self, project: Option<String>, limit: usize) -> Result<Vec<RunCalled>> {
+    pub async fn runs_called(
+        &self,
+        project: Option<String>,
+        limit: usize,
+        by: &kernel::Principal,
+    ) -> Result<Vec<RunCalled>> {
+        if project.as_deref().is_some_and(|p| !by.opens(p)) {
+            return Ok(Vec::new());
+        }
+        let opened = opened_projects(by);
         if self.inner.set.alone() {
-            return self.inner.store.runs_called(project, limit).await;
+            return self.inner.store.runs_called(project, limit, opened).await;
         }
         let conductors = of(self, project.as_deref()).await?;
-        let asked: Vec<_> =
-            conductors.iter().map(|one| one.inner.store.runs_called(project.clone(), limit)).collect();
+        let asked: Vec<_> = conductors
+            .iter()
+            .map(|one| one.inner.store.runs_called(project.clone(), limit, opened.clone()))
+            .collect();
         let mut all = Vec::new();
         for one in asked {
             all.extend(one.await?);

@@ -3,6 +3,12 @@
 //! what it proposes, and approves the proposal, as it is or changed, or
 //! declines it. What is done is `std/connect`'s, applied as whoever asked;
 //! the door checks who may and says the decision, which that run waits for.
+//!
+//! The project is said in a query, in a body or by an instance's id, none of
+//! which the layer before the routes reads (`api::doors`). So each of these
+//! asks here, before anything else is said of it, whether whoever asks opens
+//! the project (decision 0012): where they do not, they are answered as of a
+//! project, or a connect, that is not there.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -55,16 +61,20 @@ const WAITS: [(&str, &str, &str, &str); 3] = [
 
 /// Whether `who` may read what connecting a file gave (a run of
 /// `std/connect`): what it read of the file, what an agent proposed, the
-/// rows it loaded and why it failed. Whoever may read the file, and of
-/// them the person who asked, and whoever may read records and the table
-/// it made, which is kept as private as the file; nobody else, whoever may
-/// read runs: a key of whoever asked that may not read the file neither.
+/// rows it loaded and why it failed. Whoever opens its project and may read
+/// the file, and of them the person who asked, and whoever may read records
+/// and the table it made, which is kept as private as the file; nobody else,
+/// whoever may read runs: a key of whoever asked that may not read the file
+/// neither, nor whoever asked once they no longer open the project.
 /// Any other run is not a file's connecting.
 pub async fn reads_whole(studio: &Studio, one: &runner::ProcessInfo, who: &Principal) -> bool {
     if one.behaviour.split('@').next() != Some(BLUEPRINT) {
         return true;
     }
     let project = one.project.as_deref().unwrap_or_default();
+    if !who.opens(project) {
+        return false;
+    }
     let path = one.params.get("path").and_then(Value::as_str).unwrap_or_default();
     if studio.projects.may_read_path(project, path, who).await.is_err() {
         return false;
@@ -180,13 +190,10 @@ impl Connects {
         if sync {
             typed::when::of_file(when).map_err(Error::invalid)?;
         }
-        if by.kind != PrincipalKind::User {
-            return Err(Error::denied(
-                "a file is connected for a person, who approves what it makes: ask as one",
-            ));
-        }
-        for scope in ["blueprints:run", "records:write", "projects:write"] {
-            by.require(scope)?;
+        Connects::may_ask(by)?;
+        // Before the file is looked for: which files a project has is its own to say.
+        if !by.opens(project) {
+            return Err(Error::not_found(format!("there is no project `{project}`")));
         }
         self.studio.projects.get(project).await?;
         let path = path.trim().trim_start_matches("./").to_string();
@@ -217,6 +224,17 @@ impl Connects {
         }
         let applied = self.engine.apply(asked).await?;
         Ok(json!({ "instance": applied.instance, "run": applied.run, "path": path, "rows": read.read.rows }))
+    }
+
+    /// Whether `by` may ask for a file to be connected at all, whatever file it is: asked first, by a door that has
+    /// something else to refuse as well (the agent named, which nothing here can see).
+    pub fn may_ask(by: &Principal) -> Result<()> {
+        if by.kind != PrincipalKind::User {
+            return Err(Error::denied(
+                "a file is connected for a person, who approves what it makes: ask as one",
+            ));
+        }
+        ["blueprints:run", "records:write", "projects:write"].iter().try_for_each(|scope| by.require(scope))
     }
 
     /// [`Connects::ask`] of what a request says: `{ "project", "path", "names_only", "agent", "sync", "when" }`
@@ -280,9 +298,13 @@ impl Connects {
     }
 
     /// Each file of `project` being connected, and each that ended in the
-    /// last day, the latest first, as `by` may read them: those [`reads_whole`] lets.
+    /// last day, the latest first, as `by` may read them: those [`reads_whole`] lets. Of a project they do not open
+    /// there is none, as of one nobody has, and none is looked for.
     pub async fn list(&self, project: &str, by: &Principal) -> Result<Vec<Value>> {
         by.require("projects:read")?;
+        if !by.opens(project) {
+            return Ok(Vec::new());
+        }
         let now = self.engine.journal().now_ms();
         let mut listed = Vec::new();
         let mut going = self.going(project).await?;
@@ -296,10 +318,11 @@ impl Connects {
     }
 
     /// One, with what it read, what was proposed and what it came to: to
-    /// whoever [`reads_whole`] lets, and as not there to anybody else.
+    /// whoever [`reads_whole`] lets, and as not there to anybody else: to
+    /// whoever does not open its project, as an instance nobody has.
     pub async fn show(&self, instance: &str, by: &Principal) -> Result<Value> {
         by.require("projects:read")?;
-        let one = self.engine.process(instance).await?;
+        let one = self.engine.process_for(instance, by).await?;
         if one.behaviour.split('@').next() != Some(BLUEPRINT) || !reads_whole(&self.studio, &one, by).await {
             return Err(Error::not_found(format!("`{instance}` connects no file")));
         }
@@ -448,7 +471,8 @@ impl Connects {
 
     /// Approves what `instance` proposed (`text`, as the person changed it,
     /// or as it was where it says nothing), or declines it with `why`: only
-    /// the person who asked (or one who holds `admin`), and only while it
+    /// the person who asked (or one who holds `admin`), while they open its
+    /// project (to anybody else there is no such instance), and only while it
     /// waits, which it does not once a decision of it has been said. The
     /// text is checked as a proposal is, and refused in a sentence. Nothing
     /// is said until it is ([`Connects::say`]); whoever decides holds the
@@ -464,7 +488,7 @@ impl Connects {
         if by.kind != PrincipalKind::User {
             return Err(Error::denied("what a file is made into is approved by a person, never by an agent"));
         }
-        let one = self.engine.process(instance).await?;
+        let one = self.engine.process_for(instance, by).await?;
         if one.behaviour.split('@').next() != Some(BLUEPRINT) {
             return Err(Error::not_found(format!("`{instance}` connects no file")));
         }

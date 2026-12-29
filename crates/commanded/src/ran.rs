@@ -46,10 +46,23 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
         }
         lines.extend(unwritten(&found, now_ms()));
         lines.extend(kept_from(&found));
+        lines.extend(unread(&found));
         lines.extend(let_go(&found));
         lines.join("\n")
     });
     Ok(())
+}
+
+/// What is said of a run whose steps cannot be read back from the archive: why, and, to somebody it is kept from who
+/// is shown what is left of it once elevated, that they are.
+fn unread(run: &Value) -> Option<String> {
+    let why = run["archived"]["unread"].as_str()?;
+    let whole = match run["kept_from"] == true {
+        true => "it cannot be read whole, and is kept from everybody until it can",
+        false => "this is what is left of it, and not the whole run",
+    };
+    let once = run["once_elevated"].as_str().map(|once| format!(". {once}")).unwrap_or_default();
+    Some(format!("{whole}: {why}{once}"))
 }
 
 /// What is said of a run that reads as going on because the journal does
@@ -131,6 +144,7 @@ pub async fn logs(client: &Client, args: &Args) -> Result<(), String> {
             }
         }
         lines.extend(kept.clone());
+        lines.extend(unread(&found));
         lines.extend(let_go(&found));
         if lines.is_empty() { "this run has no steps yet".to_string() } else { lines.join("\n") }
     });

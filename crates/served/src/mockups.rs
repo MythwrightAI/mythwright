@@ -43,11 +43,11 @@ pub use crate::ways::Ways;
 use crate::ways::{self, Kind};
 
 /// The mockup known by `id`, for someone who may read it: its collection
-/// and its folder, from the top of its project.
+/// and its folder, from the top of its project. One they do not open is
+/// refused as one that is not there.
 pub async fn mockup(studio: &Studio, who: &Principal, id: &str) -> Result<(Collection, String)> {
     who.require("records:read")?;
-    let (collection, _) = studio.collections.record(id).await?;
-    collection.open_to(who)?;
+    let (collection, _) = studio.collections.record_for(id, who).await?;
     let name = name_of(&collection, id).filter(|_| collection.store == Store::Mockups).ok_or_else(|| {
         Error::not_found(format!(
             "`{id}` is not a mockup: it is a record of `{}`, which has no page to show",

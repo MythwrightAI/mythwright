@@ -450,3 +450,72 @@ async fn the_event_closing_a_table_already_refuses_its_inbox_changes() {
         );
     }
 }
+
+pub(crate) async fn grace(rig: &Rig) -> Person {
+    let token = crate::opening::given_a(rig).await;
+    let (status, me) = rig.call(Method::GET, "/api/me", Some(&token), None).await;
+    assert_eq!(status, StatusCode::OK);
+    kept::wants(rig, &token, &["following", "named"]).await;
+    Person { token, actor: format!("user:{}", me["account"]["id"].as_str().unwrap()) }
+}
+
+pub(crate) async fn membership(rig: &Rig, grace: &Person, project: &str, method: Method) {
+    let path = format!("/api/projects/{project}/members/{}", grace.actor);
+    let (status, said) = rig.call(method, &path, Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+}
+
+async fn message(rig: &Rig, project: &str) {
+    let name = format!("news-{project}");
+    rig.send("/api/channels", json!({"name":name,"project":project})).await;
+    rig.send(&format!("/api/channels/{name}/messages"), json!({"body":"shipment"})).await;
+}
+
+#[tokio::test]
+async fn following_an_unopened_project_answers_as_for_a_missing_one() {
+    let rig = Rig::new().await;
+    let grace = grace(&rig).await;
+    for thing in ["nowhere", "b"] {
+        let body = json!({"kind":"project","thing":thing});
+        let (status, answer) = rig.call(Method::POST, "/api/following", Some(&grace.token), Some(body)).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{answer}");
+        assert_eq!(
+            answer,
+            json!({"error":{"kind":"not_found","message":format!("there is no project `{thing}`")}})
+        );
+    }
+    follows(&rig, &grace, "project", "a", json!({})).await;
+    // Both messages are in the same journal. Wait for the listener to pass the first.
+    message(&rig, "b").await;
+    message(&rig, "a").await;
+    told(&rig, 0, &grace.actor, "following", "project:a", 1).await;
+    let seen = lines(&rig, &grace.token, "following").await;
+    assert_eq!(seen.len(), 1, "{seen:?}");
+    assert_eq!(seen[0]["place"], "project:a");
+}
+
+#[tokio::test]
+async fn leaving_a_project_hides_the_follow_and_the_line_and_its_changes() {
+    let rig = Rig::new().await;
+    let grace = grace(&rig).await;
+    follows(&rig, &grace, "project", "a", json!({})).await;
+    message(&rig, "a").await;
+    told(&rig, 0, &grace.actor, "following", "project:a", 1).await;
+    let line = lines(&rig, &grace.token, "following").await.pop().unwrap();
+    assert_eq!(changes(&rig, &grace.token, &line).await.len(), 1);
+    membership(&rig, &grace, "a", Method::DELETE).await;
+    let path = format!("/api/inbox/{}", id(&line));
+    for one in [path.clone(), format!("{path}/changes")] {
+        let (status, answer) = rig.call(Method::GET, &one, Some(&grace.token), None).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{answer}");
+        assert_eq!(answer["error"]["kind"], "inbox_closed");
+    }
+    for (path, key) in [("/api/inbox", "lines"), ("/api/following", "following")] {
+        let (status, answer) = rig.call(Method::GET, path, Some(&grace.token), None).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        assert_eq!(answer[key], json!([]), "{answer}");
+        if key == "lines" {
+            assert_eq!(answer["unread"], 0);
+        }
+    }
+}

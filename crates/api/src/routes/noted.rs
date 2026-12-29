@@ -10,7 +10,7 @@
 use axum::extract::{Path, State};
 use axum::routing::get;
 use axum::{Json, Router};
-use kernel::Error;
+use kernel::{Error, Principal};
 use serde_json::{Value, json};
 
 use crate::http::ApiResult;
@@ -20,15 +20,14 @@ pub(super) fn routes() -> Router<App> {
     Router::new().route("/notes", get(all)).route("/notes/{member}", get(read).put(keep).delete(clear))
 }
 
-/// Whom `word` names, as an actor: one as it is written, else a person's handle or email or an agent's name.
-async fn member_of(app: &App, word: &str) -> Result<String, Error> {
+/// Whom `word` names, as an actor: one as it is written, else a person's handle or email or the name of an agent `who`
+/// is shown. One written whole is not looked for, whoever it is.
+async fn member_of(app: &App, word: &str, who: &Principal) -> Result<String, Error> {
     let word = word.trim();
     if word.starts_with("user:") || word.starts_with("agent:") {
         return Ok(word.to_string());
     }
-    let agents: Vec<String> = app.agents.slots().await?.into_iter().map(|slot| slot.name).collect();
-    let accounts = app.studio.identity.accounts().await?;
-    studio::handle::assignee(word, &agents, &accounts).map_err(Error::invalid)
+    app.agents.somebody(word, who).await
 }
 
 /// Every note the asker keeps: `{ "notes": [{ "member": ..., "note": ..., "nth": ..., "changed": ... }] }`.
@@ -39,7 +38,7 @@ async fn all(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> 
 /// The asker's note on a member: `{ "member": "user:..", "note": null, "nth": 0, "changed": null }` where they keep none.
 async fn read(State(app): State<App>, Auth(who): Auth, Path(member): Path<String>) -> ApiResult<Json<Value>> {
     who.require(studio::noted::READ)?;
-    let member = member_of(&app, &member).await?;
+    let member = member_of(&app, &member, &who).await?;
     Ok(Json(json!(app.studio.noted.of(&who, &member).await?)))
 }
 
@@ -54,7 +53,7 @@ async fn keep(
     let Some(note) = body.get("note").and_then(Value::as_str) else {
         return Err(Error::invalid("Say what the note says: `{ \"note\": \"...\" }`.").into());
     };
-    let member = member_of(&app, &member).await?;
+    let member = member_of(&app, &member, &who).await?;
     Ok(Json(json!(app.studio.noted.keep(&who, &member, note).await?)))
 }
 
@@ -66,7 +65,7 @@ async fn clear(
     Path(member): Path<String>,
 ) -> ApiResult<Json<Value>> {
     who.require(studio::noted::WRITE)?;
-    let member = member_of(&app, &member).await?;
+    let member = member_of(&app, &member, &who).await?;
     let (note, cleared) = app.studio.noted.clear(&who, &member).await?;
     Ok(Json(json!({ "member": note.member, "note": null, "nth": 0, "changed": null, "cleared": cleared })))
 }

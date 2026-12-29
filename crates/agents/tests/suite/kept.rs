@@ -43,11 +43,23 @@ pub(crate) fn person(id: &str) -> Principal {
 async fn kept() -> (Rig, studio::Channel) {
     let rig = Rig::holding(walls()).await;
     rig.agent("builder", "fake").await;
+    in_a_workspace(&rig).await;
     let mira = person("mira");
     let kept = rig.studio.channels.create_kept("Pay review", None, "who is paid what", &mira).await.unwrap();
     let into = SlotSpec { name: "builder".into(), channel: Some(kept.id.clone()), ..SlotSpec::default() };
     rig.agents.ensure(into, &mira).await.unwrap();
     (rig, kept)
+}
+
+/// Gives the rig the workspace a factory has once somebody owns it, the agents there are in it as they would be: a
+/// channel made from then is its own.
+pub(crate) async fn in_a_workspace(rig: &Rig) {
+    rig.studio.workspaces.settle(Some("Mira")).await.unwrap();
+}
+
+/// What the agent `name` acts as, opening what it opens now.
+pub(crate) async fn acting(rig: &Rig, name: &str) -> Principal {
+    rig.agents.principal_of(&rig.agents.slot(name).await.unwrap())
 }
 
 /// What a refusal says, with what was asked for taken out of it.
@@ -58,7 +70,7 @@ pub(crate) fn said(refused: &Error, asked: &str) -> (ErrorKind, String) {
 /// Whether the agent's own key reads `channel` just now: and where it
 /// does not, that it is answered as for a channel that is not there.
 async fn opens(rig: &Rig, channel: &str) -> bool {
-    let builder = rig.agents.slot("builder").await.unwrap().principal();
+    let builder = acting(rig, "builder").await;
     let channels = &rig.studio.channels;
     match channels.may_read(channel, &builder).await {
         Ok(reader) => {

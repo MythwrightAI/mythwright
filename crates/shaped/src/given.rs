@@ -19,6 +19,11 @@ const INTERNAL: &[&str] = &["board", "docs"];
 /// Through which door the factory's own two projects are made: by the factory itself, as it begins (card 1462).
 const THROUGH: &str = "the factory, as it began";
 
+/// What the application project is called where it is made: the first that is free.
+fn application_names() -> [String; 2] {
+    [brand::DISPLAY.to_string(), format!("{} application", brand::DISPLAY)]
+}
+
 /// What the internal project is called where it is made, before a number.
 fn internal_name() -> String {
     format!("{} internal", brand::DISPLAY)
@@ -43,14 +48,15 @@ pub fn internal_kind(id: &str) -> bool {
 /// one (card 633).
 pub async fn would_make(shaped: &Shaped) -> Value {
     let studio = shaped.studio();
-    let state = shaped.state();
+    let (state, system) = (shaped.state(), Principal::system());
+    // Where that cannot be told, nothing is said of what one would be called.
     let application = match shaped.application() {
         Some(_) => None,
-        None => Some(free(shaped, &[brand::DISPLAY.to_string(), format!("{} application", brand::DISPLAY)])),
+        None => free(shaped, &application_names(), &system).await.ok(),
     };
     let internal = match state.internal.filter(|id| studio.projects.dir_of(id).is_some()) {
         Some(_) => None,
-        None => Some(free(shaped, &[internal_name()])),
+        None => free(shaped, &[internal_name()], &system).await.ok(),
     };
     let projects = studio.projects.list().await.unwrap_or_default();
     let like: Vec<&str> = projects
@@ -86,7 +92,7 @@ pub async fn give(shaped: &Shaped, by: &Principal, account: &str, internal: Opti
     let application = match shaped.application() {
         Some(application) => application,
         None => {
-            let name = free(shaped, &[brand::DISPLAY.to_string(), format!("{} application", brand::DISPLAY)]);
+            let name = free(shaped, &application_names(), by).await?;
             let mut files: Vec<(String, String)> =
                 shaped.shipped().into_iter().map(|part| (part.path, part.text)).collect();
             files.push(("README.md".to_string(), readme(&name)));
@@ -125,7 +131,7 @@ pub async fn give(shaped: &Shaped, by: &Principal, account: &str, internal: Opti
     let internal = match shaped.state().internal.filter(|id| studio.projects.dir_of(id).is_some()) {
         Some(internal) => internal,
         None => {
-            let name = free(shaped, &[internal_name()]);
+            let name = free(shaped, &[internal_name()], by).await?;
             let app_name = studio.projects.get(&application).await.map(|project| project.name)?;
             let files = vec![("docs/overview.md".to_string(), overview(&app_name, &name))];
             let (project, _) = studio
@@ -153,15 +159,26 @@ pub async fn give(shaped: &Shaped, by: &Principal, account: &str, internal: Opti
     Ok(said)
 }
 
-/// The first of `names` that no project is called, or the last with the
-/// first number after it that none is.
-fn free(shaped: &Shaped, names: &[String]) -> String {
-    let taken = |name: &str| shaped.studio().projects.dir_of(&kernel::text::slug(name)).is_some();
-    if let Some(name) = names.iter().find(|name| !taken(name)) {
-        return name.clone();
+/// The first of `names` a project can be made with by `by`, or the last
+/// with the first number after it that one can: asked as making one asks
+/// it, so that a name it would be refused, as one in the Trash is, is
+/// passed over and not refused at every start.
+async fn free(shaped: &Shaped, names: &[String], by: &Principal) -> Result<String> {
+    let projects = &shaped.studio().projects;
+    for name in names {
+        if projects.is_free(name, by).await? {
+            return Ok(name.clone());
+        }
     }
     let last = names.last().cloned().unwrap_or_else(|| brand::DISPLAY.to_string());
-    (2..).map(|nth| format!("{last} {nth}")).find(|name| !taken(name)).unwrap_or(last)
+    let mut nth = 2;
+    loop {
+        let name = format!("{last} {nth}");
+        if projects.is_free(&name, by).await? {
+            return Ok(name);
+        }
+        nth += 1;
+    }
 }
 
 /// Gives `project` what is `named` of what a project may start with, as

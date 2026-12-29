@@ -41,6 +41,7 @@ pub struct App {
 }
 
 pub struct Inner {
+    pub(crate) pairing: crate::routes::pairing::Queue,
     pub journal: Journal,
     pub engine: Engine,
     /// What is asked of comparisons, which the engine asks too.
@@ -164,6 +165,7 @@ impl App {
         let settings = settings::Settings::new(&studio).naming(&engine);
         let storage = storage::Storage::new(journal.clone(), studio.projects.clone(), place.data.clone());
         let inner = Inner {
+            pairing: Default::default(),
             journal,
             engine,
             comparisons,
