@@ -15,7 +15,9 @@
 //! A packed run in a list is asked of by that event as its archive keeps
 //! it, and never by its row's, from which packing takes what says whose it
 //! was (`runs::handed::Places::whole_for`, card 1869). So it says the same
-//! to the same reader whole or packed, listed or alone.
+//! to the same reader whole or packed, listed or alone. The rounds of a
+//! pipeline (`/api/fills`) are asked of the same way ([`ToldRounds`], card
+//! 1909), those that are shown and no others.
 //!
 //! Every route that hands a run out hands it out through [`run`] or
 //! [`runs`], and a step's log is read only where [`Inner::tells_of`]
@@ -65,7 +67,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use kernel::{Error, Principal, PrincipalKind};
+use kernel::{BoxFut, Error, Principal, PrincipalKind};
 use runner::RunInfo;
 use serde_json::{Value, json};
 use talk::kept::EVERYTHING;
@@ -97,14 +99,32 @@ fn reads_what_is_left(who: &Principal) -> bool {
     session && who.can(EVERYTHING) && who.holds_all()
 }
 
+/// The rounds of a pipeline as `.1` is told them ([`Inner::told_of`]).
+pub struct ToldRounds<'a>(pub &'a Inner, pub &'a Principal);
+
+impl settings::fills::Told for ToldRounds<'_> {
+    fn whole<'a>(&'a self, rounds: &'a [&'a RunInfo]) -> BoxFut<'a, HashSet<String>> {
+        Box::pin(self.0.told_of(self.1, rounds))
+    }
+}
+
 impl Inner {
-    /// Whether `who` may be told the event that set `run` off, where one
-    /// did, by that event as `run` has it in hand. What cannot be read is
-    /// not taken for nothing having been said: nobody is told it. The row of
-    /// a packed run keeps it without its data, and does not say whose it
-    /// was: [`Inner::tells_of`] and [`runs`] ask by its archive.
-    pub fn told_of(&self, who: &Principal, run: &RunInfo) -> bool {
-        whole_for(run, |event| self.may_hear(who, event))
+    /// Which of `runs`, the rounds of a pipeline as their rows, `who` may be
+    /// told the event that set off, where one did: by that event as the row
+    /// has it, and of a packed run, whose row does not say whose it was, as
+    /// its archive keeps it (`Places::whole_for`, card 1909). A packed run
+    /// that does not read back is told to nobody. Only the event is asked
+    /// for here, not where the steps acted: that is [`Inner::tells_of`] and
+    /// [`runs`], which judge each run that is handed out itself.
+    async fn told_of(&self, who: &Principal, runs: &[&RunInfo]) -> HashSet<String> {
+        let packed = runs.iter().copied().filter(|run| run.archived.is_some());
+        let places = self.engine.places(packed).await.unwrap_or_default();
+        let hears = |event: &kernel::Event| self.may_hear(who, event);
+        let whole = runs.iter().filter(|run| match places.get(&run.id) {
+            Some(places) => places.why.is_none() && places.whole_for(run, hears),
+            None => run.archived.is_none() && whole_for(run, hears),
+        });
+        whole.map(|run| run.id.clone()).collect()
     }
 
     /// Whether `who` reads all of `run`: may be told the event that set it
