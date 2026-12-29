@@ -163,8 +163,11 @@ async fn a_hidden_version_somebody_hands_a_pipeline_by_hand_is_refused_as_one_no
         let lines = inbox["lines"].as_array().unwrap();
         assert!(lines.iter().any(|line| line["says"] == hidden.as_str()), "{inbox}");
 
+        let mark = rig.mark();
         let nobodys = by_hand(&rig, &grace, "yard", pipeline, &nobodys).await;
         assert_eq!(hidden.replace("soup-1", "soup-9"), why(&nobodys, "recipe@soup-9"), "{pipeline}");
+        // Told too before the next is asked for, whose own line would otherwise be taken for this one come late.
+        rig.event("inbox.told", |event| event.seq > mark).await;
     }
     assert_eq!(begun(&rig, |name| SHIPS.contains(&name)).await, before, "something was begun");
     assert_eq!(rig.count_of("pipeline.fired").await, 0);
