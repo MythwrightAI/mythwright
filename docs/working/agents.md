@@ -1033,8 +1033,11 @@ placed. A turn's brief says its limit (`brief/memory.md`).
 - **A git that may write is started through `hosting::written::ready`** (card
   1894), as `Place::run_with` and `shaped::committed` do. It looks for links
   where git keeps its files, and starts git behind a wall that lets it write only
-  in the repository and the folder it works in (`security.md`, *The daemon's git
-  writes in no file outside the repository*).
+  in the repository and the folder it works in (`security.md`, *Behind its wall
+  the daemon's git writes in no file outside the repository*).
+  - It is told the project, and goes by the names of the worktree, its part and
+    the repository, never by where a link in the place of one leads. Whether
+    there is a wall for it at all is `written::can`.
   - What only reads is listed in `kernel::git` (`READS`). A new word that is not
     there is taken to write.
   - Behind that wall `.git/worktrees`, `.lanes` and `.builds` are only there to

@@ -62,8 +62,13 @@ pub const STANDIN: &str = env!("CARGO_BIN_EXE_hosting-standin");
 #[cfg(unix)]
 pub fn system_walls() -> hosting::Walls {
     hosting::wall::opens::opened_by(std::path::Path::new(STANDIN));
-    hosting::Walls::system()
+    held_here::as_said(hosting::Walls::system())
 }
+
+/// Where the system's walls may not be passed over (`crates/hosting/standin/walls.rs`).
+#[cfg(unix)]
+#[path = "../../standin/walls.rs"]
+mod held_here;
 
 pub struct Rig {
     pub engine: Engine,

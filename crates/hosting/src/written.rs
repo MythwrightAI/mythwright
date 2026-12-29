@@ -13,8 +13,9 @@
 //!   it always has, since it goes by the person's settings and their filters,
 //!   and may write only in the repository and that folder. What git itself goes
 //!   by there (its settings, its hooks, where the repository is) is only read
-//!   too, so that no link inside the repository leads there either. A program
-//!   that is still at work gains nothing by putting a link back.
+//!   too, so that no link inside the repository leads there either. It is made as
+//!   every wall is ([`Walls::held_over_the_device`]), so a program that is still at work gains
+//!   nothing by putting a link back, before the start or as the wall is made.
 //! - **Each place is looked at just before.** A link where git keeps a file is
 //!   a program's: git makes none. It is taken away and the work goes on, and
 //!   whoever asked is told, to say so. Where a person may have made one (the
@@ -31,7 +32,7 @@
 use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
 use std::path::{Component, Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
 use std::sync::Mutex;
 
 use kernel::git::{self, BUILDS};
@@ -39,7 +40,10 @@ use kernel::whole;
 
 use crate::Walls;
 use crate::opened::{Folder, Is};
-use crate::repository::{COMMON, FOLDERS, LANES, PARTS, asked_in, common_of, is_file};
+use crate::repository::{COMMON, FOLDERS, LANES, PARTS, asked_in, common_of, is_file, led_elsewhere};
+use crate::wall::apart::plain;
+use crate::wall::device::May;
+use crate::wall::opens::SAYS;
 
 /// Git as it is to be started, once what it would write through was looked at.
 pub struct Ready {
@@ -53,37 +57,48 @@ pub struct Ready {
     pub unheld: Option<String>,
 }
 
-/// `git`, which is asked `asked` in `dir` and has been told so, to be started
-/// so that it writes nowhere but there; why it is not to be started at all,
-/// where a link is in the way that nobody but a person takes away. `signs`
-/// says that the person's settings have commits signed.
-pub fn ready(walls: &Walls, dir: &Path, git: Command, asked: &[&str], signs: bool) -> Result<Ready, String> {
-    let plain = |git, taken, unheld| Ready { git, held: false, taken, unheld };
-    let there = git::writes(asked).then(|| Written::of(dir)).flatten();
-    // Where there is no repository git says so itself.
-    let Some(there) = there else { return Ok(plain(git, Vec::new(), None)) };
-    let (holder, unheld) = match walls {
-        _ if git::reaches_out(asked) || (signs && git::makes_commits(asked)) => (None, None),
-        Walls::Open => (None, None),
-        Walls::Held(holder) => match can(holder) {
-            Ok(()) => (Some(holder), None),
-            Err(why) => (None, Some(why)),
-        },
+/// `git`, which is asked `asked` in `dir` of `project` and has been told so, to
+/// be started so that it writes nowhere but there; why it is not to be started
+/// at all, where a link is in the way that nobody but a person takes away.
+/// `signs` says that the person's settings have commits signed.
+pub fn ready(
+    walls: &Walls,
+    project: &Path,
+    dir: &Path,
+    git: Command,
+    asked: &[&str],
+    signs: bool,
+) -> Result<Ready, String> {
+    if !git::writes(asked) {
+        return Ok(Ready { git, held: false, taken: Vec::new(), unheld: None });
+    }
+    let there = Written::of(project, dir)?;
+    let alone = git::reaches_out(asked) || (signs && git::makes_commits(asked));
+    let holds = match walls {
+        Walls::Held(_) if !alone => Some(can(walls)),
+        _ => None,
     };
-    let taken = there.look(asked, holder.is_none())?;
-    Ok(match holder {
-        Some(holder) => {
-            Ready { git: there.behind(holder, &git, git::lists(asked)), held: true, taken, unheld: None }
-        }
-        None => plain(git, taken, unheld),
-    })
+    // Only what the system cannot hold leaves the look alone. What could not be
+    // planned here is no reason to: a program at work may have seen to that.
+    let behind = (holds == Some(Ok(()))).then(|| match &there {
+        Some(there) => there.behind(walls, &git, git::lists(asked)),
+        // Git says itself that there is no repository, and has none to write in
+        // where one is put there just then.
+        None => behind(walls, Vec::new(), &git),
+    });
+    let behind = behind.transpose().map_err(|why| unmade(&why))?;
+    let taken = there.map_or(Ok(Vec::new()), |there| there.look(asked, behind.is_none()))?;
+    let unheld = holds.and_then(Result::err);
+    Ok(Ready { held: behind.is_some(), git: behind.unwrap_or(git), taken, unheld })
 }
 
-/// Whether the index of the worktree at `dir` is git's own file: through a link
-/// it would read, and then write, whatever that leads to. Asked before anything
-/// is, since git's own words for what it reads there say nothing of a link.
-pub fn has_its_index(dir: &Path) -> Result<(), String> {
-    let Some(there) = Written::of(dir) else { return Ok(()) };
+/// Whether the index of the worktree at `dir` of `project` is git's own file:
+/// through a link it would read, and then write, whatever that leads to. Asked
+/// before anything is, since git's own words for what it reads there say nothing
+/// of a link.
+pub fn has_its_index(project: &Path, dir: &Path) -> Result<(), String> {
+    // Where git is led elsewhere, only what writes is refused for it (`ready`).
+    let Ok(Some(there)) = Written::of(project, dir) else { return Ok(()) };
     let index = there.own.join("index");
     if !index.is_symlink() {
         return Ok(());
@@ -119,40 +134,112 @@ impl Drop for Ends {
     }
 }
 
-/// Whether the system holds a wall of this kind, and why not: tried once with
-/// each holder. It is not the wall a program is held behind (`Walls::can`):
-/// everything on the device is in it, and has to be let be shown only to read.
-fn can(holder: &Path) -> Result<(), String> {
+/// Whether the system holds a wall of this kind, and in a sentence why not. It
+/// is not the wall a program is held behind (`Walls::can`), and may be refused
+/// where that one is held: every mount of the device is in it, and has to be let
+/// be shown only to read. One that cannot be (which a holder from 0.12.0 on stops
+/// at) leaves the look alone, for every git here. So the shape that is used is
+/// tried, with git itself, once for each holder: first as the daemon starts
+/// (`Hosting::tries_its_walls`).
+pub fn can(walls: &Walls) -> Result<(), String> {
+    walls.can()?;
+    let Walls::Held(holder) = walls else { return Ok(()) };
     static TRIED: Mutex<BTreeMap<PathBuf, Result<(), String>>> = Mutex::new(BTreeMap::new());
     let mut tried = TRIED.lock().expect("walls lock");
     if let Some(known) = tried.get(holder) {
         return known.clone();
     }
-    let ran =
-        Command::new(holder).args(ONLY_READ).args(["--", "/bin/sh", "-c", ":"]).stdin(Stdio::null()).output();
-    let found = match ran {
-        Ok(ran) if ran.status.success() => Ok(()),
-        Ok(ran) => {
-            let said = String::from_utf8_lossy(&ran.stderr);
-            Err(said
-                .lines()
-                .find(|line| !line.trim().is_empty())
-                .unwrap_or("it gave no reason")
-                .trim()
-                .to_string())
-        }
-        Err(err) => Err(format!("`{}` could not be started: {err}", holder.display())),
-    };
-    tried.insert(holder.to_path_buf(), found.clone());
+    let found = tries(walls).map_err(|why| {
+        format!(
+            "`{}` holds other walls here, and could not show the whole device only to read: {why}",
+            holder.display()
+        )
+    });
+    tried.insert(holder.clone(), found.clone());
     found
 }
 
-/// The whole device, to read; and devices of its own, with a place for what is
-/// not kept, since the system's own is not to be written.
-const ONLY_READ: [&str; 5] = ["--ro-bind", "/", "/", "--dev", "/dev"];
+/// Asks git which it is behind such a wall, with a folder to change and a file
+/// in it only to read. Nothing is written there.
+fn tries(walls: &Walls) -> Result<(), String> {
+    let own = crate::proc::program().and_then(|own| whole::whole(own).ok());
+    let mut lays = Vec::new();
+    if let Some((own, folder)) = own.as_ref().and_then(|own| Some((own, own.parent()?))) {
+        lays.push((May::Change, folder.to_path_buf()));
+        lays.push((May::Read, own.clone()));
+    }
+    let mut trial = behind(walls, lays, &git::asking_version())?;
+    let ran = trial.output().map_err(|err| format!("it could not be started: {err}"))?;
+    if ran.status.success() {
+        return Ok(());
+    }
+    let said = String::from_utf8_lossy(&ran.stderr);
+    let why = said.lines().map(str::trim).find(|line| !line.is_empty()).unwrap_or("it gave no reason");
+    Err(plain(why).into_owned())
+}
 
-/// Where that place is, behind the wall.
-const SCRATCH: &str = "/dev/shm";
+/// Where there is a place for what is not kept, behind the wall, and the
+/// variable that says so: the system's own is not to be written.
+pub const SCRATCH: (&str, &str) = ("TMPDIR", "/dev/shm");
+
+/// What starts `git` behind a wall that shows the whole device to read, and
+/// `lays` over it, each as it is said.
+fn behind(walls: &Walls, lays: Vec<(May, PathBuf)>, git: &Command) -> Result<Command, String> {
+    let from = git.get_current_dir().map(Path::to_path_buf).or_else(|| std::env::current_dir().ok());
+    let words = walls.held_over_the_device(lays, from)?;
+    let mut held = Command::new(&words[0]);
+    held.args(&words[1..]).arg(git.get_program()).args(git.get_args());
+    for (name, value) in git.get_envs() {
+        match value {
+            Some(value) => held.env(name, value),
+            None => held.env_remove(name),
+        };
+    }
+    held.env(SCRATCH.0, SCRATCH.1);
+    // What `kernel::git` says of every git, which cannot be read back from one.
+    held.stdin(Stdio::null());
+    crate::group::leads(&mut held);
+    Ok(held)
+}
+
+/// Why git was never asked, where what was started behind a wall (`held`) ended
+/// as `ran` for want of it: something it shows went, or another was put in its
+/// place. What it ended with is then no answer of git's.
+pub fn never_asked(ran: &Output) -> Option<String> {
+    let said = String::from_utf8_lossy(&ran.stderr);
+    let line = said.lines().map(str::trim).find(|line| !line.is_empty())?;
+    if ran.status.code() != Some(1) || ![SAYS, HOLDER_SAYS].iter().any(|says| line.starts_with(says)) {
+        return None;
+    }
+    Some(unmade(&plain(line)))
+}
+
+fn unmade(why: &str) -> String {
+    format!(
+        "git was not asked, and nothing was changed: the wall it writes behind could not be made ({why}). As far as \
+         can be told, another program at work was changing something in the repository just then: ask again once that \
+         has ended"
+    )
+}
+
+/// How the words of what holds a wall begin.
+const HOLDER_SAYS: &str = "bwrap: ";
+
+/// What is said beside git's own words where it, or what it started, was refused
+/// to write behind the wall: the system says only that it may not.
+pub const ELSEWHERE: &str = "The daemon's git, and a filter or a merge driver that it starts, may write only in the \
+                             repository and in the folder it works in; anywhere else is `Read-only file system` to \
+                             them. Have what was to write elsewhere keep that in the repository. For a store of large \
+                             files, take the setting that moves it (`lfs.storage`) out of your git settings: its \
+                             default place is inside the repository";
+
+/// Whether something `ran` behind the wall was refused so, by what was said:
+/// also where git ended well, having gone on without it.
+pub fn was_elsewhere(ran: &Output) -> bool {
+    let refused =
+        |said: &[u8]| String::from_utf8_lossy(said).to_ascii_lowercase().contains("read-only file system");
+    refused(&ran.stderr) || refused(&ran.stdout)
+}
 
 /// The files git writes where they are, or beside which it writes one that
 /// takes their place wherever they lead, in a worktree's part and in a
@@ -208,6 +295,16 @@ const A_PERSONS: &[(&str, bool)] = &[
     ("shallow", false),
 ];
 
+/// Where `dir` is a card's worktree of `project` or a build's, or in one: the
+/// project, whole, and the way there from its top, as it is named.
+fn placed<'a>(project: &Path, dir: &'a Path) -> Option<(PathBuf, &'a Path)> {
+    let within = dir.strip_prefix(project).ok()?;
+    if ![LANES, BUILDS].iter().any(|all| within.starts_with(all)) {
+        return None;
+    }
+    Some((whole::whole(project).ok()?, within))
+}
+
 /// Where git asked in a folder writes. All of it is whole paths.
 struct Written {
     /// The folder git was asked in.
@@ -221,23 +318,54 @@ struct Written {
 }
 
 impl Written {
-    fn of(dir: &Path) -> Option<Written> {
-        let dir = whole::whole(dir).ok()?;
-        let (top, own) = asked_in(&dir)?;
-        Some(Written { top, own: whole::whole(&own).ok()?, common: common_of(&dir)?, dir })
+    /// Those of git asked in `dir`, for `project`; nothing where no repository is
+    /// found, and why it is not to be asked, where it is led to another than the
+    /// project's.
+    ///
+    /// A worktree, its part and the repository are given by their own names, and
+    /// not by where those lead: a link in the place of one, there as this looks,
+    /// would else be taken for the place itself, and shown to be written.
+    fn of(project: &Path, dir: &Path) -> Result<Option<Written>, String> {
+        let placed = placed(project, dir);
+        let whole = |at: &Path| whole::whole(at).ok();
+        let named = |at: &Path| Some(whole(at.parent()?)?.join(at.file_name()?));
+        let Some(dir) = placed.as_ref().map(|(project, within)| project.join(within)).or_else(|| whole(dir))
+        else {
+            return Ok(None);
+        };
+        let Some((top, found)) = asked_in(&dir) else { return Ok(None) };
+        let its_own = top.join(".git");
+        if found == its_own && found.is_symlink() {
+            return Err(format!(
+                "`{}` is a link, and has to be the folder of the repository, or the file in which git says where that \
+                 is: the daemon's git would write wherever it leads. Put the folder itself in its place",
+                found.display()
+            ));
+        }
+        // Gone by what is written there alone, which only git writes, and by nothing that may be another the next
+        // moment. In `modules` are repositories, of which one can be called so.
+        let of = found.parent().filter(|list| found != top && list.ends_with(PARTS)).and_then(Path::parent);
+        let (own, common) =
+            match (of.filter(|of| !of.ends_with("modules")).and_then(named), found.file_name()) {
+                (Some(common), Some(name)) => (Some(common.join(PARTS).join(name)), Some(common)),
+                _ if found == its_own || !found.join(COMMON).exists() => (named(&found), named(&found)),
+                _ => (named(&found), common_of(&dir)),
+            };
+        let (Some(own), Some(common)) = (own, common) else { return Ok(None) };
+        let projects = placed.as_ref().map(|(project, _)| common_of(project));
+        let its = projects.is_none_or(|own| own.is_some_and(|own| whole::same(&own, &common)));
+        if !its || !own.starts_with(&common) {
+            let place = placed.map_or(&*top, |(_, within)| within);
+            return Err(led_elsewhere(&place.display().to_string(), &found));
+        }
+        Ok(Some(Written { dir, top, own, common }))
     }
 
     /// What starts `git` so that it may write only here. Where it writes the
     /// list of worktrees (`lists`) that is its to change, with the folders they
     /// are in; and otherwise neither is, but for its own part.
-    fn behind(&self, holder: &Path, git: &Command, lists: bool) -> Command {
-        let mut held = Command::new(holder);
-        held.args(ONLY_READ);
-        let mut bind = |how: &str, at: &Path| {
-            held.arg(how).arg(at).arg(at);
-        };
-        bind("--bind", &self.top);
-        bind("--bind", &self.common);
+    fn behind(&self, walls: &Walls, git: &Command, lists: bool) -> Result<Command, String> {
+        let mut lays = vec![(May::Change, self.top.clone()), (May::Change, self.common.clone())];
         let common = |name: &&str| self.common.join(name);
         let mut read: Vec<PathBuf> = ["config", COMMON, "config.worktree"].iter().map(common).collect();
         read.extend(FOLDERS.iter().map(common));
@@ -246,32 +374,15 @@ impl Written {
             // What is worked there is another git's, asked there.
             read.extend([LANES, BUILDS].map(|worktrees| self.dir.join(worktrees)));
         }
-        // One that is a link is looked behind: what it leads to is what git goes by.
-        for at in read.iter().filter_map(|at| whole::whole(at).ok()) {
-            bind("--ro-bind-try", &at);
-        }
+        // One that is not there is left out, and one that is a link is looked
+        // behind: what it leads to is what git goes by.
+        lays.extend(read.iter().filter_map(|at| Some((May::Read, whole::whole(at).ok()?))));
         if self.own != self.common && !lists {
-            bind("--bind", &self.own);
-            for says in [COMMON, "gitdir", "config.worktree"].map(|says| self.own.join(says)) {
-                if is_file(&says) {
-                    bind("--ro-bind-try", &says);
-                }
-            }
+            lays.push((May::Change, self.own.clone()));
+            let says = [COMMON, "gitdir", "config.worktree"].map(|says| self.own.join(says));
+            lays.extend(says.into_iter().filter(|says| is_file(says)).map(|says| (May::Read, says)));
         }
-        held.args(["--setenv", "TMPDIR", SCRATCH, "--"]).arg(git.get_program()).args(git.get_args());
-        for (name, value) in git.get_envs() {
-            match value {
-                Some(value) => held.env(name, value),
-                None => held.env_remove(name),
-            };
-        }
-        if let Some(dir) = git.get_current_dir() {
-            held.current_dir(dir);
-        }
-        // What `kernel::git` says of every git, which cannot be read back from one.
-        held.stdin(Stdio::null());
-        crate::group::leads(&mut held);
-        held
+        behind(walls, lays, git)
     }
 
     /// Takes away each link that is where git keeps a file, and answers where

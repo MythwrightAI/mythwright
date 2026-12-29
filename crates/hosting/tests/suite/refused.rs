@@ -250,9 +250,9 @@ fn a_program_that_began_and_says_what_the_holder_would_is_never_taken_for_one_th
 fn a_start_whose_wall_was_not_whole_with_nothing_gone_was_raced_and_no_private_place_is_named() {
     let project = Project::with(&["shop-1"]);
     let (_, marked) = project.planned("shop-1");
-    let name = kernel::id::secret();
+    let (given, put) = (kernel::id::secret(), kernel::id::secret());
     let said = format!(
-        "bwrap: Can't bind mount /oldroot/given/{name}/12 on /newroot/put/{name}/3/.tool/sign-in: No such file\n"
+        "bwrap: Can't bind mount /oldroot/given/{given} on /newroot/put/{put}/.tool/sign-in: No such file\n"
     );
     let Some(Refused::Raced(plain)) = marked.refused(Some(1), &said) else { panic!("it began") };
     let place = "<a folder it is shown>";

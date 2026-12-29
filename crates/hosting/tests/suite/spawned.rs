@@ -93,10 +93,10 @@ const STARTED: &[(&str, usize, For, &str)] = &[
     ),
     (
         "crates/hosting/src/written.rs",
-        2,
+        1,
         For::Factory,
-        "the wall the daemon's git writes behind: tried once, and started with the git `kernel::git` made and \
-         what that was told",
+        "the wall the daemon's git writes behind: started with the git `kernel::git` made and what that was \
+         told, and tried once with the version asked of git",
     ),
     (
         "crates/hosting/src/memory.rs",

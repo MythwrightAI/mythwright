@@ -209,12 +209,19 @@ async fn fleet(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>
     // Whether a wall can be held around what is started here: asked of
     // the system the first time, which takes a moment, and kept.
     let walls = app.hosting.walls();
-    let held = tokio::task::spawn_blocking(move || match walls {
-        hosting::Walls::Open => json!({ "held": false, "open": true }),
-        walls => match walls.can() {
+    let held = tokio::task::spawn_blocking(move || {
+        let said = |can: Result<(), String>| match can {
             Ok(()) => json!({ "held": true }),
             Err(why) => json!({ "held": false, "why": why }),
-        },
+        };
+        let mut held = match walls {
+            hosting::Walls::Open => json!({ "held": false, "open": true }),
+            _ => said(walls.can()),
+        };
+        // The daemon's own git has one of another kind, which a system may
+        // refuse where it holds an agent's.
+        held["git"] = said(hosting::written::can(&walls));
+        held
     });
     Ok(Json(json!({
         "device": {

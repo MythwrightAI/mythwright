@@ -31,6 +31,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 pub mod apart;
+pub mod device;
 pub mod laid;
 pub mod led;
 pub mod opens;

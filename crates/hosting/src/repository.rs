@@ -537,7 +537,7 @@ fn no_link(project: &Path, at: &Path, wanted: &str) -> Result<(), String> {
 }
 
 /// What is said of the worktree `place`, whose `.git` file leads git `to` what is not this repository's.
-fn led_elsewhere(place: &str, to: &Path) -> String {
+pub(crate) fn led_elsewhere(place: &str, to: &Path) -> String {
     format!(
         "`{place}/.git` leads git to `{}`, which is no worktree's part of this project's repository. Where the \
          project was moved by hand, have git write that file again (`git worktree repair {place}` in the project). \

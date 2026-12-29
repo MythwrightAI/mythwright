@@ -47,7 +47,7 @@ fn ran(walls: &Walls, dir: &Path, args: &[&str]) -> bool {
     let mut git = kernel::git::git(dir);
     git.args(args);
     let signs = kernel::git::makes_commits(args) && signs(dir);
-    let Ok(mut ready) = hosting::written::ready(walls, dir, git, args, signs) else { return false };
+    let Ok(mut ready) = hosting::written::ready(walls, dir, dir, git, args, signs) else { return false };
     let quiet = ready.git.stdout(Stdio::null()).stderr(Stdio::null());
     quiet.status().is_ok_and(|status| status.success())
 }

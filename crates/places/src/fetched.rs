@@ -120,7 +120,7 @@ async fn every_remote() -> Vec<&'static str> {
 async fn reach(dir: &Path, asked: &[&str]) -> Result<(Said, Vec<String>), Error> {
     let mut command = git::git(dir);
     command.args(asked);
-    let ready = hosting::written::ready(&hosting::Walls::Open, dir, command, asked, false)
+    let ready = hosting::written::ready(&hosting::Walls::Open, dir, dir, command, asked, false)
         .map_err(Error::unavailable)?;
     Ok((answer(ready.git, asked, FETCHING).await?, ready.taken))
 }

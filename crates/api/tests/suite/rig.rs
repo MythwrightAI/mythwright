@@ -115,8 +115,12 @@ pub const STANDIN: &str = env!("CARGO_BIN_EXE_api-standin");
 /// suite has of them, where a node is not told that it holds the usual ones.
 pub fn system_walls() -> api::Walls {
     hosting::wall::opens::opened_by(std::path::Path::new(STANDIN));
-    api::Walls::system()
+    held_here::as_said(api::Walls::system())
 }
+
+/// Where the system's walls may not be passed over (`crates/hosting/standin/walls.rs`).
+#[path = "../../../hosting/standin/walls.rs"]
+mod held_here;
 
 pub(crate) fn config(dir: &std::path::Path) -> Config {
     // A test may have its node hold the usual walls.

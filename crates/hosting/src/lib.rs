@@ -193,7 +193,8 @@ impl Hosting {
     /// the system allows and make the answer another until the next start.
     pub async fn tries_its_walls(&self) {
         let walls = self.walls();
-        let _ = tokio::task::spawn_blocking(move || walls.can()).await;
+        // And the one the daemon's own git writes behind, which shows more.
+        let _ = tokio::task::spawn_blocking(move || written::can(&walls)).await;
     }
 
     /// How walls are held on this device.

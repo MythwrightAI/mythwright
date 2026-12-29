@@ -1,6 +1,7 @@
 //! What the daemon's git may write (`hosting::written`): with a link put back
-//! right after the look, which is the moment a program at work has; wherever a
-//! project's repository is; and which git is behind a wall and which is not.
+//! right after the look, which is the moment a program at work has; with a place
+//! the wall lays swapped before it is made; wherever a project's repository is;
+//! and which git is behind a wall and which is not.
 #![cfg(unix)]
 
 use std::os::unix::fs::symlink;
@@ -10,7 +11,7 @@ use std::process::{Command, Output};
 use hosting::Walls;
 use hosting::written::{Ready, ready};
 
-use crate::walls::scratch;
+use crate::walls::{program, scratch};
 
 /// Git as the daemon asks it, told `asked`, as somebody who commits.
 fn told(dir: &Path, asked: &[&str]) -> Command {
@@ -38,8 +39,8 @@ fn repository(dir: &Path, name: &str) -> PathBuf {
 
 /// The system's wall, where it holds one.
 fn system() -> Option<Walls> {
-    let walls = Walls::system();
-    match walls.can() {
+    let walls = crate::system_walls();
+    match hosting::written::can(&walls) {
         Ok(()) => Some(walls),
         Err(why) => {
             println!("not played: this system holds no wall ({why})");
@@ -48,8 +49,13 @@ fn system() -> Option<Walls> {
     }
 }
 
+/// The project that the folder `dir` is of: a card's worktree, or its own top.
+fn project(dir: &Path) -> &Path {
+    dir.parent().filter(|all| all.ends_with(".lanes")).and_then(Path::parent).unwrap_or(dir)
+}
+
 fn readied(walls: &Walls, dir: &Path, asked: &[&str]) -> Ready {
-    ready(walls, dir, told(dir, asked), asked, false).unwrap()
+    ready(walls, project(dir), dir, told(dir, asked), asked, false).unwrap()
 }
 
 fn asks(walls: &Walls, dir: &Path, asked: &[&str]) -> Output {
@@ -141,6 +147,156 @@ fn a_link_put_back_after_the_look_is_written_through_nowhere_outside_and_in_noth
     assert!(stopped > 0, "nothing was led where it could have written");
 }
 
+/// What is tried here in the place of git, which writes wherever it is let: in
+/// each of the places it is told, as a file and in a folder.
+const WRITES: &str =
+    "for one; do echo written > \"$one\"; echo written > \"$one/made\"; done 2>/dev/null; echo ran";
+
+/// The wall is planned, and one of the places it lays is a link to the person's
+/// by the time it is started. What is started in git's place writes all it can,
+/// so that this goes by no file that git happens to write.
+#[test]
+fn a_place_swapped_for_a_link_once_the_wall_is_planned_shows_nothing_of_where_it_leads() {
+    let Some(walls) = system() else { return };
+    let dir = scratch("written-swapped");
+    let shop = repository(&dir, "shop");
+    git(&shop, &["worktree", "add", "--quiet", ".lanes/one"]);
+    let lane = shop.join(".lanes/one");
+    std::fs::create_dir_all(shop.join(".git/hooks")).unwrap();
+    let theirs = dir.join("theirs");
+    // With all in it that is laid in the shop, so that no wall fails for want of a place.
+    for own in ["folder", "folder/.git"].map(|own| theirs.join(own)) {
+        std::fs::create_dir_all(own.join("hooks")).unwrap();
+        std::fs::create_dir_all(own.join("worktrees/one")).unwrap();
+        for name in ["config", "worktrees/one/commondir", "worktrees/one/gitdir"] {
+            std::fs::write(own.join(name), "the person's own\n").unwrap();
+        }
+    }
+    std::fs::create_dir_all(theirs.join("folder/.lanes/one")).unwrap();
+    std::fs::write(theirs.join("file"), "the person's own\n").unwrap();
+    let stood = stands(&theirs);
+    let commit = &["commit", "--quiet", "--allow-empty", "-m", "Work"][..];
+    let list = &["worktree", "prune"][..];
+    let (mut harmed, mut unsaid) = (Vec::new(), Vec::new());
+    for (at, asked, names) in [
+        (
+            &lane,
+            commit,
+            &[
+                ".lanes/one",
+                ".git",
+                ".git/config",
+                ".git/hooks",
+                ".git/worktrees",
+                ".git/worktrees/one",
+                ".git/worktrees/one/commondir",
+                ".git/worktrees/one/gitdir",
+            ][..],
+        ),
+        (&shop, commit, &["", ".git", ".git/config", ".git/hooks", ".git/worktrees", ".lanes"]),
+        (&shop, list, &["", ".git", ".git/config", ".git/hooks"]),
+    ] {
+        // Led there from the top of the device, and from where the link is: what holds a wall
+        // follows each of the two in a way of its own.
+        for (name, from_there) in names.iter().flat_map(|name| [(name, false), (name, true)]) {
+            let place = if name.is_empty() { shop.clone() } else { shop.join(name) };
+            let to = theirs.join(if place.is_file() { "file" } else { "folder" });
+            let up = "../".repeat(Path::new(name).components().count());
+            let leads = match from_there {
+                true => Path::new(&up).join(to.strip_prefix(&dir).unwrap()),
+                false => to.clone(),
+            };
+            let mut tries = Command::new("/bin/sh");
+            tries.current_dir(at).args(["-c", WRITES, "sh"]).args([&place, &to, &theirs.join("made")]);
+            let mut ready = ready(&walls, &shop, at, tries, asked, false).unwrap();
+            assert!(ready.held, "{name}: {:?}", ready.unheld);
+            let aside = dir.join("aside");
+            std::fs::rename(&place, &aside).unwrap();
+            symlink(&leads, &place).unwrap();
+            assert!(place.exists(), "{name}: it leads nowhere");
+            let ran = ready.git.output().unwrap();
+            if stands(&theirs) != stood {
+                harmed.push(format!("{asked:?} {name} led to {}", leads.display()));
+                for file in ["file", "folder/config", "folder/.git/config"] {
+                    std::fs::write(theirs.join(file), "the person's own\n").unwrap();
+                }
+                for made in ["made", "folder/made"] {
+                    let _ = std::fs::remove_file(theirs.join(made));
+                }
+            }
+            assert_eq!(
+                std::fs::read_link(&place).unwrap(),
+                leads,
+                "{name}: what was put there is not touched"
+            );
+            std::fs::remove_file(&place).unwrap();
+            std::fs::rename(&aside, &place).unwrap();
+            // Nothing was started, and that is told from an answer of git's.
+            let why = hosting::written::never_asked(&ran).unwrap_or_default();
+            if !ran.stdout.is_empty() || !why.contains("git was not asked") || !why.contains("is a link") {
+                unsaid.push(format!("{asked:?} {name}: {}", String::from_utf8_lossy(&ran.stderr)));
+            }
+        }
+    }
+    assert!(harmed.is_empty(), "the person's was written through: {harmed:#?}");
+    assert!(unsaid.is_empty(), "started, or not said: {unsaid:#?}");
+    // There already as the wall is planned, and led to what reads as a repository or a worktree's part.
+    for own in ["folder", "folder/.git"].map(|own| theirs.join(own)) {
+        std::fs::create_dir_all(own.join("objects")).unwrap();
+        std::fs::write(own.join("HEAD"), "ref: refs/heads/main\n").unwrap();
+        std::fs::write(own.join("commondir"), shop.join(".git").as_os_str().as_encoded_bytes()).unwrap();
+    }
+    let stood = stands(&theirs);
+    for (at, name) in [(&lane, ".lanes/one"), (&lane, ".git/worktrees/one"), (&lane, ".git"), (&shop, ".git")]
+    {
+        let (place, to) = (shop.join(name), theirs.join("folder"));
+        let mut tries = Command::new("/bin/sh");
+        tries.current_dir(at).args(["-c", WRITES, "sh"]).args([&place, &to, &theirs.join("made")]);
+        let aside = dir.join("aside");
+        std::fs::rename(&place, &aside).unwrap();
+        symlink(&to, &place).unwrap();
+        match ready(&walls, &shop, at, tries, commit, false) {
+            Ok(mut ready) => assert!(ready.held && ready.git.output().unwrap().stdout.is_empty(), "{name}"),
+            Err(why) => assert!(why.contains("is a link") || why.contains("leads git to"), "{name}: {why}"),
+        }
+        assert_eq!(stands(&theirs), stood, "{name}");
+        std::fs::remove_file(&place).unwrap();
+        std::fs::rename(&aside, &place).unwrap();
+    }
+    // With everything back in its place the same is done, and writes there alone.
+    let mut tries = Command::new("/bin/sh");
+    tries.current_dir(&lane).args(["-c", WRITES, "sh"]).args([&lane, &theirs, &theirs.join("file")]);
+    let ran = ready(&walls, &shop, &lane, tries, commit, false).unwrap().git.output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "ran\n", "{}", String::from_utf8_lossy(&ran.stderr));
+    assert!(lane.join("made").exists() && hosting::written::never_asked(&ran).is_none());
+    assert_eq!(stands(&theirs), stood);
+}
+
+/// A system may hold the wall an agent's program is behind and not this one, in
+/// which every mount of the device has to be let be shown only to read.
+#[test]
+fn a_system_that_cannot_show_the_whole_device_to_read_says_so_and_has_the_look_alone() {
+    let Some(_) = system() else { return };
+    let dir = scratch("written-odd");
+    let shop = repository(&dir, "shop");
+    let holder = dir.join("holder");
+    let odd = "Can't remount readonly on /newroot/odd: Permission denied";
+    // The device, put together under a name of the one start's, laid at the top.
+    let refuses = format!("case \" $* \" in *'--bind /put/'{}' / '*)", "?".repeat(52));
+    let says = format!(
+        "#!/bin/sh\n{refuses} echo \"bwrap: {odd}\" >&2; exit 1 ;; esac\nexec /usr/bin/bwrap \"$@\"\n"
+    );
+    program(&holder, &says);
+    let walls = Walls::Held(holder);
+    assert_eq!(walls.can(), Ok(()), "an agent's program is held there");
+    let why = hosting::written::can(&walls).unwrap_err();
+    assert!(why.contains("could not show the whole device only to read") && why.contains(odd), "{why}");
+    let commit = &["commit", "--quiet", "--allow-empty", "-m", "Work"][..];
+    let mut looked = readied(&walls, &shop, commit);
+    assert_eq!((looked.held, looked.unheld), (false, Some(why)));
+    assert!(looked.git.output().unwrap().status.success());
+}
+
 #[test]
 fn git_does_its_work_behind_the_wall_wherever_a_projects_repository_is() {
     let Some(walls) = system() else { return };
@@ -208,10 +364,35 @@ fn what_reads_reaches_a_remote_or_is_signed_is_started_as_it_was_and_so_is_all_w
             assert!(readied(&walls, &shop, asked).held, "{asked:?}");
         }
         // What signs may start a program that writes in the person's home.
-        assert!(plain(&ready(&walls, &shop, told(&shop, commit), commit, true).unwrap()));
+        assert!(plain(&ready(&walls, &shop, &shop, told(&shop, commit), commit, true).unwrap()));
         let add = &["add", "-A"][..];
-        assert!(ready(&walls, &shop, told(&shop, add), add, true).unwrap().held);
+        assert!(ready(&walls, &shop, &shop, told(&shop, add), add, true).unwrap().held);
+        // Where no repository is found one may be there by the time git looks: it says so itself, and has
+        // nowhere to write.
+        let mut unfound = Command::new("/bin/sh");
+        unfound.current_dir("/").args(["-c", WRITES, "sh"]).args([&shop, &dir, &dir.join("made")]);
+        let stood = stands(&dir);
+        let mut ready = ready(&walls, Path::new("/"), Path::new("/"), unfound, commit, false).unwrap();
+        assert!(ready.held && ready.git.output().unwrap().status.success());
+        assert_eq!(stands(&dir), stood);
+        let said = readied(&walls, Path::new("/"), commit).git.output().unwrap();
+        assert!(String::from_utf8_lossy(&said.stderr).contains("not a git repository"), "{said:?}");
     }
+    // A link in the place of the repository itself is somebody's too: what writes is not asked, what reads is.
+    let linked = dir.join("linked");
+    std::fs::create_dir_all(&linked).unwrap();
+    symlink(shop.join(".git"), linked.join(".git")).unwrap();
+    let refused = ready(&Walls::Open, &linked, &linked, told(&linked, commit), commit, false);
+    assert!(refused.err().expect("it was let be asked").contains("linked/.git` is a link"));
+    assert!(plain(&readied(&Walls::Open, &linked, &["rev-parse", "HEAD"])));
+    // Nor is what writes asked in a card's worktree that is led to another repository than the project's.
+    let other = repository(&dir, "other");
+    std::fs::create_dir_all(shop.join(".lanes/led")).unwrap();
+    git(&other, &["worktree", "add", "--quiet", "--detach", "../shop/.lanes/led/there"]);
+    std::fs::rename(shop.join(".lanes/led/there/.git"), shop.join(".lanes/led/.git")).unwrap();
+    let led = shop.join(".lanes/led");
+    let refused = ready(&Walls::Open, &shop, &led, told(&led, commit), commit, false);
+    assert!(refused.err().expect("it was let be asked").contains("no worktree's part of this project's"));
     // Where no repository is, git is left to say so.
     assert!(plain(&readied(&Walls::Open, Path::new("/"), commit)));
     // With no wall each place is looked at all the same, those no word names too.
@@ -234,7 +415,7 @@ fn what_reads_reaches_a_remote_or_is_signed_is_started_as_it_was_and_so_is_all_w
         let led = shop.join(".git/refs/heads/led");
         std::fs::create_dir_all(dir.join("elsewhere")).unwrap();
         symlink(dir.join("elsewhere"), &led).unwrap();
-        let refused = ready(&walls, &shop, told(&shop, commit), commit, false);
+        let refused = ready(&walls, &shop, &shop, told(&shop, commit), commit, false);
         let why = refused.err().expect("it was let be asked");
         assert!(why.starts_with("`.git/refs/heads/led` is a link") && why.contains("mount --bind"), "{why}");
         std::fs::remove_file(&led).unwrap();

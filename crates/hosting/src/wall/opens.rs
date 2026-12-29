@@ -110,7 +110,7 @@ fn first(words: &[OsString]) -> Result<std::convert::Infallible, String> {
             .map_err(|err| format!("what it shows could not be handed on: {err}"))?;
         handed.push(Handed { number: held.as_raw_fd().to_string(), folder: *folder });
     }
-    let told = plan.threefold(&handed, &last, &kernel::id::secret());
+    let told = plan.threefold(&handed, &last, &mut kernel::id::secret);
     let err = std::process::Command::new(&told[0]).args(&told[1..]).args(program).exec();
     Err(format!("what holds it (`{}`) could not be started: {err}", holder.to_string_lossy()))
 }

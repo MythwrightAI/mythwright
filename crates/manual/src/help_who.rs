@@ -249,6 +249,15 @@ which it is; `{cli} status` says whether walls are held here. It is tried once,
 as the factory starts: start it again after a change. `{cli} up --walls off`
 starts a factory that holds none at all.
 
+The daemon's own git, which commits and merges what agents did, writes behind
+a wall of another kind: it reads the whole device and may change only the
+repository. A system may hold an agent's wall and not that one, which `{cli}
+status` then says, with why. Git then only looks for links in the repository
+before it writes, as it always does where it speaks to a remote or signs a
+commit. A program at work there just then, that may write in the repository,
+could have it write in a file outside: give `git: write` in the project's own
+folder only to an agent you would trust with that.
+
 Commands a blueprint runs are walled the same way, the owner's too: a
 `shell` step (a pipeline's, a fleet's `command`, `after` and `gates`, a
 deploy's build), a service and its health check, and a step a hub sends

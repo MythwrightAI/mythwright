@@ -1445,41 +1445,66 @@ session. So whoever could have a command run could be the owner.
       terminal of the project that runs in the worktree.
     - So run no service of a project you do not trust in a card's worktree, and
       keep its agents behind their walls.
-- **The daemon's git writes in no file outside the repository** (card 1894). Git
-  keeps files of its own in `.git` and in each worktree's part of it, and follows
-  a link there. Whatever may commit may write there too.
-  - **Each git that writes is started behind a wall of its own**
-    (`hosting::written`). It reads the whole device, and may change only the
-    repository and the folder it works in. The settings, the hooks and the other
-    worktrees are only there to read. A link put there while git runs leads it
-    nowhere else.
+- **Behind its wall the daemon's git writes in no file outside the repository**
+  (card 1894). Git keeps files of its own in `.git` and in each worktree's part of
+  it, and follows a link there. Whatever may commit may write there too.
+  - **A git that writes is started behind a wall of its own**
+    (`hosting::written`), but for those said below. It reads the whole device, and
+    may change only the repository and the folder it works in. The settings, the
+    hooks and the other worktrees are only there to read. A link put there while
+    git runs leads it nowhere else.
+  - That wall is made by the door every wall is
+    (`Walls::held_over_the_device`, by `Walls::held_as`). A link put in the place
+    of the worktree, its part or the repository, before the start or as the wall is
+    made, has git not asked, and the step says so. Raced for real, 4,500 starts
+    changed nothing outside (29 December 2026).
   - **The places git writes are looked at just before.** A link where git keeps a
     file of its own is taken away, and the work goes on. The step's log says
     where, and the card does (`place.unlinked`).
   - A link that a person may have made is left, and git is not asked: `objects`,
     `refs`, `logs`, `rr-cache`, `packed-refs`, `shallow` and a worktree's
     `index`. The step fails with what to do. To keep such a folder on another
-    disk, mount it there (`mount --bind`) and do not link it.
-  - **Three things have the look alone**, and no wall: a fetch, a pull or a push,
-    since your ssh and what keeps your passwords write in your home; a commit
-    that your settings have signed (`commit.gpgSign`); and any git where the
-    system holds no such wall, or under `--walls off`. Where a wall was to be held
-    and could not be, the step's log says so.
-  - **There, what still runs at that moment is a limit.** It can put a link back
-    between the look and git.
+    disk, mount it there (`mount --bind`) and do not link it. A repository kept
+    elsewhere as a whole (`--separate-git-dir`) is no way round: a program behind
+    its wall is not shown it, and cannot commit.
+  - A project whose `.git` itself is a link is read as ever, and nothing is written
+    there: the step says to put the folder itself in its place.
+  - **Three things have the look alone**, and no wall:
+    - a fetch, a pull or a push, since your ssh and what keeps your passwords
+      write in your home;
+    - a commit that your settings have signed (`commit.gpgSign`), also one made by
+      a merge, a rebase, a revert or a cherry-pick, since what signs may have to
+      start a program that writes there;
+    - any git where the system holds no such wall, or under `--walls off`.
+  - **A system may hold an agent's wall and not this one.** This one shows every
+    mount of the device only to read. bubblewrap from 0.12.0 on starts nothing
+    where one of them cannot be made so. It is tried as the daemon starts, by
+    trying and by no version (`hosting::written::can`). `mw status` says when the
+    daemon's git has no wall, and why, and so does a step's log.
+  - **With the look alone, what still runs at that moment is a limit.** It can put
+    a link back between the look and git, and have git write in a file outside.
     - A card's own agent cannot once its turn is over: its program is ended
       first, with all it started.
-    - A command, a service or a terminal of the project can, and an agent with
-      `git: write` that works in the project's own folder. So let none of a
-      project you do not trust run while it is fetched or pushed, or while your
-      signed commits are made.
+    - **Two that are behind a wall of their own still can**: an agent with
+      `git: write` at work in the project's own folder; and, on a system that
+      holds an agent's wall and not this one, whatever of the project may write in
+      its repository, as any git here writes.
+    - A command, a service or a terminal of the project that may commit can as
+      the first can.
+    - So let none of a project you do not trust run while it is fetched or
+      pushed, or while your signed commits are made. Where `mw status` says that
+      git has no wall, let none run while a card is kept or merged.
     - What runs with no wall can write your files by itself, and nothing here
       holds it.
   - Behind the wall, such a program can still make that git fail, or have it write
     elsewhere in the same repository.
   - Your own filters and merge drivers run behind that wall too. One that writes
     outside the repository, such as a store of large files kept in another folder,
-    fails with `Read-only file system`. Keep its store in the repository.
+    is refused with `Read-only file system`.
+    - A filter that is `required` fails the step. One that is not has git go on
+      without it, and commit the file as it is.
+    - Either way what to set instead is said after git's own words: in the step's
+      error, or in its log where git ended well. Keep its store in the repository.
   - A merge in a project that was cloned in part fetches what it lacks behind the
     wall. Where your ssh has to write in your home for that, it fails: fetch the
     project first, or clone it whole.
@@ -1489,8 +1514,9 @@ session. So whoever could have a command run could be the owner.
     has just made, before anything runs in it, and `worktree repair` once a
     project's folder was moved, which writes only what a wall holds anyway
     (`projects`).
-  - It costs about 8 ms for each git that writes, and 15 to 25 ms for a card kept
-    or merged (measured 29 December 2026, a debug build).
+  - It costs some 40 ms for each git that writes: a commit takes 46 ms and not 4
+    (measured 29 December 2026, a debug build). Three holders each lay the whole
+    device.
 - **What still runs with no wall** (from a clean environment all the same,
   below): the factory's own upkeep (`system`),
   which runs what the program says and nothing a project wrote; the
@@ -2783,16 +2809,27 @@ An id does not say whose something in the Trash is where two projects have had i
     `wraps --wall`, reads the plan, opens each path by no link, and becomes the
     first holder. The daemon never has those open for others to inherit.
     `Walls::held_as` is the same door for a wall `Shown` cannot say: one that
-    shows the whole device to read, and a few folders to change.
+    shows the whole device to read, and a few folders to change
+    (`wall/device.rs`). No source outside `crates/hosting/src/wall` says a word of
+    a holder's; `threefold.rs` looks for one.
   - **The first** shows the system and what this wall gives, each at a private
     place, and nothing else of the device. **The second** puts each folder that
-    something is laid in together by itself, under a name made for this start.
-    **The third** makes the wall of those, and leaves the mark last.
+    something is laid in together by itself. **The third** makes the wall of
+    those, and leaves the mark last.
+  - **Each private place has a secret name of its own**, right below `/given` and
+    `/put`. With one name for all and a number for each, a link such as
+    `../14/x` led from one folder into another.
+  - **The system's folders and the devices are laid last**, over whatever a link in
+    a shared folder had laid there. Else another's files could lie over
+    `/usr/bin`, and the program behind the wall would run them. They are taken from
+    private places too. Where a link leads to the top of the view, an empty folder
+    laid before is gone, and the holder stops.
   - **What is put together apart follows from the plan** (`Plan::apart`): each
     folder with anything laid inside it, given to be changed or only read, and
     each that is given to be changed. A word of the plan that is not known stops
-    the start. A new method of `Shown` fails the hosting suite's `threefold.rs`
-    until it is said there what it gives.
+    the start. The hosting suite's `threefold.rs` reads every file the wall is made
+    in for methods that change a `Shown` or answer one, and fails on one it does
+    not know until it is said there what it gives.
   - The homes, and what of the person's may be written, are laid after all that
     has nothing to do with them. A link in a shared folder then has nothing of
     them to lead to.
@@ -2814,6 +2851,10 @@ An id does not say whose something in the Trash is where two projects have had i
   - Where two folders this wall gives are both in a folder that somebody else
     may change, a link there can have an empty folder made in the one that was
     laid first. No file is made or emptied.
+  - Where a project lies below the home, the same can be done in the starting
+    agent's **own** home: an empty folder made in it, and a folder of the shared
+    project shown there. In general a folder laid in a shared one can come to lie
+    over another place in that one view, but for the system's and the devices.
 - An agent of no project works in the folder that its kept channels' homes are
   in (`kept`). At each start that is not of such a channel that folder is
   hidden, and made first where it is not there. Otherwise the agent could make

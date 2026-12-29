@@ -85,6 +85,15 @@ impl World {
         ways
     }
 
+    /// The same of a folder that the wall itself shows, from the top of another
+    /// it shows: beside it, by a number that anybody could guess.
+    fn ways_to_a_neighbour() -> Vec<PathBuf> {
+        (0..16)
+            .flat_map(|nth| [format!("../{nth}"), format!("../../given/{nth}")])
+            .map(PathBuf::from)
+            .collect()
+    }
+
     /// Plans a wall that shows `shown`, does `meanwhile`, and starts it: whether
     /// the program ran, and what it said. Nothing of the person's is another.
     fn starts(&self, walls: &Walls, shown: &Shown, script: &str, meanwhile: impl FnOnce()) -> (bool, String) {
@@ -188,11 +197,14 @@ fn a_file_in_a_folder_an_agent_may_change_is_shown_by_its_own_name_and_never_by_
 /// A sign-in that is a whole folder, shown to be changed: what another agent may
 /// not touch, at a path anybody knows while one holder makes the wall.
 fn with_a_folder_to_sign_in_by(world: &World) -> Shown {
+    put(&world.home.join(".tool/days/one"), "the person's");
     let mut shown = Shown::starting_in(&world.work);
     shown.never(&world.home);
     shown.change(&world.work);
     shown.put(&world.own, &world.home);
     shown.share_in(&world.home, Path::new(".tool"));
+    // With something laid in it, so that it is put together as the shared one is, and beside it.
+    shown.hide(&world.home.join(".tool/days"));
     shown
 }
 
@@ -209,7 +221,8 @@ fn a_link_in_a_folder_that_is_only_read_here_and_another_may_change_makes_nothin
         shown.hide(&shared.join("in/key"));
         let (ran, said) = world.starts(&walls, &shown, &format!("cat '{}/in/key'", shared.display()), || ());
         assert!(!said.contains("kept from this one") && !ran, "{said}");
-        for way in world.ways_to(&world.home.join(".tool")) {
+        let ways = world.ways_to(&world.home.join(".tool"));
+        for way in ways.into_iter().chain(World::ways_to_a_neighbour()) {
             std::fs::rename(shared.join("in"), world.dir.join("aside")).unwrap();
             // Of the folder on the way, whose link leads to where the holder then makes the file.
             let args = walls.held(&shown).unwrap();
@@ -231,7 +244,7 @@ fn a_link_in_a_shared_folder_that_leads_to_the_sign_ins_folder_makes_no_folder_i
         let world = World::new("shared");
         let shared = world.dir.join(shared);
         // One that is hidden, and one that is put together apart and laid in the shared one by the last holder.
-        for name in ["in/days", "in/tools"] {
+        for name in ["in/kept", "in/tools"] {
             std::fs::create_dir_all(shared.join(name)).unwrap();
         }
         std::fs::create_dir_all(world.dir.join("tools")).unwrap();
@@ -239,11 +252,12 @@ fn a_link_in_a_shared_folder_that_leads_to_the_sign_ins_folder_makes_no_folder_i
             let mut shown = with_a_folder_to_sign_in_by(&world);
             shown.change(&shared);
             match apart {
-                false => shown.hide(&shared.join("in/days")),
+                false => shown.hide(&shared.join("in/kept")),
                 true => shown.put_in_place_of(&world.dir.join("tools"), &shared.join("in/tools")),
             }
             assert!(world.starts(&walls, &shown, "echo ran", || ()).0);
-            for way in world.ways_to(&world.home.join(".tool")) {
+            let ways = world.ways_to(&world.home.join(".tool"));
+            for way in ways.into_iter().chain(World::ways_to_a_neighbour()) {
                 let args = walls.held(&shown).unwrap();
                 std::fs::rename(shared.join("in"), world.dir.join("aside")).unwrap();
                 let before = world.persons();
@@ -255,6 +269,71 @@ fn a_link_in_a_shared_folder_that_leads_to_the_sign_ins_folder_makes_no_folder_i
             }
         }
     }
+}
+
+/// What is laid in a folder that another program may change goes where a link
+/// there leads: to a folder of the system's, with the other's files in it, and
+/// the program behind the wall would run those.
+#[test]
+fn nothing_laid_in_a_shared_folder_comes_to_lie_over_a_folder_of_the_systems() {
+    let Some(walls) = held() else { return };
+    let mut covered = Vec::new();
+    // Laid by the last holder; by the one before it, which lays what is only read; and by the last where the whole
+    // device is shown.
+    for laid in ["last", "before", "whole"] {
+        let world = World::new("over");
+        let shared = world.dir.join("shared");
+        put(&world.dir.join("theirs/marker"), "another's");
+        put(&world.home.join(".tool/marker"), "another's");
+        std::fs::create_dir_all(shared.join("tools")).unwrap();
+        std::fs::create_dir_all(world.own.join(".tool")).unwrap();
+        let mut shown = Shown::starting_in(&world.work);
+        shown.change(&world.work);
+        let (theirs, tools) = (world.dir.join("theirs"), shared.join("tools"));
+        let place = if laid == "before" {
+            shown.put(&world.own, &world.home);
+            shown.share_in_to_read(&world.home, Path::new(".tool"));
+            world.own.join(".tool")
+        } else {
+            shown.change(&shared);
+            shown.put_in_place_of(&theirs, &tools);
+            tools.clone()
+        };
+        let planned = || match laid {
+            "whole" => {
+                let mut lays: Vec<OsString> =
+                    ["--ro-bind", "/", "/", "--dev", "/dev"].map(OsString::from).into();
+                for (from, at) in [(&shared, &shared), (&theirs, &tools)] {
+                    lays.extend(["--bind".into(), from.into(), at.into()]);
+                }
+                walls.held_as(lays, Vec::new()).unwrap()
+            }
+            _ => walls.held(&shown).unwrap(),
+        };
+        // The top of the view among them, and where the holder lays all in and puts things together.
+        let over = ["/", "/usr", "/usr/share", "/usr/bin", "/etc", "/opt", "/dev", "/put", "/given"];
+        let looks = "for at in / /usr /usr/share /usr/bin /etc /opt /dev; do \
+                     [ -e $at/marker ] && echo \"$at is covered\"; done; echo ran";
+        assert_eq!(start(&planned(), looks), (true, "ran".to_string()), "{laid}");
+        let ways = |at: &&'static str| {
+            let at = *at;
+            world.ways_to(Path::new(at)).into_iter().map(move |way| (at, way))
+        };
+        for (at, way) in over.iter().flat_map(ways) {
+            let args = planned();
+            let aside = world.dir.join("aside");
+            std::fs::rename(&place, &aside).unwrap();
+            symlink(&way, &place).unwrap();
+            let (ran, said) = start(&args, looks);
+            std::fs::remove_file(&place).unwrap();
+            std::fs::rename(&aside, &place).unwrap();
+            // It may be stopped, and where it runs it has the system's own.
+            if said.contains("is covered") || (ran && said != "ran") {
+                covered.push(format!("{laid}: {at} by {}: {said}", way.display()));
+            }
+        }
+    }
+    assert!(covered.is_empty(), "{covered:#?}");
 }
 
 #[tokio::test]
@@ -343,6 +422,11 @@ fn a_device_that_is_given_opens_behind_the_wall_as_a_device() {
     let (ran, said) =
         world.starts(&walls, &shown, &format!("test -c {device} && exec 3<{device} && echo open"), || ());
     assert_eq!((ran, said.as_str()), (true, "open"), "{device}");
+    // And those every wall has, which the last holder takes from the first: a terminal, and memory to share.
+    let every = "exec 3<>/dev/ptmx && : > /dev/null && head -c 4 /dev/urandom > /dev/shm/some && \
+                 echo told > /dev/stdout && ls /dev/pts";
+    let (ran, said) = world.starts(&walls, &world.shown(), every, || ());
+    assert_eq!((ran, said.as_str()), (true, "told\n0\nptmx"));
 }
 
 #[test]
@@ -445,13 +529,29 @@ fn told_by(way: &str, shown: &mut Shown, dir: &Path) {
     }
 }
 
+/// Every file of Rust in `folder`, and in the folders in it.
+fn rust(folder: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    for path in std::fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.path()) {
+        if path.is_dir() {
+            found.extend(rust(&path));
+        } else if path.extension().is_some_and(|ext| ext == "rs") {
+            found.push(path);
+        }
+    }
+    found
+}
+
 #[test]
 fn every_folder_that_something_is_laid_in_is_put_together_apart_however_it_is_given() {
     // Read from the source, so that a new way to give something is given here too.
     let top = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/wall");
     let mut said: Vec<String> = Vec::new();
-    for file in ["../wall.rs", "laid.rs", "refused.rs", "led.rs", "apart.rs", "opens.rs"] {
-        let text = std::fs::read_to_string(top.join(file)).unwrap();
+    let mut files = rust(&top);
+    assert!(files.len() > 6, "every file the wall is made in: {files:?}");
+    files.push(top.join("../wall.rs"));
+    for file in files {
+        let text = std::fs::read_to_string(&file).unwrap();
         for line in text.lines().filter(|line| {
             line.contains("fn ") && line.contains("&mut self, ") || line.contains("-> Shown {")
         }) {
@@ -509,7 +609,8 @@ fn the_homes_and_what_of_the_persons_is_written_are_laid_after_all_that_has_noth
     let handed: Vec<_> = (0..plan.opens().len())
         .map(|nth| hosting::wall::apart::Handed { number: (nth + 10).to_string(), folder: true })
         .collect();
-    let told = plan.threefold(&handed, &["/ada".into(), "/ada/.sign".into()], "secret");
+    let mut names = (0..).map(|nth| format!("secret{nth}"));
+    let told = plan.threefold(&handed, &["/ada".into(), "/ada/.sign".into()], &mut || names.next().unwrap());
     let ends: Vec<usize> = (0..told.len()).filter(|nth| told[*nth] == "--").collect();
     assert_eq!(ends.len(), 3, "three holders: {told:?}");
     let binds = |told: &[OsString]| -> Vec<(String, String)> {
@@ -517,21 +618,45 @@ fn the_homes_and_what_of_the_persons_is_written_are_laid_after_all_that_has_noth
         binds.map(|three| (three[1].to_string_lossy().into(), three[2].to_string_lossy().into())).collect()
     };
     // The last lays the folders in this order: the shop and what is in it, the home for what is in that, and the
-    // sign-in when nothing is left that a link could lead to it from.
+    // sign-in when nothing is left that a link could lead to it from; and the system's over whatever one led there.
     let last: Vec<String> = binds(&told[ends[1]..]).into_iter().map(|(_, at)| at).collect();
     assert_eq!(
         last,
         [
-            "/usr",
             "/srv/shop",
             "/srv/shop/.lanes",
             "/srv/shop/.lanes/one",
             "/ada",
             "/ada/tea",
             "/ada/.sign",
+            "/dev",
+            "/usr",
             "/.wall"
         ]
     );
+    // The one before it puts folders together in that order too, and has the system's own after them all.
+    let before: Vec<String> = binds(&told[ends[0]..ends[1]]).into_iter().map(|(_, at)| at).collect();
+    let is_put = |at: &&String| at.starts_with("/put/");
+    let (put, usr) = (before.iter().rposition(|at| is_put(&at)), before.iter().position(|at| at == "/usr"));
+    assert!(put.is_some() && put < usr, "{before:?}");
+    // Each private place has a name of its own right below: none is beside another by a number.
+    let by_number = |three: &&[OsString]| three[0].to_string_lossy().ends_with("bind-fd");
+    let given: Vec<PathBuf> =
+        told[..ends[0]].windows(3).filter(by_number).map(|three| PathBuf::from(&three[2])).collect();
+    assert_eq!(given.len(), handed.len());
+    let puts = before.iter().filter(|at| is_put(at)).map(PathBuf::from);
+    let puts: Vec<PathBuf> = puts.filter(|at| at.parent() == Some(Path::new("/put"))).collect();
+    assert_eq!(puts.len(), 5, "the shop, its lanes, one of them, the home and the tea: {puts:?}");
+    let mut names: Vec<&std::ffi::OsStr> = given
+        .iter()
+        .chain(&puts)
+        .map(|at| at.strip_prefix(at.parent().unwrap()).unwrap().as_os_str())
+        .collect();
+    assert!(given.iter().all(|at| at.parent() == Some(Path::new("/given"))), "{given:?}");
+    assert!(names.iter().all(|name| name.to_string_lossy().starts_with("secret")), "{names:?}");
+    names.sort();
+    names.dedup();
+    assert_eq!(names.len(), given.len() + puts.len(), "each has one of its own: {names:?}");
     // No holder is told a path of the device's but the system's, and the first is handed all else by its number.
     for (from, _) in binds(&told) {
         let own = [
@@ -543,8 +668,8 @@ fn the_homes_and_what_of_the_persons_is_written_are_laid_after_all_that_has_noth
             "/opt",
             "/nix",
             "/snap",
-            "/given/secret/",
-            "/put/secret/",
+            "/given/secret",
+            "/put/secret",
             "/dev/null",
         ];
         assert!(own.iter().any(|own| from.starts_with(own)), "{from}: {told:?}");
@@ -585,7 +710,7 @@ fn a_system_that_cannot_hold_this_wall_is_told_which_step_is_missing_and_nothing
                option --bind-fd' >&2; exit 1 ;; esac";
     let old = refuses("old", old, &["is too old", "bubblewrap 0.4.0", "update it", &help]);
     // Seen from within a wall there is a holder there already.
-    let one = "case \"$0 $*\" in /holds/*|*--unshare-user*--unshare-user*) echo 'bwrap: No permissions to create a \
+    let one = "case \"$0 $*\" in /given/*|*--unshare-user*--unshare-user*) echo 'bwrap: No permissions to create a \
                new namespace' >&2; exit 1 ;; esac";
     let one =
         refuses("one", one, &["hold one wall and no wall within a wall", "No permissions to create", &help]);
@@ -595,18 +720,11 @@ fn a_system_that_cannot_hold_this_wall_is_told_which_step_is_missing_and_nothing
 
 #[test]
 fn a_wall_is_made_through_one_door_and_tests_have_the_systems_by_one_way() {
-    fn rust(folder: &Path, found: &mut Vec<PathBuf>) {
-        for path in std::fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.path()) {
-            if path.is_dir() {
-                rust(&path, found);
-            } else if path.extension().is_some_and(|ext| ext == "rs") {
-                found.push(path);
-            }
-        }
-    }
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-    let mut files = Vec::new();
-    rust(&crates, &mut files);
+    let files = rust(&crates);
+    // What a holder is told, of which one word would do to lay something by another way than the door's.
+    let words = ["bind", "ro-bind", "dev-bind", "tmpfs", "overlay", "symlink", "unshare-", "remount-ro"];
+    let holders: Vec<String> = words.iter().map(|word| format!("\"--{word}")).collect();
     // Written so that this file does not say them.
     let (plans, tells, systems) =
         ([".beh", "ind(&"].concat(), ["Walls::T", "old("].concat(), ["Walls::sys", "tem()"].concat());
@@ -617,6 +735,11 @@ fn a_wall_is_made_through_one_door_and_tests_have_the_systems_by_one_way() {
         let shipped = named.contains("/src/") && !named.starts_with("hosting/src/wall");
         if shipped && text.lines().any(|line| line.contains("alls") && line.contains(&plans)) {
             wrong.push(format!("{named} asks for the plan of a wall: what is started is `Walls::held`"));
+        }
+        for word in holders.iter().filter(|word| shipped && text.contains(*word)) {
+            wrong.push(format!(
+                "{named} says {word}, a word of what holds a wall: a wall is said in `hosting/src/wall` alone"
+            ));
         }
         if shipped && text.contains(&tells) {
             wrong.push(format!("{named} has a wall that nothing holds, which is a test's"));

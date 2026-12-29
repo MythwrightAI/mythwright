@@ -310,7 +310,7 @@ impl Place {
         if let Ok(within) = dir.strip_prefix(&self.project) {
             led(&self.project, within)?;
         }
-        hosting::written::has_its_index(dir).map_err(ActionError::new)?;
+        hosting::written::has_its_index(&self.project, dir).map_err(ActionError::new)?;
         Ok(address.map_or_else(|| git::git(dir), |address| git::git_as_key(dir, address)))
     }
 
@@ -459,6 +459,9 @@ impl Place {
             Ok(answered) => answered,
             Err(err) => return Ok(unasked(format!("git could not be started: {err}"))),
         };
+        if let Some(why) = held.then(|| hosting::written::never_asked(&answered)).flatten() {
+            return Ok(unasked(why));
+        }
         let kept = |stream: char, bytes: &[u8]| {
             let text = unsaid.from(&String::from_utf8_lossy(bytes));
             if whole {
@@ -471,11 +474,9 @@ impl Place {
             }
             lines[lines.len().saturating_sub(KEEP_LINES)..].join("\n")
         };
-        Ok(Said {
-            code: answered.status.code(),
-            out: kept('o', &answered.stdout),
-            err: kept('e', &answered.stderr),
-        })
+        let (out, err) = (kept('o', &answered.stdout), kept('e', &answered.stderr));
+        let said = Said { code: answered.status.code(), out, err };
+        Ok(if held { self.kept_within(&answered, said) } else { said })
     }
 
     /// Where git keeps what it knows of the worktree at `place`, if git

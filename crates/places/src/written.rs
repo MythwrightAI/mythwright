@@ -7,12 +7,12 @@ use std::path::Path;
 use std::process::{Command, Output};
 use std::sync::OnceLock;
 
-use hosting::written::{Ends, Ready, ready};
+use hosting::written::{ELSEWHERE, Ends, Ready, SCRATCH, ready, was_elsewhere};
 use kernel::{Source, git};
 use runner::ActionError;
 use serde_json::json;
 
-use super::Place;
+use super::{Place, Said};
 
 /// What one action has found out of how git may write.
 #[derive(Default)]
@@ -33,7 +33,8 @@ impl Place {
         asked: &[&str],
     ) -> Result<Result<(Command, bool), String>, ActionError> {
         let signs = git::makes_commits(asked) && self.signs(dir).await;
-        let Ready { git, held, taken, unheld } = match ready(&self.hosting.walls(), dir, git, asked, signs) {
+        let ready = ready(&self.hosting.walls(), &self.project, dir, git, asked, signs);
+        let Ready { git, held, taken, unheld } = match ready {
             Ok(ready) => ready,
             Err(why) => return Ok(Err(why)),
         };
@@ -48,6 +49,27 @@ impl Place {
             self.unlinked(&taken).await?;
         }
         Ok(Ok((git, held)))
+    }
+
+    /// What git `said` as it `answered` behind its wall. Where it, or what it
+    /// started, was refused to write outside the repository, the system's words
+    /// say nobody what to do: that is said after git's own. Where git went on
+    /// without a filter that was, nobody would see it but in the step's log.
+    pub(super) fn kept_within(&self, answered: &Output, mut said: Said) -> Said {
+        if !was_elsewhere(answered) {
+            return said;
+        }
+        if said.ok() {
+            self.note(&format!(
+                "git ended well, and something it started was refused to write: what a filter was to change may have \
+                 been kept as it is. {ELSEWHERE}"
+            ));
+        } else {
+            self.note(ELSEWHERE);
+            let words = said.words();
+            said.err = format!("{}. {ELSEWHERE}", words.trim_end().trim_end_matches('.'));
+        }
+        said
     }
 
     /// Whether whoever runs the daemon has their commits signed, which may
@@ -79,6 +101,10 @@ impl Place {
 /// What `git` answered. Where it is `held` behind a wall, what was started is
 /// the wall's holder, and git with it is ended where this is dropped.
 pub(super) async fn answered(mut git: tokio::process::Command, held: bool) -> std::io::Result<Output> {
+    if held {
+        // Over what the step was handed: behind the wall nowhere else is for what is not kept.
+        git.env(SCRATCH.0, SCRATCH.1);
+    }
     let child = git.spawn()?;
     let leader = child.id().filter(|_| held);
     let waited = child.wait_with_output();

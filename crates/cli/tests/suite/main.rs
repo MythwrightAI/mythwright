@@ -190,8 +190,13 @@ pub const BINARY: &str = env!("CARGO_BIN_EXE_factory");
 #[cfg(unix)]
 pub fn system_walls() -> api::Walls {
     hosting::wall::opens::opened_by(std::path::Path::new(BINARY));
-    api::Walls::system()
+    held_here::as_said(api::Walls::system())
 }
+
+/// Where the system's walls may not be passed over (`crates/hosting/standin/walls.rs`).
+#[cfg(unix)]
+#[path = "../../../hosting/standin/walls.rs"]
+mod held_here;
 
 /// The stand-in for a program that the tests here start
 /// (`crates/hosting/standin`): this crate's own copy, built with this

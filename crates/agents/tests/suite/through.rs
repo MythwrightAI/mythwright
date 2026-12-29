@@ -103,8 +103,8 @@ async fn begun(walls: &Walls) -> (Rig, PathBuf, Theirs) {
 /// How git is held as these are played: by the look alone, and behind the
 /// system's wall, where it holds one.
 fn ways_to_hold() -> Vec<Walls> {
-    let system = Walls::system();
-    match system.can() {
+    let system = crate::system_walls();
+    match hosting::written::can(&system) {
         Ok(()) => vec![Walls::Open, system],
         Err(why) => {
             println!("played with no wall alone: this system holds none ({why})");
@@ -365,4 +365,150 @@ async fn a_step_that_is_stopped_leaves_no_git_at_work_behind_its_wall() {
     assert!(crate::alive(&number));
     rig.engine.stop(&applied.instance).await.unwrap();
     crate::gone("the filter git had started", &[&number]).await;
+}
+
+/// Every file under `folder`, with what is in it.
+fn stands(folder: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+    let mut all = Vec::new();
+    for at in std::fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().path()) {
+        match at.is_dir() {
+            true => all.extend(stands(&at)),
+            false => all.push((at.clone(), std::fs::read(&at).unwrap())),
+        }
+    }
+    all.sort();
+    all
+}
+
+#[tokio::test]
+async fn a_persons_objects_on_another_disk_are_said_to_be_in_the_way_and_nothing_is_written_there() {
+    for walls in ways_to_hold() {
+        let (rig, dir, _) = begun(&walls).await;
+        let (at, _) = worked(&rig, &dir, "shop-1").await;
+        std::fs::write(at.join("left.md"), "left\n").unwrap();
+        let (objects, disk) = (dir.join(".git/objects"), rig.dir.join("disk"));
+        std::fs::rename(&objects, &disk).unwrap();
+        symlink(&disk, &objects).unwrap();
+        let stood = stands(&disk);
+        let keep = json!({ "item": "shop-1", "dir": ".lanes/shop-1", "by": "worker" });
+        let merge = json!({ "item": "shop-1", "bring": true });
+        for (action, with) in [("place.keep", &keep), ("place.merge", &merge)] {
+            let step = tried(&rig, action, with.clone(), async |_| {}).await;
+            // A merge that did not come to be says why in what it answers.
+            let why = step.error.or_else(|| step.output["why"].as_str().map(str::to_string));
+            let why = why.unwrap_or_else(|| panic!("{action} was done: {}", step.output));
+            assert!(
+                why.contains("`.git/objects` is a link") && why.contains("mount --bind"),
+                "{action}: {why}"
+            );
+        }
+        assert_eq!((std::fs::read_link(&objects).unwrap(), stands(&disk)), (disk.clone(), stood));
+        // The folder itself in its place, the work is kept.
+        std::fs::remove_file(&objects).unwrap();
+        std::fs::rename(&disk, &objects).unwrap();
+        assert_eq!(ask(&rig, "place.keep", keep).await["committed"], true);
+    }
+}
+
+/// A filter of the person's that keeps what is large in a store, and leaves a
+/// word for it in the commit.
+#[tokio::test]
+async fn a_filter_with_its_store_outside_the_repository_is_said_with_what_to_set_and_goes_well_inside() {
+    let ways = ways_to_hold();
+    let [_, system] = &ways[..] else { return };
+    let (rig, dir, _) = begun(system).await;
+    let (at, _) = worked(&rig, &dir, "shop-1").await;
+    let store = |at: &Path| {
+        std::fs::create_dir_all(at).unwrap();
+        let clean = format!("cat > '{}/one' && echo stored", at.display());
+        git(&dir, &["config", "filter.large.clean", &clean]);
+    };
+    let (outside, inside) = (rig.dir.join("store"), dir.join(".git/store"));
+    store(&outside);
+    git(&dir, &["config", "filter.large.required", "true"]);
+    std::fs::write(at.join(".gitattributes"), "*.large filter=large\n").unwrap();
+    std::fs::write(at.join("one.large"), "all of it\n").unwrap();
+    let keep = json!({ "item": "shop-1", "dir": ".lanes/shop-1", "by": "worker" });
+    let says = ["may write only in the repository", "`lfs.storage`", "inside the repository"];
+    let kept = || git(&at, &["show", "HEAD:one.large"]);
+    let logged = |run: &str| -> String {
+        let lines = rig.engine.step_log(run, "it", 0, 1000);
+        lines.into_iter().map(|line| line.text + "\n").collect()
+    };
+
+    // One that has to do its work: the step fails, with git's words first and what to do after.
+    let step = tried(&rig, "place.keep", keep.clone(), async |_| {}).await;
+    let why = step.error.unwrap_or_else(|| panic!("it was kept: {}", step.output));
+    assert!(why.contains("large") && says.iter().all(|says| why.contains(says)), "{why}");
+    let (git_says, ours) = (why.find("failed"), why.find("may write only"));
+    assert!(git_says.is_some() && git_says < ours, "git's own words are gone, or after: {why}");
+    assert!(stands(&outside).is_empty());
+
+    // Once the store is where git may write it goes well, and nothing is said.
+    store(&inside);
+    let mut run = String::new();
+    let step = tried(&rig, "place.keep", keep.clone(), async |id| run = id.to_string()).await;
+    assert_eq!((json!(step.output)["committed"].clone(), step.error), (json!(true), None));
+    assert_eq!(kept(), "stored");
+    assert_eq!(std::fs::read_to_string(inside.join("one")).unwrap(), "all of it\n");
+    assert!(!logged(&run).contains("may write only"), "{}", logged(&run));
+
+    // One that may fail: git goes on without it and ends well, and the step's log is where that is said.
+    store(&outside);
+    git(&dir, &["config", "--unset", "filter.large.required"]);
+    std::fs::write(at.join("one.large"), "all of it, again\n").unwrap();
+    let step = tried(&rig, "place.keep", keep, async |id| run = id.to_string()).await;
+    assert_eq!((json!(step.output)["committed"].clone(), step.error), (json!(true), None));
+    assert_eq!(kept(), "all of it, again");
+    let log = logged(&run);
+    assert!(
+        log.contains("may have been kept as it is") && says.iter().all(|says| log.contains(says)),
+        "{log}"
+    );
+}
+
+/// What signs, as git asks a keeper of keys to: it writes beside its keys,
+/// which are nowhere near what it signs.
+const SIGNS: &str = r#"#!/bin/sh
+cat > /dev/null
+echo signed >> "$0.ring" || exit 1
+printf '\n[GNUPG:] SIG_CREATED \n' >&2
+printf '%s\n' '-----BEGIN PGP SIGNATURE-----' '' 'c3RhbmQtaW4=' '-----END PGP SIGNATURE-----'
+"#;
+
+#[tokio::test]
+async fn what_a_person_has_signed_is_signed_as_ever_by_a_program_that_writes_outside_the_repository() {
+    for walls in ways_to_hold() {
+        let (rig, dir, _) = begun(&walls).await;
+        let (at, _) = worked(&rig, &dir, "shop-1").await;
+        // A stand-in of the test's own: no key of anybody's is asked for.
+        let signer = rig.dir.join("signer");
+        crate::program(&signer, SIGNS);
+        for (name, value) in [
+            ("commit.gpgSign", "true"),
+            ("gpg.format", "openpgp"),
+            ("gpg.program", signer.to_str().unwrap()),
+            ("gpg.openpgp.program", signer.to_str().unwrap()),
+            ("user.signingKey", "stand-in"),
+        ] {
+            git(&dir, &["config", name, value]);
+        }
+        let signed = |at: &Path, what: &str| {
+            let said = git(at, &["cat-file", "commit", "HEAD"]);
+            assert!(said.contains("gpgsig") && said.contains("c3RhbmQtaW4="), "{walls:?} {what}: {said}");
+        };
+        commit(&dir, "shop.md", "the shop's\n", "The shop's");
+        std::fs::write(at.join("left.md"), "left\n").unwrap();
+        let keep = json!({ "item": "shop-1", "dir": ".lanes/shop-1", "by": "worker" });
+        assert_eq!(ask(&rig, "place.keep", keep).await["committed"], true);
+        signed(&at, "kept");
+        let merge = json!({ "item": "shop-1", "as": "merge", "message": "In" });
+        assert_eq!(ask(&rig, "place.merge", merge).await["came"], "merged");
+        signed(&dir, "merged");
+        assert_eq!(ask(&rig, "place.revert", json!({ "item": "shop-1" })).await["came"], "reverted");
+        signed(&dir, "taken back");
+        // What a wall holds never signs a commit: each of these came from the signer.
+        let ring = std::fs::read_to_string(rig.dir.join("signer.ring")).unwrap();
+        assert!(ring.lines().count() >= 4, "{ring}");
+    }
 }

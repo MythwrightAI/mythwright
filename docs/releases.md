@@ -135,18 +135,26 @@ next release's notes when that is made.
     is left for you and not for its agent. `mw status` says where git is older.
     Everything else goes as before.
 - **Security: an agent that may commit, or a project's command, can no longer
-  have the factory's git write over a file of yours outside the project.** Git
-  that writes for the factory may now change only the project's repository and
+  have the factory's git write over a file of yours outside the project.** As it
+  commits and merges, that git may now change only the project's repository and
   the folder it works in. A link found where git keeps a file of its own is
   taken away, and the card says so.
   - **If you keep `.git/objects`, or another folder of `.git`, behind a link,**
     cards of that project now stop with what to do: mount the folder there
-    instead (`mount --bind`).
-  - A git filter or merge driver of yours that writes outside the project fails
-    as the factory commits or merges. Keep its store in the repository.
-  - A fetch, a push and a commit that you have signed are only looked at before,
-    and so is everything on a system that holds no wall. Let no command of a
-    project you do not trust run meanwhile.
+    instead (`mount --bind`). They stop too where `.git` itself is a link.
+  - A git filter or merge driver of yours that writes outside the project may fail
+    as the factory commits or merges, and a file that a filter was to change may
+    be committed as it is. The step says what to set: keep its store in the
+    repository.
+  - **It does not hold for all that git does.** A fetch, a pull, a push and a
+    commit that you have signed, one made by a merge too, are only looked at just
+    before. So is everything on a system that cannot hold git's wall, which may
+    still hold an agent's: `mw status` now says so, and why.
+  - There, an agent that may write in the project's own folder, or a command of
+    the project, could still do it if it runs just then. Let none of a project you
+    do not trust run meanwhile.
+  - Each commit and merge the factory makes takes some 40 ms longer for each git
+    that writes.
 - **Security.** An agent of a project you do not open is a name nobody has
   when you name it with `@` in a channel, on a page or on a card. Up to now the
   factory brought it into the channel, or said why it was not asked, and so

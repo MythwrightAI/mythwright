@@ -757,7 +757,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 
 | Route | Scope | What it does |
 |---|---|---|
-| `GET /api/fleet` | `fleet:read` (instances `blueprints:read`, agents `agents:read`) | This device: instances, services, agents, devices, its hub, the place in events. |
+| `GET /api/fleet` | `fleet:read` (instances `blueprints:read`, agents `agents:read`) | This device: instances, services, agents, devices, its hub, the place in events. `device.walls`: whether walls are `held`, or `why` not, and in `git` the same of the daemon's own git. |
 | `GET /api/metrics` | `fleet:read` | Measurements: `name`, `since`, `by`, `step`, `labels`. |
 | `GET /api/system/views` | anybody signed in | As `GET /api/me/views`. |
 | `PUT /api/system/views` | `admin` | Whether the factory keeps who looks at what, from now on: `kept`. |

@@ -186,6 +186,17 @@ pub async fn status(client: &Client) -> Result<(), String> {
                 "Walls are held here: an agent's program is shown its work and little else.".to_string(),
             );
         }
+        // Whether the factory's own git is kept to the repository it writes in: said where it is not, with why where the
+        // line before has not said that already.
+        if walls["git"]["held"] == false {
+            let why = walls["git"]["why"].as_str().filter(|_| walls["held"] == true);
+            lines.push(format!(
+                "The daemon's git writes behind no wall here{}: it looks for links in the repository before it writes, \
+                 and nothing more keeps it there (`{} help wall`).",
+                why.map(|why| format!(" ({why})")).unwrap_or_default(),
+                brand::CLI
+            ));
+        }
         // A git too old to be kept out of a repository inside a worktree, or that did not say which it is.
         lines.extend(fleet["device"]["git"]["says"].as_str().map(str::to_string));
         if fleet["device"]["runs"] == "nothing" {

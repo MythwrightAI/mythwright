@@ -233,6 +233,11 @@ the test program in `crates/hosting/standin`.
   wall asks its suite's `crate::system_walls()`, which says so, and never
   `Walls::system()` by itself: nothing would make its walls, and it would be
   passed over. The hosting suite's `threefold.rs` looks for that.
+- **Where walls are held, say so: `FACTORY_WALLS_HELD=1`.** A test of a real wall
+  prints a line and passes where the system holds none, and nobody reads that.
+  With the variable set, a suite that asks for the system's walls fails there,
+  and says why (`crates/hosting/standin/walls.rs`). It asks for both kinds: a
+  program's, and the one the daemon's git writes behind.
 - A test that only reads what a wall would show has `Walls::Told` with a program
   of its own, which is started with the plan (`Walls::behind`) and makes the
   mark's folder as the holder does.

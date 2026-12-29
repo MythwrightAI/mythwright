@@ -82,8 +82,13 @@ pub const STANDIN: &str = env!("CARGO_BIN_EXE_agents-standin");
 #[cfg(unix)]
 pub fn system_walls() -> hosting::Walls {
     hosting::wall::opens::opened_by(std::path::Path::new(STANDIN));
-    hosting::Walls::system()
+    held_here::as_said(hosting::Walls::system())
 }
+
+/// Where the system's walls may not be passed over (`crates/hosting/standin/walls.rs`).
+#[cfg(unix)]
+#[path = "../../../hosting/standin/walls.rs"]
+mod held_here;
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::PathBuf;
