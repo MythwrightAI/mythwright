@@ -299,6 +299,16 @@ the details, column and review unchanged.
   `POST /api/processes/{id}/apply` with `params`, each over what it had),
   read from the next comment; beside them it takes `history` (30) and
   `comments` (40), how much of a card an agent asked on it is shown.
+- `std/cards` says its events by its own word (`cards::SAYS`), whoever
+  began the board (proposed decision 0060, `runner::declared`). An event it
+  comes to say is added there, or a board begun by a small key is silent
+  about it.
+  - Applied by hand, or with a setting somebody changed by hand, it says
+    only what they may. So a small key that changes `follows` silences its
+    board until the board is applied again.
+  - Refused, it says so on the card and on those that wait on it, once, with
+    the command that mends it (`cards::tell`, from version 10), and its run
+    fails.
 - A new thing a card can do starts as a handler in `std/cards` that says
   `turn` by the card. What the handler decides is a block
   (`studio::cards`: `board.came`, `board.said`, `board.waits`,
@@ -865,7 +875,7 @@ the details, column and review unchanged.
 
 - **A card's measures as it is done** (card 915). A turn on a card says the card as it finishes
   (`card` of `agent.turn.finished`, by its conversation: `agents::holding::card_in`), and a card that comes to its
-  board's last column says what it came to, once (`cards.measured`, `std/cards@9` over the action `board.measures`
+  board's last column says what it came to, once (`cards.measured`, `std/cards` from version 9, over the action `board.measures`
   in `agents::timeline`): what its turns cost and took (`board cost`'s `spent`), its rounds, how often it was sent
   back and how often that was a verdict (`verdicts`, also in `board times`: a move back whose note begins `Not a
   verdict:` is none), its time in each column and from added to done (`board times`). Whoever may read the board

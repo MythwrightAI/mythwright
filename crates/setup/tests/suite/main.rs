@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 mod begun;
+mod boardsword;
 mod limited;
 mod ownstep;
 #[path = "../../../runs/tests/suite/plan.rs"]

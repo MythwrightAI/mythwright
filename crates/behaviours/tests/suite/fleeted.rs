@@ -148,7 +148,7 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     let shipped = behaviours::shipped();
     for (name, version, stands) in [
         ("std/board", "28", false),
-        ("std/cards", "9", true),
+        ("std/cards", "10", true),
         ("std/fleet", "40", false),
         ("std/arrangement", "24", false),
         ("std/pool", "11", true),
@@ -180,9 +180,52 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
         ("std/project", "4"),
         ("std/arrangement", "22"),
         ("std/arrangement", "23"),
+        ("std/cards", "9"),
+        ("std/cards", "8"),
     ] {
         assert_eq!(shipped.find(name, Some(version)).unwrap().meta().named(), format!("{name}@{version}"));
     }
+}
+
+/// What a declaration lets a part say is a grant, so all there are is written here (proposed decision 0060): one more is
+/// looked at as a grant is.
+#[test]
+fn the_boards_part_alone_says_events_by_its_own_word_and_each_it_is_written_to_say_is_declared() {
+    let shipped = behaviours::shipped();
+    for one in shipped.all() {
+        let meta = one.meta();
+        let (says, starts): (&[&str], &[&str]) = match meta.name.as_str() {
+            "std/cards" => (&behaviours::cards::SAYS, &[]),
+            "std/board" => (&[], &["std/cards"]),
+            _ => (&[], &[]),
+        };
+        // Every version, so that a board begun under an earlier one speaks.
+        assert_eq!(
+            (&meta.says[..], &meta.starts[..]),
+            (&strings(says)[..], &strings(starts)[..]),
+            "{}",
+            meta.named()
+        );
+    }
+    let text = include_str!("../../src/cards.rs");
+    let mut written: Vec<&str> = text
+        .split("\"topic\": \"")
+        .chain(text.split("[\"topic\"] = json!(\""))
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .filter(|topic| behaviour::is_topic(topic) && topic.contains('.'))
+        .collect();
+    written.sort_unstable();
+    written.dedup();
+    let mut declared = behaviours::cards::SAYS.to_vec();
+    declared.sort_unstable();
+    assert_eq!(written, declared);
+    let own = |topic: &&str| !behaviour::RESERVED_TOPICS.contains(&topic.split('.').next().unwrap());
+    assert!(declared.iter().all(own), "none is the system's alone");
+}
+
+fn strings(all: &[&str]) -> Vec<String> {
+    all.iter().map(|one| one.to_string()).collect()
 }
 
 #[test]
@@ -340,6 +383,69 @@ fn a_card_finished_says_so_rests_and_has_each_that_waits_on_it_looked_at_again()
         played[2].1,
         json!({ "topic": "card.finished", "card": "shop-1", "project": "shop", "stage": "done" })
     );
+}
+
+#[test]
+fn an_event_the_boards_part_may_not_say_is_said_on_each_card_it_matters_to_once_with_what_mends_it_and_fails()
+{
+    let heard = event("board.item.moved", json!({ "id": "shop-1", "from": "review", "to": "done" }));
+    let came = json!({ "came": "finished", "settles": false, "rests": false, "holds": ["shop-2"] });
+    let why = behaviour::topics::unsaid("cf", "card.finished");
+    let refused = || vec![ended("what", "board.came", came.clone()), failed("finished", "emit", &why)];
+    // The cards of this board alone: one of another project's is not written on.
+    let begun = asked("std/cards", "moved", heard.clone()).done(refused());
+    assert_eq!(begun.decides(), ["what board.came", "finished emit", "finished-whose board.list"]);
+    assert_eq!(begun.answer()["do"][2]["with"], json!({ "project": "shop", "ids": ["shop-1", "shop-2"] }));
+
+    // On each, one after another, and then the run fails.
+    let mut so_far = refused();
+    so_far.push(ended("finished-whose", "board.list", json!({ "ids": ["shop-1", "shop-2"] })));
+    let mut body = String::new();
+    for (nth, card) in ["shop-1", "shop-2"].iter().enumerate() {
+        so_far.push(ended(&format!("finished-there-{nth}"), "record.said", json!({ "text": "" })));
+        let answer = asked("std/cards", "moved", heard.clone()).done(so_far.clone()).answer();
+        let last = answer["do"].as_array().unwrap().last().unwrap().clone();
+        assert_eq!((&last["do"], &last["with"]["id"]), (&json!("record.comment"), &json!(card)), "{answer}");
+        body = last["with"]["body"].as_str().unwrap().to_string();
+        assert!(body.contains(&why) && body.contains("apply --process me --force"), "{body}");
+        so_far.push(ended(&format!("finished-told-{nth}"), "record.comment", json!({})));
+    }
+    let over = asked("std/cards", "moved", heard.clone()).done(so_far);
+    assert_eq!(over.decides().last().unwrap(), "finished-refused fail");
+
+    // Said there already, it is not said again.
+    let there = json!({ "text": format!("- the bot: {body}") });
+    let twice = asked("std/cards", "moved", heard.clone()).done(
+        [
+            refused(),
+            vec![
+                ended("finished-whose", "board.list", json!({ "ids": ["shop-1"] })),
+                ended("finished-there-0", "record.said", there),
+            ],
+        ]
+        .concat(),
+    );
+    assert_eq!(twice.decides().last().unwrap(), "finished-refused fail");
+    assert!(!twice.decides().iter().any(|one| one.contains("told")), "{:?}", twice.decides());
+
+    // Any other failing is no refusal: the run fails with it, and nothing is said on a card.
+    let full =
+        vec![ended("what", "board.came", came.clone()), failed("finished", "emit", "the disk is full")];
+    let full = asked("std/cards", "moved", heard).done(full);
+    assert_eq!(full.decides(), ["what board.came", "finished emit", "finished-refused fail"]);
+}
+
+#[test]
+fn a_card_keeps_what_it_says_it_waits_for_until_it_is_said_to_be_free() {
+    // Refused, it is still found by what it waits for once somebody who may say so has the board.
+    let again = event("after.again", json!({ "card": "shop-2", "project": "shop" }));
+    let free = json!({ "lifts": true, "news": false, "answers": true });
+    let (played, _) = asked("std/cards", "due", again.clone()).played(&[("what", free.clone())]);
+    assert_eq!(keys(&played), ["what board.after", "freed emit", "lifted board.update", "clear emit"]);
+    let why = behaviour::topics::unsaid("cf", "card.freed");
+    let refused = vec![ended("what", "board.after", free), failed("freed", "emit", &why)];
+    let refused = asked("std/cards", "due", again).done(refused);
+    assert_eq!(refused.decides(), ["what board.after", "freed emit", "freed-whose board.list"]);
 }
 
 #[test]
