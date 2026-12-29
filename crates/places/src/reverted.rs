@@ -27,7 +27,8 @@ use kernel::Fields;
 use runner::{ActionError, ActionResult};
 use serde_json::json;
 
-use super::{Place, follows};
+use super::merged::Merged;
+use super::{Place, follows, styled};
 
 /// How many of the commits since the merge are read for what depends on it.
 const LOOKED: &str = "1000";
@@ -85,6 +86,12 @@ pub(super) async fn revert(it: &Place, _args: &Fields) -> ActionResult {
         let why = "changes are put forward in the project's folder and not committed (`git status` shows them): \
                    commit them, or take them back with `git restore --staged .`";
         return came("stuck", &merge, "", why, Vec::new());
+    }
+    // Asked to take back nothing, git shows a status instead, and that one looks into a repository inside.
+    if changed.is_empty() {
+        let why =
+            format!("the merge of {} ({}) changed no file, so nothing is taken back", it.item, short(&merge));
+        return came("stuck", &merge, "", &why, Vec::new());
     }
     let format =
         format!("--format=%x01%h%x00%(trailers:key={},valueonly,separator=%x2C)%x00%s", follows::ITEM);
@@ -153,6 +160,22 @@ pub(super) async fn revert(it: &Place, _args: &Fields) -> ActionResult {
         revert.extend(["-m", "1"]);
     }
     revert.push(&merge);
+    // In a folder that holds a repository git is too old to be kept out of, it is made beside it (`inside`).
+    if it.joined_beside(project).await? {
+        let head = it.does(project, &["rev-parse", "HEAD"]).await?.out.trim().to_string();
+        let beside = it.aside(&head).await?;
+        let reverted = it.ask(&beside, &revert).await?;
+        let made = it.does(&beside, &["rev-parse", "HEAD"]).await?.out.trim().to_string();
+        it.no_aside().await?;
+        let why = match reverted.ok() {
+            false => reverted.words(),
+            true => match styled::moved_on(it, &made).await? {
+                Merged::Made(_) => return came("reverted", &merge, &made, "", Vec::new()),
+                Merged::Stuck(_, why) | Merged::Conflict(why) => why,
+            },
+        };
+        return came("stuck", &merge, "", &why, Vec::new());
+    }
     let reverted = it.ask(project, &revert).await?;
     if !reverted.ok() {
         // Whatever stopped it, the project's files are put back as they were.

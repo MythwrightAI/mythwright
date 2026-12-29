@@ -721,6 +721,23 @@ A branch that no longer merges is not forced:
 - Anything else blocking a merge is said in the channel and left to a
   person.
 
+A git repository that an agent makes or clones inside its worktree is not
+part of the card's work until somebody says what it is. Git would keep only
+which commit it is at, and none of its files. So nothing is committed, and
+the card goes back with the folder's name:
+
+- to keep its files, take the `.git` in that folder away;
+- to leave it out, take the folder away or name it in `.gitignore`;
+- to have it as a submodule, name it in `.gitmodules`.
+
+After as many tries as the stage allows, the card is left for a person. A
+worktree that holds such a repository, or a submodule that is checked out, is
+kept when the card is done, and the channel is told.
+
+Where git is older than 2.45, a card whose worktree holds one and whose branch
+no longer merges is left for a person too, and not given back to its agent.
+`mw status` says when git is older.
+
 #### Passed by a person
 
 A person may move a card on from the stage's column themselves. The card

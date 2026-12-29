@@ -25,6 +25,8 @@ mod found;
 mod gitted;
 mod given;
 mod homes;
+#[cfg(unix)]
+mod inner;
 mod kept;
 mod keys;
 mod leaving;
@@ -32,6 +34,8 @@ mod linked;
 mod loaned;
 mod moved;
 mod namedinwords;
+#[cfg(unix)]
+mod oldergit;
 mod onlyread;
 mod outlives;
 mod path;

@@ -64,6 +64,22 @@ next release's notes when that is made.
     in again outside the factory.
   - A package of your own that names `reads` needs `signin` too.
   - Each `codex` agent has an installation id of its own, and no longer yours.
+- **Security: a git repository inside a card's worktree can no longer have the
+  factory run a command.** The settings of one that an agent made or cloned
+  there, or of a submodule, were gone by when its card was committed, merged or
+  shown. They no longer are.
+  - Your own git still goes by them. Look at such a repository before you use
+    git, or an editor that does, in a card's worktree.
+  - Work in one is no longer lost without a word: the card goes back to its
+    agent with the folder's name, until it is said what the folder is to be
+    ([the guide to the fleet](fleet.md)).
+  - A submodule that was moved forward is kept and merged as before. The factory
+    no longer fetches or pushes submodules with the project, nor puts your own
+    uncommitted changes away before a merge, whatever your git settings say.
+  - It holds with any git. With one older than 2.45, a card whose worktree holds
+    such a repository is merged in a checkout beside it, and one that conflicts
+    is left for you and not for its agent. `mw status` says where git is older.
+    Everything else goes as before.
 - **Security.** An agent of a project you do not open is a name nobody has
   when you name it with `@` in a channel, on a page or on a card. Up to now the
   factory brought it into the channel, or said why it was not asked, and so

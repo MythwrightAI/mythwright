@@ -73,7 +73,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             .output("placed", "whether the item has a worktree of its own")
             .output("committed", "whether anything was left to commit, and was committed")
             .output("at", "where its branch is now")
-            .output("unkept", "with `unkept_ok`: why, in a line, where what was left could not be committed (where a merge is under way in its place, that what git marked as conflicting is left in it); empty otherwise")
+            .output("unkept", "with `unkept_ok`: why, in a line, where what was left could not be committed (where a merge is under way in its place, that what git marked as conflicting is left in it; where a git repository was made in its place, that nobody said what it is to be); empty otherwise")
             .output("said", "and all that git said of it, for whoever is to put it right")
             .output("named", "whether git knows who to commit as there, which is not whoever did the work's to put right"),
         |it, args| async move { keep(&it, &args).await },
@@ -119,7 +119,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
         of_a_place("place.clear", "Remove an item's worktree, and its branch when its work is somewhere else.")
             .arg("remote", T::String, "the remote the branch may have been sent to (default origin)")
             .arg("discard", T::Bool, "throw its work away: the worktree goes with what was never committed in it, and the branch whether or not its work is anywhere else")
-            .output("came", "`cleared`; `nothing`, there being none; `place_kept`, the worktree holding what was never committed, or not having the item's own branch checked out at its tip, which a person then looks at; `branch_kept`, its work being neither merged nor on the remote; or `untidied`")
+            .output("came", "`cleared`; `nothing`, there being none; `place_kept`, the worktree holding what was never committed or a git repository of its own, or not having the item's own branch checked out at its tip, which a person then looks at; `branch_kept`, its work being neither merged nor on the remote; or `untidied`")
             .output("why", "what git said, when something was kept or could not be tidied"),
         |it, args| async move { clear(&it, &args).await },
     );

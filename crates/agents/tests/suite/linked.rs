@@ -17,7 +17,12 @@ use crate::plan::{plan, tolerated};
 use crate::{Rig, soon};
 
 /// The step `action` of a run that goes on whatever becomes of it, once `meanwhile` was done with its run's name.
-async fn tried(rig: &Rig, action: &'static str, with: Value, meanwhile: impl AsyncFnOnce(&str)) -> StepInfo {
+pub(crate) async fn tried(
+    rig: &Rig,
+    action: &'static str,
+    with: Value,
+    meanwhile: impl AsyncFnOnce(&str),
+) -> StepInfo {
     static ASKED: AtomicUsize = AtomicUsize::new(0);
     let name = format!("linked-{}", ASKED.fetch_add(1, Ordering::Relaxed));
     let applied =

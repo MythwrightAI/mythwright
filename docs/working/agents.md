@@ -871,6 +871,50 @@ A fleet already under one environment cannot name another.
   - A part that is gone, and a lane with no `.git` yet, are left for git to
     speak of. New code that asks git where a card is worked asks
     `repository::may_be_asked` first, as `told::head` does.
+- **The daemon's git looks into no repository inside a worktree**, a submodule
+  or one an agent made or cloned there. Git asked there goes by the settings of
+  that one, which nothing holds, and no one setting keeps it out (card 1893).
+  - A `status` and a `diff` are told so as an argument (`kernel::git::outside`,
+    through which `Place::run_with` and `seen::asked` ask). A `.gitmodules`
+    takes a setting back, and not an argument.
+  - `add` takes no such argument. `Place::put_forward` (`places::inside`) names
+    each repository inside as left out of `add -A`, and records the commit it is
+    at with `update-index`, which reads that and no more. So a submodule moved
+    forward is still kept and merged.
+  - `commit` with nothing to commit shows a `status` of its own. So ask first
+    whether anything is put forward, and never let it get there. A `revert` of
+    nothing does the same.
+  - A `merge` that is no fast-forward begins by itself with a `git stash create`,
+    which looks into each one whose name in `.gitmodules` has an `ignore`. Those
+    are answered one by one on the command line (`Place::kept_out`).
+  - `.gitmodules` could change between that and the merge where others write.
+    So with a repository recorded in the project's own folder, a merge or a
+    squash is made in a checkout beside the item's place, which has none in it,
+    and the project's branch is then only moved on (`Place::beside`).
+  - A `merge`, `rebase` or `revert` looks for commits in one that both sides
+    moved, and fetches what is missing as that one says. It is told to fetch
+    nothing (`NO_FETCHING`, set there too), but where the project was itself
+    cloned in part and has none inside.
+  - Git older than 2.45 does not go by that, and says nothing of it. So git is
+    asked its version once (`Asking::version`). Where it is older or did not say,
+    whatever joins two histories asks `Place::joined_beside` first, and is made
+    beside a worktree that holds one. A join that did not ask is refused.
+    - A merge that conflicts there is called off, with what is needed said
+      (`Place::too_old_for`): there is nobody beside the lane to end it.
+    - `mw status` says it from `kernel::git::too_old`. The suite's `oldergit.rs`
+      plays it with a stand-in for the version alone (`version_said_by`).
+  - The daemon looks, and then asks git. What else writes in the lane in between
+    is a limit (`security.md`, card 1927).
+  - What a person's own settings would do there is off (`APART_FROM`): recursing
+    in a checkout, a fetch or a push, and putting changes away before a merge.
+  - The agents suite's `inner.rs` holds each action of `places` to it. A test's
+    file has to stay as long as it was, or git asks no filter of it.
+- **Work in such a repository is not lost without a word.** Git would keep which
+  commit it is at and none of its files. So `place.keep` keeps nothing while one
+  is there that the project has not and `.gitmodules` does not name: the card
+  goes back as unkept work does (`fleet.md`), named by its folder. `place.clear`
+  leaves any place that holds one (`place_kept`), but for `discard`.
+  - What `.gitignore` names is passed over, as any other ignored file is.
 - `config` is one file, and git puts a new one in its place whenever it writes
   it. So **nothing the daemon asks of git writes the settings**: no `branch -D`,
   `branch -M`, `push -u`, `config` or branch that follows another.

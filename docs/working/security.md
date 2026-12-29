@@ -1396,6 +1396,42 @@ session. So whoever could have a command run could be the owner.
   - It does not hold a command with no wall: the owner's, where the project's
     setting says `wall = "off"` or no wall can be held, and everybody's under
     `--walls off`. What such a command makes there, the daemon goes by.
+- **A repository inside a project is not looked into by the daemon's git** (card
+  1893): a submodule, or one that an agent or a command made in a folder there.
+  Its settings are whoever made it's, and git run in it goes by them
+  (`agents.md`, *Repositories and keys*).
+  - Your own git does look into it. `git status` in a lane is enough, and so are
+    most editors that show what changed. Before you use git in a lane that holds
+    one you did not make, read its `.git/config`, or take its `.git` away.
+  - The daemon does not fetch, push or check out submodules with the project,
+    whatever your settings say. Push a submodule's commits yourself, and update
+    it in the project's folder (`git submodule update`) after a merge moved it.
+  - It says that a submodule is at another commit, and no longer that files in
+    it were changed and not committed.
+  - A project that was cloned in part (`git clone --filter`) and has a submodule
+    checked out is merged with nothing fetched. A merge that lacks a file stops
+    and says so: merge that one yourself, or clone the project whole.
+  - Git older than 2.45 cannot be told to fetch nothing as it merges. `mw status`
+    says so in a line where git here is older, or did not say which it is.
+    - It holds there too. What would be merged, replayed or taken back in a
+      worktree that holds such a repository is done in a checkout beside it.
+    - A merge that conflicts there is not left for the agent to put right. The
+      card is left for a person, and what is said names the git that is needed.
+    - Then install git 2.45 or newer and start the daemon again. Or, once the
+      submodule's commits are pushed, empty its folder in the worktree, leave the
+      folder there, and merge again. Where git keeps something of it among its own
+      files, what is said names that folder too: take it away.
+    - A worktree that holds none is merged in as with any other git.
+  - **What else writes in the worktree at that moment is a limit** (card 1927
+    closes it). The daemon looks for such repositories, and then asks git. One
+    that is put there or recorded in between, or a `.gitmodules` changed in
+    between, can still have git look into it. That is so as a card's work is
+    kept, and as something is merged in its worktree.
+    - An agent behind a wall cannot: its program is ended before either, with all
+      it started. An agent with no wall can, and so can a service, a command or a
+      terminal of the project that runs in the worktree.
+    - So run no service of a project you do not trust in a card's worktree, and
+      keep its agents behind their walls.
 - **What still runs with no wall** (from a clean environment all the same,
   below): the factory's own upkeep (`system`),
   which runs what the program says and nothing a project wrote; the
