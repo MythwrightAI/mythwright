@@ -10,8 +10,8 @@
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
+use hosting::Shown;
 use hosting::repository::{self, Git, Only};
-use hosting::{Shown, Walls};
 use serde_json::json;
 
 use crate::behind::{Program, changes};
@@ -164,7 +164,7 @@ async fn a_command_cannot_change_where_git_is_led_in_a_build_checked_out_while_i
     if held().is_none() {
         return;
     }
-    let rig = Rig::holding(Walls::system()).await;
+    let rig = Rig::holding(crate::system_walls()).await;
     let project = Project::at(&rig.dir, &[]);
     with_a_file(&project);
     let build = |name: &str| project.0.join(".builds").join(name);
@@ -244,7 +244,7 @@ fn leads_a_person(project: &Project, ran: &Path) -> [String; 3] {
 #[tokio::test]
 async fn a_persons_own_git_goes_by_neither_hooks_nor_settings_a_program_put_there() {
     let Some(walls) = held() else { return };
-    let rig = Rig::holding(Walls::system()).await;
+    let rig = Rig::holding(crate::system_walls()).await;
     let shop = Project::at(&rig.dir, &[]);
     with_a_file(&shop);
     shop.git(&["worktree", "add", "--quiet", "-b", "lane/shop-1", ".lanes/shop-1"]);

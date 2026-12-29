@@ -205,7 +205,8 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("card", String, "the card the conversation is about, where it is one of a card's")
         .maybe("renewal", Bool, "whether the program failed to renew its sign-in")
         .maybe("gone", Bool, "whether `file` was taken away as the program was being started, which so never began")
-        .field("file", String, "the file named by the package, its shared sign-in for a renewal failure, or what was taken away")
+        .maybe("raced", Bool, "whether another program was changing something in a folder that is shown to it as its wall was made, so that the program never began")
+        .field("file", String, "the file named by the package, its shared sign-in for a renewal failure, what was taken away, or that it was a folder shown to it")
         .field("after_ms", Int, "how long it waits before it is tried again")
         .field("error", String, "what the try that failed said"),
         turn("agent.output", "Something an agent's program printed as it worked.")

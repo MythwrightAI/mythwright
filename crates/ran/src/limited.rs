@@ -95,7 +95,7 @@ async fn kept(mut from: impl AsyncRead + Unpin, most: u64) -> (Vec<u8>, bool) {
 }
 
 /// Runs `argv` in `folder`, behind `wall` (what holds the wall and what it
-/// is told, from [`hosting::Walls::behind`]) where there is one, with only
+/// is told, from [`hosting::Walls::held`]) where there is one, with only
 /// `env`, held to `held`. The sentence says why it could not be started.
 pub async fn step(
     argv: &[String],
@@ -164,7 +164,7 @@ pub async fn step(
     let (errors, cut_errors) = read(errors).await;
     Ok(Ended {
         output: String::from_utf8_lossy(&output).into_owned(),
-        errors: String::from_utf8_lossy(&errors).into_owned(),
+        errors: hosting::wall::apart::plain(&String::from_utf8_lossy(&errors)).into_owned(),
         exit: status.and_then(|status| status.code()),
         signal: status.and_then(signal_of),
         ms,

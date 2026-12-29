@@ -45,7 +45,7 @@ pub(crate) fn program(path: &Path, does: &str) {
 pub(crate) fn stand_in(dir: &Path) -> Walls {
     let holder = dir.join("holder");
     program(&holder, "#!/bin/sh\nwhile [ \"$1\" != \"--\" ]; do shift; done\nshift\nexec \"$@\"\n");
-    Walls::Held(holder)
+    Walls::Told(holder)
 }
 
 /// Where in what the holder is told `words` are, one after another.
@@ -472,7 +472,7 @@ fn a_wall_that_cannot_be_held_says_why_and_is_never_the_open_device_instead() {
 
 /// Runs `script` behind a real wall showing `shown`, and gives what it printed.
 fn behind(walls: &Walls, shown: &Shown, home: &Path, script: &str) -> String {
-    let args = walls.behind(shown).unwrap();
+    let args = walls.held(shown).unwrap();
     let output = std::process::Command::new(&args[0])
         .args(&args[1..])
         .args(["/bin/sh", "-c", script])
@@ -486,7 +486,7 @@ fn behind(walls: &Walls, shown: &Shown, home: &Path, script: &str) -> String {
 
 #[test]
 fn behind_a_wall_a_program_reads_what_it_was_shown_changes_what_it_may_and_finds_nothing_else() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         // Said, and not counted as held: the tests above hold what is asked
         // of the system wherever they run; this one needs it to answer.
@@ -597,7 +597,7 @@ fn a_walled_build_starts_while_another_environment_is_checked_out_again() {
     assert!(told(&args, "--ro-bind", &parts.join("dev/commondir")).is_some());
     assert!(!args.iter().any(|word| Path::new(word).starts_with(parts.join("review"))));
 
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped real wall: {why}");
         std::fs::remove_dir_all(project).unwrap();

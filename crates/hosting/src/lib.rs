@@ -188,6 +188,14 @@ impl Hosting {
         let _ = self.inner.walls.set(walls);
     }
 
+    /// Finds out whether they can be ([`Walls::can`]), as the factory starts:
+    /// before anything of it is at work behind one, which could use up what
+    /// the system allows and make the answer another until the next start.
+    pub async fn tries_its_walls(&self) {
+        let walls = self.walls();
+        let _ = tokio::task::spawn_blocking(move || walls.can()).await;
+    }
+
     /// How walls are held on this device.
     pub fn walls(&self) -> Walls {
         self.inner.walls.get().cloned().unwrap_or_else(Walls::system)

@@ -13,6 +13,12 @@
 //! the system does the showing. A wall that cannot be held is a failure,
 //! and never the open device instead.
 //!
+//! What to show is planned here as one holder would be told it
+//! ([`Walls::behind`]). It is never started so: while a holder lays one thing
+//! on another a program at work could lead it to a file of the person's. The
+//! wall is made of that plan by three of them, one inside another
+//! ([`Walls::held`], [`apart`]).
+//!
 //! It is a wall for files and for what would have been inherited. It does
 //! not hold the network unless it is told to ([`Shown::offline`]): what is
 //! behind an agent's reaches the daemon, which is how an agent acts on the
@@ -22,12 +28,14 @@
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::sync::Mutex;
 
+pub mod apart;
 pub mod laid;
 pub mod led;
+pub mod opens;
 pub mod refused;
+mod tried;
 
 /// Where a system keeps the program that holds a wall. By where it is kept
 /// and not by looking along the daemon's path: what holds a wall must not
@@ -96,6 +104,11 @@ pub const INHERITED: &[&str] = &[
 pub enum Walls {
     /// By this program, which is asked to start each command.
     Held(PathBuf),
+    /// By nothing: this is started with the plan of the wall as it is
+    /// ([`Walls::behind`]), in the place of all that makes one of it. For a
+    /// factory that is its own test, which reads there what would be shown;
+    /// nothing that is run says it.
+    Told(PathBuf),
     /// Not at all, because whoever started the factory said so: every
     /// program sees the device as they do, whatever its own row says.
     Open,
@@ -108,57 +121,25 @@ impl Walls {
     }
 
     /// Whether a wall can be held here, and in a sentence why not. It is
-    /// tried, since a program that is there may still be refused by the
-    /// system; and tried once, since the answer does not change while the
-    /// daemon runs.
+    /// tried ([`tried`]), since a program that is there may still be refused
+    /// by the system; and tried once, since the answer does not change while
+    /// the daemon runs. It is asked first as the daemon starts, before any
+    /// program behind a wall is at work: one that is could use up what the
+    /// system allows, and the answer would be wrong until the next start.
     pub fn can(&self) -> Result<(), String> {
-        let Walls::Held(holder) = self else {
-            return Err("this factory was started holding no walls".into());
+        let holder = match self {
+            Walls::Held(holder) => holder,
+            Walls::Told(_) => return Ok(()),
+            Walls::Open => return Err("this factory was started holding no walls".into()),
         };
         static TRIED: Mutex<BTreeMap<PathBuf, Result<(), String>>> = Mutex::new(BTreeMap::new());
         let mut tried = TRIED.lock().expect("walls lock");
         if let Some(known) = tried.get(holder) {
             return known.clone();
         }
-        let found = try_one(holder);
+        let found = tried::holds(holder);
         tried.insert(holder.clone(), found.clone());
         found
-    }
-}
-
-/// Holds a wall around a command that does nothing, to see whether one
-/// can be held at all.
-fn try_one(holder: &Path) -> Result<(), String> {
-    if !holder.is_file() && !cfg!(target_os = "linux") {
-        return Err(format!(
-            "a wall is held by bubblewrap's `bwrap`, which only Linux has; there is none at {}",
-            holder.display()
-        ));
-    }
-    if !holder.is_file() {
-        return Err(format!(
-            "the program that holds one, bubblewrap's `bwrap`, is not at {}; it is a package of the system's, usually called `bubblewrap`",
-            holder.display()
-        ));
-    }
-    let tried = Command::new(holder)
-        .args(["--unshare-user", "--unshare-pid", "--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev"])
-        .args(["--", "/bin/sh", "-c", ":"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .output();
-    match tried {
-        Ok(output) if output.status.success() => Ok(()),
-        Ok(output) => {
-            let said = String::from_utf8_lossy(&output.stderr);
-            let why = said.lines().find(|line| !line.trim().is_empty()).unwrap_or("it gave no reason").trim();
-            Err(format!(
-                "`{}` is here and the system would not let it ({why}). Some systems allow it only once they are told to let programs make a namespace of their own",
-                holder.display()
-            ))
-        }
-        Err(err) => Err(format!("`{}` could not be started: {err}", holder.display())),
     }
 }
 
@@ -222,6 +203,8 @@ pub struct Shown {
     /// another's ([`Shown::put`], [`Shown::put_in_place_of`]): what is in it
     /// is that program's to do with.
     own: Vec<PathBuf>,
+    /// Those of them that are a home ([`Shown::put`]).
+    homes: Vec<PathBuf>,
     /// Folders that are never shown whole: the home of whoever runs the
     /// daemon, the factory's own data.
     never: Vec<PathBuf>,
@@ -333,6 +316,7 @@ impl Shown {
     pub fn put(&mut self, own: &Path, at: &Path) {
         self.given.push(Given { at: real(at), from: Some(real(own)), access: Access::Change });
         self.own.push(real(at));
+        self.homes.push(real(at));
     }
 
     /// The same for a folder besides the home that a program is pointed at:
@@ -468,6 +452,29 @@ impl Shown {
         ))
     }
 
+    /// What is laid after all that has nothing to do with it: the homes, and
+    /// what of the person's in them may be written. A link in a folder that
+    /// others may change too then has nothing of it to lead to ([`apart`]). Not
+    /// a folder of the program's own in the place of another: that may itself be
+    /// laid in one others may change.
+    fn laid_last(&self) -> Vec<PathBuf> {
+        let written = self.shared.iter().filter(|shared| shared.access == Access::Change);
+        let mut last = self.homes.clone();
+        last.extend(written.map(|shared| shared.at.clone()));
+        last
+    }
+
+    /// It may read the file `within` in `own`, a folder that an agent may
+    /// change: by that very name, whatever it is now. A link there is not looked
+    /// behind, and is not opened as the wall is made: nothing is started then.
+    /// Links on the way to `own` are followed, which no agent may change.
+    pub fn read_within(&mut self, own: &Path, within: &Path) {
+        let at = real(own).join(within);
+        if at.symlink_metadata().is_ok() {
+            self.given.push(Given { at, from: None, access: Access::Read });
+        }
+    }
+
     fn give(&mut self, path: &Path, access: Access) {
         if path.exists() {
             self.given.push(Given { at: real(path), from: None, access });
@@ -542,14 +549,51 @@ impl Shown {
 
 impl Walls {
     /// What to start in place of a command so that it runs behind a wall
-    /// showing `shown`: the program that holds the wall and what it is
-    /// told, after which the command and its arguments follow as they are.
-    /// The sentence says why there can be no such wall.
-    pub fn behind(&self, shown: &Shown) -> Result<Vec<OsString>, String> {
-        let Walls::Held(holder) = self else {
+    /// showing `shown`, after which the command and its arguments follow as
+    /// they are: the one way anything here is started behind one. This program
+    /// ([`opens`]), which opens all of it, becomes what holds the wall and has
+    /// three holders make it ([`apart`]). The sentence says why there can be no
+    /// such wall.
+    pub fn held(&self, shown: &Shown) -> Result<Vec<OsString>, String> {
+        self.made_of(self.behind(shown)?, shown.laid_last())
+    }
+
+    /// The same for a wall of another kind than [`Shown`] says, of the words a
+    /// single holder would be told: one that shows the whole device to read, and
+    /// a few folders to change. `last` is laid as late as can be. Only words that
+    /// [`apart`] knows how to take apart are taken: what may not be there is left
+    /// out by whoever asks, and the environment is the command's own to say.
+    /// Whether the system holds that kind is theirs to try.
+    pub fn held_as(&self, lays: Vec<OsString>, last: Vec<PathBuf>) -> Result<Vec<OsString>, String> {
+        self.can()?;
+        let (Walls::Held(holder) | Walls::Told(holder)) = self else {
             return Err("this factory was started holding no walls".into());
         };
+        let mut plan: Vec<OsString> = vec![holder.into()];
+        plan.extend(lays);
+        plan.push("--".into());
+        apart::Plan::read(&plan)?;
+        self.made_of(plan, last)
+    }
+
+    fn made_of(&self, plan: Vec<OsString>, last: Vec<PathBuf>) -> Result<Vec<OsString>, String> {
+        match self {
+            Walls::Told(_) => Ok(plan),
+            _ => opens::words(plan, last),
+        }
+    }
+
+    /// The plan of that wall: what holds it, and what one holder would be told
+    /// to show the whole of it. To be read, and never to be started.
+    pub fn behind(&self, shown: &Shown) -> Result<Vec<OsString>, String> {
         self.can()?;
+        self.planned(shown)
+    }
+
+    fn planned(&self, shown: &Shown) -> Result<Vec<OsString>, String> {
+        let (Walls::Held(holder) | Walls::Told(holder)) = self else {
+            return Err("this factory was started holding no walls".into());
+        };
         for given in &shown.given {
             if given.from.is_none() && given.access != Access::Hidden && shown.holds_what_is_never(&given.at)
             {

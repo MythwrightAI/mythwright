@@ -11,7 +11,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use hosting::repository::{self, Git};
-use hosting::wall::refused::Marked;
+use hosting::wall::apart::plain as plain_of;
+use hosting::wall::refused::{Marked, Refused, why_left};
 use hosting::{Shown, Walls};
 use runner::{Apply, RunInfo};
 use serde_json::{Value, json};
@@ -21,7 +22,7 @@ use crate::{Rig, step};
 
 /// Walls the system holds, or nothing where it holds none.
 pub(crate) fn held() -> Option<Walls> {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     match walls.can() {
         Ok(()) => Some(walls),
         Err(why) => {
@@ -97,11 +98,15 @@ impl Drop for Project {
 }
 
 /// A factory whose walls the system's holder holds, with what `before.1`, `before.2` in the folder `here` say
-/// done as the first command is started, the second: after its wall is planned and before it is held. `after.1` likewise.
+/// done as the first command is started, the second: after its wall is planned and opened, and before it is held.
+/// `after.1` likewise. Of the three holders of one wall only the first sees that folder; and the trial of whether one
+/// can be held leaves no mark.
 async fn between(here: &Path) -> Rig {
+    crate::system_walls();
     let holder = here.join("holder");
     let script = format!(
-        "#!/bin/sh\nHERE='{}'\ncase \" $* \" in *' --chdir '*) ;; *) exec /usr/bin/bwrap \"$@\" ;; esac\n\
+        "#!/bin/sh\nHERE='{}'\n[ -d \"$HERE\" ] || exec /usr/bin/bwrap \"$@\"\n\
+         case \" $* \" in *' /.wall '*) ;; *) exec /usr/bin/bwrap \"$@\" ;; esac\n\
          echo start >> \"$HERE/starts\"\nn=$(grep -c start \"$HERE/starts\")\n\
          [ -f \"$HERE/before.$n\" ] && . \"$HERE/before.$n\"\n/usr/bin/bwrap \"$@\"\ncode=$?\n\
          [ -f \"$HERE/after.$n\" ] && . \"$HERE/after.$n\"\nexit $code\n",
@@ -187,12 +192,16 @@ fn a_start_refused_for_a_worktree_that_went_names_it_and_leaves_nothing_of_it_be
     let Some(walls) = held() else { return };
     let project = Project::with(&["shop-1", "shop-2"]);
     let (shown, marked) = project.planned("shop-1");
-    let args = walls.behind(&shown).unwrap();
+    let args = walls.held(&shown).unwrap();
     project.git(&["worktree", "remove", "--force", ".lanes/shop-2"]);
 
     let (code, said) = start(&args, "echo began > began");
     assert_eq!(code, Some(1), "{said}");
-    assert_eq!(marked.refused(code, &said), Some(project.part("shop-2")), "{said}");
+    assert_eq!(marked.refused(code, &said), Some(Refused::Gone(project.part("shop-2"))), "{said}");
+    // It is said by its own name, before anything was started that could say it another way.
+    let first = project.0.join(".lanes/shop-2/.git");
+    assert!(said.contains("which it was to show, is not there"), "{said}");
+    assert!(said.contains("shop-2") && !said.contains("bwrap"), "{} or its part: {said}", first.display());
     assert!(!project.0.join(".lanes/shop-1/began").exists());
     // Refused before anything was laid: git goes on as if nobody had tried.
     assert!(!project.part("shop-2").exists());
@@ -200,7 +209,7 @@ fn a_start_refused_for_a_worktree_that_went_names_it_and_leaves_nothing_of_it_be
 
     // Planned anew it starts, and one that was whole says so, however its program ended.
     let (shown, marked) = project.planned("shop-1");
-    let (code, said) = start(&walls.behind(&shown).unwrap(), "echo began > began; exit 1");
+    let (code, said) = start(&walls.held(&shown).unwrap(), "echo began > began; exit 1");
     assert_eq!((code, said.as_str()), (Some(1), ""));
     assert_eq!(marked.refused(code, &said), None);
     assert!(project.0.join(".lanes/shop-1/began").exists());
@@ -211,7 +220,7 @@ fn a_program_that_began_and_says_what_the_holder_would_is_never_taken_for_one_th
     let Some(walls) = held() else { return };
     let project = Project::with(&["shop-1", "shop-2"]);
     let (shown, marked) = project.planned("shop-1");
-    let args = walls.behind(&shown).unwrap();
+    let args = walls.held(&shown).unwrap();
     let lost = project.part("shop-2").join("commondir");
     let line = format!("bwrap: Can't find source path {}: No such file or directory", lost.display());
 
@@ -225,16 +234,39 @@ fn a_program_that_began_and_says_what_the_holder_would_is_never_taken_for_one_th
     assert_eq!(marked.refused(code, &said), None);
     // The mark is what tells the two apart: the same words with none are a start that was refused.
     std::fs::remove_dir(project.0.join("marks/whole")).unwrap();
-    assert_eq!(marked.refused(code, &said), Some(project.part("shop-2")));
-    // And any doubt is enough: another code, more said, a path that is there or was never planned, no folder for a mark.
+    let gone = Some(Refused::Gone(project.part("shop-2")));
+    assert_eq!(marked.refused(code, &said), gone);
+    // What was said is no part of it, which another version of the holder may say in other words: what went is what
+    // was planned and is not there.
+    assert_eq!(marked.refused(code, "in words of its own\nand more\n"), gone);
+    // Any doubt whether it began is enough: another code than the holder's own, and no folder for a mark.
     assert_eq!(marked.refused(Some(2), &said), None);
     assert_eq!(marked.refused(None, &said), None);
-    assert_eq!(marked.refused(code, &format!("{said}and more\n")), None);
-    for other in [project.part("shop-1").join("commondir"), project.0.join("never-planned")] {
-        assert_eq!(marked.refused(code, &format!("bwrap: Can't find {}: gone", other.display())), None);
-    }
     std::fs::remove_dir_all(project.0.join("marks")).unwrap();
     assert_eq!(marked.refused(code, &said), None);
+}
+
+#[test]
+fn a_start_whose_wall_was_not_whole_with_nothing_gone_was_raced_and_no_private_place_is_named() {
+    let project = Project::with(&["shop-1"]);
+    let (_, marked) = project.planned("shop-1");
+    let name = kernel::id::secret();
+    let said = format!(
+        "bwrap: Can't bind mount /oldroot/given/{name}/12 on /newroot/put/{name}/3/.tool/sign-in: No such file\n"
+    );
+    let Some(Refused::Raced(plain)) = marked.refused(Some(1), &said) else { panic!("it began") };
+    let place = "<a folder it is shown>";
+    assert_eq!(plain, format!("bwrap: Can't bind mount {place} on {place}/.tool/sign-in: No such file"));
+    let why = why_left("builder's program", &Refused::Raced(plain));
+    assert!(why.contains("was changing something in a folder that is shown to it just then"), "{why}");
+    assert!(why.contains("It was tried 4 times, and nothing of this was done"), "{why}");
+    // What a program says of folders of its own is left as it is.
+    for said in ["/given/name/1 and /put/something/2", "cat /proc/self/fd/3", "nothing of the kind"] {
+        assert_eq!(plain_of(said), said);
+    }
+    // Once its mark is there it began, whatever is said.
+    std::fs::create_dir(project.0.join("marks/whole")).unwrap();
+    assert_eq!(marked.refused(Some(1), &said), None);
 }
 
 #[test]
@@ -242,11 +274,11 @@ fn passing_over_what_went_would_start_nothing_and_puts_no_empty_part_of_it_back(
     let Some(walls) = held() else { return };
     let project = Project::with(&["shop-1", "shop-2"]);
     let (shown, _marked) = project.planned("shop-1");
-    let args = walls.behind(&shown).unwrap();
+    let args = walls.held(&shown).unwrap();
     project.git(&["worktree", "remove", "--force", ".lanes/shop-2"]);
     // The same wall, told to pass over what is not there. The holder makes the folders of what it is to shut
     // (`config.worktree`), and did so here while the folder of the parts could be changed: an empty part was left, whose
-    // name was then taken. That folder is only read now, so there it cannot; and it starts nothing either way.
+    // name was then taken. A plan that says so has a word no wall is made of, and it starts nothing.
     let passes: Vec<OsString> = args
         .iter()
         .map(|word| match word.to_str() {
@@ -257,7 +289,7 @@ fn passing_over_what_went_would_start_nothing_and_puts_no_empty_part_of_it_back(
         .collect();
     let (code, said) = start(&passes, "exit 0");
     assert_eq!(code, Some(1), "{said}");
-    assert!(said.contains("Read-only file system"), "{said}");
+    assert!(said.contains("which this program does not know"), "{said}");
     assert!(!project.part("shop-2").exists());
     // The same card's worktree made again has its own name in git's list.
     assert_eq!(project.git(&["worktree", "list"]).lines().count(), 2);
@@ -274,7 +306,7 @@ fn a_worktree_half_taken_away_as_the_wall_is_planned_is_only_read_and_is_not_put
     // As git takes it away, a file at a time.
     std::fs::remove_file(part.join("commondir")).unwrap();
     let (shown, _marked) = project.planned("shop-1");
-    let args = walls.behind(&shown).unwrap();
+    let args = walls.held(&shown).unwrap();
     let writes = |file: &Path| format!("(echo x > {}) 2>/dev/null && exit 3 || exit 4", file.display());
     for file in ["config.worktree", "commondir", "gitdir"] {
         let (code, said) = start(&args, &writes(&part.join(file)));
@@ -284,10 +316,10 @@ fn a_worktree_half_taken_away_as_the_wall_is_planned_is_only_read_and_is_not_put
 
     // Gone altogether before the start, it is refused, and nothing of it is made again.
     let (shown, marked) = project.planned("shop-1");
-    let args = walls.behind(&shown).unwrap();
+    let args = walls.held(&shown).unwrap();
     std::fs::remove_dir_all(&part).unwrap();
     let (code, said) = start(&args, "exit 0");
-    assert_eq!(marked.refused(code, &said), Some(part.clone()), "{said}");
+    assert_eq!(marked.refused(code, &said), Some(Refused::Gone(part.clone())), "{said}");
     assert!(!part.exists());
 }
 
@@ -304,11 +336,11 @@ fn a_start_refused_for_a_folder_that_was_to_be_hidden_and_went_names_it() {
         (shown, marked)
     };
     let (shown, marked) = planned();
-    let args = walls.behind(&shown).unwrap();
+    let args = walls.held(&shown).unwrap();
     std::fs::remove_dir_all(project.0.join(".lanes/shop-2")).unwrap();
     let (code, said) = start(&args, "exit 0");
-    assert_eq!(marked.refused(code, &said), Some(project.0.join(".lanes/shop-2")), "{said}");
+    assert_eq!(marked.refused(code, &said), Some(Refused::Gone(project.0.join(".lanes/shop-2"))), "{said}");
     assert!(!project.0.join(".lanes/shop-2").exists());
     // One that was not there as it was planned was not taken away.
-    assert_eq!(planned().1.refused(code, &said), None);
+    assert!(matches!(planned().1.refused(code, &said), Some(Refused::Raced(_))), "{said}");
 }

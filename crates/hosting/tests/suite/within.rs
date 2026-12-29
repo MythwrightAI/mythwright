@@ -14,7 +14,7 @@ use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use hosting::{Apart, Ruled, Shows, Walls};
+use hosting::{Apart, Ruled, Shows};
 use kernel::{Cancel, Source, fields};
 use runner::RunInfo;
 use serde_json::{Value, json};
@@ -51,7 +51,7 @@ impl Beside {
     /// Nothing where this system holds no wall.
     async fn made() -> Option<Beside> {
         held()?;
-        let rig = Rig::holding(Walls::system()).await;
+        let rig = Rig::holding(crate::system_walls()).await;
         let project = Project::at(&rig.dir, &[]);
         with_a_file(&project);
         let around = Project::with(&[]);

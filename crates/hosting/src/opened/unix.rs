@@ -57,6 +57,26 @@ impl Held {
         })
     }
 
+    /// Whatever has the name, held as it is, and whether that is a folder. `None`
+    /// where it is a link: held so, `NOFOLLOW` opens the link itself and is no
+    /// error, and what is held would be followed by whoever it is handed to.
+    pub(super) fn holds(&self, name: &OsStr) -> io::Result<Option<(OwnedFd, bool)>> {
+        let held = fs::openat(
+            &self.0,
+            name,
+            HOLDS | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::NOCTTY | OFlags::CLOEXEC,
+            Mode::empty(),
+        );
+        let held = match held {
+            Err(Errno::LOOP) => return Ok(None),
+            held => held?,
+        };
+        Ok(match FileType::from_raw_mode(fs::fstat(&held)?.st_mode) {
+            FileType::Symlink => None,
+            is => Some((held, is == FileType::Directory)),
+        })
+    }
+
     pub(super) fn names(&self) -> io::Result<Vec<OsString>> {
         let mut names = Vec::new();
         for entry in Dir::new(self.read()?)? {

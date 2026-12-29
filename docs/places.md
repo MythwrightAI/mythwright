@@ -70,9 +70,9 @@ Taking a wall away, or showing a program more of the device, takes
 is.
 
 A wall that cannot be held is a failure, never the open device instead:
-where there is no `bwrap`, or the system will not let it make a namespace,
-an agent with a wall is not started and its turn says why. Nothing holds
-a wall on Windows or macOS.
+where there is no `bwrap`, or one that is too old, or the system will not let
+it make a wall within a wall, an agent with a wall is not started and its turn
+says which it is. Nothing holds a wall on Windows or macOS.
 
 ### What a wall does not hold
 

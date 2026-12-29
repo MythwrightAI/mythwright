@@ -22,7 +22,7 @@ pub struct Program {
 
 impl Program {
     pub fn behind(walls: &Walls, shown: &Shown) -> Program {
-        let args = walls.behind(shown).unwrap();
+        let args = walls.held(shown).unwrap();
         let mut child = Command::new(&args[0])
             .args(&args[1..])
             .args(["/bin/sh", "-c", "while read -r line; do (eval \"$line\") 2>&1; echo \"<$?>\"; done"])

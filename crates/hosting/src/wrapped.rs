@@ -400,6 +400,10 @@ fn stopped(_exit: &Path) {}
 /// first, and then the program with its arguments. What comes back is
 /// the code this process ends with: the program's own.
 pub fn wraps(words: &[OsString]) -> i32 {
+    // Not a wrapper then, but what becomes the holder of a wall.
+    if words.first().is_some_and(|word| word == crate::wall::opens::FLAG) {
+        return crate::wall::opens::becomes(&words[1..]);
+    }
     #[cfg(unix)]
     if words.first().is_some_and(|word| word == crate::terminal::FLAG) {
         let _stays = stays();

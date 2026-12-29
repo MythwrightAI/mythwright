@@ -252,6 +252,29 @@ impl Folder {
     }
 }
 
+/// What is at `path`, a file or a folder, held open to be handed on, and whether
+/// it is a folder. It is come to a name at a time from the top and by no link,
+/// its own name included: whoever plans to show something writes it with every
+/// link followed, so that one on the way is one somebody put there since.
+#[cfg(unix)]
+pub fn by_no_link(path: &Path) -> io::Result<(std::os::fd::OwnedFd, bool)> {
+    let not_so = |why: &str| io::Error::new(ErrorKind::InvalidInput, why);
+    let within = path.strip_prefix("/").map_err(|_| not_so("it is not written from the top"))?;
+    let mut names = names_of(within)?;
+    // The whole device is the top itself.
+    let last = names.pop().unwrap_or_else(|| ".".into());
+    let mut here = Folder::at(Path::new("/"))?;
+    let a_link = |at: &Path| io::Error::other(format!("`{}` is a link", at.display()));
+    for name in names {
+        here = match here.within(&name)? {
+            Some(next) => next,
+            None if here.is(&name)? == Is::Link => return Err(a_link(&here.at.join(&name))),
+            None => return Err(ErrorKind::NotFound.into()),
+        };
+    }
+    here.held.holds(&last)?.ok_or_else(|| a_link(path))
+}
+
 /// Holds that `name` is one name in a folder, and no way to anywhere else.
 fn one(name: &OsStr) -> io::Result<()> {
     match names_of(Path::new(name))?.as_slice() {
