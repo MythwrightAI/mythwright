@@ -155,7 +155,7 @@ async fn a_command_goes_on_making_and_cloning_repositories_in_folders_of_their_o
 }
 
 /// A pipe with a name in the project, which what reads it waits at: held open until this is let go of.
-fn pipe(at: &Path) -> std::fs::File {
+pub(crate) fn pipe(at: &Path) -> std::fs::File {
     assert!(Command::new("mkfifo").arg(at).status().unwrap().success());
     // Opened to read too, so that this waits for nobody.
     std::fs::OpenOptions::new().read(true).write(true).open(at).unwrap()

@@ -69,6 +69,25 @@ next release's notes when that is made.
   could not. A person makes it once, with `git init` in the project's
   folder, in a terminal of the machine. In a folder inside the project a
   command still makes or clones what it likes.
+- **Security, and to be read before you upgrade.** A step or a service that
+  says which folder it works in (`cwd`) works in its project's folder, or in
+  one that the project's `command-wall` setting names. Up to now its wall
+  showed it any folder it named, to change: another project's, one in your
+  home, one in the factory's own data.
+  - A pipeline or a service of yours that works in a folder elsewhere is not
+    started until that folder is in the setting. Add it first, under `changes`,
+    or under `reads` where it is only read:
+    `mw record set <project>-command-wall-1 changes=<folder>` (`mw help wall`).
+    It replaces what the setting listed there, so name those folders too.
+  - One that is already running goes on, and is asked the next time it starts.
+    A service that has a health check is said to be unhealthy at once.
+  - A folder in the factory's own data cannot be added. The projects the factory
+    made are kept there unless you said where (`--projects`), so one project's
+    pipeline no longer works in another such project: have both use a folder
+    that is kept elsewhere, and add that.
+  - A step with no project, and one a hub sends of a project your device does
+    not have, works in a home of its own, never where the factory was started.
+  - Your own commands are held too, unless you said `wall = "off"`.
 
 ## 0.5.3: toward headless, and processes a person guides
 
