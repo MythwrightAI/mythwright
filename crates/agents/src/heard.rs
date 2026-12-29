@@ -285,17 +285,25 @@ impl Agents {
         if author.starts_with("user:") || author.starts_with("agent:") {
             self.council_unheard(&channel, event, &mentioned).await;
         }
-        let Ok(slots) = self.slots().await else { return };
+        let Ok(mut slots) = self.slots().await else { return };
         let from_person = author.starts_with("user:");
+        // Named by somebody who is not shown it, an agent is a name nobody has (`crate::found`), but for one they read
+        // the name of here: one in the channel already, or one whose words this replies to.
+        let away: Vec<String> = mentioned.iter().filter(|name| !members.contains(name)).cloned().collect();
+        let unshown = match away.is_empty() {
+            true => Vec::new(),
+            false => self.unshown(&slots, &away, &self.writer_of(event).await).await,
+        };
+        slots.retain(|slot| !unshown.contains(&slot.name) || replied.as_ref() == Some(&slot.name));
         let saying = self.named_in_channel(&channel, event, replied.is_some() && mentioned.is_empty()).await;
         // One a person names that is not up to be asked is said so, and why (card 1245).
         if from_person {
             self.named_not_up(&slots, &saying).await;
         }
         // A person who names an agent that is up in an open channel it is not in brings it in, as
-        // their saying something brings them in, to say what it is asked there.
+        // their saying something brings them in, to say what it is asked there. Never one they are not shown.
         if from_person && !channel.kept {
-            let up = |slot: &&Slot| slot.active && !slot.leaving;
+            let up = |slot: &&Slot| slot.active && !slot.leaving && !unshown.contains(&slot.name);
             for slot in slots.iter().filter(up).filter(|slot| mentioned.contains(&slot.name)) {
                 if !members.contains(&slot.name)
                     && studio.channels.bring_asked(own, &channel.id, &slot.name).await.is_ok()
@@ -312,7 +320,7 @@ impl Agents {
         // starts nothing. What names nobody is said to it, as to an agent
         // the factory starts, where it is the one being talked to: in its
         // box, never as a turn (`crate::external::tell_heard`, card 1373).
-        let outside_slots: Vec<Slot> = slots.into_iter().filter(|slot| slot.external()).collect();
+        let outside_slots: Vec<Slot> = slots.iter().filter(|slot| slot.external()).cloned().collect();
         // What names it is put in its box, in the channel or not, where
         // it may read the channel: that is how it comes to hear of it.
         self.tell_named(&outside_slots, (&mentioned, replied.as_deref()), &channel, event).await;
@@ -333,7 +341,7 @@ impl Agents {
                     && Self::not_up(slot).is_none()
                     && !members.contains(&slot.name.as_str())
             };
-            for slot in self.slots().await.unwrap_or_default().iter().filter(kept_out) {
+            for slot in slots.iter().filter(kept_out) {
                 let why = "it is not in this channel, which is kept to its members";
                 self.say_not_asked(&saying, slot, why).await;
             }

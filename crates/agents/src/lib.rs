@@ -95,6 +95,7 @@ pub mod repository;
 pub mod rule;
 mod seated;
 mod seating;
+pub mod seenon;
 pub mod shown;
 pub mod signins;
 mod standing;

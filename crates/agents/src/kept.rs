@@ -679,7 +679,8 @@ impl Agents {
     /// part of, which is one that was asked for and says nothing that was
     /// said in it. Each is asked of the index of turns by conversation,
     /// so what is read is those turns and nothing more, however many
-    /// there are of anything else.
+    /// there are of anything else. One of an agent `by` is not shown says
+    /// nothing of the model it ran on (`crate::seenon`).
     pub async fn turns_in(
         &self,
         conversations: &[String],
@@ -704,7 +705,11 @@ impl Agents {
         let channels = &self.inner.studio.channels;
         let mut leave: HashMap<String, bool> = HashMap::new();
         let mut shown = Vec::with_capacity(found.len());
-        for turn in found {
+        let hidden = self.hidden_from(by).await?;
+        for mut turn in found {
+            if hidden.turn(&turn) {
+                turn.labels.remove("model");
+            }
             let whole = match turn.kept.clone() {
                 None => true,
                 Some(kept) => match leave.get(&kept) {

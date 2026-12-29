@@ -1286,7 +1286,9 @@ Notices and changes one follows usually go to Notifications. A followed page’s
   costs nothing extra. Two accounts with the same name are both told.
 - An external agent is told where messages are heard for agents
   (`Agents::tell_named`, from `dispatch`), through the same method, where it
-  may read the channel, once however often the message is heard.
+  may read the channel, once however often the message is heard. One whoever
+  wrote the message is not shown is told only where it is in the channel, or
+  the message answers its own.
 - An agent the factory starts gets a turn and no line, and holds no `inbox`
   scope: `AGENT_SCOPES` is also what an empty fleet `agents` row gives
   (`unsaid` in `std/fleet`, checked by `scoped.rs`). Giving such agents a box
@@ -1668,7 +1670,9 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   `people::handle`, external agents by name (`Memory::outside`), each only
   where what they hold covers reading the record (`Collection::reading`:
   `board:read` or `records:read`, plus the table's `reads`); never the author
-  or a key's maker. Agents the factory starts get no line; named on a card
+  or a key's maker. An external agent whoever wrote it is not shown is told
+  only where it is on the record already (`Comment::there`).
+  Agents the factory starts get no line; named on a card
   they are asked there (*An agent talked with on a card*, below).
 - A card's Members say what a person on it is told of what is said there
   (`kernel::members::notify`): every comment, each told as a comment that
@@ -1732,7 +1736,10 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   (it may not read the page, `Agents::not_asked_on`: a place it does not open
   or a library kept from it; or whoever names it does not open all it opens)
   is said so under what named it, once, by the factory (`<name> was not
-  asked: <why>`), as on a card. The box says the same before anything is
+  asked: <why>`), as on a card. The why names no project the writer does not
+  open. An agent they are not shown is a name nobody has, of which nothing is
+  said, but where it did something on the page already
+  (*An agent named in words* in `security.md`). The box says the same before anything is
   sent: `GET /api/pages/<id>/agents` (`Agents::askable_on`, for whoever holds
   `agents:read` and may read the page) lists each agent the factory starts
   with `asked: false` and `why` where it would not be asked, a stopped or
@@ -1908,7 +1915,10 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   private needs its `reads` given to the agent), and only by whoever holds
   every scope it holds, its groups' included (`Agents::not_asked`, the same
   rule as `external::may_give`): otherwise the factory says on the card
-  `<agent> was not asked: …` once, and nothing is queued. An agent acts on
+  `<agent> was not asked: …` once, and nothing is queued. Of an agent whoever
+  names it is not shown, nothing is said, as of a name nobody has, but where it
+  is on the card already (*An agent named in words* in `security.md`); then
+  what it holds is not said. An agent acts on
   the card with its own credential, as itself (the history line is its own),
   never with the asker's; the factory's `assistant`, of no project, holds
   `AGENT_SCOPES` by default, which reads and changes any open board's

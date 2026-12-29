@@ -342,6 +342,33 @@ async fn an_agents_turn_that_answers_in_a_channel_is_told_to_whoever_opens_the_c
 }
 
 #[tokio::test]
+async fn a_name_said_that_was_an_agents_is_told_to_whoever_opens_where_it_was_said_and_the_agents_project() {
+    let journal = with_channels().await;
+    // Where it was said, whose the agent is, and whether Grace, who opens `shop` and `lab`, is told.
+    let cases = [
+        (json!({ "project": "shop", "agent_project": "shop" }), true),
+        (json!({ "project": "shop" }), true),
+        (json!({ "project": "shop", "agent_project": "yard" }), false),
+        (json!({ "project": "yard", "agent_project": "shop" }), false),
+        (json!({ "workspace": "lab" }), true),
+        (json!({ "workspace": "lab", "agent_project": "yard" }), false),
+    ];
+    for (data, told) in cases {
+        let event = said("agent.named", data.clone());
+        assert_eq!(journal.may_tell(&of_lab(), &event), told, "{data}");
+        assert_eq!(
+            journal.may_tell_of(&of_lab(), &event, &journal.whose(&event)),
+            told,
+            "{data}, read before"
+        );
+        assert!(journal.may_tell(&who("ada", &[]), &event), "whoever opens everything is told: {data}");
+    }
+    // What a blueprint calls so in an event of its own is its own word.
+    let theirs = said("shop.released", json!({ "project": "shop", "agent_project": "yard" }));
+    assert!(journal.may_tell(&of_lab(), &theirs));
+}
+
+#[tokio::test]
 async fn an_event_that_says_nothing_of_what_it_is_of_is_kept_back_unless_it_is_listed_as_the_factorys() {
     let journal = memory().await;
     let grace = of_lab();
