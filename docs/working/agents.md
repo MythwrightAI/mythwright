@@ -653,18 +653,20 @@ A fleet already under one environment cannot name another.
   (`agent.wall.instructions`), only where that file is in the agent's own home
   (`Behind::instructions`); the turn is then handed one line ahead of the
   prompt (`Agents::briefed`). Elsewhere the preamble precedes the prompt. New
-  things an agent is told go into `preamble`.
+  things an agent is told go into `preamble`. It is written by no link the agent
+  put in its home (`security.md`, *Other rules*; the agents suite's
+  `briefed/bylink.rs`).
 - Part of it is what its slot allows, in words (`crates/agents/src/allowed.rs`):
   its scopes by area (`kernel::principal::areas`), what its program may do on
   the device (wall, how many extra places but never which, the web), what it
   signs in with (kind and name, never a value), and that only others set its
   slot. Built from the slot each turn. A brief no turn owns any more is removed
   by the comment it begins with.
-- One shown its repository (behind a wall, `git` not `off`) is told the branch
-  its working folder has checked out, or that it has none, and the commit
-  (`told::head`, asked once a turn), beside who commits (the `git` word), so
-  that it does not ask git. Only where that folder is the top of a repository,
-  never one it sits inside. Played by the agents suite's `repositories.rs`.
+- One of a project, shown its repository (behind a wall, `git` not `off`), is
+  told the branch its working folder has checked out, or that it has none, and
+  the commit (`told::head`, asked once a turn), beside who commits (the `git`
+  word), so that it does not ask git. Only where that folder is the top of a
+  repository, never one it sits inside. Played by the agents suite's `repositories.rs`.
 - What an agent is refused is counted by where it came from
   (`agents::refusals`): `asked` (its program would have asked leave, as its
   package says it tells), `scopes` (the daemon answered its key 403, counted

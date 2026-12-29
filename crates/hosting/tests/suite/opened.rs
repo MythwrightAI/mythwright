@@ -170,3 +170,130 @@ fn a_link_that_is_put_back_each_time_is_given_up_on_and_nothing_is_done_where_it
     assert_eq!(stands(&theirs), stood);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_file_is_written_in_the_folder_held_open_and_in_the_place_of_a_link_of_its_name() {
+    let (dir, own, theirs) = homes("opened-writes");
+    let (tool, aside) = (own.join(".tool"), own.join("aside"));
+    put(&theirs.join("brief"), "the person's own");
+    let stood = stands(&theirs);
+    let home = Folder::at(&own).unwrap();
+    let held = home.folder(Path::new(".tool"), false).unwrap();
+    // The program at work there puts the person's in its place, just then.
+    std::fs::rename(&tool, &aside).unwrap();
+    symlink(&theirs, &tool).unwrap();
+    held.write("brief".as_ref(), b"written", false).unwrap();
+    assert_eq!(stands(&theirs), stood, "the person's folder was changed");
+    assert_eq!(std::fs::read_to_string(aside.join("brief")).unwrap(), "written");
+    assert_eq!(held.read("brief".as_ref(), 100).unwrap().unwrap(), b"written");
+
+    // A link of the file's own name is what is written over, wherever it leads.
+    for to in [theirs.join("brief"), PathBuf::from("../../theirs/.tool/brief"), PathBuf::from("nowhere")] {
+        std::fs::remove_file(aside.join("brief")).unwrap();
+        symlink(&to, aside.join("brief")).unwrap();
+        assert_eq!(held.read("brief".as_ref(), 100).unwrap(), None, "{}", to.display());
+        held.write("brief".as_ref(), b"again", true).unwrap();
+        assert!(!aside.join("brief").is_symlink(), "{}", to.display());
+        assert_eq!(mode(&aside.join("brief")), 0o600, "its owner's alone, where that is asked for");
+    }
+    assert_eq!(held.names().unwrap(), ["brief"], "nothing is left beside it");
+    // Where a folder is in its place it is not written, and nothing is left.
+    std::fs::create_dir(aside.join("folder")).unwrap();
+    assert!(held.write("folder".as_ref(), b"not", false).is_err());
+    let mut names = held.names().unwrap();
+    names.sort();
+    assert_eq!(names, ["brief", "folder"]);
+    // What is no name in the folder is none to write, to read or to take away.
+    let outside = own.join("outside");
+    put(&outside, "the agent's, in another folder");
+    let whole = outside.to_str().unwrap();
+    for name in ["../outside", "folder/in", whole, "..", ".", ""] {
+        assert!(held.write(name.as_ref(), b"not", false).is_err(), "{name}");
+        assert!(held.read(name.as_ref(), 100).is_err(), "{name}");
+        assert!(held.take_away_whole(name.as_ref()).is_err(), "{name}");
+    }
+    assert_eq!(std::fs::read_to_string(&outside).unwrap(), "the agent's, in another folder");
+    assert_eq!(stands(&theirs), stood);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn only_a_plain_file_is_read_and_no_more_of_it_than_is_asked_for() {
+    let (dir, own, _) = homes("opened-reads");
+    let home = Folder::at(&own).unwrap();
+    put(&own.join("long"), &"a".repeat(1000));
+    assert_eq!(home.read("long".as_ref(), 10).unwrap().unwrap(), b"aaaaaaaaaa");
+    assert_eq!(home.read("long".as_ref(), 5000).unwrap().unwrap().len(), 1000);
+    assert_eq!(home.read("none".as_ref(), 10).unwrap(), None);
+    assert_eq!(home.read(".tool".as_ref(), 10).unwrap(), None);
+    // One that would keep whoever opens it waiting, with nobody at the other end.
+    let made = std::process::Command::new("mkfifo").arg(own.join("fifo")).status().unwrap();
+    assert!(made.success());
+    assert_eq!(home.read("fifo".as_ref(), 10).unwrap(), None);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_folder_is_taken_away_whole_and_nothing_that_a_link_in_it_leads_to() {
+    let (dir, own, theirs) = homes("opened-whole");
+    let stood = stands(&theirs);
+    std::fs::create_dir_all(own.join(".tool/deep/er")).unwrap();
+    put(&own.join(".tool/deep/er/file"), "the agent's");
+    put(&own.join(".tool/another"), "the agent's");
+    symlink(&theirs, own.join(".tool/deep/link")).unwrap();
+    symlink(theirs.join("sign-in"), own.join(".tool/file-link")).unwrap();
+    let home = Folder::at(&own).unwrap();
+    home.take_away_whole(".tool".as_ref()).unwrap();
+    assert!(!own.join(".tool").exists());
+    // A link in its own place goes, and a file does.
+    symlink(&theirs, own.join(".tool")).unwrap();
+    home.take_away_whole(".tool".as_ref()).unwrap();
+    put(&own.join("file"), "");
+    home.take_away_whole("file".as_ref()).unwrap();
+    assert_eq!(home.names().unwrap().len(), 0);
+    let gone = home.take_away_whole(".tool".as_ref()).unwrap_err();
+    assert_eq!(gone.kind(), std::io::ErrorKind::NotFound);
+    assert_eq!(stands(&theirs), stood);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn what_is_written_read_and_taken_away_while_a_folder_and_a_link_are_turned_about_is_never_the_persons() {
+    let (dir, own, theirs) = homes("opened-about");
+    put(&theirs.join("brief"), "the person's own");
+    std::fs::create_dir_all(theirs.join("whole/deep")).unwrap();
+    put(&theirs.join("whole/deep/file"), "the person's own");
+    let stood = stands(&theirs);
+    let (tool, aside, link) = (own.join(".tool"), own.join("aside"), own.join("link"));
+    symlink(&theirs, &link).unwrap();
+    let home = Folder::at(&own).unwrap();
+    let over = AtomicBool::new(false);
+    let (mut wrote, mut theirs_read) = (0, 0);
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            while !over.load(Ordering::Relaxed) {
+                for (from, to) in [(&tool, &aside), (&link, &tool), (&tool, &link), (&aside, &tool)] {
+                    let _ = std::fs::rename(from, to);
+                }
+                // The link was taken away by whoever wrote: there is one again.
+                if !link.is_symlink() {
+                    let _ = std::fs::remove_dir_all(&link);
+                    let _ = symlink(&theirs, &link);
+                }
+            }
+        });
+        for _ in 0..20_000 {
+            let Ok(held) = home.folder(Path::new(".tool"), false) else { continue };
+            wrote += usize::from(held.write("brief".as_ref(), b"written", false).is_ok());
+            let read = held.read("brief".as_ref(), 100).ok().flatten();
+            theirs_read += usize::from(read.is_some_and(|read| read == b"the person's own"));
+            let _ = held.take_away_whole("whole".as_ref());
+        }
+        over.store(true, Ordering::Relaxed);
+    });
+    println!("written {wrote} times");
+    assert!(wrote > 0);
+    assert_eq!(theirs_read, 0);
+    assert_eq!(stands(&theirs), stood);
+    std::fs::remove_dir_all(dir).unwrap();
+}

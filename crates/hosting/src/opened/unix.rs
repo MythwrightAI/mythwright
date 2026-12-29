@@ -2,6 +2,7 @@
 //! a name in it (`openat` and what goes with it), and no link is followed.
 
 use std::ffi::{OsStr, OsString};
+use std::fs::File;
 use std::io;
 use std::os::fd::OwnedFd;
 use std::os::unix::ffi::OsStrExt;
@@ -70,6 +71,33 @@ impl Held {
 
     pub(super) fn take_away(&self, name: &OsStr) -> io::Result<()> {
         Ok(fs::unlinkat(&self.0, name, AtFlags::empty())?)
+    }
+
+    /// Takes the folder `name` away, which has nothing in it.
+    pub(super) fn take_away_emptied(&self, name: &OsStr) -> io::Result<()> {
+        Ok(fs::unlinkat(&self.0, name, AtFlags::REMOVEDIR)?)
+    }
+
+    /// What has the name, opened to be read, and nobody waited for: not a link,
+    /// nor what cannot be opened as a file is (a socket).
+    pub(super) fn opened(&self, name: &OsStr) -> io::Result<Option<File>> {
+        let how = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::NOCTTY | OFlags::CLOEXEC;
+        match fs::openat(&self.0, name, how, Mode::empty()) {
+            Ok(file) => Ok(Some(file.into())),
+            Err(Errno::NOENT | Errno::LOOP | Errno::NXIO) => Ok(None),
+            Err(err) => Err(err.into()),
+        }
+    }
+
+    /// A file that was not there until now, to be written.
+    pub(super) fn new_file(&self, name: &OsStr, private: bool) -> io::Result<File> {
+        let how = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+        let mode = Mode::from_raw_mode(if private { 0o600 } else { 0o666 });
+        Ok(fs::openat(&self.0, name, how, mode)?.into())
+    }
+
+    pub(super) fn rename(&self, from: &OsStr, to: &OsStr) -> io::Result<()> {
+        Ok(fs::renameat(&self.0, from, &self.0, to)?)
     }
 
     pub(super) fn make(&self, name: &OsStr) -> io::Result<()> {
