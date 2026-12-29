@@ -55,28 +55,83 @@ impl Engine {
             .find_map(|one| one.inner.whose.lock().expect("engine lock").get(process).cloned())
     }
 
-    /// `principal`, as a process acts with it at a step (decision 0012, PM8): opening what its applier opens now, read
-    /// from who opens what wherever the node said what answers it, and never what was kept of it. A process whose
-    /// applier no longer opens its project acts there as one that is not, and that is said once, to whoever manages
-    /// the factory (`instance.unopened`), who may apply it again as somebody who does.
+    /// Membership for a recorded process comes from today's lookup (decision 0012, PM8).
+    /// The device cannot look up actors on the hub. Only the gateway marks their commands.
+    pub(crate) fn recorded_now(&self, principal: &Principal) -> Principal {
+        let mut now = principal.clone();
+        if principal.kind != kernel::PrincipalKind::Hub
+            && let Some(opens) = self.journal().opens_now(&principal.actor())
+        {
+            now.opens = opens;
+        }
+        now
+    }
+
+    /// For internal reconciliation as the holder of an existing process.
+    /// A fresh request always keeps its own project restrictions.
+    pub fn holder_now(&self, process: &runs::ProcessInfo) -> Principal {
+        self.recorded_now(&process.principal)
+    }
+
+    /// Each step uses the applier's current membership. Losing the
+    /// process's own project is said once each time ([`Engine::say_unopened`]).
     pub(crate) fn acting_now(
         &self,
         principal: &Principal,
         process: &str,
         project: Option<&str>,
     ) -> Principal {
-        let Some(opens) = self.journal().opens_now(&principal.actor()) else { return principal.clone() };
-        let now = Principal { opens, ..principal.clone() };
-        if let Some(project) = project.filter(|project| !project.is_empty() && !now.opens(project))
-            && self.inner.unopened.lock().expect("engine lock").insert(process.to_string())
-        {
-            let said = json!({ "instance": process, "project": project, "applier": principal.actor() });
-            let journal = self.journal().clone();
-            self.spawn(async move {
-                let _ = journal.emit("instance.unopened", Source::actor("system"), said).await;
-            });
+        let now = self.recorded_now(principal);
+        if let Some(project) = project.filter(|project| !project.is_empty()) {
+            match now.opens(project) {
+                true => self.heard_again(process),
+                false => self.say_unopened(&now, process, project),
+            }
         }
         now
+    }
+
+    /// Forgets that `process` was said to have gone quiet: whoever applied it opens its project, so losing it another
+    /// time is said another time.
+    fn heard_again(&self, process: &str) {
+        self.inner.unopened.lock().expect("engine lock").remove(process);
+    }
+
+    /// The same, as `process` is asked whether it hears something: one that does nothing but listen has no step that
+    /// would find its project opened again.
+    pub(crate) fn hears_again(&self, now: &Principal, process: &str) {
+        let quiet = self.inner.unopened.lock().expect("engine lock").contains(process);
+        if quiet && matches!(self.whose_now(process), Some(Some(project)) if now.opens(&project)) {
+            self.heard_again(process);
+        }
+    }
+
+    /// Says once that whoever applied `process` no longer opens its own
+    /// project, so that an administrator can apply it again.
+    fn say_unopened(&self, applier: &Principal, process: &str, project: &str) {
+        if !self.inner.unopened.lock().expect("engine lock").insert(process.to_string()) {
+            return;
+        }
+        let said = json!({ "instance": process, "project": project, "applier": applier.actor() });
+        let journal = self.journal().clone();
+        self.spawn(async move {
+            let _ = journal.emit("instance.unopened", Source::actor("system"), said).await;
+        });
+    }
+
+    /// Says so where `process` was not handed `event` only because its
+    /// applier, as they are `now`, no longer opens its own project. It
+    /// begins no step for what it is not told of, so without this it
+    /// would go quiet with nobody told why.
+    pub(crate) async fn say_unheard(&self, now: &Principal, process: &str, event: &Event) {
+        let Some(Some(project)) = self.whose_now(process) else { return };
+        if now.opens(&project) || !self.may_hear(now, &event.topic) {
+            return;
+        }
+        let opening = Principal { opens: kernel::Opens::project(&project), ..now.clone() };
+        if self.told(&opening, event).await {
+            self.say_unopened(now, process, &project);
+        }
     }
 
     /// The project `event` is of; none where it is nobody's.
@@ -258,3 +313,61 @@ impl Engine {
 
 /// How many instances that are gone are remembered by project at most.
 const KEPT: usize = 4096;
+
+impl Engine {
+    // A local applier can have lost membership since it was recorded.
+    // Hub commands keep the reach sent by the hub, including after a restart.
+    pub(crate) fn opens_for(&self, by: &Principal, project: Option<&str>) -> bool {
+        let Some(project) = project else { return true };
+        by.opens(project)
+            && (!matches!(by.kind, kernel::PrincipalKind::User | kernel::PrincipalKind::Agent)
+                || self.journal().opens_now(&by.actor()).is_none_or(|now| now.project_opened(project)))
+    }
+
+    pub(crate) fn may_apply_params(&self, by: &Principal, params: &kernel::Fields) -> kernel::Result<()> {
+        if let Some(project) = params.get("project").and_then(Value::as_str).filter(|p| !p.is_empty())
+            && !self.opens_for(by, Some(project))
+        {
+            return Err(kernel::Error::not_found(format!("there is no project `{project}`")));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn may_apply_in(&self, request: &crate::Apply) -> kernel::Result<()> {
+        if let Some(project) = request.project.as_deref()
+            && !self.opens_for(&request.principal, Some(project))
+        {
+            return Err(kernel::Error::not_found(format!("there is no project `{project}`")));
+        }
+        self.may_apply_params(&request.principal, &request.params)
+    }
+
+    pub(crate) fn may_act_on(&self, info: &runs::ProcessInfo, by: &Principal) -> kernel::Result<()> {
+        if !self.opens_for(by, info.project.as_deref()) {
+            return Err(kernel::Error::not_found(format!("there is no instance `{}`", info.id)));
+        }
+        Ok(())
+    }
+
+    /// Resolve a caller's instance before checking anything specific to its definition.
+    pub async fn process_for(&self, id: &str, by: &Principal) -> kernel::Result<runs::ProcessInfo> {
+        let info = self.process(id).await?;
+        self.may_act_on(&info, by)?;
+        Ok(info)
+    }
+
+    /// A caller's stop, as distinct from teardown by the engine itself.
+    pub async fn stop_by(&self, id: &str, by: &Principal) -> kernel::Result<()> {
+        self.process_for(id, by).await?;
+        self.stop(id).await
+    }
+
+    /// The owning instance is authoritative even for a run without a triggering event.
+    pub async fn run_for(&self, id: &str, by: &Principal) -> kernel::Result<runs::RunInfo> {
+        let run = self.run(id).await?;
+        if !by.opens.every() && self.process_for(&run.instance, by).await.is_err() {
+            return Err(kernel::Error::not_found(format!("there is no run `{id}`")));
+        }
+        Ok(run)
+    }
+}

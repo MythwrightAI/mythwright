@@ -75,6 +75,9 @@ pub enum Came<'a> {
     Asked(&'a str),
     /// A place is given back by whoever held it.
     GaveBack(&'a str),
+    /// Only the outstanding request is withdrawn. A grant may already
+    /// be in flight, or the same name may hold a place for earlier work.
+    Withdrew(&'a str),
     /// Whoever held a place, or waited for one, has ended: its place is
     /// free and it waits for nothing.
     Ended(&'a str),
@@ -114,6 +117,7 @@ pub fn turn_ranked(
     match came {
         Came::Asked(who) if !waiting.iter().any(|waits| waits == who) => waiting.push(who.to_string()),
         Came::Asked(_) | Came::Nothing => {}
+        Came::Withdrew(who) => waiting.retain(|waits| waits != who),
         Came::GaveBack(who) => held.retain(|holds| holds != who),
         Came::Ended(who) => {
             held.retain(|holds| holds != who);
@@ -246,7 +250,7 @@ pub fn told(
 ) -> Told {
     // Whoever the turn was about: who asked, or who gave a place back.
     let subject = match came {
-        Came::Asked(who) | Came::GaveBack(who) => Some(who),
+        Came::Asked(who) | Came::GaveBack(who) | Came::Withdrew(who) => Some(who),
         Came::Ended(_) | Came::Nothing => None,
     };
     let sits = |who: &str| waiting.iter().any(|waits| waits == who) && !held.iter().any(|holds| holds == who);
@@ -291,7 +295,7 @@ pub type Owners = BTreeMap<String, String>;
 /// one or what it started: anybody else's word of it is nothing.
 pub fn heeded<'a>(came: Came<'a>, by: Option<&str>, owner: Option<&str>, under: bool) -> Came<'a> {
     match came {
-        Came::Asked(who) | Came::GaveBack(who)
+        Came::Asked(who) | Came::GaveBack(who) | Came::Withdrew(who)
             if who.starts_with(NAMED) && owner.is_some() && !(by.is_some() && under) =>
         {
             Came::Nothing
@@ -303,7 +307,7 @@ pub fn heeded<'a>(came: Came<'a>, by: Option<&str>, owner: Option<&str>, under: 
 /// A name held or queued before the pool recorded owners. The caller
 /// checks membership of the pool's tree before accepting either word.
 pub fn nobodys(came: Came<'_>, owner: Option<&str>, held: &[String], waiting: &[String]) -> bool {
-    matches!(came, Came::Asked(who) | Came::GaveBack(who) if who.starts_with(NAMED)
+    matches!(came, Came::Asked(who) | Came::GaveBack(who) | Came::Withdrew(who) if who.starts_with(NAMED)
         && owner.is_none()
         && held.iter().chain(waiting).any(|kept| kept == who))
 }

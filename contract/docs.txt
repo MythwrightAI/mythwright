@@ -23,6 +23,7 @@ page actions/agent.news.md
 page actions/agent.outside.md
 page actions/agent.present.md
 page actions/agent.react.md
+page actions/agent.released.md
 page actions/agent.round.md
 page actions/agent.stop.md
 page actions/agent.task.md
@@ -407,6 +408,7 @@ page events/agent.output.md
 page events/agent.planned.md
 page events/agent.refused.md
 page events/agent.requests.expired.md
+page events/agent.root.ended.md
 page events/agent.signin.added.md
 page events/agent.signin.held.md
 page events/agent.signin.released.md
@@ -653,6 +655,7 @@ page events/pipeline.due.md
 page events/poll.failed.md
 page events/pool.freed.md
 page events/pool.refused.md
+page events/pool.released.md
 page events/process.adopted.md
 page events/process.let_be.md
 page events/process.owing.md
@@ -663,6 +666,7 @@ page events/project.aliases.kept.md
 page events/project.approval.asked.md
 page events/project.approval.decided.md
 page events/project.arranged.md
+page events/project.back_on.md
 page events/project.begin.step.md
 page events/project.branch.moved.md
 page events/project.connect.changed.md
@@ -706,6 +710,7 @@ page events/project.renamed.md
 page events/project.rescanned.md
 page events/project.setup.removed.md
 page events/project.setup.saved.md
+page events/project.start_failed.md
 page events/project.text_retired.md
 page events/project.trusted.md
 page events/project.unmoved.md

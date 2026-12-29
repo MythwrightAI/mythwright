@@ -1227,6 +1227,41 @@ Notices and changes one follows usually go to Notifications. A followed page’s
   `talk` answers it with kept-channel membership (`inbox::tells`, first in
   `kept::Memory::tells`): the box's owner, holding `inbox:read`. They are on
   `journal::HERE`, and `inbox` is in `RESERVED_TOPICS`.
+- `inbox.told` and `inbox.away` say the `channel` for lines of what was said
+  in one (`Kind::of_channel`), and are told as the channel is: somebody named
+  in a channel they do not open hears nothing of it. An invitation says its
+  channel too, and `inbox.read` the channel of one that was read.
+- Each pass over the box asks the journal once what its owner opens now
+  (`talk::box_access`). A record takes its table's project and a notice the
+  project kept on its line. A line of a channel takes what its channel is of
+  now, its project or the workspace it is the own of
+  (`Journal::opens_channel`); a conversation is its people's. The same check
+  applies to a person and an agent with a box, and to following.
+- What is said in a channel while somebody does not open it is never put in
+  their box (`Memory::delivers`). An invitation is: it is written and hidden,
+  and shown once they open the channel's place. While it is hidden there is no
+  invitation to accept, decline or read.
+- A notice of a channel's event keeps no channel, only its project. One of a
+  workspace's own channel is judged as it is told (`served::told::sees`) and
+  is not hidden from somebody who leaves the workspace later.
+- A `told` line about an ask keeps its project too (`Tell::project`), and is
+  hidden and not told by the same check. Every other `told` line says no
+  project: a blueprint, an automation or a conductor tells whom it names on
+  purpose. A line about a page's ask keeps the page's own project, and one about
+  an agent's request the agent's project (`Asks::held_to`).
+- A line says one project. What else its row's place says (a workspace, or the
+  other project an agent was asked in) is kept among its parts, as a part of
+  kind `held`. The line is there only for whoever opens that too
+  (`kernel::parts::opened`), and such a part is never handed out.
+- A line about an ask from before its project was kept is held to the project
+  its first part says, where that part is a `change`, a `go` or a `take`. Four
+  kinds told before stay listed until they are put away: an answer with no
+  part, and an ask of a page, of a workspace's page or of an agent's request
+  that says the factory's own place.
+- Removing access hides the lines from lists, counts, saved items and
+  changes. Marking everything read leaves them alone. Restoring access
+  brings them back as they were, without changes made while away.
+  Membership through a group or workspace still counts.
 - A line of a channel its owner cannot read now is skipped
   (`inbox::passed_over`: kept without them, left, or message gone): not
   listed, counted, found or marked read, and nothing is emitted about it, so
@@ -1235,7 +1270,7 @@ Notices and changes one follows usually go to Notifications. A followed page’s
   emitting write (`people::held`, installed as `Inbox::holds_with`), and the
   client re-reads the box on `channel.kept`, `channel.joined`, `channel.left`.
 - A removed channel takes its lines in the write that takes its rows
-  (`Inbox::forget_place`); a removed agent takes its box
+  (`Inbox::forget_place`, `talk/src/forgotten.rs`); a removed agent takes its box
   (`Inbox::forget_owner`). New things a line can open are removed the same way.
 
 ### Somebody named in a message
@@ -1251,7 +1286,9 @@ Notices and changes one follows usually go to Notifications. A followed page’s
   costs nothing extra. Two accounts with the same name are both told.
 - An external agent is told where messages are heard for agents
   (`Agents::tell_named`, from `dispatch`), through the same method, where it
-  may read the channel, once however often the message is heard.
+  may read the channel, once however often the message is heard. One whoever
+  wrote the message is not shown is told only where it is in the channel, or
+  the message answers its own.
 - An agent the factory starts gets a turn and no line, and holds no `inbox`
   scope: `AGENT_SCOPES` is also what an empty fleet `agents` row gives
   (`unsaid` in `std/fleet`, checked by `scoped.rs`). Giving such agents a box
@@ -1463,7 +1500,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   `says` its words, `said_by` the event's number, `project`, and what hearing the event took
   (`takes`, `hears`): one a person, project and thing, raised by the next (a card come to Review
   again). It is passed over, listed and counted nowhere, while its owner may no longer hear it
-  (`Journal::may_tell_as` of what it took, the topic's scope) or read the card, row or page it opens
+  (`Journal::may_tell` of what it took, the topic's scope) or read the card, row or page it opens
   (`OnRecords::takes`), as a line of a record is (`noticing::passed_over`).
 - **Stored.** The fifth step of the inbox's list (`notices::STEP`, `contract/steps.txt`
   `inbox 5`): `inbox.bell` (0 for every line there was), `project`, `takes`, `hears`, the index
@@ -1541,7 +1578,9 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 - It is created in one write (`Channels::converse` via `Agents::converse`,
   `POST /api/inbox/conversations`, `mw to`): channel row, members, first
   message and each recipient's line with their events, or nothing. Agents are
-  checked first as for any kept channel (`kept_out`). The usual channel and
+  checked first as for any kept channel (`kept_out`), and one of a project the
+  writer does not open is not there for them (`agents::found`). A reply to a
+  notice that names such an agent is a plain reply. The usual channel and
   message code is handed one write (`Channels::making`, `saying`).
 - Membership memory is filled before that write (and cleared if it fails), so
   the first message, emitted in the write, reaches members by memory. New
@@ -1631,7 +1670,9 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   `people::handle`, external agents by name (`Memory::outside`), each only
   where what they hold covers reading the record (`Collection::reading`:
   `board:read` or `records:read`, plus the table's `reads`); never the author
-  or a key's maker. Agents the factory starts get no line; named on a card
+  or a key's maker. An external agent whoever wrote it is not shown is told
+  only where it is on the record already (`Comment::there`).
+  Agents the factory starts get no line; named on a card
   they are asked there (*An agent talked with on a card*, below).
 - A card's Members say what a person on it is told of what is said there
   (`kernel::members::notify`): every comment, each told as a comment that
@@ -1695,7 +1736,10 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   (it may not read the page, `Agents::not_asked_on`: a place it does not open
   or a library kept from it; or whoever names it does not open all it opens)
   is said so under what named it, once, by the factory (`<name> was not
-  asked: <why>`), as on a card. The box says the same before anything is
+  asked: <why>`), as on a card. The why names no project the writer does not
+  open. An agent they are not shown is a name nobody has, of which nothing is
+  said, but where it did something on the page already
+  (*An agent named in words* in `security.md`). The box says the same before anything is
   sent: `GET /api/pages/<id>/agents` (`Agents::askable_on`, for whoever holds
   `agents:read` and may read the page) lists each agent the factory starts
   with `asked: false` and `why` where it would not be asked, a stopped or
@@ -1867,15 +1911,32 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   from: a gate set off again by the agent it sent the card back to names
   it again and starts nothing, until a person speaks.
 - **Who may.** Whoever may comment on the card names; an agent is asked only
-  where it may read the card (`Collection::may_read`, so a board kept
-  private needs its `reads` given to the agent), and only by whoever holds
-  every scope it holds, its groups' included (`Agents::not_asked`, the same
-  rule as `external::may_give`): otherwise the factory says on the card
-  `<agent> was not asked: …` once, and nothing is queued. An agent acts on
-  the card with its own credential, as itself (the history line is its own),
-  never with the asker's; the factory's `assistant`, of no project, holds
-  `AGENT_SCOPES` by default, which reads and changes any open board's
-  cards.
+  by whoever opens every project it opens (`Agents::may_be_asked`, card 1920,
+  as in a channel and on a page), only where it may read the card
+  (`Collection::may_read`, so a board kept private needs its `reads` given to
+  the agent), and only by whoever holds every scope it holds, its groups'
+  included (the same rule as `external::may_give`). `Agents::not_asked` asks
+  all three, in that order, of a name, a reply and a comment that names
+  nobody alike. Otherwise the factory says on the card
+  `<agent> was not asked: …`, and nothing is queued.
+- **That is said once** on a card for the same asker, agent and reason, not at
+  each comment: the note keeps whom it was for (`Saying::once`), and is looked
+  for among the project's last 500 comments (`Records::once_at`). `agent.named`
+  is said each time.
+- **As whom that is asked.** Whoever the comment's words are looked up as
+  (`Comment::writer`): a key as its maker, a worker asking its card's lead and
+  any other step as whoever the step runs as. A conductor on its own leave is
+  held to scopes alone. So a fleet applied by somebody who opens less than a
+  card's lead does not have that lead's answer: its worker's question waits on
+  the card for a person.
+- **A name that is hidden.** Of an agent whoever names it is not shown,
+  nothing is said, as of a name nobody has, but where it is on the card
+  already (*An agent named in words* in `security.md`); then what it holds is
+  not said.
+- **As whom it acts.** An agent acts on the card with its own credential, as
+  itself (the history line is its own), never with the asker's; the factory's
+  `assistant`, of no project, holds `AGENT_SCOPES` by default, which reads and
+  changes any open board's cards.
 - **What it is shown** is the words `std/prompts/card.md` (a project's own
   `prompts/card.md` first), with `card/acts.md` where it holds
   `board:write` (the commands: `board move`, `board set` with the review
@@ -1959,12 +2020,16 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   a page followed by the cell alone (an earlier version) is at once and
   alone (`GET /api/following` fills it in). Each change of a row is one
   write with `inbox.follows`, heard by its owner alone. Whoever follows is
-  asked whether they read the thing in that write (`reads_thing`: a page
-  and a table by `OnRecords::takes`/`table_takes`, a channel by the one
-  question every reading of one asks, a project by `projects:read`); an
-  agent follows nothing. Routes: `GET`/`POST /api/following`, and
+  asked whether they read the thing in that write (`reads_thing`). A project
+  takes `projects:read` and membership. A table or channel also requires
+  access to its project alongside its own reading rules. An agent follows nothing.
+  Routes: `GET`/`POST /api/following`, and
   `POST /api/pages/<page>/follow`, which goes through the same
   (`channelled::follows::followed`). `mw follow|unfollow|following`.
+- Following a project the person cannot open answers as for a missing
+  project. The list hides follows they can no longer read before looking
+  up titles. A hidden follow stays in place. Delivery checks access before
+  queuing a change and again when a waiting digest comes due.
 - **What changed** in anything but a page is heard by `talk::followers::tell`
   from every journal (`record.created|updated|removed|commented`,
   `channel.message`, `project.renamed|placed`; which things each is of is
@@ -1997,6 +2062,22 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 - `following` lines are passed over while their owner does not read the
   thing (`passed_over`, `reads_thing`); `GET /api/inbox/<line>/changes`
   lists a line's rows with what each record is called now.
+- The writer updates `studio::named`'s copy of the tables on commit
+  (`Writing::once_kept`), before anyone hears `collection.ensured` or
+  `collection.forgotten`. The history keeper takes the revision before
+  reading the journals. After replay it publishes only at that same revision.
+- `Inbox::one` checks ownership first. For a record comment, a page
+  followed or a non-channel follow, delivery required read access.
+  Only the owner asking directly can learn that access was lost.
+  `Inbox::held` checks their full permissions in the same database call.
+- A key gets `404 not_found` for a hidden line, even if it once read it.
+  A restricted session gets the same answer while the owner retains access.
+  An agent using its own credential asks as the owner of its box.
+- A loss of access answers `403 inbox_closed`, “What this line is about
+  is no longer open to you.” `mw inbox changes` prints that sentence.
+- A channel line can be hidden from the beginning. It answers
+  `404 not_found` while hidden, as do missing lines and somebody else's
+  lines. Where delivery does not establish access, keep the same refusal.
 - Checked by the API suite's `following.rs` (a wiki with a page added later,
   a table and a channel, hourly and off on a `ManualClock`, once across a
   restart, what may not be read) and the kernel's `following.rs`.
@@ -2161,7 +2242,9 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   actor, or a handle, resolved in the telling write (`Channels::names_with`,
   `Inbox::held` over `holds_with`). A word naming nobody, or a bot, refuses
   the whole telling first; somebody without `inbox:read` is skipped and listed
-  in `passed` (agents the factory starts, for now).
+  in `passed` (agents the factory starts, for now). An agent of a project the
+  applier does not open is a name nobody has (`telling::Hides`, card 1888),
+  but in a line of the factory's own (`Telling::kind`), which hides nobody.
 - A re-run step tells nothing (`said_by` is run, step and `ActionCx::doing`);
   another telling of the same subject for the same `why` raises the line.
   A line names only the telling that raised it last, so each it named

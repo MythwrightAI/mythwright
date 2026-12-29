@@ -27,7 +27,7 @@ var meta = {
     { name: "project", label: "Project", kind: "text", sentence: "The project it works in." },
     { name: "item", label: "Card", kind: "text", sentence: "The card." },
     {
-      name: "test", label: "Test", kind: "table",
+      name: "test", label: "Test", kind: "table", offers_in: ["judging"],
       sentence: "The test's row, as `rows.read` gives it with what it leaves unsaid filled in.",
     },
     { name: "asking", label: "Card round", kind: "text", default: "", sentence: "Which round of the card this is, for asking each agent once." },

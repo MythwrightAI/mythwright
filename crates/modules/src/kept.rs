@@ -19,13 +19,14 @@
 //! The factory may keep one under a name that ships too, for every
 //! project. A version is one text wherever it is kept, and a version
 //! that ships is never another text's: so a name and a version find one
-//! behaviour, whoever asks.
+//! behaviour, whoever asks. Which versions are there for somebody who asks
+//! through a door is `known`'s.
 //!
 //! What is kept is compiled again as it is first asked for after a
 //! start (a few milliseconds, once the engine is), and held compiled for
 //! the program after that.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use behaviour::{Behaviour, Behaviours, Kind, Loads};
@@ -40,7 +41,9 @@ pub const VERSIONS: &str = "behaviours";
 /// Where the version that is current is kept, by name.
 pub const CURRENT: &str = "behaviours.current";
 /// Where the version a project runs under a name is kept, by the project
-/// and the name (`shop std/lane-round`).
+/// and the name (`shop std/lane-round`). A project given another id has
+/// its rows here, and its id in the versions' own, carried by
+/// `folders::renamed`, which names both kinds by their words.
 pub const OWN: &str = "behaviours.own";
 
 fn own_key(project: &str, name: &str) -> String {
@@ -61,6 +64,9 @@ pub struct Version {
     pub nth: u64,
     /// The project it was first loaded for, where it was loaded for one.
     pub project: Option<String>,
+    /// Where else it was run and is no more: each project's id, and the
+    /// factory's own place (`kernel::place::FACTORY`) for the factory.
+    pub ran: BTreeSet<String>,
     /// The words files it reads (its meta's `words`), each by its name with
     /// its text, handed with it as it was loaded and held to this version,
     /// as a text's linked files were held to it.
@@ -72,7 +78,7 @@ impl Version {
         json!({
             "name": self.name, "version": self.version, "kind": kind_word(self.kind), "source": self.source,
             "meta": self.meta, "by": self.by, "at": self.at, "nth": self.nth, "project": self.project,
-            "words": self.words,
+            "ran": self.ran, "words": self.words,
         })
     }
 
@@ -87,6 +93,7 @@ impl Version {
             at: kept["at"].as_i64().unwrap_or_default(),
             nth: kept["nth"].as_u64().unwrap_or_default(),
             project: kept["project"].as_str().map(str::to_string),
+            ran: serde_json::from_value(kept["ran"].clone()).unwrap_or_default(),
             words: serde_json::from_value(kept["words"].clone()).unwrap_or_default(),
         })
     }
@@ -103,7 +110,7 @@ impl Version {
     }
 }
 
-fn key(name: &str, version: &str) -> String {
+pub(crate) fn key(name: &str, version: &str) -> String {
     format!("{name}@{version}")
 }
 
@@ -113,7 +120,8 @@ pub struct Loaded {
     pub name: String,
     pub version: String,
     pub kind: Kind,
-    /// Whether it is a version that was not kept before.
+    /// Whether it is a version that was not kept before, as far as whoever
+    /// loads it may know (`known`).
     pub new: bool,
     /// The project it is current for, where it was loaded for one.
     pub project: Option<String>,
@@ -144,13 +152,13 @@ pub struct Loading<'a> {
 
 /// The rows the keeper holds in memory, as the journal has them.
 #[derive(Default)]
-struct Rows {
+pub(crate) struct Rows {
     /// Every version kept, by `name@version`.
-    versions: HashMap<String, Version>,
+    pub(crate) versions: HashMap<String, Version>,
     /// Which is current for the factory, by name.
-    current: HashMap<String, String>,
+    pub(crate) current: HashMap<String, String>,
     /// Which a project runs under a name, by the project and the name.
-    own: HashMap<(String, String), String>,
+    pub(crate) own: HashMap<(String, String), String>,
 }
 
 /// The factory's keeper of behaviours.
@@ -159,11 +167,11 @@ pub struct Kept {
     loads: Arc<dyn Loads>,
     /// What ships, by name: a name with a `/` is kept only as one of them
     /// is called, and never at a version one of them has.
-    ships: OnceLock<Arc<dyn Behaviours>>,
+    pub(crate) ships: OnceLock<Arc<dyn Behaviours>>,
     /// What is kept, as it is: changed by a write once it is kept and
     /// before whoever follows hears of it ([`journal::Writing::once_kept`]),
     /// so that whoever is told a version is current finds it current.
-    rows: Arc<Mutex<Rows>>,
+    pub(crate) rows: Arc<Mutex<Rows>>,
     /// Those compiled since the start, by `name@version`.
     compiled: Mutex<HashMap<String, Arc<dyn Behaviour>>>,
     /// Held from reading the rows to writing them, by each change: two
@@ -310,14 +318,18 @@ impl Kept {
         }
         let at = key(&meta.name, &meta.version);
         let _turn = self.changing.lock().await;
-        let (had, was, nth) = {
+        let (had, was, nth, left, unknown) = {
             let rows = self.rows.lock().expect("behaviours lock");
             let nth = rows.versions.values().filter(|one| one.name == meta.name).count() as u64 + 1;
             let was = match project {
                 Some(project) => rows.own.get(&(project.to_string(), meta.name.clone())).cloned(),
                 None => rows.current.get(&meta.name).cloned(),
             };
-            (rows.versions.get(&at).cloned(), was, nth)
+            let had = rows.versions.get(&at).cloned();
+            let stays = was.as_deref() == Some(&meta.version);
+            let left = if stays { None } else { rows.leaving(project, &meta.name, was.as_deref()) };
+            let unknown = had.as_ref().is_none_or(|had| !rows.known(had, Some(by)));
+            (had, was, nth, left, unknown)
         };
         if let Some(had) = &had
             && (had.source != source || had.kind != kind || had.words != words)
@@ -338,6 +350,7 @@ impl Kept {
             at: self.journal.now_ms(),
             nth,
             project: project.map(str::to_string),
+            ran: BTreeSet::new(),
             words,
         };
         let new = had.is_none();
@@ -355,6 +368,10 @@ impl Kept {
             let rows = self.rows.clone();
             self.journal
                 .write(move |writing| {
+                    if let Some(left) = left {
+                        writing.keep(VERSIONS, &key(&left.name, &left.version), &left.kept())?;
+                        writing.once_kept(held(&rows, left));
+                    }
                     let (at, owner, named, to) =
                         (at2.clone(), project.clone(), name.clone(), version.clone());
                     writing.once_kept(move || {
@@ -386,7 +403,7 @@ impl Kept {
             name: meta.name.clone(),
             version: meta.version.clone(),
             kind,
-            new,
+            new: unknown,
             project: project.map(str::to_string),
             replaces,
         })
@@ -399,7 +416,8 @@ impl Kept {
     }
 
     /// The same for `project` alone, where one is said: what begins there
-    /// under `name` from now on.
+    /// under `name` from now on. A version that is not there for `by`
+    /// (`known`) is refused as one nobody has.
     pub async fn make_current_in(
         &self,
         project: Option<&str>,
@@ -408,19 +426,21 @@ impl Kept {
         by: &Principal,
     ) -> Result<()> {
         let _turn = self.changing.lock().await;
-        let was = {
+        let (was, left) = {
             let rows = self.rows.lock().expect("behaviours lock");
-            if !rows.versions.contains_key(&key(name, version)) {
-                return Err(Error::not_found(unkept(&rows.versions, name, Some(version))));
+            if rows.there(name, version, Some(by)).is_none() {
+                return Err(Error::not_found(rows.unkept(name, Some(version), Some(by))));
             }
-            match project {
+            let was = match project {
                 Some(project) => rows.own.get(&(project.to_string(), name.to_string())).cloned(),
                 None => rows.current.get(name).cloned(),
+            };
+            if was.as_deref() == Some(version) {
+                return Ok(());
             }
+            let left = rows.leaving(project, name, was.as_deref());
+            (was, left)
         };
-        if was.as_deref() == Some(version) {
-            return Ok(());
-        }
         let by_actor = by.actor();
         let said =
             json!({ "name": name, "version": version, "was": was, "by": by_actor, "project": project });
@@ -429,6 +449,10 @@ impl Kept {
         let rows = self.rows.clone();
         self.journal
             .write(move |writing| {
+                if let Some(left) = left {
+                    writing.keep(VERSIONS, &key(&left.name, &left.version), &left.kept())?;
+                    writing.once_kept(held(&rows, left));
+                }
                 let (owner, named, to) = (project2.clone(), name2.clone(), version2.clone());
                 writing.once_kept(move || {
                     point(&mut rows.lock().expect("behaviours lock"), owner.as_deref(), &named, Some(to));
@@ -450,12 +474,14 @@ impl Kept {
     /// them. What was current is handed back.
     pub async fn remove(&self, project: Option<&str>, name: &str, by: &Principal) -> Result<String> {
         let _turn = self.changing.lock().await;
-        let was = {
+        let (was, left) = {
             let rows = self.rows.lock().expect("behaviours lock");
-            match project {
+            let was = match project {
                 Some(project) => rows.own.get(&(project.to_string(), name.to_string())).cloned(),
                 None => rows.current.get(name).cloned(),
-            }
+            };
+            let left = rows.leaving(project, name, was.as_deref());
+            (was, left)
         };
         let Some(was) = was else {
             return Err(Error::not_found(match project {
@@ -475,6 +501,10 @@ impl Kept {
         let rows = self.rows.clone();
         self.journal
             .write(move |writing| {
+                if let Some(left) = left {
+                    writing.keep(VERSIONS, &key(&left.name, &left.version), &left.kept())?;
+                    writing.once_kept(held(&rows, left));
+                }
                 let (owner, named) = (project2.clone(), name2.clone());
                 writing.once_kept(move || {
                     point(&mut rows.lock().expect("behaviours lock"), owner.as_deref(), &named, None);
@@ -492,6 +522,11 @@ impl Kept {
     /// Every behaviour the factory keeps current, by name: its current
     /// version and how many it has.
     pub fn list(&self) -> Vec<Value> {
+        self.list_for(&Principal::system())
+    }
+
+    /// The same as `who` is shown it: how many there are for them.
+    pub fn list_for(&self, who: &Principal) -> Vec<Value> {
         let rows = self.rows.lock().expect("behaviours lock");
         let mut names: Vec<&String> = rows.current.keys().collect();
         names.sort();
@@ -500,7 +535,7 @@ impl Kept {
             .filter_map(|name| {
                 let current = &rows.current[name];
                 let row = rows.versions.get(&key(name, current))?;
-                Some(self.listed(&rows, row, None))
+                Some(self.listed(&rows, row, None, who))
             })
             .collect()
     }
@@ -508,6 +543,11 @@ impl Kept {
     /// What `project` runs of its own, by name: the version, and what of
     /// the factory's or what ships it is used in place of.
     pub fn list_own(&self, project: &str) -> Vec<Value> {
+        self.list_own_for(project, &Principal::system())
+    }
+
+    /// The same as `who`, who opens the project, is shown it.
+    pub fn list_own_for(&self, project: &str, who: &Principal) -> Vec<Value> {
         let rows = self.rows.lock().expect("behaviours lock");
         let mut own: Vec<(&String, &String)> = rows
             .own
@@ -519,13 +559,13 @@ impl Kept {
         own.into_iter()
             .filter_map(|(name, version)| {
                 let row = rows.versions.get(&key(name, version))?;
-                Some(self.listed(&rows, row, Some(project)))
+                Some(self.listed(&rows, row, Some(project), who))
             })
             .collect()
     }
 
-    fn listed(&self, rows: &Rows, row: &Version, project: Option<&str>) -> Value {
-        let versions = rows.versions.values().filter(|one| one.name == row.name).count();
+    fn listed(&self, rows: &Rows, row: &Version, project: Option<&str>, who: &Principal) -> Value {
+        let versions = rows.of(&row.name, Some(who)).len();
         let factory = rows.current.get(&row.name).filter(|_| project.is_some());
         json!({
             "name": row.name, "current": row.version, "kind": kind_word(row.kind), "versions": versions,
@@ -546,36 +586,22 @@ impl Kept {
 
     /// Every version of `name`, the first loaded first.
     pub fn versions(&self, name: &str) -> Result<Vec<Value>> {
-        let rows = self.rows.lock().expect("behaviours lock");
-        let mut versions: Vec<&Version> = rows.versions.values().filter(|one| one.name == name).collect();
-        if versions.is_empty() {
-            return Err(Error::not_found(unkept(&rows.versions, name, None)));
-        }
-        versions.sort_by_key(|one| one.nth);
-        let current = rows.current.get(name);
-        Ok(versions
-            .into_iter()
-            .map(|one| {
-                let mut projects: Vec<String> = rows
-                    .own
-                    .iter()
-                    .filter(|((_, of), version)| of == name && **version == one.version)
-                    .map(|((project, _), _)| project.clone())
-                    .collect();
-                projects.sort();
-                one.shown(current == Some(&one.version), projects)
-            })
-            .collect())
+        self.versions_for(name, &Principal::system())
     }
 
     /// The text of `version` of `name` (its current one, for none).
     pub fn source(&self, name: &str, version: Option<&str>) -> Result<String> {
+        self.source_for(name, version, &Principal::system())
+    }
+
+    /// The same, where it is there for `who`.
+    pub fn source_for(&self, name: &str, version: Option<&str>, who: &Principal) -> Result<String> {
         let rows = self.rows.lock().expect("behaviours lock");
         let version = version.map(str::to_string).or_else(|| rows.current.get(name).cloned());
         version
-            .and_then(|version| rows.versions.get(&key(name, &version)))
+            .and_then(|version| rows.there(name, &version, Some(who)))
             .map(|row| row.source.clone())
-            .ok_or_else(|| Error::not_found(unkept(&rows.versions, name, None)))
+            .ok_or_else(|| Error::not_found(rows.unkept(name, None, Some(who))))
     }
 
     /// Asks `version` of `name` (its current one, for none) once with
@@ -590,6 +616,27 @@ impl Kept {
     pub fn words(&self, name: &str, version: &str, file: &str) -> Option<String> {
         let rows = self.rows.lock().expect("behaviours lock");
         rows.versions.get(&key(name, version))?.words.get(file).cloned()
+    }
+
+    /// The behaviour `name` finds in `project`, or at `version`, where that
+    /// is there for `who` (none: the factory itself, which finds them all).
+    pub(crate) fn found(
+        &self,
+        project: Option<&str>,
+        name: &str,
+        version: Option<&str>,
+        who: Option<&Principal>,
+    ) -> std::result::Result<Arc<dyn Behaviour>, String> {
+        let row = {
+            let rows = self.rows.lock().expect("behaviours lock");
+            let own = || rows.own.get(&(project?.to_string(), name.to_string())).cloned();
+            let asked = version.map(str::to_string).or_else(own).or_else(|| rows.current.get(name).cloned());
+            match asked.and_then(|asked| rows.there(name, &asked, who).cloned()) {
+                Some(row) => row,
+                None => return Err(rows.unkept(name, version, who)),
+            }
+        };
+        self.compiled_of(row)
     }
 
     fn compiled_of(&self, row: Version) -> std::result::Result<Arc<dyn Behaviour>, String> {
@@ -687,19 +734,13 @@ fn read_words(meta: &behaviour::Meta, handed: &BTreeMap<String, String>) -> Resu
     Ok(words)
 }
 
-fn unkept(rows: &HashMap<String, Version>, name: &str, version: Option<&str>) -> String {
-    let has: Vec<&str> =
-        rows.values().filter(|one| one.name == name).map(|one| one.version.as_str()).collect();
-    match (version, has.is_empty()) {
-        (_, true) => {
-            format!("no blueprint called `{name}` is kept here: load one with `mw blueprint load <file>`")
-        }
-        (Some(version), false) => {
-            format!("`{name}` has no version {version} kept; it has {}", has.join(", "))
-        }
-        // Kept for a project alone, or taken away: nothing is current for
-        // the factory, which is as though nothing were kept of it here.
-        (None, false) => format!("no blueprint called `{name}` is current for the factory here"),
+/// Holds the row of a version another took the place of ([`Rows::leaving`])
+/// as it was kept, once it is.
+fn held(rows: &Arc<Mutex<Rows>>, left: Version) -> impl FnOnce() + 'static {
+    let rows = rows.clone();
+    move || {
+        let at = key(&left.name, &left.version);
+        rows.lock().expect("behaviours lock").versions.insert(at, left);
     }
 }
 
@@ -725,19 +766,14 @@ impl Behaviours for Kept {
         name: &str,
         version: Option<&str>,
     ) -> std::result::Result<Arc<dyn Behaviour>, String> {
-        let row = {
-            let rows = self.rows.lock().expect("behaviours lock");
-            let own = || rows.own.get(&(project?.to_string(), name.to_string())).cloned();
-            let asked = version.map(str::to_string).or_else(own).or_else(|| rows.current.get(name).cloned());
-            match asked.and_then(|asked| rows.versions.get(&key(name, &asked)).cloned()) {
-                Some(row) => row,
-                None => return Err(unkept(&rows.versions, name, version)),
-            }
-        };
-        self.compiled_of(row)
+        self.found(project, name, version, None)
     }
 
     fn loaded(&self, name: &str, version: &str) -> bool {
         self.keeps(name, version)
+    }
+
+    fn hidden_from(&self, name: &str, version: &str, who: &Principal) -> bool {
+        self.rows.lock().expect("behaviours lock").hides(name, version, who)
     }
 }

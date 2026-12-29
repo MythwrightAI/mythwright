@@ -5,9 +5,9 @@
 //! The factory cannot tell who changed a file on the disk, so a file heard
 //! changed is applied as whoever said the project's files are followed,
 //! and with less than they hold: never what lets a program at the device
-//! (`shell`), uses or names a secret (`secrets:use`, `environments:secrets`)
-//! or manages the factory (`admin`). A row that takes one of those is
-//! refused as it would be to somebody who does not hold it, and is applied
+//! (`shell`), uses or names a secret (`secrets:use`, `environments:secrets`),
+//! changes agents (`agents:write`) or manages the factory (`admin`). A row
+//! that takes one of those is refused, and is applied
 //! by somebody who does with `settings apply`. Whoever turns following on
 //! vouches for what lands in the folder within those bounds: anybody whose
 //! change is merged there can change how work goes on the board.
@@ -86,7 +86,7 @@ impl Settings {
         let following = self.following(project).await.ok()??;
         let account = self.studio().identity.account(&following.account).await.ok()?;
         let holds = self.studio().identity.principal_of(&account);
-        Some(holds.within(&allowed()))
+        Some(holds.within(&followed_scopes()))
     }
 }
 
@@ -108,4 +108,12 @@ pub fn allowed() -> Vec<String> {
         }
     }
     allowed
+}
+
+/// Nobody vouches for the writer of each save. Templates have a separate
+/// approval and use allowed() directly.
+pub fn followed_scopes() -> Vec<String> {
+    let mut scopes = allowed();
+    scopes.retain(|scope| !matches!(scope.as_str(), "agents" | "agents:write"));
+    scopes
 }

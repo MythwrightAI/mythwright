@@ -195,7 +195,17 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
         |studio, cx, args| async move {
             let project = project_of(&cx, &args)?;
             let mine = match studio.board.get(&text(&args, "id").unwrap_or_default()).await {
-                Ok(card) => card.project == project,
+                Ok(card) if card.project == project => {
+                    // A pool may have announced the wait before it heard
+                    // the withdrawal. The reason on the row is also how
+                    // board.held finds the card when its dependency ends.
+                    let kept = kept_of(&card);
+                    if kernel::cards::waits_on_others(&kept.waiting) {
+                        return Ok(json!({ "mine": true, "says": kept.waiting }));
+                    }
+                    true
+                }
+                Ok(_) => false,
                 // What waits may be something else than a card, or a card that is gone.
                 Err(gone) if gone.kind == ErrorKind::NotFound => false,
                 Err(other) => return Err(other.into()),

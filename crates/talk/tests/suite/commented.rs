@@ -25,8 +25,8 @@ struct Records {
 }
 
 impl OnRecords for Records {
-    fn takes(&self, record: &str) -> Option<Vec<String>> {
-        self.takes.lock().unwrap().get(record).cloned()
+    fn takes(&self, record: &str) -> Option<(String, Vec<String>)> {
+        self.takes.lock().unwrap().get(record).cloned().map(|takes| ("shop".into(), takes))
     }
 
     fn said(
@@ -38,7 +38,7 @@ impl OnRecords for Records {
         let takes = self.takes(&record);
         let body = self.said.get(&seq).cloned();
         Box::pin(async move {
-            let reads = takes?.iter().all(|scope| kernel::principal::covers(&by.scopes, scope));
+            let reads = takes?.1.iter().all(|scope| kernel::principal::covers(&by.scopes, scope));
             let body = body.filter(|_| reads)?;
             Some(OnRecord {
                 record,
@@ -95,6 +95,8 @@ fn comment(seq: u64, body: &str, by: &str) -> Comment {
         seq,
         from: by.into(),
         by: by.into(),
+        writer: by.into(),
+        there: Vec::new(),
         body: body.into(),
         takes: BOARD.iter().map(|scope| scope.to_string()).collect(),
         at: 10,
@@ -184,6 +186,40 @@ async fn an_agent_the_factory_does_not_start_is_told_as_a_person_and_one_it_star
     assert!(crate::whole::whole(&rig.channels.inbox, &blind, false).await.is_empty());
 }
 
+/// `scout` is of `yard`, which Mira does not open, and Ada and the factory do (card 1904).
+#[tokio::test]
+async fn an_agent_whoever_wrote_a_comment_is_not_shown_is_told_of_it_only_where_it_is_on_the_record() {
+    let scout = agent("scout", &["board:read", "inbox"]);
+    let rig = rig_of(&[], std::slice::from_ref(&scout), &["scout"], records(&[])).await;
+    rig.channels.hides_with(Arc::new(|_, name, opens| Ok(name == "scout" && !opens.project_opened("yard"))));
+    rig.journal.opened_with(journal::Opened {
+        actor: Arc::new(|actor| match actor {
+            "user:mira" => kernel::Opens::project("shop"),
+            _ => kernel::Opens::Every,
+        }),
+        process: Arc::new(|_| None),
+    });
+    // Who wrote it, who the words are said by, who put `scout` on the record (nobody: it did something there itself),
+    // and whether it is told.
+    let on = |by: Option<&str>| vec![("agent:scout".to_string(), by.map(str::to_string))];
+    let cases = [
+        ("user:ada", "user:ada", vec![], true),
+        ("user:mira", "user:mira", vec![], false),
+        ("user:mira", "user:mira", on(None), true),
+        ("user:mira", "user:mira", on(Some("user:ada")), true),
+        ("user:mira", "user:mira", on(Some("user:mira")), false),
+        ("user:mira", "user:mira", vec![("agent:other".to_string(), None)], false),
+        // A behaviour's step is looked up as whoever it runs as, whoever its words are said by.
+        ("user:mira", "bot:conductor", vec![], false),
+        ("system", "bot:conductor", vec![], true),
+    ];
+    for (seq, (writer, by, there, told)) in (1..).zip(cases) {
+        let said = Comment { writer: writer.into(), there, ..comment(seq, "@scout look", by) };
+        let came = rig.channels.tell_commented(said).await.unwrap();
+        assert_eq!(came, usize::from(told), "the comment {seq}, written by {writer}");
+    }
+}
+
 #[tokio::test]
 async fn a_line_of_a_record_its_owner_may_no_longer_read_is_passed_over_and_comes_back_when_they_may() {
     let mira = who("mira", &["board:read", "inbox"]);
@@ -258,4 +294,33 @@ async fn a_follower_named_in_a_reply_is_told_by_their_line_of_the_page_and_not_n
     let kinds = |lines: Vec<talk::inbox::Line>| lines.into_iter().map(|line| line.kind).collect::<Vec<_>>();
     assert_eq!(kinds(crate::whole::whole(&rig.channels.inbox, &mira, false).await), [Kind::Followed]);
     assert_eq!(kinds(crate::whole::whole(&rig.channels.inbox, &nell, false).await), [Kind::Commented]);
+}
+
+#[tokio::test]
+async fn leaving_a_project_stops_record_follows_and_an_external_agents_mentions() {
+    let helper = agent("helper", &["inbox", "board:read"]);
+    let mira = who("mira", &["inbox", "board:read"]);
+    let rig =
+        rig_of(std::slice::from_ref(&mira), std::slice::from_ref(&helper), &["helper"], records(&[])).await;
+    rig.channels.choose_notice(&mira, "followed", None, false, Some(true)).await.unwrap();
+    let opens = Arc::new(Mutex::new(kernel::Opens::project("shop")));
+    let now = opens.clone();
+    rig.journal.opened_with(journal::Opened {
+        actor: Arc::new(move |_| now.lock().unwrap().clone()),
+        process: Arc::new(|_| None),
+    });
+    let said = |seq| Comment { followers: vec![mira.actor()], ..comment(seq, "@helper", "user:ada") };
+    assert_eq!(rig.channels.tell_commented(said(1)).await.unwrap(), 2);
+    for by in [&helper, &mira] {
+        assert_eq!(rig.channels.inbox.unread(by).await.unwrap(), 1);
+    }
+    *opens.lock().unwrap() = kernel::Opens::nothing();
+    let told = rig.channels.tell_commented(said(2)).await.unwrap();
+    let counts =
+        (rig.channels.inbox.unread(&helper).await.unwrap(), rig.channels.inbox.unread(&mira).await.unwrap());
+    assert_eq!((told, counts), (0, (0, 0)));
+    *opens.lock().unwrap() = kernel::Opens::project("shop");
+    for by in [&helper, &mira] {
+        assert_eq!(rig.channels.inbox.unread(by).await.unwrap(), 1);
+    }
 }

@@ -19,10 +19,25 @@ name: gate
 
 on:
   workflow_dispatch:
+    inputs:
+      nightly:
+        description: Held to a nightly's bar and not a version's (decision 0020)
+        type: boolean
+        default: false
   pull_request:
   # The nightly calls it on the commit it is to package, and makes nothing
-  # where it fails (`nightly.yml`).
+  # where it fails (`nightly.yml`). It says that it is a nightly, since
+  # nothing else here does: on a schedule there is no `github.head_ref`.
   workflow_call:
+    inputs:
+      nightly:
+        description: Held to a nightly's bar and not a version's (decision 0020)
+        type: boolean
+        default: false
+    outputs:
+      again:
+        description: The tests that failed first and passed when run once again, one on each line
+        value: ${{ jobs.linux.outputs.again }}
 
 # A newer run of the same branch makes the one before it pointless; a run
 # of another branch is another question, and is left to finish. Called by
@@ -42,14 +57,14 @@ jobs:
     runs-on: ubuntu-24.04
     # The gate took 33 minutes here on 2026-11-25.
     timeout-minutes: 60
+    outputs:
+      again: ${{ steps.gate.outputs.again }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
 
       # The toolchain is the one `rust-toolchain.toml` pins; asking what is
       # installed is what installs it.
@@ -69,10 +84,6 @@ jobs:
             target
           key: gate-2-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
 
-      - name: The client's packages
-        working-directory: ui
-        run: npm ci
-
       # Tests make repositories and commits of their own.
       - name: Someone for git to commit as
         run: |
@@ -80,11 +91,28 @@ jobs:
           git config --global user.email "gate@example.invalid"
           git config --global init.defaultBranch main
 
-      # The night's pull request from `release` is a nightly's check:
-      # `size` and `budget` said, not failing it (decision 0020). Every
-      # other run, and the commit a version is tagged on, is held to all.
+      # The nightly, and the night's pull request from `release`, are a
+      # nightly's check: `size` and `budget` said, not failing it, and a
+      # test that failed run once more (decision 0020). Every other run,
+      # and the commit a version is tagged on, is held to all.
+      #
+      # The tests that passed only the second time are named by the check
+      # on lines of their own (`xtask::again::SAID`), which are handed to
+      # whoever called, whether the gate passed or not.
       - name: The gate
-        run: cargo xtask check ${{ github.head_ref == 'release' && '--nightly' || '' }}
+        id: gate
+        shell: bash
+        env:
+          BAR: ${{ (inputs.nightly || github.head_ref == 'release') && '--nightly' || '' }}
+        run: |
+          came_to=0
+          cargo xtask check $BAR | tee "$RUNNER_TEMP/gate.txt" || came_to=$?
+          {
+            echo "again<<NAMED"
+            sed -n 's/^failed first, passed when run once again, needs a card: //p' "$RUNNER_TEMP/gate.txt"
+            echo "NAMED"
+          } >> "$GITHUB_OUTPUT"
+          exit "$came_to"
 
       # What a play that did not come to what was meant wrote down:
       # everything its daemon said. A fault that shows once in many runs,
@@ -138,7 +166,7 @@ jobs:
   ways:
     name: the suites, played ${{ matrix.ways }}
     # A version's, not a nightly's (decision 0020).
-    if: github.head_ref != 'release'
+    if: ${{ !inputs.nightly && github.head_ref != 'release' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -151,8 +179,6 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
 
       - name: The pinned toolchain
         run: rustup show
@@ -164,10 +190,6 @@ jobs:
             ~/.cargo/git
             target
           key: gate-2-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-
-      - name: The client's packages
-        working-directory: ui
-        run: npm ci
 
       - name: Someone for git to commit as
         run: |
@@ -188,52 +210,3 @@ jobs:
             target/tmp/anywhere
           if-no-files-found: ignore
           retention-days: 7
-
-  desktop:
-    name: the desktop program builds, on Linux
-    # A version's, not a nightly's (decision 0020).
-    if: github.head_ref != 'release'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-
-      # The window is the system's own web view, which has to be there to
-      # build against.
-      - name: What the window is built on
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
-
-      - name: The pinned toolchain
-        run: rustup show
-
-      # As for the gate: for exactly these dependencies, kept once.
-      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        id: built
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: desktop-2-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-
-      - name: Build it, and run its tests
-        run: |
-          cargo build -p desktop
-          cargo test -p desktop
-
-      - name: What the next run cannot use
-        id: worth
-        if: always() && steps.built.outputs.cache-hit != 'true'
-        run: |
-          rm -rf target/debug/incremental target/tmp
-          if [ -d target/debug/deps ]; then echo "keep=yes" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: always() && steps.worth.outputs.keep == 'yes'
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ steps.built.outputs.cache-primary-key }}

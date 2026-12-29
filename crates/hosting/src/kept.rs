@@ -113,7 +113,9 @@ fn private(path: &Path) -> std::io::Result<File> {
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
-    options.open(path)
+    options
+        .open(path)
+        .map_err(|err| std::io::Error::new(err.kind(), format!("could not open {}: {err}", path.display())))
 }
 
 /// The command that starts `program` so, to be begun with [`begin`].
@@ -266,19 +268,33 @@ impl KeptProgram {
     /// program. An error where either could not be done, and then nothing
     /// was started: the wrapper ends when the pipe it waits at is let go.
     pub fn started(mut child: tokio::process::Child, files: &Files) -> std::io::Result<KeptProgram> {
-        let lost = || std::io::Error::other("its wrapper ended before it could be followed");
+        // A wrapper that cannot write its pid can already be gone by
+        // the time we tell it to start. Its stderr was opened here.
+        let lost = || {
+            let why = fs::read_to_string(files.path("err")).unwrap_or_default();
+            match why.trim() {
+                "" => std::io::Error::other("its wrapper ended before it could be followed"),
+                why => std::io::Error::other(why.to_owned()),
+            }
+        };
         let pid = child.id().ok_or_else(lost)?;
         let at = crate::proc::identity(pid).unwrap_or(0);
         // With its number, the moment it was started is what says a
         // process found later is this one and not another with its number.
-        fs::write(files.path("at"), at.to_string())?;
+        let path = files.path("at");
+        fs::write(&path, at.to_string()).map_err(|err| {
+            std::io::Error::new(err.kind(), format!("could not write {}: {err}", path.display()))
+        })?;
         // Held to its limits before it starts anything, which is in them then.
         files.memory.reserve(Some(pid)).map_err(std::io::Error::other)?.place(pid);
         // Said at once and not waited on: a word into a pipe nobody has
         // written to. Whatever stops the daemon between the two leaves the
         // pipe closed with nothing said.
         let waits = child.stdin.take().ok_or_else(lost)?;
-        ours(&waits).ok_or_else(lost)?.write_all(format!("{}\n", crate::wrapped::GO).as_bytes())?;
+        ours(&waits)
+            .ok_or_else(lost)?
+            .write_all(format!("{}\n", crate::wrapped::GO).as_bytes())
+            .map_err(|err| if err.kind() == std::io::ErrorKind::BrokenPipe { lost() } else { err })?;
         drop(waits);
         let (out, err, exit) = (files.path("out"), files.path("err"), files.path("exit"));
         // A wrapper, which this daemon may be asked to stop.

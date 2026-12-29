@@ -36,8 +36,9 @@ pub fn named(name: &str) -> Result<String> {
 impl Projects {
     /// Calls a project something else, for everybody, as `by`: refused
     /// where the name is empty or another project is called it, whatever
-    /// its capitals. One that comes to what it is called is no write and
-    /// says nothing.
+    /// its capitals: which one is said to whoever opens that one, and to
+    /// anybody else only that the name is taken (`created::only_taken`).
+    /// One that comes to what it is called is no write and says nothing.
     pub async fn rename(&self, id: &str, name: &str, by: &Principal) -> Result<Project> {
         by.require("projects:write")?;
         let name = named(name)?;
@@ -51,7 +52,7 @@ impl Projects {
             )));
         }
         self.get(id).await?;
-        let (key, called, actor) = (id.to_string(), name.clone(), by.actor());
+        let (key, called, actor, opens) = (id.to_string(), name.clone(), by.actor(), by.opens.clone());
         let (came, _) = self
             .journal
             .write(move |writing| {
@@ -73,9 +74,12 @@ impl Projects {
                     |row| row.get(0),
                 ))?;
                 if let Some(other) = other {
-                    return Ok(Err(Error::conflict(format!(
-                        "another project is called {called} (`{other}`): call this one something else"
-                    ))));
+                    return Ok(Err(Error::conflict(match opens.project_opened(&other) {
+                        true => format!(
+                            "another project is called {called} (`{other}`): call this one something else"
+                        ),
+                        false => crate::created::only_taken(&called),
+                    })));
                 }
                 transaction.execute("UPDATE projects SET name = ?2 WHERE id = ?1", params![key, called])?;
                 let said = json!({ "project": key, "name": called, "was": was, "by": actor });

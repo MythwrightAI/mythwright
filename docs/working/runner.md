@@ -40,6 +40,12 @@ happens when the daemon stops in the middle of any of this is in
   (`crates/runner/src/reach.rs`). Code that
   starts a behaviour for a person uses `apply`; nothing but a step uses
   `apply_from`.
+- A version a step names (`recipe@soup-1`) is found by whose text the step
+  is of: what ships finds every version, and a text somebody loaded only
+  what its own project finds (`Engine::may_name`; [security.md](security.md),
+  *Where a person or an agent names a version*, and what follows it). An
+  action that uses `apply` for a step asks `Engine::may_begin_for` first,
+  which asks a name with no version too where it is begun in another project.
 - How an instance comes to a text is one rule, held by `Engine::reapply`
   (`update.rs`) for every kind of asker (`Asker`): its steps run again, it
   takes the text where it is (`current.rs`), or it is carried over
@@ -52,6 +58,8 @@ happens when the daemon stops in the middle of any of this is in
   checks and update as a change of settings. This includes children the
   new run starts or calls again and attachments it applies. Looking below
   an instance alone never hands over a child with unchanged settings.
+  A holder whose projects changed since is the same bearer, so asking again
+  for what is there runs nothing again.
 - What is applied over an instance is the text as read while the instance's
   turn is held. An asker reads first (`Engine::read` for a step or a person,
   `Engine::there` for the look below and for following) and takes the turn
@@ -491,6 +499,10 @@ happens when the daemon stops in the middle of any of this is in
   the wait fails having asked nothing.
 - A wait over a list (`each`) keeps no place of its own and is placed anew
   at a start: nothing that ships decides one.
+- A wait whose `where` cannot be tested of an event it heard fails (`holds`
+  in `crates/runner/src/waited.rs`, card 1855). Its error names the event's
+  topic and number, and holds no word of the event nor of the `where`. A
+  `where` that does not read fails before anything is heard, and is quoted.
 - A wait that names an operation (`replies_to`, beside its `event`) is handed
   only an event whose data says `replies_to: <that id>` (`crates/runner/src/waited.rs`).
   The topic says who may answer; the id says which call is answered.

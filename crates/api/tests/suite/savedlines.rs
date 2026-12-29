@@ -24,6 +24,7 @@ async fn told(rig: &Rig, owner: &str, kind: studio::inbox::Kind, place: &str, sa
         parts: None,
         agent: None,
         noticed: None,
+        project: None,
     };
     rig.node().app.studio.channels.inbox.tell(tell).await.unwrap().unwrap().id
 }
@@ -265,6 +266,7 @@ async fn told_by(rig: &Rig, owner: &str, place: &str, said_by: &str) -> u32 {
         parts: None,
         agent: None,
         noticed: None,
+        project: None,
     };
     rig.node().app.studio.channels.inbox.tell(tell).await.unwrap();
     let lines = rig.read("/api/inbox?all=true").await;

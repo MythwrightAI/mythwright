@@ -174,7 +174,7 @@ function landCase(ctx, e, name, before, after, touched, mode, search) {
       const bound = classify(boundReader(dir, e, rid), e, before, after);
       say(e, SIZE, 5, `${label}: a reader part way, honouring the intent`, bound.state === "some of each" ? 1 : 0, "mixed=1");
     }
-    mw(["emit", "design-storage.go", "--from", "design-storage", "--data", JSON.stringify({ run: rid })]);
+    mw(["emit", "design-storage.go", "--from", "design-storage", "--data", JSON.stringify({ run: rid, project })]);
   }
   const finished = waitRun(applied.run, ended);
   for (const p of removed) removeFile(project, pre + p);

@@ -18,11 +18,11 @@ use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use behaviour::inside::Row;
 use kernel::{BoxFut, Error};
-use runner::{ActionError, ActionResult, Registry};
+use runner::{ActionCx, ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 
-use crate::Comparisons;
 use crate::compared::{Compare, covers};
+use crate::{Comparison, Comparisons, Way};
 
 /// What each way is written with.
 const WAYS: &[Row] = &[
@@ -58,6 +58,33 @@ const COUNTS: &[Row] = &[
         "what it came to that says the thing was accepted (the last of several fields where several say); a thing is counted as accepted once",
     ),
 ];
+
+impl Comparisons {
+    /// Starts `asked` as whoever the step of `cx` runs as. Where somebody
+    /// loaded the step's text, the versions it names, and those in what a
+    /// way hands, are asked for as of somebody who opens the step's own
+    /// project alone (`Engine::loaded_finder`): a way is begun by the
+    /// comparison, which asks nobody.
+    async fn compare_for(&self, asked: Compare, cx: &ActionCx) -> kernel::Result<Comparison> {
+        let (by, project) = (cx.principal(), asked.project.as_deref());
+        let Some(finder) = cx.engine().loaded_finder(cx.process(), project, by).await? else {
+            return self.compare(asked, by).await;
+        };
+        // A way it has already goes on, and is not looked at again.
+        let kept = self.comparison(&asked.name).await.ok();
+        let new = |way: &&Way| kept.as_ref().is_none_or(|kept| kept.way(&way.name).is_none());
+        for way in asked.ways.iter().filter(new) {
+            let of = way.behaviour.as_deref().unwrap_or(&asked.of);
+            let named =
+                way.version.as_deref().map_or(of.to_string(), |version| behaviour::named(of, version));
+            // One that is not there for them is refused below, as one nobody has.
+            if cx.engine().source_named_by(&named, project, &finder).await.is_some() {
+                cx.engine().may_begin_for(cx.process(), (&named, project), &way.with, by).await?;
+            }
+        }
+        self.compare(asked, &finder).await
+    }
+}
 
 /// Adds `compare.start`, `compare.end`, `compare.went` and
 /// `compare.share` to what a behaviour can do.
@@ -112,7 +139,7 @@ pub(crate) fn register(registry: &mut Registry) {
             let asked: Compare = serde_json::from_value(asked).map_err(|wrong| {
                 ActionError::new(format!("that is not how a comparison and its ways are written: {wrong}"))
             })?;
-            let one = compared.compare(asked, cx.principal()).await?;
+            let one = compared.compare_for(asked, &cx).await?;
             let ways: Vec<&str> = one.ways.iter().map(|way| way.name.as_str()).collect();
             Ok(json!({ "name": one.name, "ways": ways, "ended": one.ended.is_some() }))
         })
@@ -202,6 +229,7 @@ pub(crate) fn register(registry: &mut Registry) {
             let compared = Comparisons::of(cx.engine())?;
             let name = args.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
             let one = compared.comparison(&name).await?;
+            one.may_apply(cx.principal())?;
             if one.asked || one.project.as_deref() != cx.project() {
                 return Err(Error::invalid(format!(
                     "`{name}` is not a comparison in this project that shares its things out, and a blueprint \

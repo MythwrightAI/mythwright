@@ -73,6 +73,9 @@ pub struct Turn {
     /// prefix (`npm test`): what of its program's own allows them is its
     /// package's business (`turn.commands`, [`crate::commands`]).
     pub commands: Vec<String>,
+    /// Only the slot's own grants, resolved behind a wall. Empty in the open.
+    pub reads: Vec<String>,
+    pub changes: Vec<String>,
     pub cancel: Cancel,
     /// Called with text as the agent produces it, for whoever is watching.
     pub progress: Arc<dyn Fn(&str) + Send + Sync>,
@@ -94,6 +97,8 @@ pub struct Reply {
     /// said nothing of it (a package that reports only tokens), which is
     /// never taken for its having cost nothing.
     pub cost_usd: Option<f64>,
+    /// What the conversation has cost so far, for a package that reports a running total.
+    pub cost_total_usd: Option<f64>,
     pub input_tokens: u64,
     pub output_tokens: u64,
     /// What its program said it was refused as it went (a tool, a
@@ -107,16 +112,24 @@ pub struct Reply {
 /// Why a turn has no reply, and what its program had given by then: a
 /// package reads that to say whether it was the work that failed or the
 /// sign-in the program was handed, which had reached its limit.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Failure {
     /// The sentence for whoever asked for the turn.
     pub message: String,
-    /// What the agent had answered, if it had.
-    pub reply: String,
+    /// Words from successful answer lines before this failure.
+    pub answer: String,
+    /// All output, including passing remarks and errors used to detect limits.
+    pub reply: Box<Reply>,
     /// The code the program ended with, where it was seen to end.
     pub code: Option<i32>,
     /// The end of what it printed on standard error.
     pub stderr: String,
+}
+
+impl Failure {
+    pub(crate) fn with_reply(message: String, reply: Reply) -> Self {
+        Self { message, reply: Box::new(reply), ..Self::default() }
+    }
 }
 
 impl From<String> for Failure {
@@ -253,14 +266,17 @@ pub fn started(program: &str, turn: &Start<'_>) -> Result<tokio::process::Comman
             let mut shown = behind.shown.clone();
             let path = turn.env.get("PATH").map(String::as_str).unwrap_or_default();
             shown.program(program, path, &behind.beside);
-            let mut held = behind.walls.behind(&shown).map_err(|why| {
-                format!(
+            let mut held = behind.held(&shown).map_err(|why| match behind.walls.can() {
+                Err(_) => format!(
                     "`{slot}` works behind a wall, and none can be held here: {why}. Nothing was started. To let \
                      it work with none, seeing this device as whoever runs the daemon does: \
                      `{cli} agent add {slot} --no-wall`",
                     slot = turn.slot,
                     cli = brand::CLI
-                )
+                ),
+                // One can be held, and not this one. What to do is said by why, and is never to show the agent
+                // everything.
+                Ok(()) => format!("`{}` works behind a wall, and was not started: {why}", turn.slot),
             })?;
             // The wrapper is outside the wall, and what holds the wall is
             // what it starts.
@@ -431,7 +447,11 @@ impl Adapter for Command {
                 let stderr = running.errors().await;
                 running.done();
                 let message = format!("`{program}` failed ({}): {}", ended.said, tail(&stderr));
-                return Err(Failure { message, reply: text, code: ended.code, stderr });
+                return Err(Failure {
+                    code: ended.code,
+                    stderr,
+                    ..Failure::with_reply(message, Reply { text, ..Reply::default() })
+                });
             }
             running.done();
             let text = text.trim().to_string();

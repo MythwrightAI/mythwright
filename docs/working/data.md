@@ -352,7 +352,10 @@ record, or anything that deletes.
   column added since is said with what it held.
   `updated` stays when the row was last written whatever was, which an ask
   to change it is held to (`approvals::stands`): a comment must not make
-  an ask stale, so the two are apart.
+  an ask stale, so the two are apart. Writes in one millisecond advance
+  the stamp by one each (`whole::changed_at`). A row given back from the
+  Trash is moved on by one too, so its old asks stay stale while it is as
+  old as it was: a table's keep takes it again the next night.
 - A row from before was given, by the step that added the columns, the
   ts and actor of the last line of its history, else `updated` and, where
   that was as it was made, `created_by`. A table kept as files, by a store
@@ -623,6 +626,13 @@ record, or anything that deletes.
   table's: it is a row of the factory's `drafted` (`people::drafted`), under
   their account, the project, the table and the view's name; it follows a
   view renamed and goes with one taken away.
+- A view that is sent says only names a view has (`typed::sent`, asked by
+  `View::sent`): any other is refused, wherever in it that is. The names are
+  `kernel::inside::VIEWS` and what only a sent view says. A view that is
+  kept, drafted or declared is never held to them, so that one with a name
+  from before is still read. A field added to `View` is added to that list
+  and to *What a view says* in `docs/api/routes.md`; the studio suite's
+  `sentviews` fails until it is.
 
 ## Typed tables
 
@@ -933,7 +943,9 @@ table, pinned as `name@version`.
   moment ago is written first, as an edit's is. `reply_of` hands them with a page's replies.
 - `data.as_said` keeps, from the first change on, which agents the comment
   named and whether it told one to stop: what an edit says asks no agent and
-  takes back no asking (`agents::carded::Comment`). A person an edit newly
+  takes back no asking (`agents::carded::Comment`). An agent whoever said it
+  is not shown is not among them, since whoever reads the record reads this,
+  but where it did something there. A person an edit newly
   names is told once, from what is owed.
 - **Removed words are owed** (`comments.owed` in the `kv` of the journal that
   keeps the line, `topics::comments::OWED`), since

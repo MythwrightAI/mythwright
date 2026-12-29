@@ -1,1 +1,1 @@
-You may use git on the repository as you need to: commit, branch, merge, tag. Its settings and hooks are not yours to change.
+You may use git on the repository as you need to: commit, branch, merge, tag. Its settings and hooks are not yours to change, and worktrees are made and taken away for you: `git worktree add`, `remove` and `prune` are refused.

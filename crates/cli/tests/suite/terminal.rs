@@ -169,6 +169,24 @@ async fn a_members_terminal_sees_its_token_and_project_but_not_the_owners_home()
     soon("close", term.close()).await.unwrap();
 }
 
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn a_terminal_makes_no_repository_where_its_project_has_none_and_says_so_as_it_opens() {
+    let walls = Walls::system();
+    if let Err(why) = walls.can() {
+        eprintln!("No wall here: {why}");
+        return;
+    }
+    let rig = factory(walls).await;
+    let term = open(&rig, false).await.unwrap();
+    let out = answer(&term, "git init --quiet . || touch refused; git init --quiet inside").await;
+    assert!(out.contains("The project has no repository"), "{out}");
+    let project = rig.dir.join("project");
+    assert!(project.join("refused").is_file() && !kernel::git::is_repository(&project), "{out}");
+    assert!(kernel::git::is_repository(&project.join("inside")), "{out}");
+    soon("close", term.close()).await.unwrap();
+}
+
 #[tokio::test]
 async fn even_with_walls_off_only_an_elevated_page_can_open_a_terminal() {
     let rig = factory(Walls::Open).await;

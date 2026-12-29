@@ -27,8 +27,9 @@ pub(crate) fn routes() -> Router<App> {
 
 /// Who a conversation is written to (`to`): each an actor
 /// (`user:<account>`, `agent:<name>`), or a handle with or without its
-/// `@`, which is the one person or agent here that is called so. The
-/// people, and the agents by name.
+/// `@`, which is the one person or agent here that is called so. An agent
+/// of a project `who` does not open is nobody's name to them, and a name it
+/// shares with a person is the person's. The people, and the agents by name.
 async fn to(app: &App, who: &Principal, body: &Value) -> Result<(Vec<studio::Member>, Vec<String>), Error> {
     let said = match body.get("to") {
         Some(Value::Array(said)) if !said.is_empty() => said,
@@ -58,7 +59,7 @@ async fn to(app: &App, who: &Principal, body: &Value) -> Result<(Vec<studio::Mem
                     .filter(|account| !handle.is_empty() && studio::handle::handle(&account.name) == handle)
                     .map(|account| account.principal().actor())
                     .collect();
-                let agent = app.agents.slots().await?.into_iter().find(|slot| slot.name == handle);
+                let agent = app.agents.find_for(&handle, who).await?;
                 called.extend(agent.map(|slot| format!("agent:{}", slot.name)));
                 match called.as_slice() {
                     [one] => one.clone(),
@@ -131,8 +132,20 @@ async fn open_as_channel(
     // conversation and nothing shows where one is: stopped between the
     // two, it is asked again and nothing is half done.
     match crate::belonging(&body)? {
-        studio::Belongs::Nothing => {}
+        studio::Belongs::Nothing => {
+            // It stays where it was made, which nothing showed while it was a conversation: asked now that it is to
+            // be a channel there.
+            let own = app.studio.workspaces.of_channel(&found.id).await?;
+            let stays = match (&found.project, &own) {
+                (Some(project), _) => studio::Belongs::Project(project),
+                (None, Some(workspace)) => studio::Belongs::Workspace(workspace),
+                (None, None) => studio::Belongs::Nothing,
+            };
+            studio::whereto::unsaid(studio::whereto::Goes::Channel, stays, &who)?;
+        }
         belongs => {
+            // One whoever asks does not open is not there for them.
+            crate::opened(&app.studio, belongs, &who).await?;
             app.studio.workspaces.place_channel(&found.id, belongs, &who).await?;
         }
     }

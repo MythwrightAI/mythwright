@@ -156,6 +156,17 @@ fn same_name(runs: &str, of: &str) -> bool {
     runs == of || behaviour::split(runs).is_some_and(|(named, _)| named == of)
 }
 
+/// Which git the daemon asks, and what that means for the work here where it
+/// is older than is needed or did not say (`kernel::git::too_old`). Asked of
+/// it the first time and kept, as for the places it is asked in.
+async fn git_here(app: &App) -> Value {
+    let version = app.agents.worked_in().git_version().await;
+    json!({
+        "version": version.as_ref().map(|version| version.said.as_str()),
+        "says": kernel::git::too_old(version.as_ref()),
+    })
+}
+
 /// Everything the fleet is (this device and the others, what runs, who
 /// works here), in one read. Whatever draws it from this follows the event
 /// stream after it, and reads this again only when an event says the shape
@@ -175,14 +186,26 @@ async fn fleet(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>
     // what its reader may see is handed, and the rest is not there.
     let processes = match who.can("blueprints:read") {
         true => {
-            let live = ProcessFilter { live_only: true, limit: 1000, ..ProcessFilter::default() };
+            let live = ProcessFilter {
+                live_only: true,
+                opened: match &who.opens {
+                    kernel::Opens::Only { projects, .. } => Some(projects.clone()),
+                    _ => None,
+                },
+                limit: 1000,
+                ..ProcessFilter::default()
+            };
             // As written, waiting for no journal still being taken up:
             // this is what says how far that has come.
             app.engine.processes_written(live).await?
         }
         false => Vec::new(),
     };
-    let slots = if who.can("agents:read") { app.agents.slots().await? } else { Vec::new() };
+    let slots = if who.can("agents:read") {
+        app.agents.slots().await?.into_iter().filter(|slot| slot.shown_to(&who)).collect()
+    } else {
+        Vec::new()
+    };
     // Whether a wall can be held around what is started here: asked of
     // the system the first time, which takes a moment, and kept.
     let walls = app.hosting.walls();
@@ -198,21 +221,23 @@ async fn fleet(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>
             "name": app.journal.device(),
             "id": app.gateway.id(),
             "resources": resources,
+            "data": who.can("admin").then_some(&app.place.data),
             "address": app.addr.to_string(),
             "walls": held.await.unwrap_or_default(),
+            "git": git_here(&app).await,
             // Whether it starts programs on its own machine at all (`hosting::elsewhere`).
             "runs": app.hosting.runs().word(),
             "packages_behind": if who.can("agents:read") { app.agents.behind_what_came() } else { Vec::new() },
         },
         "instances": app.engine.shown(processes),
-        "services": app.hosting.services(),
-        "routers": app.hosting.routers(),
+        "services": app.hosting.services().into_iter().filter(|one|one.project.as_deref().is_none_or(|p|who.opens(p))).collect::<Vec<_>>(),
+        "routers": app.hosting.routers().into_iter().filter(|one|one.project.as_deref().is_none_or(|p|who.opens(p))).collect::<Vec<_>>(),
         "agents": slots,
         "devices": app.gateway.devices().await?,
         "hub": app.gateway.uplink(),
-        "taking_up": app.resuming.said(&app.engine),
+        "taking_up": who.opens.every().then(||app.resuming.said(&app.engine)),
         "last_seq": last_seq,
-        "cursor": journal::cursor::at(&now),
+        "cursor": journal::cursor::for_reader(&app.journal, &now, &who),
     })))
 }
 
@@ -229,11 +254,22 @@ async fn service_log(
     Query(query): Query<LogQuery>,
 ) -> ApiResult<Json<Value>> {
     who.require("fleet:read")?;
+    // A log can outlive its service. Without a known owner only a reader of every project can read it.
+    if !who.opens.every()
+        && !app
+            .hosting
+            .services()
+            .iter()
+            .any(|one| one.name == name && one.project.as_deref().is_none_or(|p| who.opens(p)))
+    {
+        return Ok(Json(json!({"lines":[]})));
+    }
     let logs = app.engine.logs();
-    let lines = match query.after {
+    let mut lines = match query.after {
         Some(after) => logs.read("services", &name, after, 2000),
         None => logs.tail("services", &name, query.tail.unwrap_or(200).min(5000)),
     };
+    lines.retain(|line| line.service_shown_to(&who));
     Ok(Json(json!({ "lines": lines })))
 }
 
@@ -790,7 +826,7 @@ async fn granted(
             "an invitation that names projects or a reach says the workspace they are of: `workspace`",
         ));
     };
-    let workspace = app.studio.workspaces.shown_to(app.studio.workspaces.get(workspace).await?, who).await?;
+    let workspace = app.studio.workspaces.asked(workspace, who).await?;
     for project in &projects {
         if !who.opens(project) || !workspace.projects.contains(project) {
             return Err(Error::not_found(format!("`{}` has no project `{project}`", workspace.id)));

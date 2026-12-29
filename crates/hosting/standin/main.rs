@@ -50,6 +50,7 @@
 //! | `tell AT TEXT` | says a line to whoever listens there, and goes on |
 //! | `idle` | does nothing until it is stopped, and for ten minutes at most: one a test left behind ends by itself |
 //! | `hoards FILE MB` | takes that much memory and holds it, half of it its own and half shared (the file, which is to be in a folder kept in memory) |
+//! | `turns FOLDER TO NAMES FILE` | turns the folder and a link to the other about as fast as it can, with a link called each of the names (`\|` between them) in the folder, until there is such a file and for a minute at most (a Unix's alone) |
 //! | `also ( ... )` | starts a copy of itself that does what is in the brackets and goes on alone |
 //! | `run ( PROGRAM ... )` | starts that program with those arguments, where it is, and waits for it, however it ends |
 //! | `unset NAME` | what it starts from here on is not told that variable |
@@ -127,7 +128,47 @@ fn say(line: &str) {
     let _ = out.flush();
 }
 
-/// The same, with the line not ended.
+/// Turns `folder` and a link to `to` about until there is a file `until`.
+/// Somebody else is at them too: what is not as it was left is made again.
+#[cfg(unix)]
+fn turns(folder: &str, to: &str, names: &str, until: &str) -> Result<(), String> {
+    use std::os::unix::fs::symlink;
+    use std::path::Path;
+    let (aside, link) = (format!("{folder}.aside"), format!("{folder}.link"));
+    let is_folder = |at: &str| Path::new(at).symlink_metadata().is_ok_and(|there| there.is_dir());
+    let goes = |at: &str| {
+        let _ = std::fs::remove_file(at).or_else(|_| std::fs::remove_dir_all(at));
+    };
+    let began = std::time::Instant::now();
+    while !Path::new(until).exists() && began.elapsed().as_secs() < 60 {
+        if !Path::new(&link).is_symlink() {
+            goes(&link);
+            let _ = symlink(to, &link);
+        }
+        if is_folder(folder) {
+            goes(&aside);
+        } else {
+            goes(folder);
+            let _ = std::fs::rename(&aside, folder).or_else(|_| std::fs::create_dir(folder));
+        }
+        for name in names.split('|') {
+            // In a folder there is none of: nobody makes anything by it.
+            let _ = symlink(Path::new("nowhere").join(name), Path::new(folder).join(name));
+        }
+        for (from, to) in [(folder, &*aside), (&*link, folder), (folder, &*link), (&*aside, folder)].repeat(8)
+        {
+            let _ = std::fs::rename(from, to);
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn turns(_: &str, _: &str, _: &str, _: &str) -> Result<(), String> {
+    Err("`turns` is a Unix's alone".into())
+}
+
+/// What it says, with the line not ended.
 fn put(text: &str) {
     let mut out = std::io::stdout().lock();
     let _ = out.write_all(text.as_bytes());
@@ -320,6 +361,11 @@ impl Knows {
                         }
                         std::thread::park_timeout(left);
                     }
+                }
+                "turns" => {
+                    let takes = "a folder, another, a name and a file";
+                    let (folder, to) = (next(takes)?, next(takes)?);
+                    turns(&folder, &to, &next(takes)?, &next(takes)?)?;
                 }
                 "also" => {
                     let inner = bracketed(&mut rest)?;

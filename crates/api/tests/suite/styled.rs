@@ -118,7 +118,9 @@ async fn a_cards_branch_is_called_as_the_working_rows_template_says_and_found_by
     rig.event("agent.turn.started", |event| event.data["slot"] == "shop-reviewer-1").await;
     let branch = format!("feature/{id}-add-a-cart");
     assert_eq!(git(&dir, &["branch", "--list", "--format=%(refname:short)", &branch]).trim(), branch);
-    assert_eq!(git(&dir, &["config", "--local", "--get", &format!("lane.{id}.branch")]).trim(), branch);
+    // Written down in the repository's own folder, and not in its settings, which nothing of a card writes.
+    let named = dir.join(".git").join("lanes").join(&id);
+    assert_eq!(std::fs::read_to_string(&named).unwrap().trim(), branch);
     crate::pass(&pipe, 8);
     done_and_tidied(&rig, &id).await;
     assert_eq!(git(&dir, &["log", "-1", "--format=%s"]).trim(), format!("Land {id}"));
@@ -126,4 +128,5 @@ async fn a_cards_branch_is_called_as_the_working_rows_template_says_and_found_by
     assert_eq!(git(&dir, &["branch", "--list", &branch]).trim(), "");
     let settings = std::fs::read_to_string(dir.join(".git").join("config")).unwrap();
     assert!(!settings.contains("[lane"), "{settings}");
+    assert!(!named.exists());
 }

@@ -47,9 +47,13 @@ helper)]` (`{cli} help grant`).
 A file attached that is one of the channel's project's files, which you
 may read, is posted as that file and not as a copy: the message names
 it by its project and path, and whoever reads the message reads the file
-as it is then, as far as they may read that project's files. `--copy`
-posts a copy of it all the same; a file moved to the Trash since is said
-to be there, with Restore for whoever may give it back.
+as it is then, as far as they may read that project's files. Whoever does
+not open the project is shown the file's name, that it is kept from them,
+and no more; you are told so where somebody who can read the channel does
+not. `--copy` posts a copy, as the file is now, for everybody who reads the
+channel. A file of a project you do not open is always posted as a copy. A
+file moved to the Trash since is said to be there, with Restore for whoever
+may give it back.
 `{cli} attachment remove <message> <id>` takes something off a message,
 for whoever said it or manages the channel, which says what was taken off
 and by whom; a file of a project stays, a copy goes to the Trash.
@@ -98,7 +102,9 @@ somebody in it from the first, once for each: a person by name or as
   `channel add`    adds a person or an agent, by somebody who is in it;
                    nobody adds themselves. They read what was said so far.
                    A person is told in their inbox; where the channel
-                   asks first, they are invited instead (below).
+                   asks first, they are invited instead (below). Where
+                   they do not open its project or workspace yet, you
+                   are told so, and they are once they do.
   `channel leave`  takes you out; `--agent NAME` takes an agent out, with
                    what it kept of the channel. The last person in a kept
                    channel does not leave it: add somebody, or have the

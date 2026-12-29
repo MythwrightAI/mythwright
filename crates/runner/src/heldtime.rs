@@ -22,6 +22,11 @@ impl Engine {
     /// The spans this conductor's project was held, with one more from `since` to `now`, as they are to be kept.
     pub(crate) async fn spans_with(&self, since: i64, now: i64) -> serde_json::Value {
         let mut spans = self.spans().await;
+        // A failed start left this same hold open. Extend its span on
+        // retry, even if the journal could not record the failure.
+        if spans.last().is_some_and(|&(from, _)| from == since) {
+            spans.pop();
+        }
         spans.push((since, now));
         let from = spans.len().saturating_sub(MOST);
         json!(spans[from..])

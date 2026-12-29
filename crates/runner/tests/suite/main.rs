@@ -9,9 +9,13 @@ mod anywhere;
 mod behaved;
 mod counted;
 mod cutshort;
+mod holders;
 mod judged;
 mod lent;
 mod letgo;
+mod named;
+mod ownstep;
+mod partgone;
 mod plays;
 mod refused;
 mod spared;
@@ -210,6 +214,12 @@ where
 fn registry(shared: &Arc<Shared>) -> Registry {
     use ValueType::*;
     let mut registry = Registry::new();
+    action(
+        &mut registry,
+        ActionSpec::new("test.reach", "Read current project access.").idempotent(),
+        shared,
+        |cx, _, _| async move { Ok(json!({"a":cx.principal().opens("a"),"b":cx.principal().opens("b")})) },
+    );
     action(
         &mut registry,
         ActionSpec::new("test.echo", "Return what it was given.").open().idempotent(),
@@ -414,6 +424,7 @@ fn registry(shared: &Arc<Shared>) -> Registry {
     plays::alone::stand_ins(&mut registry, shared);
     plays::held::stand_ins(&mut registry, shared);
     plays::supervised::stand_ins(&mut registry, shared);
+    ownstep::stand_ins(&mut registry, shared);
     registry.also(Arc::new(lent::Lent(shared.clone())));
     registry
 }

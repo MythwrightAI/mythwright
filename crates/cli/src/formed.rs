@@ -6,7 +6,6 @@ use serde_json::{Map, Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, ago, encode, now_ms};
-use crate::records::between_commas;
 use crate::work::{list, show, text};
 
 /// The form `id` of `project`, as whoever asks reads it.
@@ -14,8 +13,8 @@ async fn read(client: &Client, project: &str, id: &str) -> Result<Value, String>
     client.get(&format!("/api/forms/{}/{}", encode(project), encode(id))).await
 }
 
-/// Each `field=value` as its question's kind takes it: a number, a flag, a list between commas, or words.
-fn answered(pairs: &[&str], form: &Value) -> Result<Map<String, Value>, String> {
+/// Each `field=value` as its question's kind takes it: a number, a flag, a list, or words.
+fn answered(pairs: &[&str], form: &Value, literal: bool) -> Result<Map<String, Value>, String> {
     let mut answers = Map::new();
     for pair in pairs {
         let (field, value) = pair
@@ -27,7 +26,7 @@ fn answered(pairs: &[&str], form: &Value) -> Result<Map<String, Value>, String> 
             _ if value.is_empty() => continue,
             Some("number") => serde_json::from_str(value).map_or_else(|_| json!(value), Value::Number),
             Some("flag") => value.parse::<bool>().map_or_else(|_| json!(value), Value::Bool),
-            Some("list") => Value::Array(between_commas(value)),
+            Some("list") => kernel::text::field_list(field, value, "list", literal)?,
             _ => json!(value),
         };
         answers.insert(field.to_string(), value);
@@ -48,6 +47,7 @@ pub async fn form(client: &Client, args: &Args) -> Result<(), String> {
     let cli = brand::CLI;
     let (project, id) = (args.need(2, "the project")?, args.need(3, "the form's id, `form_…`")?);
     let before = args.value("before").map(|seq| format!("?before={}", encode(seq))).unwrap_or_default();
+    let literal = args.word(1) == Some("send") && args.has("literal");
     let form = read(client, project, id).await?;
     let at = format!("/api/forms/{}/{}/{}", encode(project), encode(text(&form, "table")), encode(id));
     let (said, line) = match args.word(1) {
@@ -64,7 +64,7 @@ pub async fn form(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("send") => {
             let pairs = args.words_from(4);
-            let answers = answered(&pairs.iter().map(String::as_str).collect::<Vec<_>>(), &form)?;
+            let answers = answered(&pairs.iter().map(String::as_str).collect::<Vec<_>>(), &form, literal)?;
             let sent = client.post(&at, json!({ "answers": answers })).await?;
             (sent, Some(text(&form, "thanks")).filter(|one| !one.is_empty()).unwrap_or("Sent.").to_string())
         }

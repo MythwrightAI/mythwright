@@ -152,7 +152,7 @@ pub(crate) fn in_step(
         if changed.is_empty() {
             continue;
         }
-        other.updated = row.updated;
+        other.updated = crate::whole::changed_at(other.updated, row.updated);
         let mut data = match table.name == crate::board::BOARD {
             true => json!({
                 "id": other.id, "project": other.project, "title": other.data.get("title"), "by": source.actor.clone().unwrap_or_else(|| "system".into()),

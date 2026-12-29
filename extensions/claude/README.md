@@ -35,6 +35,22 @@ service under that account; the application itself sends nothing anywhere.
   loop's alone, so a helper's tokens are beside the turn's; its
   `total_cost_usd` counts them, and no cost of one helper is said.
 
+## What a turn costs
+
+From the first release after 0.5.3, run `mw package update claude` to
+use this rule in an existing installation. The package reads
+`total_cost_usd` as the conversation's running total (`cost_total_usd`).
+Earlier records stay as written.
+
+The first report counts in full, including the first after updating an
+open conversation. Each later turn costs the increase since the previous
+report. Equal totals mean zero. A lower total counts in full, but a reset
+above the previous total cannot be detected and understates the cost.
+
+A failed turn keeps its share of the reported total. The next turn
+on that conversation pays only the increase. A turn stopped before
+reporting a total has an unknown cost.
+
 ## A sign-in the factory holds
 
 An agent told to draw its sign-in (`mw agent add builder --adapter claude
@@ -45,7 +61,7 @@ factory's for each piece of work, as `extension.yaml` says under `signin`:
 |---|---|
 | `key` | `ANTHROPIC_API_KEY` |
 | `token` | `CLAUDE_CODE_OAUTH_TOKEN`: what `claude setup-token` prints, for a subscription |
-| `folder` | `CLAUDE_CONFIG_DIR`: a folder the program was signed in with (`CLAUDE_CONFIG_DIR=<folder> claude`, then `/login`). It keeps and renews its sign-in there, and its conversations |
+| `folder` | `CLAUDE_CONFIG_DIR`: a folder the program was signed in with (`CLAUDE_CONFIG_DIR=<folder> claude`, then `/login`). It renews its sign-in there; behind a wall its conversations are kept in the agent's own home (*A home of its own*) |
 
 With a key or a token, `CLAUDE_CONFIG_DIR` is a folder of the slot's own
 (`<data>/slots/<slot>/home`), so that the sign-in under the home of whoever
@@ -69,7 +85,7 @@ keys are under, and the standing instructions it was given) is written
 before each turn into `.claude/CLAUDE.md` in its home, which the program reads
 as the user's memory file (`wall.instructions` in `extension.yaml`), and the turn then
 hands the program what it was asked with one line more. The file is in the
-agent's own home, where of `.claude` only the sign-in is shown, and is
+agent's own home, where of `.claude` only the sign-in and the settings are shown, and is
 never written in the home of whoever runs the daemon. With a key or a token
 handed, the program reads `CLAUDE_CONFIG_DIR` in place of `.claude`, and the agent is
 told all of it ahead of what it is asked, as before.
@@ -85,11 +101,29 @@ asked what its instructions are.
 Behind a wall every turn of an agent is in a home of the agent's own
 (`<data>/slots/<agent>/home`), and one that signs in as whoever runs the
 daemon is shown there, of what the program keeps in that person's home,
-only its sign-in (`.claude/.credentials.json`, and `.claude/settings.json`), where it is. Everything else the program keeps
-under `.claude` (its settings, its history, its conversations) is that
-home's own: it sees nothing else of that person's, and what it remembered
-of a conversation held in their home before is not carried on, so each
-agent begins its conversations afresh once.
+only two files, where they are:
+
+- its sign-in, `.claude/.credentials.json`, which it may change, to renew it
+  (`wall.signin`);
+- the settings, `.claude/settings.json`, which it may only read
+  (`wall.reads`). They can name commands for the program to run, and the
+  person's own starts of it go by the same file with no wall.
+
+Everything else the program keeps under `.claude` (its history, its
+conversations) is that home's own: it sees nothing else of that person's,
+and what it remembered of a conversation held in their home before is not
+carried on, so each agent begins its conversations afresh once.
+
+A turn does not write the settings as a rule: that is known by the file's
+date alone, older than many turns that ended well (2026-12-28). What a turn
+does where it tries to and is refused is not known here.
+
+Where the daemon is started with `CLAUDE_CONFIG_DIR`, or the agent is handed
+a `folder`, that folder is shown the same way. At its path is the agent's own
+`.claude`, with `.credentials.json` of the real folder in it, to change, and
+`settings.json`, to read. Nothing else the agent writes there reaches the real
+folder, and nothing else in that one is shown to it: no memory file, and no
+`.claude.json` if the program keeps one there (not looked at here).
 
 ## In a channel kept to its members
 
@@ -97,16 +131,16 @@ A channel may be kept to its members, and an agent in one has a home of its
 own for it behind its wall, so that what its program keeps of what it was
 asked there is found by no turn asked anywhere else
 ([docs/architecture.md](../../docs/architecture.md), *Identity*). An agent
-that signs in as whoever runs the daemon is shown, in that home, only what
-`extension.yaml` says is its sign-in (`wall.signin`): the file
-`.claude/.credentials.json`, and `.claude/settings.json`, where how it signs
-in may also be said. Everything else the program keeps under `.claude`, and
+that signs in as whoever runs the daemon is shown, in that home, the same
+two files as in its ordinary one: `.claude/.credentials.json`, to change, and
+`.claude/settings.json`, where how it signs in may also be said, to read.
+Everything else the program keeps under `.claude`, and
 `.claude.json`, is then that home's own.
 
 **None of this has been run against the program.** It is written from the
 names of what it keeps on Linux. To be checked by whoever first has such an
 agent in a kept channel: that it starts there and is signed in; and how it
-renews its sign-in. A file that is shown is written where it is and cannot
+renews its sign-in. The sign-in's file is written where it is and cannot
 have another file put in its place from behind the wall, so a program that
 renews its sign-in by putting a new file in its place will fail to from a
 kept channel's home: its turns there then fail as those of a program that
@@ -129,6 +163,28 @@ once the wording is known ([docs/extensions.md](../../docs/extensions.md),
   program asks leave for each search and each page, and in a turn is
   refused. Held to `full` it asks about nothing, the web included,
   whatever the slot says.
+
+## Files and folders the slot adds
+
+For each place in `reads`, the package adds two rules to `--allowedTools`,
+for example `Read(//srv/shared)` and `Read(//srv/shared/**)`. Two leading
+slashes mean an absolute path. The package adds no working directory.
+
+Places in `changes` get the same rules, plus both `Edit` rules under
+`acceptEdits`. In `plan` both lists get only `Read`. With no wall or
+in `bypassPermissions`, neither list adds rules.
+
+Spaces stay as written. A comma, bracket, parenthesis, brace, wildcard
+(`*` or `?`), backslash or control character could change a rule's meaning.
+The turn logs which path it skipped and why, and starts with the rest.
+
+On 26 December 2026, Claude Code 2.1.349 ran twice with `--print` and
+`acceptEdits`. Without rules it refused Read, `ls` and `cat` in another
+folder. With the folder rules all three worked, including Read on a path
+with a space. Write was refused and made no file.
+
+That version offered neither Grep nor Glob in the trial. The trial also
+left single-file rules, `Edit` for `changes` and `read` (`plan`) untested.
 
 ## What has not been tried
 
@@ -157,9 +213,9 @@ by whoever first uses it:
   after a variable of its own (`X=1 mw …`), and one whose output is sent
   to a file outside what the agent may change. An agent that writes the
   command plainly is not asked; one that wraps it is refused as before.
-- A data folder whose path has a space, a comma or a bracket in it: the
-  rule for the whole path is then not one the program will read as meant,
-  and the rule under the command's name is the one that counts.
+- The separate Bash rule for the factory's command has not been tried
+  with a space, comma or bracket in the data folder's path. The command
+  also has a rule under its name alone.
 
 - The helpers it starts (card 1324), written from the Agent SDK's pages
   on subagents and its TypeScript reference (2026-12-11), not from lines

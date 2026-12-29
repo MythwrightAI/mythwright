@@ -190,14 +190,7 @@ impl Collections {
         if unseen.is_empty() {
             return Ok(now);
         }
-        // As a command line writes them too, between commas.
-        let mut ids: Vec<String> = named(Some(&now))
-            .iter()
-            .flat_map(|said| said.split(','))
-            .map(str::trim)
-            .filter(|id| !id.is_empty())
-            .map(str::to_string)
-            .collect();
+        let mut ids = split(&named(Some(&now)));
         for id in unseen {
             if !ids.contains(&id) {
                 ids.push(id);
@@ -205,6 +198,34 @@ impl Collections {
         }
         Ok(Value::Array(ids.into_iter().map(Value::String).collect()))
     }
+
+    /// Refuses where `data`, cells `by` asks for of a row of `table`, names
+    /// a card of another board they may not read, in the words of a card
+    /// nobody has. For a door that says whether the row holds them already,
+    /// asked before it does: a list guessed whole would be confirmed (card
+    /// 1888).
+    pub async fn names_only_seen(
+        &self,
+        table: &Collection,
+        data: &Map<String, Value>,
+        by: &Principal,
+    ) -> Result<()> {
+        let mut readable = Readable::default();
+        for name in naming_elsewhere(table) {
+            let Some(field) = table.field(&name) else { continue };
+            let ids = split(&named(data.get(&name)));
+            if let Some(id) = self.unseen(table, &ids, by, &mut readable).await?.first() {
+                return Err(self.not_there(table, field, field.points_at().unwrap_or(BOARD), id).await?);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Each id `said` names: as a command line writes them too, between commas.
+fn split(said: &[String]) -> Vec<String> {
+    let ids = said.iter().flat_map(|said| said.split(',')).map(str::trim);
+    ids.filter(|id| !id.is_empty()).map(str::to_string).collect()
 }
 
 impl Board {

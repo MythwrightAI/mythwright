@@ -4,6 +4,7 @@
 //! closed where it is moved to the last column (`typed::closing`), and
 //! where it was approved for it, its approval written in the same write.
 
+use kernel::looked::{Looked, SEEN};
 use kernel::{Error, Principal, Result, Source};
 use serde_json::{Value, json};
 use typed::closing::{self, Closing};
@@ -25,6 +26,9 @@ pub struct Moving<'a> {
     pub closing: Option<&'a Closing>,
     /// Release the assignment only if the visit and assignee still match, under the same write.
     pub release: Option<&'a Item>,
+    /// The commit of its branch that whoever moves it looked at, where they named one, and where the branch is: it is
+    /// moved only where they are the same, and the move says it.
+    pub looked: Option<&'a Looked>,
 }
 
 // Check before a combined edit and move, and again at the write all doors use (card 1696).
@@ -80,7 +84,8 @@ impl Board {
         said: &str,
         approval: &Approval<'_>,
     ) -> Result<Item> {
-        let passed = Moving { did: Some(kernel::worded::PASSED), ..Moving::default() };
+        let passed =
+            Moving { did: Some(kernel::worded::PASSED), looked: approval.looked, ..Moving::default() };
         self.moved(id, status, passed, by, None, (Some(said), Some(approval))).await
     }
 
@@ -160,7 +165,7 @@ impl Board {
         &self,
         id: &str,
         status: &str,
-        Moving { before, note, give, did, closing, release }: Moving<'_>,
+        Moving { before, note, give, did, closing, release, looked }: Moving<'_>,
         by: &Principal,
         through: Option<&Through>,
         (said, approved): (Option<&str>, Option<&Approval<'_>>),
@@ -171,6 +176,9 @@ impl Board {
         let (board, mut record) = self.card(id).await?;
         if let Some(approval) = approved {
             approval.still(&record)?;
+        }
+        if let Some(looked) = looked {
+            looked.holds(id)?;
         }
         check_status(&columns_of(&board), status)?;
         // A move changes a record, and of a board that steers another
@@ -307,6 +315,9 @@ impl Board {
             }
             if let Some(did) = did {
                 data[kernel::worded::DID] = json!(did);
+            }
+            if let Some(looked) = looked {
+                data[SEEN] = json!(looked.seen);
             }
             if let Some(moves) = counted {
                 data["moves"] = json!(moves);

@@ -11,7 +11,8 @@
     "[TaskUpdate]",
     "[TaskUpdate]"
   ],
-  "cost_usd": 0.02,
+  "cost_usd": null,
+  "cost_total_usd": 0.02,
   "input_tokens": 20,
   "output_tokens": 4,
   "failure": null,

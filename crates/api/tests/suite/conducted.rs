@@ -18,7 +18,7 @@
 //! neutral ones (`/srv/conducted`, `play`), the files compacted so that no
 //! page keeps the old (the `homes` gate).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde_json::{Value, json};
@@ -73,6 +73,35 @@ fn read(file: &Path, before: &mut Before) {
         .query_map([], |row| Ok(((row.get(0)?, row.get(1)?, row.get(2)?), row.get::<_, i64>(3)?)))
         .unwrap();
     before.places.extend(rows.map(Result::unwrap));
+}
+
+impl Before {
+    /// Each fleet's arrangement with what it brings up: its roles and their agents, its pools and its stages. Not
+    /// what a stage began for a card.
+    fn arranged(&self) -> BTreeSet<String> {
+        let key = |id: &str| self.live.get(id).map_or("", |row| row.0.as_str());
+        let within = |id: &String| {
+            let parent = self.live[id].1.as_deref().unwrap_or_default();
+            let above = self.live.get(parent).and_then(|row| row.1.as_deref()).unwrap_or_default();
+            key(id) == "arrangement"
+                || key(parent) == "arrangement"
+                || (key(parent).starts_with("role-") && key(above) == "arrangement")
+        };
+        self.live.keys().filter(|id| within(id)).cloned().collect()
+    }
+}
+
+/// Whether `now` says all `was` said, each thing as it was: it may say more, a setting there was none of before.
+fn still_says(was: &Value, now: &Value) -> bool {
+    match (was, now) {
+        (Value::Object(was), Value::Object(now)) => {
+            was.iter().all(|(name, value)| now.get(name).is_some_and(|now| still_says(value, now)))
+        }
+        (Value::Array(was), Value::Array(now)) => {
+            was.len() == now.len() && was.iter().zip(now).all(|(was, now)| still_says(was, now))
+        }
+        _ => was == now,
+    }
 }
 
 /// The factory the program from before left, laid out in `data`, each
@@ -217,6 +246,8 @@ async fn a_factory_from_before_the_conductors_is_looked_after_whole_as_it_starts
         let upgraded = event.topic == "instance.updated" && event.data["upgraded"] == true;
         assert!(upgraded, "{} of {of}, which was live at the top before: {:?}", event.topic, event.data);
     }
+    let arranged = before.arranged();
+    assert!(arranged.len() > 10, "the two fleets' roles, agents, pools and stages: {arranged:?}");
     // And kept what it was: its name, what it is under, as whom, with what, and its text, but what the upgrade carried.
     for file in ["journal.db", "journals/shop.db", "journals/yard.db"] {
         let mut now = Before::default();
@@ -239,6 +270,16 @@ async fn a_factory_from_before_the_conductors_is_looked_after_whole_as_it_starts
                 );
                 (row.4, was.4) = (String::new(), String::new());
             }
+            // A fleet whose working stage is from before 26 is arranged again as the daemon starts, by what set it up
+            // and not by a conductor (`setup::followed`, card 1783): as whoever applied it, with all it was given.
+            if arranged.contains(id) {
+                let by = |row: &Kept| serde_json::from_str::<kernel::Principal>(&row.2).unwrap();
+                assert_eq!(by(&row), by(&was), "{id} in {file}");
+                let given = |row: &Kept| serde_json::from_str::<Value>(&row.3).unwrap();
+                assert!(still_says(&given(&was), &given(&row)), "{id} in {file}: {} was {}", row.3, was.3);
+                (row.2, was.2) = (String::new(), String::new());
+                (row.3, was.3) = (String::new(), String::new());
+            }
             assert_eq!(row, was, "{id} in {file}");
         }
         // And each handler is where it was, or further on.
@@ -247,6 +288,13 @@ async fn a_factory_from_before_the_conductors_is_looked_after_whole_as_it_starts
                 assert!(seq >= was, "{place:?} went back from {was} to {seq}");
             }
         }
+    }
+
+    // Arranged again, none of what a fleet stands on was stopped on the way.
+    for event in all.iter().filter(|event| matches!(&*event.topic, "instance.stopped" | "instance.finished"))
+    {
+        let of = event.source.instance.as_deref().unwrap_or_default();
+        assert!(!arranged.contains(of), "{} of {of}: {:?}", event.topic, event.data);
     }
 
     // What had failed before was not looked after and is not taken up.
@@ -293,6 +341,24 @@ async fn a_factory_from_before_the_conductors_is_looked_after_whole_as_it_starts
     let theirs: Vec<_> = said.iter().filter(its_own).collect();
     assert!(theirs.is_empty(), "{theirs:?}");
 
+    // Each fleet was arranged again once, and its stage finds the cards an agent let go left.
+    let again = |events: &[kernel::Event]| {
+        let of =
+            |event: &&kernel::Event| event.source.instance.as_ref().is_some_and(|of| arranged.contains(of));
+        let key = |event: &kernel::Event| before.live[event.source.instance.as_ref().unwrap()].0.clone();
+        events.iter().filter(of).map(key).filter(|key| key == "arrangement").count()
+    };
+    assert_eq!(again(&since(&rig, "instance.updated", 0).await), 2, "the shop's and the yard's, once each");
+    for project in ["shop", "yard"] {
+        let all = rig.read(&format!("/api/processes?project={project}&live=true&limit=0")).await;
+        let stage = all["instances"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|one| one["key"].as_str().is_some_and(|key| key.starts_with("working-")));
+        assert_eq!(stage.unwrap()["blueprint"], "std/working@27", "{project}");
+    }
+
     // Started again, nothing more is taken up.
     let adopted = rig.count_of("process.adopted").await;
     assert!(adopted > 0, "what was live was taken up as it started");
@@ -308,4 +374,5 @@ async fn a_factory_from_before_the_conductors_is_looked_after_whole_as_it_starts
         .await;
     }
     assert_eq!(rig.count_of("process.adopted").await, adopted);
+    assert_eq!(again(&since(&rig, "instance.updated", 0).await), 2, "no fleet is arranged at every start");
 }

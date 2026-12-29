@@ -39,12 +39,33 @@
 //! want a lock is refused. So among the daemon's own, what writes in an
 //! item's place takes the item's turn, what writes in the project's own
 //! folder takes the repository's (`turns`), and the few gits that write
-//! what every worktree shares (the list of worktrees, the settings) are
-//! asked one at a time (`Place::listed`); a lock that somebody else's git
+//! what every worktree shares (the list of worktrees) are asked one at a
+//! time (`Place::listed`); a lock that somebody else's git
 //! holds is waited for and what was refused asked again (`ask`), and a
 //! merge that fails for any reason is called off, so that the project's
 //! files and index are as they were (`merge`). What that rests on, and the
 //! trials that found it, are in [`asking`] and `kernel::git`.
+//!
+//! Nothing asked of git here writes the repository's settings
+//! (`.git/config`): no branch is made to follow another, deleted with
+//! `branch -D` or renamed with `branch -M`, and no name is kept there
+//! (`branched`). Git puts a new file in their place each time, which a
+//! program that is already running behind a wall could then change, and the
+//! next git here, which has none, goes by them (`hosting::repository`).
+//!
+//! Nothing is made, found or cleared through a link. Where `.lanes`, or the
+//! folder that what is built is checked out in, is not a folder of the
+//! project's own, a program that works in the project could say where it
+//! leads, and so what git asked there would run. So an item whose place
+//! would be behind one is refused before anything else (`Place::of`), and
+//! so is every git asked in a worktree (`Place::git_in`): with a sentence
+//! that says what is there, and nothing taken away. The same goes for a
+//! worktree whose `.git` file leads to a repository that is not the one the
+//! project belongs to: git would go by the settings of that one.
+//!
+//! Nor is a repository inside a place looked into: what it is set to do is
+//! whoever made it's to say ([`inside`]). One the project has none of keeps
+//! the work from being kept until somebody decided what it is to be.
 //!
 //! What a project's Git page shows of its repository as it stands, and
 //! being told that it may have changed, is here too ([`seen`]): it only
@@ -58,6 +79,8 @@ use std::path::{Component, Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
 
+use hosting::repository::{LANES, is_a_worktree, is_apart, is_folder, lanes_of};
+use kernel::git::BUILDS;
 use kernel::{Fields, git};
 use runner::{ActionCx, ActionError, ActionResult};
 use serde_json::{Value, json};
@@ -68,10 +91,12 @@ pub mod branches;
 mod checkout;
 mod clashed;
 pub mod commit;
+mod exact;
 pub mod fetched;
 mod follows;
 mod forwarded;
 mod gathered;
+mod inside;
 mod kept;
 mod merged;
 pub mod noted;
@@ -119,7 +144,7 @@ impl Places {
 /// The folder of a project its places are under, and what their branches
 /// are called before the item's name. Kept as they have always been, so
 /// that work begun before goes on where it is.
-const UNDER: &str = ".lanes";
+const UNDER: &str = LANES;
 const BRANCHES: &str = "lane";
 
 /// Lines of what git said that an answer keeps; all of it is in the step's log.
@@ -184,6 +209,8 @@ struct Place {
     /// The folder the repository's worktrees share, where it is one, once
     /// asked (`turns`).
     common: tokio::sync::OnceCell<Option<PathBuf>>,
+    /// Whether the project was cloned in part, once asked (`inside`).
+    in_part: tokio::sync::OnceCell<bool>,
     /// A use of the project's folder, held while git is asked there: it
     /// is not moved from under the action.
     _use: runner::WorkdirUse,
@@ -199,9 +226,10 @@ impl Place {
         };
         let (hosting, git) = (places.hosting.clone(), places.git.clone());
         let (project, held) = cx.workdir_briefly(action).await;
+        led(&project, format!("{UNDER}/{item}"))?;
         let branch = branched::usual(&item);
-        let common = tokio::sync::OnceCell::new();
-        let mut place = Place { hosting, git, project, cx, item, branch, common, _use: held };
+        let (common, in_part) = (tokio::sync::OnceCell::new(), tokio::sync::OnceCell::new());
+        let mut place = Place { hosting, git, project, cx, item, branch, common, in_part, _use: held };
         place.branch = place.branch_said(args).await?;
         Ok(place)
     }
@@ -258,13 +286,38 @@ impl Place {
     /// moment. Past the time such a lock is waited for, what git said is
     /// the answer, with whose the lock may be and what to do.
     async fn ask(&self, dir: &Path, asked: &[&str]) -> Result<Said, ActionError> {
-        self.patiently(|| git::git(dir), asked, false).await
+        self.patiently(dir, None, asked).await
+    }
+
+    /// Git in `dir`, as the key for `address` where one is said. The one
+    /// place it is made here, so that none is asked in a worktree a link
+    /// leads to, or in one whose `.git` is not the file git wrote.
+    fn git_in(&self, dir: &Path, address: Option<&str>) -> Result<std::process::Command, ActionError> {
+        if let Ok(within) = dir.strip_prefix(&self.project) {
+            led(&self.project, within)?;
+        }
+        Ok(address.map_or_else(|| git::git(dir), |address| git::git_as_key(dir, address)))
+    }
+
+    /// The same for what is `asked`, kept out of the repositories inside
+    /// where it joins two histories (`inside`).
+    async fn git_for(
+        &self,
+        dir: &Path,
+        address: Option<&str>,
+        asked: &[&str],
+    ) -> Result<std::process::Command, ActionError> {
+        let mut git = self.git_in(dir, address)?;
+        if git::joins(asked) {
+            self.kept_out(dir, &mut git, asked.contains(&"--ff-only")).await?;
+        }
+        Ok(git)
     }
 
     /// Asks once, whatever is in the way: for what has itself to put
     /// something right before it is asked again.
     async fn ask_once(&self, dir: &Path, asked: &[&str]) -> Result<Said, ActionError> {
-        let said = self.run(git::git(dir), asked, false).await?;
+        let said = self.run(self.git_for(dir, None, asked).await?, asked, false).await?;
         self.kept_up(asked, said).await
     }
 
@@ -280,18 +333,19 @@ impl Place {
     /// Asks once and keeps all that git wrote, for what is handed on whole
     /// (a patch): its lines are not each written in the step's log.
     async fn read(&self, dir: &Path, asked: &[&str]) -> Result<Said, ActionError> {
-        self.run_with(git::git(dir), asked, false, true).await
+        self.run_with(self.git_in(dir, None)?, asked, false, true).await
     }
 
     async fn patiently(
         &self,
-        command: impl Fn() -> std::process::Command,
+        dir: &Path,
+        address: Option<&str>,
         asked: &[&str],
-        handed: bool,
     ) -> Result<Said, ActionError> {
         let mut waited = git::Waited::default();
         loop {
-            let mut said = self.run(command(), asked, handed).await?;
+            let git = self.git_for(dir, address, asked).await?;
+            let mut said = self.run(git, asked, address.is_some()).await?;
             // Done, it is done, whatever was said of a lock on the side (`asking`).
             let Some(lock) = git::lock_met(&said.err).filter(|_| !said.ok()) else {
                 return self.kept_up(asked, said).await;
@@ -325,10 +379,7 @@ impl Place {
         address: Option<&str>,
         asked: &[&str],
     ) -> Result<Said, ActionError> {
-        match address {
-            Some(address) => self.patiently(|| git::git_as_key(dir, address), asked, true).await,
-            None => self.ask(dir, asked).await,
-        }
+        self.patiently(dir, address, asked).await
     }
 
     /// Asks, and takes anything but success as why the action fails.
@@ -353,6 +404,7 @@ impl Place {
         handed: bool,
         whole: bool,
     ) -> Result<Said, ActionError> {
+        let asked = &git::outside(asked)[..];
         git.args(asked);
         let mut git = tokio::process::Command::from(git);
         git.stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
@@ -420,6 +472,10 @@ impl Place {
         let Ok(mut entries) = tokio::fs::read_dir(&kept).await else { return Ok(None) };
         while let Ok(Some(entry)) = entries.next_entry().await {
             let of = entry.path();
+            // Git makes no link there, and what one leads to is not this repository's to take away.
+            if !is_folder(&of) {
+                continue;
+            }
             let (at, locked) = (
                 tokio::fs::read_to_string(of.join("gitdir")).await,
                 tokio::fs::read_to_string(of.join("locked")).await,
@@ -464,19 +520,8 @@ impl Place {
     /// The repository is told that the lanes are not the project's files,
     /// in a list that is the lanes' own and is never committed, since it
     /// leaves itself out too.
-    async fn ignored(&self) {
-        let lanes = self.project.join(".lanes");
-        let list = lanes.join(".gitignore");
-        if tokio::fs::try_exists(&list).await.unwrap_or(false) {
-            return;
-        }
-        let written = async {
-            tokio::fs::create_dir_all(&lanes).await?;
-            tokio::fs::write(&list, "*\n").await
-        };
-        if let Err(err) = written.await {
-            self.note(&format!("{} could not be written: {err}", list.display()));
-        }
+    fn ignored(&self) -> Result<(), ActionError> {
+        lanes_of(&self.project).map(drop).map_err(ActionError::new)
     }
 
     /// What the remote has, asked now; or why it could not be asked.
@@ -556,6 +601,20 @@ impl Place {
     }
 }
 
+/// Refuses `within`, a folder said from the top of `project`, where it is in
+/// a folder worktrees are made in and that, or the worktree, is not what git
+/// and the daemon made there (`hosting::repository`).
+fn led(project: &Path, within: impl AsRef<Path>) -> Result<(), ActionError> {
+    let mut parts = within.as_ref().components().filter_map(|part| match part {
+        Component::Normal(name) => name.to_str(),
+        _ => None,
+    });
+    let Some(all) = parts.next().filter(|name| [UNDER, BUILDS].contains(name)) else { return Ok(()) };
+    is_apart(project, all)
+        .and_then(|()| parts.next().map_or(Ok(()), |one| is_a_worktree(project, &format!("{all}/{one}"))))
+        .map_err(ActionError::new)
+}
+
 /// The item's place to work in, made or found: a worktree on a branch of
 /// its own, cut from the project as it is now, so that an item which waited
 /// on others begins from what they left.
@@ -574,7 +633,7 @@ async fn make(it: &Place, args: &Fields) -> ActionResult {
     {
         return came("", "none", "");
     }
-    it.ignored().await;
+    it.ignored()?;
     let (place, branch) = (it.place(), it.branch());
     let remote = text(args, "remote").unwrap_or_else(|| "origin".to_string());
     // Another item whose branch new work is cut from, where it has one: a
@@ -625,11 +684,7 @@ async fn make(it: &Place, args: &Fields) -> ActionResult {
                 let from = format!("{remote}/{branch}");
                 (
                     "pulled",
-                    it.add_worktree(
-                        &place,
-                        turns::Onto::New { branch: &branch, from: Some(&from), follows: true },
-                    )
-                    .await?,
+                    it.add_worktree(&place, turns::Onto::New { branch: &branch, from: Some(&from) }).await?,
                 )
             }
             // A worktree on a branch of its own, both new. Cut from the
@@ -637,11 +692,7 @@ async fn make(it: &Place, args: &Fields) -> ActionResult {
             // that was asked and has everything here and more.
             Some(1) => {
                 let from = from.as_deref().or(theirs.from.as_deref());
-                (
-                    "fresh",
-                    it.add_worktree(&place, turns::Onto::New { branch: &branch, from, follows: false })
-                        .await?,
-                )
+                ("fresh", it.add_worktree(&place, turns::Onto::New { branch: &branch, from }).await?)
             }
             _ => ("none", known),
         };
@@ -693,7 +744,8 @@ async fn send(it: &Place, args: &Fields) -> ActionResult {
         )));
     }
     let branch = it.branch();
-    let sent = it.ask_remote(&at, key.map(|_| address), &["push", "--quiet", "-u", &remote, &branch]).await?;
+    // Not told to follow it (`-u`): that is written in the repository's settings (`branched`).
+    let sent = it.ask_remote(&at, key.map(|_| address), &["push", "--quiet", &remote, &branch]).await?;
     if !sent.ok() {
         return Err(ActionError::new(sent.why()));
     }
@@ -723,6 +775,10 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
         if !discard && let Some(why) = it.unbranched(&place).await? {
             return came("place_kept", &why);
         }
+        // Nor is a repository somebody made in it, whose files no branch here has.
+        if !discard && let Some(why) = inside::held(&it.inside(&project.join(&place), "").await?) {
+            return came("place_kept", &why);
+        }
         // Not forced: a worktree holding changes that were never committed
         // is the only place they are, unless they are to be thrown away.
         let mut remove = vec!["worktree", "remove", &place];
@@ -745,8 +801,10 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
     if !head.ok() {
         return came(cleared, "");
     }
+    // What is asked from here is of the branch as it is at this commit, and it is deleted only there.
+    let tip = head.out.trim();
     if discard {
-        let dropped = it.listed(&["branch", "--quiet", "-D", &branch]).await?;
+        let dropped = it.drop_branch(&branch, tip).await?;
         if dropped.ok() {
             it.forget_name(&it.item).await?;
         }
@@ -760,15 +818,17 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
     if !known(&merged) {
         return came("untidied", &merged.why());
     }
-    // Or is the one commit a squash of it made there (`styled`): looked
-    // for only where it is not merged, through the branch's history.
-    let squashed = match if merged.ok() { None } else { follows::merge_of(it).await? } {
-        Some(merge) if !merge.squashed.is_empty() => {
-            it.ask(project, &["rev-parse", &branch]).await?.out.trim() == merge.squashed
+    // Or is the one commit a squash of it made there (`styled`), or went in
+    // replayed beside its place: looked for only where it is not merged,
+    // through the branch's history.
+    let put_in = match if merged.ok() { None } else { follows::merge_of(it).await? } {
+        Some(merge) if !(merge.squashed.is_empty() && merge.rebased.is_empty()) => {
+            let tip = it.ask(project, &["rev-parse", &branch]).await?;
+            [&merge.squashed, &merge.rebased].into_iter().any(|put| put == tip.out.trim())
         }
         _ => false,
     };
-    if !merged.ok() && !squashed {
+    if !merged.ok() && !put_in {
         let theirs = format!("refs/remotes/{remote}/{branch}");
         let sent = it.ask(project, &["merge-base", "--is-ancestor", &branch, &theirs]).await?;
         if !known(&sent) {
@@ -779,7 +839,7 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
         }
     }
     // The branch is removed, its work being somewhere else.
-    let dropped = it.listed(&["branch", "--quiet", "-D", &branch]).await?;
+    let dropped = it.drop_branch(&branch, tip).await?;
     if !dropped.ok() {
         return came("untidied", &dropped.why());
     }

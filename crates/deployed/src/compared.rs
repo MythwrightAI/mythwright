@@ -37,7 +37,17 @@ async fn comparisons(
     Query(of): Query<Of>,
 ) -> ApiResult<Json<Value>> {
     who.require("blueprints:read")?;
-    Ok(Json(json!({ "comparisons": app.comparisons.comparisons(of.project.as_deref()).await })))
+    let mut listed = app.comparisons.comparisons(of.project.as_deref()).await;
+    listed.retain(|one| one.project.as_deref().is_none_or(|p| who.opens(p)));
+    Ok(Json(json!({ "comparisons": listed })))
+}
+
+async fn opened(app: &App, name: &str, who: &kernel::Principal) -> kernel::Result<comparisons::Comparison> {
+    let one = app.comparisons.comparison(name).await?;
+    if one.project.as_deref().is_some_and(|p| !who.opens(p)) {
+        return Err(Error::not_found(format!("there is no comparison called `{name}`")));
+    }
+    Ok(one)
 }
 
 /// What is counted of a board's cards where whoever starts a comparison
@@ -83,6 +93,11 @@ async fn compare(
     Auth(who): Auth,
     Json(mut asked): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    if let Some(project) = asked.get("project").and_then(Value::as_str).filter(|p| !p.is_empty())
+        && !who.opens(project)
+    {
+        return Err(Error::not_found(format!("there is no project `{project}`")).into());
+    }
     who.require_applying()?;
     match asked.get("counts").and_then(Value::as_str) {
         Some("cards") => {
@@ -136,8 +151,8 @@ async fn comparison(
     Auth(who): Auth,
     Path(name): Path<String>,
 ) -> ApiResult<Json<Value>> {
+    let one = opened(&app, &name, &who).await?;
     who.require("blueprints:read")?;
-    let one = app.comparisons.comparison(&name).await?;
     app.journal.flush_metrics().await?;
     let measured = app
         .journal
@@ -163,9 +178,10 @@ async fn end(
     Path(name): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    let one = opened(&app, &name, &who).await?;
     who.require_applying()?;
     // Ending one says how what it starts is started from then: asked of each by its name, as starting it was.
-    app.comparisons.comparison(&name).await?.may_apply(&who)?;
+    one.may_apply(&who)?;
     let goes = body.get("goes").and_then(Value::as_str).map(str::to_string);
     Ok(Json(json!(app.comparisons.end_comparison(&name, goes).await?)))
 }
@@ -177,6 +193,7 @@ async fn share(
     Path(name): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    opened(&app, &name, &who).await?;
     // Asked of each blueprint it starts by its name, as starting it was (`Comparison::may_apply`).
     who.require_applying()?;
     let shares = serde_json::from_value(body.get("shares").cloned().unwrap_or_default())
@@ -192,6 +209,7 @@ async fn rule(
     Path(name): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    opened(&app, &name, &who).await?;
     // Asked of each blueprint it starts by its name, as starting it was (`Comparison::may_apply`).
     who.require_applying()?;
     let rule = match body.get("rule").filter(|rule| !rule.is_null()) {

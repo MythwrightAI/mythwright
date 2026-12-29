@@ -28,7 +28,7 @@ impl IntoResponse for ApiError {
         let status = match self.0.kind {
             ErrorKind::NotFound => StatusCode::NOT_FOUND,
             ErrorKind::Invalid => StatusCode::BAD_REQUEST,
-            ErrorKind::Denied | ErrorKind::Elevate => StatusCode::FORBIDDEN,
+            ErrorKind::Denied | ErrorKind::Elevate | ErrorKind::InboxClosed => StatusCode::FORBIDDEN,
             ErrorKind::Unauthenticated => StatusCode::UNAUTHORIZED,
             ErrorKind::Conflict => StatusCode::CONFLICT,
             ErrorKind::Unavailable => StatusCode::SERVICE_UNAVAILABLE,

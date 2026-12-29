@@ -285,3 +285,105 @@ async fn a_person_and_an_agent_on_one_machine_never_use_each_others_credential()
     assert!(odd.code != 0 && odd.err.contains("a program cannot be called `external`"), "{}", odd.err);
     assert!(!rig.dir.join("never").exists(), "a daemon was started all the same");
 }
+
+/// A factory with a bare `shop` and its `channel`, whose engine the app
+/// `editor` has as its own.
+#[cfg(unix)]
+async fn embedded(channel: &str) -> Rig {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "shop", "--bare"]).await.ok();
+    rig.run(&["channel", "create", channel, "--project", "shop"]).await.ok();
+    let engine = rig.dir.join("share/editor/engine");
+    std::fs::create_dir_all(&engine).unwrap();
+    std::os::unix::fs::symlink(rig.dir.join("data").canonicalize().unwrap(), engine.join("data")).unwrap();
+    rig
+}
+
+/// `name` asks `editor` for a place at `at` and is allowed it: the place.
+#[cfg(unix)]
+async fn allowed(rig: &Rig, name: &str, at: [&str; 2]) -> serde_json::Value {
+    use serde_json::{Value, json};
+    use tokio::io::{AsyncBufReadExt, BufReader};
+
+    let asked = [&["agent", "join", "--app", "editor", "--name", name][..], &at].concat();
+    let mut child = command_in(&rig.dir, &rig.url, &asked)
+        .kill_on_drop(true)
+        .stderr(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
+    let line = soon("the comparison code", lines.next_line()).await.unwrap().unwrap();
+    assert!(line.contains("Joining editor"), "{line}");
+    let waiting: Value = serde_json::from_str(&rig.run(&["agent", "review"]).await.ok()).unwrap();
+    let ask = &waiting["pending"][0];
+    assert!(line.contains(ask["code"].as_str().unwrap()));
+    let mut choice = json!({"action":"preview","code":ask["code"],"asked":ask["asked"]});
+    let preview = rig.run(&["agent", "review", &choice.to_string()]).await.ok();
+    choice["place"] = serde_json::from_str::<Value>(&preview).unwrap()["place"].clone();
+    choice["action"] = json!("allow");
+    rig.run(&["agent", "review", &choice.to_string()]).await.ok();
+    let result = soon("the local claim", child.wait_with_output()).await.unwrap();
+    assert!(result.status.success());
+    choice["place"].clone()
+}
+
+/// What the key kept here for `name` says of its place now.
+#[cfg(unix)]
+async fn standing(rig: &Rig, name: &str) -> serde_json::Value {
+    let status = rig.run(&["agent", "place", "--app", "editor", "--name", name]).await.ok();
+    serde_json::from_str(&status).unwrap()
+}
+
+/// An embedded app publishes just its running engine. The normal client
+/// has a person's session here, but a place request cannot carry it.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn local_join_uses_the_named_app_and_keeps_its_place_apart_from_the_session() {
+    let rig = embedded("plans").await;
+    let place = allowed(&rig, "fern", ["--channel", "plans"]).await;
+    assert_eq!(place["root"], false);
+    assert!(place["scopes"].as_array().unwrap().contains(&serde_json::json!("inbox:read")));
+    assert_eq!(standing(&rig, "fern").await["name"], "fern");
+    rig.run(&["whoami"]).await.ok();
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn agent_root_says_who_leads_a_project_and_makes_another_the_root_or_says_why_not() {
+    let rig = embedded("shop").await;
+    let cli = brand::CLI;
+    let said = rig.run(&["agent", "root", "shop"]).await.ok();
+    assert!(said.contains("shop has no root agent, and nobody was let in there with Allow yet"), "{said}");
+    assert!(said.contains("a root agent may there: ") && said.contains("channels:read"), "{said}");
+
+    assert_eq!(allowed(&rig, "fern", ["--project", "shop"]).await["root"], true);
+    assert_eq!(allowed(&rig, "moss", ["--project", "shop"]).await["root"], false);
+    let said = rig.run(&["agent", "root", "shop"]).await.ok();
+    assert!(said.starts_with("fern is the root agent of shop"), "{said}");
+    assert!(said.contains("it may there: ") && said.contains("channels:read"), "{said}");
+
+    // Only one let in there with Allow is chosen, and what is refused changes nothing.
+    let refused = rig.run(&["agent", "root", "shop", "nobody"]).await;
+    assert_ne!(refused.code, 0, "{}", refused.out);
+    assert!(
+        refused.err.contains("nobody cannot be the root agent of shop: only an agent let in"),
+        "{}",
+        refused.err
+    );
+    assert_eq!(standing(&rig, "fern").await["root"], true);
+
+    let made = rig.run(&["agent", "root", "shop", "moss"]).await.ok();
+    assert!(made.contains("moss is the root agent of shop now, and fern steps down"), "{made}");
+    assert!(made.contains("it may there: ") && made.contains("channels:read"), "{made}");
+    assert_eq!(standing(&rig, "moss").await["root"], true);
+    assert_eq!(standing(&rig, "fern").await["root"], false);
+    let again = rig.run(&["agent", "root", "shop", "moss"]).await.ok();
+    assert!(again.contains("already: nothing was changed"), "{again}");
+
+    rig.run(&["agent", "place", "--app", "editor", "--name", "moss", "leave"]).await.ok();
+    let said = rig.run(&["agent", "root", "shop"]).await.ok();
+    assert!(said.contains(&format!("shop has no root agent: choose one of those let in there with Allow (`{cli} agent root shop <name>`)")), "{said}");
+    let made = rig.run(&["agent", "root", "shop", "fern"]).await.ok();
+    assert!(made.contains("fern is the root agent of shop now\n"), "{made}");
+}

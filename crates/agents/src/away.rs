@@ -45,7 +45,21 @@ impl Agents {
         {
             return;
         }
-        let (note, run) = away_note(&slot.name, &standing, slot.active, self.inner.journal.now_ms());
+        let (mut note, run) = away_note(&slot.name, &standing, slot.active, self.inner.journal.now_ms());
+        if let Some(project) = within.project.as_deref()
+            && let Ok(team) = self.team(project).await
+            && team["root"] == slot.name
+            && let Ok(slots) = self.slots().await
+            && let Some(architect) = slots.iter().find(|s| {
+                s.project.as_deref() == Some(project)
+                    && s.role == "architect"
+                    && s.active
+                    && !s.leaving
+                    && within.members.iter().any(|m| m.actor == format!("agent:{}", s.name))
+            })
+        {
+            note.push_str(&format!(" You can ask the architect explicitly by naming {}.", architect.name));
+        }
         let Some(root) = heard.data["thread"].as_str().or(heard.data["id"].as_str()) else { return };
         let said_by = SaidBy {
             behaviour: "away".into(),

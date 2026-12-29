@@ -2,7 +2,11 @@
 //! account, so that it follows them to every window and browser they
 //! sign in to.
 //!
-//! **A setting** is eleven words: how big the text of what is read is
+//! Channel history sizes (`back`) share the same row and change event.
+//! A reader can change one number without replacing the others or the
+//! appearance words. Older clients send only the words and keep the sizes.
+//!
+//! **Appearance** is eleven words: how big the text of what is read is
 //! (`text`, the sizes a theme's look has: [`TEXT`]), how wide it is laid
 //! out (`width`: the usual measure, `standard`, or `wide`, the page's
 //! width up to a bound), whether the client is light, dark or as the
@@ -185,11 +189,78 @@ fn attaching_usually() -> String {
     "10".to_string()
 }
 
+/// How a reader goes back through a channel, in messages per request.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Back {
+    pub first: u16,
+    pub step: u16,
+    pub ratio: f64,
+    pub most: u16,
+}
+
+impl Default for Back {
+    fn default() -> Self {
+        Self { first: 25, step: 25, ratio: 2.0, most: 200 }
+    }
+}
+
+fn message_count(name: &str, value: &Value) -> Result<u16> {
+    value
+        .as_u64()
+        .filter(|n| (1..=500).contains(n))
+        .map(|n| n as u16)
+        .ok_or_else(|| Error::invalid(format!("`{name}` must be a whole number from 1 to 500.")))
+}
+
+impl Back {
+    fn changed(mut self, patch: &Value) -> Result<Self> {
+        if patch.is_null() {
+            return Ok(Self::default());
+        }
+        let fields = patch.as_object().ok_or_else(|| {
+            Error::invalid("`back` takes first, step, ratio and most together as an object.")
+        })?;
+        for (name, value) in fields {
+            match name.as_str() {
+                "first" => self.first = message_count(name, value)?,
+                "step" => self.step = message_count(name, value)?,
+                "most" => self.most = message_count(name, value)?,
+                "ratio" => {
+                    self.ratio = value
+                        .as_f64()
+                        .filter(|n| (1.0..=10.0).contains(n))
+                        .ok_or_else(|| Error::invalid("`ratio` must be a number from 1 to 10."))?
+                }
+                _ => {
+                    return Err(Error::invalid(format!(
+                        "`back` takes first, step, ratio and most, not `{name}`."
+                    )));
+                }
+            }
+        }
+        if self.most < self.step {
+            return Err(Error::invalid("`most` must be at least as large as `step`."));
+        }
+        Ok(self)
+    }
+}
+
+// Keep old rows readable and the appearance words in their original places.
+#[derive(Serialize, Deserialize)]
+struct Stored {
+    #[serde(flatten)]
+    appearance: Setting,
+    #[serde(default)]
+    back: Back,
+}
+
 /// What somebody is handed of their setting.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Kept {
     /// What is kept: nothing for an account that never kept one.
     pub appearance: Option<Setting>,
+    pub back: Back,
     /// How many times it was written, which grows with each write: what
     /// a page that hears of two tells the later by.
     pub nth: i64,
@@ -253,10 +324,12 @@ fn kept_of(connection: &rusqlite::Connection, account: &str) -> rusqlite::Result
     ))?;
     Ok(match row {
         Some((setting, nth, changed)) => {
-            let appearance = serde_json::from_str::<Setting>(&setting).ok().map(Setting::worn);
-            Kept { appearance, nth, changed: Some(changed) }
+            let stored = serde_json::from_str::<Stored>(&setting).ok();
+            let back = stored.as_ref().map(|row| row.back).unwrap_or_default();
+            let appearance = stored.map(|row| row.appearance.worn());
+            Kept { appearance, back, nth, changed: Some(changed) }
         }
-        None => Kept { appearance: None, nth: 0, changed: None },
+        None => Kept { appearance: None, back: Back::default(), nth: 0, changed: None },
     })
 }
 
@@ -280,21 +353,29 @@ impl Appearance {
         self.journal.db().call(move |connection| kept_of(connection, &account)).await
     }
 
-    /// Keeps `said` as `by`'s setting, whole. One that comes to what is
-    /// kept is as it was, and nothing is said. Either way the answer is
-    /// what is kept from then.
+    /// Replace appearance words together and merge any supplied history sizes.
+    /// A change to history alone leaves the words as they were.
     pub async fn keep(&self, by: &Principal, said: &Value) -> Result<Kept> {
         by.require(WRITE)?;
         let account = account_of(by)?;
-        let setting = checked(said).map_err(Error::invalid)?;
+        let mut words = said.clone();
+        let patch = words.as_object_mut().and_then(|object| object.remove("back"));
+        let only_back = patch.is_some() && words == json!({});
+        let setting = checked(&words).map_err(Error::invalid)?;
         let (by, now) = (by.clone(), self.journal.now_ms());
         let wrote = self.journal.write(move |writing| {
             let transaction = writing.transaction();
             let was = kept_of(transaction, &account)?;
-            if was.appearance.as_ref() == Some(&setting) {
-                return Ok(was);
+            // Resolve both limits against the same row that this write replaces.
+            let back = match patch.as_ref().map(|p| was.back.changed(p)).transpose() {
+                Ok(back) => back.unwrap_or(was.back),
+                Err(error) => return Ok(Err(error)),
+            };
+            let setting = if only_back { was.appearance.clone().unwrap_or(setting) } else { setting };
+            if was.appearance.as_ref() == Some(&setting) && was.back == back {
+                return Ok(Ok(was));
             }
-            let written = serde_json::to_string(&setting).unwrap_or_default();
+            let written = serde_json::to_string(&Stored { appearance: setting, back }).unwrap_or_default();
             transaction.execute(
                 "INSERT INTO appearance (account, setting, nth, changed) VALUES (?1, ?2, ?3, ?4)
                  ON CONFLICT (account) DO UPDATE
@@ -304,10 +385,11 @@ impl Appearance {
             let kept = kept_of(transaction, &account)?;
             let owner = format!("user:{account}");
             let source = Source::actor(by.actor()).taking(Some(&own(&owner)));
-            let data = json!({ "owner": owner, "appearance": kept.appearance, "nth": kept.nth });
+            let data =
+                json!({ "owner": owner, "appearance": kept.appearance, "back": kept.back, "nth": kept.nth });
             writing.say_here("appearance.kept", source, data)?;
-            Ok(kept)
+            Ok(Ok(kept))
         });
-        Ok(wrote.await?.0)
+        wrote.await?.0
     }
 }

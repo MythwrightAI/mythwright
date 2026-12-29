@@ -14,6 +14,8 @@ pub enum PrincipalKind {
     User,
     Agent,
     Device,
+    /// An authenticated command on a linked device. Its id is the hub actor in full.
+    Hub,
     System,
     /// A program of the factory's own that is neither the factory itself
     /// nor anybody's: a conductor (`conductor:@`, `conductor:<project>`).
@@ -624,12 +626,19 @@ impl Principal {
             PrincipalKind::Agent => format!("agent:{}", self.id),
             PrincipalKind::Device => format!("device:{}", self.id),
             PrincipalKind::System => "system".to_string(),
-            PrincipalKind::Bot => self.id.clone(),
+            PrincipalKind::Bot | PrincipalKind::Hub => self.id.clone(),
         }
     }
 
     pub fn can(&self, scope: &str) -> bool {
         covers(&self.scopes, scope)
+    }
+
+    /// Whether it holds every scope there is now ([`SCOPES`]), those held only while elevated among them, and opens
+    /// everything: for what cannot be asked about, as which places a run acted in whose steps cannot be read back.
+    /// A table is kept private under a scope its declarer holds, whichever that is, so each is asked.
+    pub fn holds_all(&self) -> bool {
+        self.opens.every() && SCOPES.iter().all(|(scope, _)| self.can(scope))
     }
 
     /// Whether this principal may apply the blueprint `name`: it holds [`APPLIES`], which is every one's, or
@@ -680,6 +689,13 @@ impl Principal {
     /// Whether it opens `project` (decision 0012): nothing of a project it does not open is handed to it.
     pub fn opens(&self, project: &str) -> bool {
         self.opens.project_opened(project)
+    }
+
+    /// The same, opening `project` alone, or nothing where none is said: whom a name is asked for where nobody can say
+    /// who wrote it but that they could write in that project (a step of a text somebody loaded, a followed file).
+    pub fn opening_alone(&self, project: Option<&str>) -> Principal {
+        let project = project.filter(|project| !project.is_empty());
+        Principal { opens: project.map_or_else(Opens::nothing, Opens::project), ..self.clone() }
     }
 
     /// This principal held to no more than `allow`: what both hold, a

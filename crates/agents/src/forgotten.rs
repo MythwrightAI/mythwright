@@ -86,11 +86,11 @@ impl Agents {
         }
         for name in self.its(project).await? {
             // What waits for it goes with its project, whatever its slot says.
-            self.stop_as(&name, Some(kernel::queues::OnStop::Fail)).await?;
+            self.stopped(&name, Some(kernel::queues::OnStop::Fail), None).await?;
             for turn in self.in_hand_now().await?.into_iter().filter(|turn| turn.slot == name) {
                 let _ = tokio::time::timeout(WAITED, self.wait(&turn.turn)).await;
             }
-            match self.taken_away(&name, by, engine, false).await {
+            match self.taken_away(&name, by, engine, false, false).await {
                 Ok(_) => forgotten.removed.push(name),
                 Err(why) => forgotten.left.push((name, why.message)),
             }

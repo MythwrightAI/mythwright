@@ -201,7 +201,7 @@ impl Topics {
         // (`libraryheld`); nothing else of a library is carried, nor into one.
         match self.shelved(named, by).await? {
             Some(crate::shelf::Shelved::Document(library, record)) => {
-                return self.move_shelved((library, record), under, by).await;
+                return self.move_shelved((library, *record), under, by).await;
             }
             Some(crate::shelf::Shelved::Library(library)) => {
                 return self.move_library(&library, under, before, by).await;
@@ -287,7 +287,7 @@ impl Topics {
                 title = studio::models::Topic::read(&found.data).title
             )));
         }
-        let to = self.place_said(workspace, project).await?;
+        let to = self.place_said(workspace, project, by).await?;
         let page = found.id;
         let _turn = self.studio.collections.changing(ARRANGING).await;
         let (pages, lines) = self.pages(&table).await?;

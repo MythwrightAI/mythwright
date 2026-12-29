@@ -32,7 +32,7 @@ pub const NAME: &str = "std/pool";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str =
     "Lets a limited number work at once, the rest waiting their turn and told what for.";
-pub const VERSION: &str = "10";
+pub const VERSION: &str = "11";
 
 fn heard_by() -> Vec<Handler> {
     let pool = || json!({ "pool": "${params.name}" });
@@ -80,17 +80,21 @@ pub fn behaviour() -> Stands {
     Stands { meta, next }
 }
 
-/// The same under the version it shipped at when it told each it gave a
-/// place, or each that waits, in a decision of its own (9): a pool begun
-/// under it goes on, with what it keeps, under what it is now.
-pub fn was() -> Stands {
-    let mut was = behaviour();
-    was.meta.version = "9".into();
-    was
+/// Before 11, giving back a place never withdrew a queued request.
+pub fn was() -> [Stands; 2] {
+    ["9", "10"].map(|version| {
+        let mut was = behaviour();
+        was.meta.version = version.into();
+        was.next = |view| decide(view, false);
+        was
+    })
 }
 
-/// What is next for `view`.
 pub fn next(view: &View) -> Value {
+    decide(view, true)
+}
+
+fn decide(view: &View, withdrawals: bool) -> Value {
     let mut steps = Steps::new(view);
     let came = match view.by.as_str() {
         // As it is first there: the limit it gives places by, kept so that
@@ -98,7 +102,7 @@ pub fn next(view: &View) -> Value {
         "" => steps.must("begun", "set", json!({ "limit": steps.about("limit") })).map(|_| ()),
         "listening" => listening(&mut steps),
         "asked" => asked(&mut steps),
-        "released" => released(&mut steps),
+        "released" => released(&mut steps, withdrawals),
         "ended" => gone(&mut steps),
         "pause" => pause(&mut steps),
         "resume" => resume(&mut steps),
@@ -291,14 +295,19 @@ fn told(steps: &mut Steps, turned: &Did) -> Option<()> {
 /// no instance, it is not heard, as an ask by none never was: whoever may
 /// say the topic from outside would otherwise free a card's place while it
 /// is worked and have the next card set to work beside it (card 1645).
-fn released(steps: &mut Steps) -> Option<()> {
+fn released(steps: &mut Steps, withdrawals: bool) -> Option<()> {
     if heard(steps, "/source/instance").is_null() {
         return Some(());
     }
-    let more = json!({
+    let mut more = json!({
         "gives_back": shown(heard(steps, "/source/instance")),
         "gives_back_as": heard_or(steps, "/data/as", json!("")),
     });
+    if withdrawals && let Some(name) = heard(steps, "/data/withdraw").as_str().filter(|name| !name.is_empty())
+    {
+        more["gives_back_as"] = json!(name);
+        more["withdraw"] = json!(true);
+    }
     let turned = turn(steps, more)?;
     keep(steps, &turned)?;
     granted(steps, &turned)?;

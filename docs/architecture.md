@@ -658,6 +658,7 @@ making: this says what to show, and the system shows it.
 | A home of its own (`<data>/slots/<name>/home`) | To change | It finds what its program keeps, and nothing of anybody else's. |
 | Its credential and the `mw` program | To read | It acts on the factory by asking, as itself. |
 | What it signs in with | To change | Only what its package says is its sign-in (`agent.wall.signin`), shared across its homes. |
+| Its program's settings | To read | What its package names (`agent.wall.reads`). The person's own program goes by them with no wall. |
 | The keys it is handed (`secrets`) | In its environment | Secrets the factory keeps, each under a variable (`agents::keys`), scrubbed from what is written down. |
 | What its slot adds (`reads`, `changes`) | To read, to change | A toolchain, a cache. A file named like a credential is left out unless named. |
 | What a table keeps private | Not at all, unless the slot holds the scope | Its folder, every copy in a worktree, and the repository where it holds any of it. |
@@ -751,6 +752,7 @@ What still runs on a timer, in full:
 | A command of a `segments` row with `warn_after` (`std/run`: a `watch` rule's `after:`, not kept across a restart) | what the row says, once | such commands at work |
 | Unattended work across boards and mentions (`std/keep-moving` starts `std/later`) | shortest enabled interval, initially 15 minutes | one per factory with an application project |
 | A rung of a project's `chain` with a wait (`std/later`, kept across a restart) | what the row says | cards waiting at such a rung |
+| A change or a blueprint take waiting for approval (`told`, on the journal's clock) | once at the earliest seven-day deadline, retrying a failed read after 1 s | one timer while any wait |
 | A worker's question or report waiting on the card for an answer (`std/asks`, timeout `asks_wait`, kept across a restart; ends when anybody answers or the card moves) | what the row or card says (an hour unless said), once | unanswered sayings |
 | A `triggers` row that says `every` (`std/later` under `std/pipeline`, kept across a restart) | what the row says, a minute at least | rows that say `every` |
 | A file kept in sync on a timer (`[sync] when = "every 1h"`: `std/later` under `std/synced`; a round once on return) | what the contract says, a minute at least | pipelines that say `every` |

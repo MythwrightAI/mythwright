@@ -51,7 +51,8 @@ fn said(seen: &Value, read: &[(String, Value, Result<Value, String>)]) -> String
     }];
     if let Some(upstream) = head["upstream"].as_str() {
         let (ahead, behind) = (head["ahead"].as_u64().unwrap_or(0), head["behind"].as_u64().unwrap_or(0));
-        lines.push(format!("following {upstream}: {ahead} ahead, {behind} behind"));
+        // The branch it follows, or for one that follows none the one of its name on a remote.
+        lines.push(format!("against {upstream}: {ahead} ahead, {behind} behind"));
     }
     let changes: Vec<Vec<String>> = list(&seen["changes"])
         .iter()

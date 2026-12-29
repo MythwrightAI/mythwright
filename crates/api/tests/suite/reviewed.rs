@@ -446,12 +446,13 @@ async fn approval_cannot_follow_a_route_chosen_before_a_send_back() {
     let who = studio.identity.authenticate(&rig.token).await.unwrap();
     let card = rig.send("/api/board/shop/items", json!({"title":"Cart","status":"review"})).await;
     let id = card["id"].as_str().unwrap();
-    let pass = async |seen: &studio::Item| {
+    let stage = async |seen: &studio::Item| {
         assert_eq!(seen.status, "review");
         move_card(&rig, id, "doing", Some("Fix the tax")).await;
-        Ok(Some("done".to_string()))
+        Ok(told::Stage { to: Some("done".into()), looks: vec!["review".into()] })
     };
-    let result = told::approve(studio, (&who, &who.actor()), id, pass).await;
-    assert_eq!(result.unwrap_err().kind, kernel::ErrorKind::Conflict);
+    let tip = async |_: &studio::Item| Ok(None);
+    let result = told::approve(studio, (&who, &who.actor()), (id, &Value::Null), stage, tip).await;
+    assert_eq!(result.unwrap_err().error().kind, kernel::ErrorKind::Conflict);
     assert_eq!(studio.board.get(id).await.unwrap().status, "doing");
 }

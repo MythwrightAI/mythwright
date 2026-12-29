@@ -35,19 +35,26 @@
 
 pub mod actions;
 pub mod asks;
+pub mod decided;
 pub mod events;
 pub mod goes;
+mod opened;
 pub mod printed;
 pub mod read;
+mod shown;
 pub mod taken;
+mod waiting;
+mod whence;
 
 use journal::Journal;
+use kernel::looked::Looked;
 use kernel::parts::{Cards, Done, Part, Pressing, Then, Told, Verdict};
 use kernel::{Error, Principal, Result};
 use serde_json::{Value, json};
 use studio::Studio;
 
 pub use asks::{Ask, Asks, Came};
+pub use decided::{Stage, Undecided};
 
 /// What this crate says, among what the factory describes, and what a
 /// behaviour may ask of it (`approval.ask`), over the factory's journal and
@@ -277,24 +284,30 @@ fn pressing_of(
 /// Approves a card by `who` where it is not read from a line, such as on its own page: what Pass does. Where the stage
 /// that looks it over hands what passes on (`pass`, the column), it goes there, as what follows from the approval, in one
 /// write with it. Where none does and a line in their box still asks about it, it is passed there, with whatever that
-/// line's part says follows (the latest told, of several); where none asks, it is approved and stays. An agent approves
-/// no work of its own either way.
+/// line's part says follows (the latest told, of several). Where none asks, it is approved and stays, but for one that
+/// does not wait: in a project with stages that look cards over, a card in the column of none of them is refused, and
+/// told where it is. An agent approves no work of its own either way. `body` may name the commit that was looked at
+/// (`seen`), and `tip` says where the card's branch is ([`decided`]).
 pub async fn approve(
     studio: &Studio,
     (who, actor): (&Principal, &str),
-    card: &str,
-    pass: impl AsyncFnOnce(&studio::Item) -> Result<Option<String>>,
-) -> Result<Value> {
+    (card, body): (&str, &Value),
+    stage: impl AsyncFnOnce(&studio::Item) -> Result<Stage>,
+    tip: impl AsyncFnOnce(&studio::Item) -> Result<Option<String>>,
+) -> std::result::Result<Value, Undecided> {
     who.require("board:write")?;
     let item = readable(studio, who, card).await?;
     let lines = studio::said::lines(&studio.collections.history(&item.id).await?);
+    let looked = decided::looked(who, &item, body, tip).await?;
     // Route the very card the guarded write checks, even if it moves during lookup (card 1670).
-    if let Some(to) = pass(&item).await? {
+    let stage = stage(&item).await?;
+    if let Some(to) = &stage.to {
         let here = Cards { project: item.project.clone(), column: item.status.clone(), ..Cards::default() };
         kernel::parts::may(&here, &pressing_of(who, &item, &lines, Some(Verdict::Pass), ""))
             .map_err(Error::invalid)?;
-        let approval = studio::Approval { words: "", seen: &item };
-        let card = studio.board.move_approved(card, &to, who, actor, &approval).await?;
+        decided::stands(card, looked.as_ref())?;
+        let approval = studio::Approval { words: "", seen: &item, looked: looked.as_ref() };
+        let card = studio.board.move_approved(card, to, who, actor, &approval).await?;
         return Ok(
             json!({ "card": studio.board.seen_one(card, who).await?, "verdict": "pass", "did": { "approved": true, "moved": to } }),
         );
@@ -313,15 +326,17 @@ pub async fn approve(
             });
             if let Some(Part::Cards(cards)) = asks {
                 let pass = json!({ "verdict": "pass" });
-                return press_seen(studio, (who, actor), cards, item, &pass).await;
+                return press_seen(studio, (who, actor), cards, (item, looked.as_ref()), &pass).await;
             }
         }
     }
+    stage.waits(&item)?;
     // As a part of its own column would ask, with nothing said of what follows.
     let here = Cards { project: item.project.clone(), column: item.status.clone(), ..Cards::default() };
     kernel::parts::may(&here, &pressing_of(who, &item, &lines, Some(Verdict::Pass), ""))
         .map_err(Error::invalid)?;
-    let approval = studio::Approval { words: "", seen: &item };
+    decided::stands(card, looked.as_ref())?;
+    let approval = studio::Approval { words: "", seen: &item, looked: looked.as_ref() };
     studio.board.approve(card, who, Some(actor), &approval).await?;
     Ok(
         json!({ "card": studio.board.get_for(card, who).await?, "verdict": "pass", "did": { "approved": true } }),
@@ -330,7 +345,8 @@ pub async fn approve(
 
 /// Passes or fails a card the line's part lists: `verdict` (`pass` or
 /// `fail`) and `reason`, why, which failing asks for unless the part says
-/// it does not, as `body` says them. `actor` is who is said to have done
+/// it does not, and the commit that was looked at where one is named
+/// (`seen`), as `body` says them. `actor` is who is said to have done
 /// it (`state::Said` in `api`: the key, where it was a key). The card as it
 /// then is, and what was done.
 pub async fn press(
@@ -338,31 +354,34 @@ pub async fn press(
     (who, actor): (&Principal, &str),
     (id, part, card): (&str, usize, &str),
     body: &Value,
-) -> Result<Value> {
+    tip: impl AsyncFnOnce(&studio::Item) -> Result<Option<String>>,
+) -> std::result::Result<Value, Undecided> {
     let line = studio.channels.inbox.one(who, id).await?;
     let parts = kernel::parts::of(line.parts.as_ref().unwrap_or(&Value::Null));
     let Some(Part::Cards(cards)) = part.checked_sub(1).and_then(|at| parts.get(at)) else {
         return Err(Error::not_found(format!(
             "the line `{id}` has no part {part} that lists cards: its parts are counted from 1"
-        )));
+        ))
+        .into());
     };
     // Whether whoever asks may move a card at all is said first, in the
     // words it always is; only somebody who may is told of the card.
     who.require("board:write")?;
     let item = readable(studio, who, card).await?;
-    press_seen(studio, (who, actor), cards, item, body).await
+    let looked = decided::looked(who, &item, body, tip).await?;
+    press_seen(studio, (who, actor), cards, (item, looked.as_ref()), body).await
 }
 
 async fn press_seen(
     studio: &Studio,
     (who, actor): (&Principal, &str),
     cards: &Cards,
-    item: studio::Item,
+    (item, looked): (studio::Item, Option<&Looked>),
     body: &Value,
-) -> Result<Value> {
+) -> std::result::Result<Value, Undecided> {
     let card = item.id.as_str();
     if item.project != cards.project {
-        return Err(Error::not_found(format!("`{card}` is not a card of `{}`", cards.project)));
+        return Err(Error::not_found(format!("`{card}` is not a card of `{}`", cards.project)).into());
     }
     let verdict = Verdict::read(body.get("verdict").and_then(Value::as_str).unwrap_or_default())
         .map_err(Error::invalid)?;
@@ -371,6 +390,7 @@ async fn press_seen(
     let columns = studio.board.columns(&item.project).await?;
     let pressing = Pressing { columns, ..pressing_of(who, &item, &lines, Some(verdict), reason) };
     let done = kernel::parts::press(cards, &pressing).map_err(Error::invalid)?;
+    decided::stands(card, looked)?;
     let did = match &done {
         Done::Moved { to, said } => {
             let said = Some(said.as_str()).filter(|said| !said.is_empty());
@@ -382,6 +402,7 @@ async fn press_seen(
                 note: said,
                 give,
                 did: Some(kernel::worded::SENT_BACK),
+                looked,
                 ..Default::default()
             };
             studio.board.move_said(card, to, moving, who, actor).await?;
@@ -389,7 +410,7 @@ async fn press_seen(
         }
         // Failed where it stands: nothing moves, and it is kept as failed with why all the same.
         Done::Failed { said } => {
-            let words = studio::Approval { words: said, seen: &item };
+            let words = studio::Approval { words: said, seen: &item, looked };
             studio.board.fail(card, who, Some(actor), &words).await?;
             json!({ "failed": true, "stays": item.status, "said": Some(said).filter(|said| !said.is_empty()) })
         }
@@ -398,7 +419,7 @@ async fn press_seen(
             // it (a line of its history), in the write of what follows:
             // the move or the press asks all it asks first, and the card
             // is approved for what was seen of it, or not at all.
-            let approval = studio::Approval { words: "", seen: &item };
+            let approval = studio::Approval { words: "", seen: &item, looked };
             match then {
                 // Where passed ones go already, nothing follows.
                 Then::Move(to) if *to == item.status => {

@@ -204,7 +204,7 @@ var meta = {
       name: "blind", choices: ["", "yes", "no"], label: "Where each answers", kind: "text", default: "",
       says: "`yes`: each agent that sits answers in a channel of its own, kept to it and whoever applied the council, and reads no other seat's answer; it takes walls, agents for every seat, `independent` answers and `agents:write`. `no`: every seat answers in the council's room, which anybody who reads channels reads. Empty: blind where every seat can be kept apart, else open.",
     },
-    { name: "procedure", label: "What each session runs", kind: "text", default: "std/council-session", says: "The blueprint each session runs: the one that ships, or one of your own, loaded with `mw blueprint load`. The next session runs it; one under way finishes as it began." },
+    { name: "procedure", label: "What each session runs", kind: "text", default: "std/council-session", offers: "blueprints", says: "The blueprint each session runs: the one that ships, or one of your own, loaded with `mw blueprint load`. The next session runs it; one under way finishes as it began." },
     { name: "memory", choices: MEMORIES, label: "What a seat is handed of the round before", kind: "text", default: "own", says: "What a seat is handed of the round before about the same thing: `own`, its own word and reason; `fresh`, nothing; `all`, every seat's reasons, named by nobody." },
     { name: "pass", label: "The least mean score that passes", kind: "number", default: 0, says: "Of a score: the least mean that passes it. None, if 0." },
     { name: "least", label: "How many scores it takes", kind: "number", default: 0, says: "Of a score: how many scores it takes to be counted; more than half of the seats where `pass` is said, if 0." },

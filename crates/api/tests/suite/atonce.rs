@@ -143,6 +143,7 @@ async fn many_cards_places_in_one_repository_are_made_kept_merged_and_cleared_at
     for card in &first {
         assert!(!settings.contains(&format!("lane.{card}.")), "{settings}");
         assert!(!settings.contains(&format!("branch.lane/{card}.")), "{settings}");
+        assert!(!dir.join(".git").join("lanes").join(card).exists(), "{card}");
     }
     for card in &next {
         let place = dir.join(".lanes").join(card);

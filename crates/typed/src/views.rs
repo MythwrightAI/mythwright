@@ -185,8 +185,10 @@ pub struct Lane {
 pub const SORTS: &[&str] = &["placed", "newest", "priority", "due"];
 
 impl View {
-    /// A view as a page or a command sends it, under `name`.
+    /// A view as a page or a command sends it, under `name`: one that says
+    /// a name a view does not have is refused (`crate::sent`).
     pub fn sent(body: &Value, name: &str) -> Result<View> {
+        crate::sent::known(name, body)?;
         let text = |key: &str| body.get(key).and_then(Value::as_str);
         Ok(View {
             name: name.to_string(),

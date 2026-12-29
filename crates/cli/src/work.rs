@@ -134,6 +134,9 @@ pub async fn status(client: &Client) -> Result<(), String> {
             resources["load1"].as_f64().map_or("unknown".to_string(), |load| format!("{load:.1}")),
         )];
         lines.extend(runs_from(&meta).map(str::to_string));
+        if let Some(data) = fleet["device"]["data"].as_str() {
+            lines.push(format!("Data in {data}"));
+        }
         lines.extend(no_client(&meta));
         // A daemon that has just started, still taking up what it was doing.
         lines.extend(taking_up(&meta));
@@ -183,6 +186,8 @@ pub async fn status(client: &Client) -> Result<(), String> {
                 "Walls are held here: an agent's program is shown its work and little else.".to_string(),
             );
         }
+        // A git too old to be kept out of a repository inside a worktree, or that did not say which it is.
+        lines.extend(fleet["device"]["git"]["says"].as_str().map(str::to_string));
         if fleet["device"]["runs"] == "nothing" {
             lines.push(format!(
                 "It runs no programs on this machine (`--runs nothing`): each is refused, or a step's sent to a linked \
@@ -295,10 +300,16 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                     })
                     .collect();
                 if rows.is_empty() {
-                    format!("no projects yet; `{} project create <name>`", brand::CLI)
-                } else {
-                    table(&rows)
+                    return format!("no projects yet; `{} project create <name>`", brand::CLI);
                 }
+                let mut lines = vec![table(&rows)];
+                // One made over another of its id, which is said only to whoever opens everything.
+                for project in
+                    list(&projects["projects"]).iter().filter(|project| who && project["mixed"].is_object())
+                {
+                    lines.push(format!("{}: {}.", text(project, "id"), text(&project["mixed"], "said")));
+                }
+                lines.join("\n")
             });
         }
         Some("environment" | "environments") => return crate::environs::run(client, args).await,
@@ -637,7 +648,7 @@ pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
         let applied = client.post(&format!("/api/processes/{}/apply", encode(process)), body).await?;
         return crate::applied::applied_as(client, &applied);
     }
-    let target = args.need(1, "the name of a blueprint, or `--instance <id>`")?;
+    let target = args.need(1, "the name of a blueprint, or `--process <id>`")?;
     let mut params = serde_json::Map::new();
     for pair in args.values("param") {
         let (key, value) =

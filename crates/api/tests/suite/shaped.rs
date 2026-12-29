@@ -403,6 +403,41 @@ async fn a_factory_from_before_is_offered_the_workspace_once_and_given_it_only_o
     assert_eq!(parts(&rig).await["workspace"], "given");
 }
 
+/// A name kept for a project in the Trash makes no other (card 1875), the factory's own two among them: each is called
+/// what comes next, at the start that makes them, and not refused at every one.
+#[tokio::test]
+async fn the_factorys_own_projects_are_made_at_a_start_although_their_names_are_in_the_trash() {
+    let mut rig = Rig::with("api-parts-trashed", |config, _| config.makes_owner = true).await;
+    rig.token = rig.node().made.as_ref().expect("the start made the owner").token.clone();
+    let named = format!("{} internal", brand::DISPLAY);
+    for name in [brand::DISPLAY, &named] {
+        let made = rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
+        let path = format!("/api/projects/{}", made["id"].as_str().unwrap());
+        let (status, gone) = rig.call(Method::DELETE, &path, Some(&rig.token), None).await;
+        assert_eq!((status, gone["trash"].is_string()), (StatusCode::OK, true), "{gone}");
+    }
+    // As a stop leaves a factory whose workspace was begun and not finished.
+    let giving = json!({ "workspace": "giving" });
+    rig.node().app.journal.kv_set(shaped::NAMESPACE, "state", &giving).await.unwrap();
+    rig.stop().await;
+    rig.config.gives_workspace = true;
+    rig.start().await;
+
+    let given = parts(&rig).await;
+    assert_eq!(given["workspace"], "given", "{given}");
+    assert_eq!(
+        (given["application"].as_str(), given["internal"].as_str()),
+        (
+            Some(kernel::text::slug(&format!("{} application", brand::DISPLAY)).as_str()),
+            Some(kernel::text::slug(&format!("{named} 2")).as_str())
+        ),
+        "{given}"
+    );
+    let trash = rig.read("/api/trash").await;
+    let kept = trash["trash"].as_array().unwrap().iter().filter(|entry| entry["kind"] == "project").count();
+    assert_eq!(kept, 2, "what is in the Trash is as it was: {trash}");
+}
+
 #[tokio::test]
 async fn the_offer_says_what_it_would_make_and_takes_a_project_of_the_internal_kind_in_place_of_a_second() {
     let mut rig = Rig::with("api-parts-internal", |config, _| config.makes_owner = true).await;
@@ -610,4 +645,37 @@ async fn the_words_of_an_agents_brief_are_a_part_told_from_the_next_turn_and_one
     assert_eq!(said.data["path"], "prompts/finish.md", "{:?}", said.data);
     let why = said.data["why"].as_str().unwrap_or_default();
     assert!(why.contains("does not say `${step}`") && why.contains("read back"), "{why}");
+}
+
+#[tokio::test]
+async fn a_saved_plan_cannot_borrow_agents_write_even_if_loaded_before_the_upgrade() {
+    let mut rig = new_factory().await;
+    let (project, _) = application(&rig).await;
+    let token = crate::held::key(&rig, &["projects"]).await;
+    let path = "blueprints/std/plan.js";
+    let source = r#"var meta = {name:"std/plan", does:["agent.ensure"], ends:["done"]};
+function next(view) { return {step:"hire", do:"agent.ensure", with:{name:"planner"}}; }"#;
+    let body = json!({"path":path,"content":source});
+    let (status, answer) =
+        rig.call(Method::PUT, &format!("/api/projects/{project}/file"), Some(&token), Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let refusal = rig.event("part.refused", |event| event.data["path"] == path).await;
+    let why = refusal.data["why"].as_str().unwrap();
+    assert!(why.contains("agents:write") && why.contains("blueprint load"), "{why}");
+    assert!(rig.node().app.behaviours.source("std/plan", None).is_err());
+
+    // Reproduce the old follower's selection and its unchanged file hash.
+    let loaded = rig.send("/api/blueprints", json!({"source":source})).await;
+    let version = loaded["version"].as_str().unwrap().to_owned();
+    let app = &rig.node().app;
+    let mut state = app.shaped.state();
+    state.refused.remove(path);
+    state.loaded.insert("std/plan".into(), (modules::hash(source.as_bytes()), version));
+    app.journal.kv_set(shaped::NAMESPACE, "state", &json!(state)).await.unwrap();
+    rig.restart().await;
+    assert!(rig.node().app.behaviours.source("std/plan", None).is_err());
+    // A deliberate manual selection survives the next start.
+    rig.send("/api/blueprints", json!({"source":source})).await;
+    rig.restart().await;
+    assert_eq!(rig.node().app.behaviours.source("std/plan", None).unwrap(), source);
 }

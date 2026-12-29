@@ -58,10 +58,16 @@ pub struct Laid {
     pub removed: Vec<String>,
 }
 
+enum Put {
+    Added,
+    Changed,
+    Confirmed,
+}
+
 /// A row ready to be written: put in, or taken out with what the Trash
 /// keeps of it, and what is said of it.
 enum Ready {
-    Put { collection: Collection, record: Record, said: Vec<Say>, added: bool },
+    Put { collection: Collection, record: Record, said: Vec<Say>, how: Put },
     Out { collection: Collection, id: String, entry: Option<Trashed>, said: Vec<Say> },
 }
 
@@ -113,7 +119,33 @@ impl Records {
                         .map_err(refused)?
                 }
                 Wanted::Change { id, cells } => match self.checked(&id, cells, by).await.map_err(refused)? {
-                    Checking::Same(_) => continue,
+                    Checking::Same(mut record) => {
+                        if record.collection != "agents" {
+                            continue;
+                        }
+                        let collection =
+                            collections.get(&record.project, &record.collection).await.map_err(refused)?;
+                        if collection.takes.as_deref() != Some("agents:write") {
+                            continue;
+                        }
+                        let writer = crate::whole::editor(&collection, by);
+                        if record.written_by.as_ref() == Some(&writer)
+                            || self
+                                .writer_holds(record.written_by.as_deref().unwrap_or(""), "agents:write")
+                                .await?
+                        {
+                            continue;
+                        }
+                        plain(&collection, "confirmed").map_err(refused)?;
+                        self.kept_plainly(&collection, "confirmed").map_err(refused)?;
+                        crate::fields::may_give(&collection, &record.data, by).map_err(refused)?;
+                        // Wake the fleet in the same write, without claiming a cell changed.
+                        record.written_by = Some(writer.clone());
+                        let mut data = Self::about(&record);
+                        data["changed"] = json!([]);
+                        let said = vec![Say::new("record.updated", (kernel::Source::actor(writer), data))];
+                        Ready::Put { collection, record: *record, said, how: Put::Confirmed }
+                    }
                     Checking::Change(checked) => {
                         self.changing(*checked, (by, through), now).await.map_err(refused)?
                     }
@@ -146,14 +178,9 @@ impl Records {
         let named: Vec<String> =
             data.iter().filter(|(_, value)| said(value)).map(|(name, _)| name.clone()).collect();
         crate::fields::stamp(&collection, &mut data, &named, by, true)?;
-        let given = data.iter().filter(|(_, value)| said(value));
-        crate::fields::may_set(
-            &collection,
-            &data,
-            given.map(|(name, value)| (name.as_str(), value, None)),
-            by,
-        )?;
+        crate::fields::may_give(&collection, &data, by)?;
         self.collections.check_row(&collection, &mut data, None, by).await?;
+        self.collections.may_begin(&collection, &data, None, by).await?;
         self.collections.pointed(&collection, &data, None).await?;
         let mut record = Record {
             id: record_id(&collection.project, &collection.name, number),
@@ -166,12 +193,13 @@ impl Records {
             created: now,
             updated: now,
             edited: now,
-            edited_by: Some(by.actor()),
+            edited_by: Some(crate::whole::editor(&collection, by)),
+            written_by: None,
             withheld: Default::default(),
         };
         let said = vec![Say::new("record.created", said_of(&collection, by, through, Self::about(&record)))];
-        crate::whole::made(&mut record, &said);
-        Ok(Ready::Put { collection, record, said, added: true })
+        crate::whole::made(&collection, &mut record, &said);
+        Ok(Ready::Put { collection, record, said, how: Put::Added })
     }
 
     /// A change every check has passed, as [`Records::write`] writes one.
@@ -192,13 +220,10 @@ impl Records {
         typed::changed::carry(&collection, &changed, &was, &record.data, &mut data);
         data["changed"] = json!(changed);
         let (source, data) = said_of(&collection, by, through, data);
-        let source = match (&by.key, through) {
-            (Some(key), None) => kernel::Source { actor: Some(format!("key:{key}")), ..source },
-            _ => source,
-        };
+        let source = crate::whole::update_source(&collection, by, through.is_none(), source);
         let said = vec![Say::new("record.updated", (source, data))];
         crate::whole::edited(&collection, &mut record, &said);
-        Ok(Ready::Put { collection, record, said, added: false })
+        Ok(Ready::Put { collection, record, said, how: Put::Changed })
     }
 
     /// A row to be taken away, checked as [`Records::removing`] checks one:
@@ -249,10 +274,11 @@ impl Records {
         let mut rows = Vec::with_capacity(ready.len());
         for one in ready {
             let collection = match &one {
-                Ready::Put { collection, record, added, .. } => {
-                    match added {
-                        true => laid.added.push(record.id.clone()),
-                        false => laid.changed.push(record.id.clone()),
+                Ready::Put { collection, record, how, .. } => {
+                    match how {
+                        Put::Added => laid.added.push(record.id.clone()),
+                        Put::Changed => laid.changed.push(record.id.clone()),
+                        Put::Confirmed => {}
                     }
                     collection
                 }

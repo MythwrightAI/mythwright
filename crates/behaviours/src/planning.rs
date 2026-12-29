@@ -12,7 +12,7 @@
 //! hands nothing on twice.
 
 use behaviour::View;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use crate::going::{Going, Gone, through};
 use crate::stage::{
@@ -24,7 +24,7 @@ pub const NAME: &str = "std/planning";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str =
     "A column where something is begun for each card that comes to it, such as a proposal of how to do it.";
-pub const VERSION: &str = "9";
+pub const VERSION: &str = "10";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `does`, `role`, `agents` (how many the role has), `pass`, \
@@ -56,28 +56,41 @@ fn heard_by() -> Vec<Handler> {
 pub fn behaviour() -> Stands {
     let mut does = stage::DOES.to_vec();
     does.extend(["work.owed", "segments.next"]);
-    Stands { meta: stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does), next }
+    let mut meta = stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does);
+    meta.asked_as_carried = true;
+    Stands { meta, next }
 }
 
 /// The same under the versions before, before a card it is not for passed
-/// through (7) and before a card that went stopped its proposal here (8): a
-/// stage begun under one goes on, with what it keeps, under what it is now.
-pub fn was() -> [Stands; 2] {
-    ["7", "8"].map(|version| {
+/// through (7), before a card that went stopped its proposal here (8), and
+/// before it looked at its column each time it is given its row with
+/// somebody there (9): a stage begun under one goes on, with what it keeps,
+/// under what it is now, but that it looks as it did then.
+pub fn was() -> [Stands; 3] {
+    ["7", "8", "9"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
+        was.meta.asked_as_carried = false;
+        was.next = |view| decide(view, false);
         was
     })
 }
 
 /// What is next for `view`.
 pub fn next(view: &View) -> Value {
+    decide(view, true)
+}
+
+/// The same, where `again` says that it looks at its column each time it is
+/// given its row with somebody in its role ([`stage::carried`]).
+fn decide(view: &View, again: bool) -> Value {
     let mut steps = Steps::new(view);
     let came = match view.by.as_str() {
         "" => {
             let set = json!({ "catch_up": over(&row(&steps, "agents"), 0), "row": steps.about("row") });
             steps.must("begun", "set", set).map(|_| ())
         }
+        "on_update" if again => stage::carried(&mut steps),
         "updated" => updated(&mut steps),
         "looked" => looked(&mut steps),
         "arrived" => {
@@ -89,6 +102,8 @@ pub fn next(view: &View) -> Value {
             true => due_said(&mut steps, json!("")),
             false => Some(()),
         },
+        // The row given is taken in first: `updated` looks with it.
+        "first" | "staffed" if again && stage::row_waits(&steps) => Some(()),
         "first" => first(&mut steps),
         "staffed" => staffed(&mut steps),
         "begun" => begun(&mut steps),
@@ -121,17 +136,16 @@ fn updated(steps: &mut Steps) -> Option<()> {
 
 /// What the text's `on_update` did: where the role came to have somebody,
 /// or the column or what is pressed here changed, the column is looked at
-/// again (`first`).
+/// again (`first`). Where nothing of that changed, it is owed the look that
+/// was noted as it was given the row, if one was ([`stage::carried`]).
 fn taking(steps: &mut Steps) -> Option<bool> {
     stage::take(steps, |steps, changed| {
-        let again = changed.staffed()
+        let looks = changed.staffed()
             && (changed.came_to_have() || changed.moved("column") || changed.moved("actions"))
             // Which cards it is for: a card waiting here it is no longer for passes through.
             || changed.moved("only")
             || changed.moved("skip");
-        let mut set = Map::new();
-        set.insert("catch_up".into(), json!(truthy(&kept(steps, "catch_up")) || again));
-        Some(set)
+        Some(stage::owes(steps, looks))
     })
 }
 
@@ -173,11 +187,7 @@ fn staffed(steps: &mut Steps) -> Option<()> {
 }
 
 fn catch_up(steps: &mut Steps) -> Option<()> {
-    if !truthy(&kept(steps, "catch_up")) && steps.view.done("taken").is_none() {
-        return Some(());
-    }
-    steps.must("taken", "set", json!({ "catch_up": false }))?;
-    stage::look(steps, "look", false)
+    stage::catch_up(steps, false).map(|_| ())
 }
 
 /// What is usually begun here: what the row names, which has the card.
@@ -203,7 +213,8 @@ fn begun(steps: &mut Steps) -> Option<()> {
         && !begun
         && let Some(passed) = crate::passing::passes(steps, &id, &card, &row_text(steps, "pass"))?
     {
-        return crate::passing::on(steps, &id, &passed);
+        let tried = stage::missed(steps);
+        return crate::passing::on(steps, &id, &passed, tried);
     }
     if stage::is(&row(steps, "agents"), 0) {
         return Some(());

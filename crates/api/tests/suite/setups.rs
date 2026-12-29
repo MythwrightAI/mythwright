@@ -210,7 +210,7 @@ async fn a_project_made_with_what_ships_runs_no_text_and_writes_no_fleet_text_in
         "std/cards@9",
         "std/fleet@40",
         "std/arrangement@24",
-        "std/pool@10",
+        "std/pool@11",
         "std/role@7",
         "std/agent@3",
         "std/docs@3",
