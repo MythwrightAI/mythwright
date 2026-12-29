@@ -22,6 +22,8 @@
 //! are files of a Unix shell.
 #![cfg(unix)]
 
+mod bylink;
+
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
@@ -144,8 +146,13 @@ impl Briefed {
 
     /// Asks `builder` for a turn of the conversation `thread`.
     async fn asks(&self, thread: &str, prompt: &str) -> TurnInfo {
+        self.asks_of("builder", thread, prompt).await
+    }
+
+    /// The same of the agent `slot`.
+    async fn asks_of(&self, slot: &str, thread: &str, prompt: &str) -> TurnInfo {
         let request = TurnRequest {
-            slot: "builder".into(),
+            slot: slot.into(),
             kind: "task".into(),
             thread: thread.into(),
             prompt: prompt.into(),

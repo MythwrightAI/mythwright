@@ -2705,8 +2705,31 @@ An id does not say whose something in the Trash is where two projects have had i
     and folders made, and no more. No file is taken away and no mode changed. A
     start that needs a folder opened, which the agent shut against writing, is
     refused until that program has ended.
-  - Writing an agent's standing instructions (`crates/agents/src/told.rs`) still
-    goes by a path. That is to go the same way.
+- **Whatever else the daemon writes, reads or takes away where an agent may
+  change something goes the same way**: `Folder::write`, `Folder::read` and
+  `Folder::take_away_whole`. A file is made beside what is there and given its
+  name in the folder held open. Only a plain file is read, never by a link.
+  - An agent's standing instructions (`crates/agents/src/told.rs`). By a path, a
+    link in the place of its program's folder had the person's own written over
+    before every turn. A link on the way is now taken away and a folder made.
+    Where that cannot be, the agent is told in the turn's words.
+  - What says where they were last written is `home.briefed` or
+    `kept/<channel>.briefed` beside the records above. The `briefed` that a
+    factory from before kept beside the home is read once and goes.
+  - An agent's key (`token`): one that is a link is made anew.
+  - What an agent had for a kept channel, when it leaves it. An agent of no
+    project could make `kept` a link to another agent's.
+  - Git is not asked where an agent of no project works: it could lead its own
+    folder to a repository of the person's, and was told that one's branch and
+    commit in its brief (`Agents::attempt`).
+- Two reads by a path are left, each open only to a program at work in that very
+  moment:
+  - The key is looked up once more as the wall is planned (`Agents::behind`). A
+    second program of an agent of no project that starts then could be shown
+    another file in its place, to read.
+  - The count of what is on disk (`storage::walked`) lists a folder some time
+    after it saw that it was one. What a link leads to is then counted: a size,
+    and no name.
 - **What is left open is the moment until the holder follows a path itself.** A
   program of the same agent, at work in the home, can put a link back in it.
   The daemon itself removes and changes nothing of the person's then. The
