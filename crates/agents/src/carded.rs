@@ -386,7 +386,9 @@ impl Agents {
     /// Says of each of `said`, the comments of `card`, which agents its words name that its writer is not shown, each a
     /// name nobody has to them (`crate::found`).
     async fn names_nobody(&self, card: &str, said: &mut [Comment], slots: &[Slot]) {
-        let speakers: Vec<String> = said.iter().map(|one| one.by.clone()).collect();
+        // What a step says in an agent's name is no doing of the agent's (`studio::done::there`).
+        let itself = said.iter().filter(|one| !one.through);
+        let speakers: Vec<String> = itself.map(|one| one.by.clone()).collect();
         let speakers: Vec<&str> = speakers.iter().map(String::as_str).collect();
         for one in said {
             one.unshown = self.unshown_on(card, slots, (&one.names(), &one.writer), &speakers).await;

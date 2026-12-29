@@ -11,6 +11,7 @@ use kernel::Principal;
 use serde_json::{Map, Value, json};
 use studio::{Changes, PARENT};
 
+use crate::plan::{plan, step as step_of};
 use crate::{Rig, ada, own};
 
 const HIDDEN: [&str; 2] = ["helper", "walls"];
@@ -323,6 +324,102 @@ async fn a_card_given_by_somebody_to_an_agent_they_are_not_shown_says_of_it_what
         let line = lines.iter().find(|line| line.seq == said).unwrap();
         assert_eq!(line.data["as_said"]["agents"], json!([]), "{name}");
         assert!(line.data[PARENT].is_null());
+    }
+}
+
+/// The ways somebody has a card's history say that an agent did something there: a step of a blueprint they run that
+/// moves it as the agent decided, that says a round worked it, or that asks something as the agent; and a round said by
+/// hand, with no blueprint.
+const FORGED: [&str; 4] = ["decided", "worked", "asked", "by hand"];
+
+/// Has the history of `card` say so of the agent `name`, one way of [`FORGED`], as `by`.
+async fn forged(rig: &Rig, (way, card): (&str, &str), name: &str, by: &Principal) {
+    let agent = format!("agent:{name}");
+    let step = match way {
+        "decided" => step_of(
+            "it",
+            "board.move",
+            json!({ "id": card, "to": "review", "decided": agent, "note": "Dug." }),
+        ),
+        "worked" => step_of(
+            "it",
+            "emit",
+            json!({ "topic": "card.worked", "card": card, "project": "yard", "agent": name }),
+        ),
+        "asked" => step_of("it", "record.ask", json!({ "id": card, "says": "Is it dug?", "asker": agent })),
+        _ => {
+            let said = json!({ "card": card, "project": "yard", "agent": name });
+            let source = kernel::Source::actor(by.actor());
+            rig.journal.of(Some("yard")).emit("card.planned", source, said).await.unwrap();
+            return;
+        }
+    };
+    let plan = plan(&format!("{way}-{name}-{}", by.id), &[], vec![step], json!({}));
+    let request =
+        runner::Apply { project: Some("yard".into()), ..runner::Apply::new(plan.named(), by.clone()) };
+    rig.planned.add(plan);
+    let run = rig.engine.apply(request).await.unwrap().run.unwrap();
+    let run = crate::soon("the run to finish", rig.engine.wait_run(&run)).await.unwrap();
+    assert_eq!(run.status, runner::RunStatus::Ok, "{way}, {name}: {run:?}");
+}
+
+#[tokio::test]
+async fn nobody_puts_an_agent_they_are_not_shown_on_a_card_by_having_its_history_say_that_it_did_something() {
+    let (rig, hazel) = played().await;
+    // The yard's board keeps what a round says of its agents as history, as the board that ships does.
+    let board = rig.studio.collections.get("yard", "board").await.unwrap();
+    let mut spec = studio::collections::Spec::of(board.fields.clone(), board.views.clone(), board.store);
+    (spec.model, spec.takes, spec.history) =
+        (board.model.clone(), board.takes.clone(), board.history.clone());
+    spec.history.extend(kernel::worded::rules(&json!(["card.worked", "card.planned"])).unwrap());
+    rig.studio.collections.ensure("yard", "board", spec, None, &ada()).await.unwrap();
+    // Every way is said, and not the first alone.
+    let mut wrong: Vec<String> = Vec::new();
+    for way in FORGED {
+        for name in [NOBODY, "helper", "walls"] {
+            let id = made(&rig, Place::Card, &format!("{way}-{name}")).await;
+            let at = (Place::Card, id.as_str());
+            forged(&rig, (way, &id), name, &hazel).await;
+            let words = format!("@{name} who has the till?");
+            let asks = rig.studio.records.reply(&id, &words, None, &hazel, None).await.unwrap().1;
+            heard(&rig, at).await;
+            let none = json!({ "said": [], "in it": 0, "boxed": 0, "turns": 0, "kept": 0 });
+            let named = came(&rig, at, name).await;
+            if named != none {
+                wrong.push(format!("{way}, {name} named: {named}"));
+            }
+            // Nor does an edit of what named it say that there is one.
+            let comments = topics::comments::Comments::new(rig.journal.clone(), rig.studio.clone());
+            let edit = topics::comments::Asked { body: Some("Who?".into()), ..Default::default() };
+            comments.change(&id, asks, edit, &hazel).await.unwrap();
+            let lines = rig.studio.record_history(&id).await.unwrap();
+            let line = lines.iter().find(|line| line.seq == asks).unwrap();
+            if line.data["as_said"]["agents"] != json!([]) {
+                wrong.push(format!("{way}, {name} in an edited comment: {}", line.data));
+            }
+            // The history does say it: that is what is read, and counts for nothing.
+            let said = lines.iter().filter(|line| line.seq != asks).any(|line| {
+                ["agent", "decided"].iter().any(|key| {
+                    line.data[*key].as_str().is_some_and(|said| said.trim_start_matches("agent:") == name)
+                })
+            });
+            assert!(said || way == "asked", "{way}: {lines:?}");
+            if name != NOBODY {
+                let seen = rig.agents.seen_on(name, &id, &lines, &hazel).await.unwrap();
+                if seen != agents::seenon::Seen::Nobody {
+                    wrong.push(format!("{way}, {name} read on the card: {seen:?}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    // Said on the leave of somebody who is shown it, as a fleet says it of its own, it is on the card for who reads that.
+    for way in FORGED {
+        let id = made(&rig, Place::Card, &format!("{way}-rightly")).await;
+        forged(&rig, (way, &id), "helper", &ada()).await;
+        let lines = rig.studio.record_history(&id).await.unwrap();
+        let seen = rig.agents.seen_on("helper", &id, &lines, &hazel).await.unwrap();
+        assert_eq!(seen, agents::seenon::Seen::Here, "{way}");
     }
 }
 

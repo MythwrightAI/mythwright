@@ -699,6 +699,11 @@ gives nothing in a project not opened.
   did something there or that somebody who is shown it put there
   (`studio::done::there`). The box of an agent from outside asks the same
   (`talk::commented`, `Comment::writer` and `there`).
+- **A name in a history is not the agent's doing**, unless the journal's actor
+  is the agent and no step said it. A step's `decided`, a question it asks in
+  an agent's name, and a round said to be worked (`card.worked`, which anybody
+  with `emit` may say) put the agent there as whoever said it, for a step as
+  whoever it runs as.
 - **A refusal names no project** (`Agents::may_be_asked`): what the agent opens
   beyond its asker is "projects you do not open". On a card, what it holds is
   named only to somebody who is shown it.

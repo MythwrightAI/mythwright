@@ -201,6 +201,79 @@ async fn a_card_somebody_gives_to_an_agent_they_are_not_shown_reads_as_one_given
     }
 }
 
+/// A blueprint of Grace's own that has a card's history say that an agent did something there: it moves the card as the
+/// agent decided, or says that a round of it was worked by the agent.
+const FORGES: &str = r#"
+var meta = {
+  name: "forges",
+  description: "Says on a card that an agent did something there.",
+  does: ["board.move"],
+  holds: ["board", "emit"],
+  takes: [
+    { name: "card", kind: "text", default: "", sentence: "The card it is said of." },
+    { name: "way", kind: "text", default: "", sentence: "What the agent is said to have done." },
+    { name: "whose", kind: "text", default: "", sentence: "The agent, by name." },
+  ],
+  ends: ["said"],
+};
+function next(view) {
+  var done = (view.done || [])[0];
+  if (done && done.status !== "in hand") return { end: "said", said: { status: done.status } };
+  var about = view.about;
+  if (about.way === "decided") {
+    return { do: [{ key: "it", do: "board.move", with: { id: about.card, to: "review", decided: "agent:" + about.whose } }] };
+  }
+  return { do: [{ key: "it", do: "emit", with: { topic: "card.worked", card: about.card, project: "a", agent: about.whose } }] };
+}
+"#;
+
+#[tokio::test]
+async fn nobody_learns_of_a_hidden_agent_by_having_a_cards_history_say_that_it_did_something_there() {
+    let (rig, grace) = played("api-forgedhidden").await;
+    let loads = json!({ "source": FORGES, "file": "forges.js", "project": "a" });
+    asks(&rig, &grace, Method::POST, "/api/blueprints", Some(loads)).await;
+    // By a step of her own blueprint, two ways; and said by hand, with no blueprint.
+    for way in ["decided", "worked", "by hand"] {
+        let mut missing: Option<(usize, Vec<Value>)> = None;
+        for name in [NOBODY, "hewer", "walls"] {
+            let id = card(&rig, "Cut the stone").await;
+            if way == "by hand" {
+                let said = json!({ "card": id, "project": "a", "agent": name });
+                asks(&rig, &grace, Method::POST, "/api/emit/card.planned", Some(said)).await;
+            } else {
+                let params = json!({ "card": id, "way": way, "whose": name });
+                let applies = json!({
+                    "blueprint": "forges", "project": "a", "key": format!("{way}-{name}"), "params": params, "wait": true,
+                });
+                let applied = asks(&rig, &grace, Method::POST, "/api/apply", Some(applies)).await;
+                assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+            }
+            let comments = format!("/api/records/{id}/comments");
+            let named = json!({ "body": format!("@{name} who has the chisel?") });
+            asks(&rig, &grace, Method::POST, &comments, Some(named)).await;
+            heard(&rig, &comments).await;
+            // Its history says the name as often as one nobody has: nothing is said back of it.
+            let path = format!("/api/records/{id}/history");
+            let history = asks(&rig, &grace, Method::GET, &path, None).await.to_string();
+            let topic = match way {
+                "decided" => "board.item.moved",
+                "worked" => "card.worked",
+                _ => "card.planned",
+            };
+            assert!(history.contains(topic), "{way}: the history says it: {history}");
+            let times = history.matches(name).count();
+            let mut read = Vec::new();
+            for what in ["members", "path", "asks", "talking", "cost"] {
+                let path = format!("/api/board/items/{id}/{what}");
+                read.push(alike(&asks(&rig, &grace, Method::GET, &path, None).await, &id, name));
+            }
+            let (said, reads) = missing.get_or_insert_with(|| (times, read.clone()));
+            assert_eq!(times, *said, "{way}, {name}: {history}");
+            assert_eq!(read, *reads, "{way}, {name}");
+        }
+    }
+}
+
 /// What `reader` is shown of `actor` among the Members of a card.
 async fn member(rig: &Rig, reader: &str, card: &str, actor: &str) -> Value {
     let path = format!("/api/board/items/{card}/members");
