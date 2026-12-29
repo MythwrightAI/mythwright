@@ -20,10 +20,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// Flags that are followed by a value. Anything else starting with `--` is
-/// a switch.
+/// a switch. What one command takes otherwise is in `BY_COMMAND`.
 const TAKES_VALUE: &[&str] = &[
     "url",
     "config",
+    // A project begun from a brief, its interview, and its git history.
+    "brief",
+    "blueprint",
+    "branch",
+    // Extra rounds on a board move, a code block time limit, and the words across every page.
+    "give",
+    "seconds",
+    "banner",
     // The factory's settings of its counts: the folders a build makes, how long a count is fresh, the floor between
     // two (`storage counting --built target,dist --fresh 60 --floor 60`).
     "built",
@@ -50,6 +58,8 @@ const TAKES_VALUE: &[&str] = &[
     "then",
     // Why a card moved to its board's last column was closed, and the card it duplicates (`board move --closed-as`).
     "closed-as",
+    // The commit of a card's branch that was looked at (`board approve --seen`, `board move --seen`).
+    "seen",
     // A line in the syntax of issue trackers' search a board's cards are held to (`board <project> --query`).
     "query",
     // A window of a table's rows: how it is sorted, words searched for, the fields each row is handed with, and what
@@ -156,6 +166,8 @@ const TAKES_VALUE: &[&str] = &[
     "path",
     "without",
     "project",
+    "app",
+    "card",
     "environment",
     "workspace",
     "reach",
@@ -296,6 +308,31 @@ const TAKES_VALUE: &[&str] = &[
     "when",
 ];
 
+/// The flags one command takes otherwise than `TAKES_VALUE` says of every
+/// other: the command by each of its words, the flag, and whether it is
+/// followed by a value there.
+const BY_COMMAND: &[(&[&str], &str, bool)] = &[
+    // Storage takes a duration (`storage counting --fresh 60`), and a provider's models are asked for afresh.
+    (&["package", "packages", "extension", "extensions"], "fresh", false),
+    // A saved request says its check (`api save --check`), and an install only looks.
+    (&["install"], "check", false),
+    // A kind of notice turned on, or taken away (`inbox kind <kind> --on`, `--remove`), beside the words a comment is
+    // on (`record comment --on <quote>`) and a folder removed (`project outline --remove <path>`).
+    (&["inbox"], "on", false),
+    (&["inbox"], "remove", false),
+    // The version a device links in, and the link a window opens at, beside a link printed (`open --link`).
+    (&["device", "devices"], "link", true),
+    (&["desktop"], "link", true),
+];
+
+/// Whether `--name` is followed by a value after the command `command`.
+fn takes_value(command: Option<&str>, name: &str) -> bool {
+    BY_COMMAND
+        .iter()
+        .find(|(commands, flag, _)| *flag == name && command.is_some_and(|word| commands.contains(&word)))
+        .map_or_else(|| TAKES_VALUE.contains(&name), |(_, _, valued)| *valued)
+}
+
 /// The flags every command takes: which daemon, as whom, how it is said,
 /// and how many threads this program works on. They are read before the
 /// command is (`Client::new`, `serve::workers`), or by the commands that
@@ -348,14 +385,7 @@ impl Args {
             };
             let value = match inline {
                 Some(value) => Some(value),
-                // Storage takes a duration. A provider model query takes a switch.
-                None if name == "fresh"
-                    && matches!(args.word(0), Some("package" | "packages" | "extension" | "extensions")) =>
-                {
-                    None
-                }
-                None if name == "check" && args.word(0) == Some("install") => None,
-                None if TAKES_VALUE.contains(&name) => {
+                None if takes_value(args.word(0), name) => {
                     Some(raw.next().ok_or_else(|| format!("`--{name}` needs a value"))?)
                 }
                 None => None,

@@ -2,7 +2,7 @@
 //! Stages tab says it (`now` of `GET /api/board/items/{id}/path`): each
 //! agent's turn on it that is not over, waiting in that agent's queue
 //! (with how many of the agent's turns are ahead of it) or in hand (since
-//! when, and the last thing it reported); and whoever it is given to, with
+//! when, and the last thing it reported); and whoever still holds it, with
 //! the last thing they said on it, which is all there is to say of
 //! somebody outside the factory's turns (an agent the factory does not
 //! start, or a person).
@@ -36,6 +36,26 @@ const AT_ONCE: usize = 2000;
 /// with them, by what its file is called (`journal::Logs::let_go_before`).
 pub fn log_of(turn: &str) -> String {
     format!("turn.{turn}")
+}
+
+/// Leaving Doing ends possession even though the assignment stays for
+/// a send-back. A return to Doing or a new assignment puts it in hand again.
+fn handed_back(lines: &[Line]) -> bool {
+    for line in lines.iter().rev() {
+        match line.topic.as_str() {
+            "board.item.moved" if line.data["to"] == "doing" => return false,
+            "board.item.moved" if line.data["from"] == "doing" => return true,
+            "board.item.updated"
+                if line.data["changed"]
+                    .as_array()
+                    .is_some_and(|fields| fields.iter().any(|f| f == "assignee")) =>
+            {
+                return false;
+            }
+            _ => {}
+        }
+    }
+    false
 }
 
 /// The last thing said on a card by `actor` at or after `since`, from its
@@ -118,22 +138,25 @@ impl Agents {
 
     /// What is being done with the card `card` now: its turns not over,
     /// of `turns` (the card's, as `by` is shown them), in hand first, and
-    /// whoever it is given to (`assignee`, an actor), each with the last
-    /// thing they reported or said on it, read from `lines`, its history.
+    /// whoever still holds it (`assignee`, an actor), each with the last
+    /// thing they reported or said on it, read from `lines`, its history. Of
+    /// an agent `by` is not shown, only what it said there (`crate::seenon`).
     pub(crate) async fn now_on(
         &self,
         card: &str,
         turns: &[(String, TurnInfo)],
         lines: &[Line],
-        assignee: &str,
+        (assignee, by): (&str, &Principal),
     ) -> Result<Value> {
+        let hidden = self.hidden_from(by).await?;
         let mut going = Vec::new();
         for (thread, turn) in turns.iter().filter(|(_, turn)| !turn.is_finished()) {
             let waiting = turn.status == "queued";
             let since = if waiting { turn.created } else { turn.started.unwrap_or(turn.created) };
             let ahead = if waiting { self.ahead_of(&turn.slot, turn.nth()).await? } else { 0 };
             // Words of a channel kept from whoever reads are none of theirs.
-            let printed = if waiting || turn.kept_from { None } else { self.printed_last(&turn.id) };
+            let unread = waiting || turn.kept_from || hidden.turn(turn);
+            let printed = if unread { None } else { self.printed_last(&turn.id) };
             let said = said_by(lines, &format!("agent:{}", turn.slot), since);
             going.push(json!({
                 "turn": turn.id,
@@ -146,7 +169,7 @@ impl Agents {
             }));
         }
         going.sort_by_key(|one| one["waiting"].as_bool());
-        let holder = match assignee.is_empty() {
+        let holder = match assignee.is_empty() || handed_back(lines) {
             true => Value::Null,
             false => {
                 let source = kernel::Source::actor(assignee.to_string());
@@ -161,7 +184,7 @@ impl Agents {
     /// `after`: what its program printed as it worked, as `by` may read
     /// it. Whoever may read the card reads the logs of its turns, as they
     /// read what the turns cost, but for one of a channel kept to its
-    /// members they do not read.
+    /// members they do not read, and one of an agent they are not shown.
     pub async fn turn_log(&self, card: &str, turn: &str, after: u64, by: &Principal) -> Result<Vec<LogLine>> {
         by.require("board:read")?;
         let studio = &self.inner.studio;
@@ -176,6 +199,13 @@ impl Agents {
         if found.kept_from {
             return Err(Error::denied(format!(
                 "the turn `{turn}` is of a channel kept to its members, and what its program printed is theirs to read"
+            )));
+        }
+        if self.hidden_from(by).await?.turn(found) {
+            return Err(Error::denied(format!(
+                "what the program of `{}` printed is read by whoever opens the project it is of: what it said on \
+                 {card} is there",
+                found.slot
             )));
         }
         Ok(self.logs().map(|logs| logs.read(RUNS, &log_of(turn), after, AT_ONCE)).unwrap_or_default())

@@ -113,6 +113,14 @@ pub fn events() -> Vec<EventSpec> {
         )
         .open(),
         EventSpec::new(
+            "pool.released",
+            "An instance gives back a place, or withdraws a request still waiting for one.",
+        )
+        .field("pool", String, "what the pool is called")
+        .maybe("as", String, "the name holding the place, empty for the instance itself")
+        .maybe("about", String, "what the request was about")
+        .maybe("withdraw", String, "the name whose queued request alone is withdrawn, keeping any grant"),
+        EventSpec::new(
             "pool.refused",
             "A pool turned down an ask by a name another instance had asked for first, and holds or queues it for \
              that one (`std/pool`, card 1645). Said to whoever asked, naming whose the name is: it is not kept as \

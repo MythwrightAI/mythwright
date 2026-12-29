@@ -523,11 +523,8 @@ async fn a_card_whose_place_cannot_be_made_is_not_worked_in_the_projects_own_fol
         })
         .await;
     let body = told.data["body"].as_str().unwrap();
-    assert!(
-        body.contains(&format!("{id} was not worked: its place .lanes/{id} could not be made")),
-        "{body}"
-    );
-    assert!(body.contains("already exists"), "what git said of it: {body}");
+    assert!(body.contains(&format!("{id} was not worked: `.lanes/{id}` is a file")), "{body}");
+    assert!(body.contains("Take away what is there, and the factory makes the folder"), "{body}");
     assert!(body.contains("Put that right and move the card to ready again"), "{body}");
     // Nobody was asked to work where the project's own files are, and
     // nothing was left among them.

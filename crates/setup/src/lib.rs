@@ -13,6 +13,7 @@
 //! (`api::usual`, `api::byhand`).
 
 pub mod begun;
+pub mod borrowed;
 pub mod byhand;
 pub mod events;
 pub mod examples;

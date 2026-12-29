@@ -35,6 +35,7 @@ use std::process::{Child, Command, ExitCode, Stdio};
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
+use xtask::again::{self, Passed};
 use xtask::clock::{self, Line, Took};
 use xtask::sharing::{self, Room};
 
@@ -50,6 +51,35 @@ pub const WHOLE_PRODUCT: &[&str] = &["api", "cli"];
 const PROBLEM: &str = "::problem ";
 /// And before what it says of how long the tests took.
 const TIMED: &str = "::timed ";
+/// Before a test that passed the second time, and before each line of what
+/// was said as it failed the first.
+const PASSED_AGAIN: &str = "::again ";
+const SAID_FIRST: &str = "::first ";
+/// What the runner is told, before the programs, where a test that failed is
+/// to be run once more.
+const TRY_AGAIN: &str = "--again";
+
+/// The tests that passed the second time in this run of the gates; not there
+/// where none is given a second try, which is every check but a nightly's.
+static AGAIN: OnceLock<Mutex<Passed>> = OnceLock::new();
+
+/// From here on, tests that fail are run once more (`xtask::again`).
+pub fn try_again() {
+    AGAIN.get_or_init(Mutex::default);
+}
+
+/// Every test that has passed the second time so far.
+pub fn passed_again() -> Passed {
+    AGAIN.get().map(|kept| kept.lock().expect("what passed again").clone()).unwrap_or_default()
+}
+
+fn keep_again(passed: Passed) {
+    if let Some(kept) = AGAIN.get() {
+        let mut kept = kept.lock().expect("what passed again");
+        kept.tests.extend(passed.tests);
+        kept.said.extend(passed.said);
+    }
+}
 
 /// A test program that was built: whose it is, and where.
 #[derive(Clone)]
@@ -270,6 +300,29 @@ fn run(job: &Job, threads: usize, played_to: &Path, root: &Path) -> Result<Ran, 
     follow(child)
 }
 
+/// Runs the tests of a job that failed once more, by name, where a second try
+/// is given, and says what is still wrong: nothing, where each passed.
+/// `None` where nothing was tried again, and what the job came to stands.
+fn once_more(job: &Job, first: &Ran, threads: usize, played_to: &Path, root: &Path) -> Option<Vec<String>> {
+    AGAIN.get()?;
+    let tests = again::failed(&first.lines)?;
+    let second = Job { program: job.program, tests: tests.len(), only: Some(tests.clone()), listed: None };
+    let ran = run(&second, threads, played_to, root).ok()?;
+    let (passed, failed) = again::tried(&tests, ran.ok, &ran.lines);
+    if !passed.is_empty() {
+        keep_again(Passed {
+            tests: passed.iter().map(|test| format!("{} {test}", job.program.krate)).collect(),
+            said: failures(&first.text()),
+        });
+    }
+    if failed.is_empty() {
+        return Some(Vec::new());
+    }
+    let mut wrong = vec![format!("run once more by name, these failed again: {}", failed.join(", "))];
+    wrong.extend(failures(&ran.text()));
+    Some(wrong)
+}
+
 /// Runs every test of `programs`, as many processes side by side as there
 /// are processors for, and keeps how long each test took for `cargo xtask
 /// timings`. Every program is run whatever another came to, so that one
@@ -313,6 +366,17 @@ pub fn run_all(repo: &Repo, programs: &[Program]) -> Outcome {
     });
     let done = done.into_inner().expect("the jobs that are done");
     let played = repo.played();
+    // Once everything else is over, so that a test that failed for want of
+    // room has it. Nothing is tried again but where a nightly is checked.
+    let tried: Vec<Option<Vec<String>>> = jobs
+        .iter()
+        .zip(&done)
+        .map(|(job, done)| match done.as_ref().map(|done| &done.ran) {
+            Some(Ok(ran)) if !ran.ok => once_more(job, ran, threads, &played_to, &repo.root),
+            _ => None,
+        })
+        .collect();
+    let _ = std::fs::remove_file(&played_to);
 
     let mut problems = Vec::new();
     let mut count = 0;
@@ -321,11 +385,14 @@ pub fn run_all(repo: &Repo, programs: &[Program]) -> Outcome {
         let of_it = || jobs.iter().zip(&done).filter(|(job, _)| std::ptr::eq(job.program, program));
         let mut tests: Vec<Took> = Vec::new();
         let mut wrong = Vec::new();
-        for (_, done) in of_it() {
+        for ((job, done), tried) in jobs.iter().zip(&done).zip(&tried) {
+            if !std::ptr::eq(job.program, program) {
+                continue;
+            }
             match done.as_ref().map(|done| &done.ran) {
                 Some(Ok(ran)) => {
                     if !ran.ok {
-                        wrong.extend(failures(&ran.text()));
+                        wrong.extend(tried.clone().unwrap_or_else(|| failures(&ran.text())));
                     }
                     tests.extend(clock::runs(&ran.lines, threads).into_iter().flat_map(|run| run.tests));
                 }
@@ -379,6 +446,13 @@ pub fn run_all(repo: &Repo, programs: &[Program]) -> Outcome {
 /// folder and path, it runs them and says what came of it in lines the gate
 /// reads (`heard`).
 pub fn inside(repo: &Repo, args: &[String]) -> ExitCode {
+    let args = match args.split_first() {
+        Some((first, rest)) if first == TRY_AGAIN => {
+            try_again();
+            rest
+        }
+        _ => args,
+    };
     let programs: Vec<Program> = args
         .as_chunks::<3>()
         .0
@@ -393,6 +467,13 @@ pub fn inside(repo: &Repo, args: &[String]) -> ExitCode {
     for problem in &outcome.problems {
         println!("{PROBLEM}{problem}");
     }
+    let again = passed_again();
+    for test in &again.tests {
+        println!("{PASSED_AGAIN}{test}");
+    }
+    for line in &again.said {
+        println!("{SAID_FIRST}{line}");
+    }
     println!("{TIMED}{}", outcome.timed);
     if outcome.problems.is_empty() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
 }
@@ -400,16 +481,19 @@ pub fn inside(repo: &Repo, args: &[String]) -> ExitCode {
 /// What the runner is told, to run `programs` as a command of its own.
 pub fn asked(programs: &[Program]) -> Vec<String> {
     let mut asked = vec!["run-tests".to_string()];
+    asked.extend(AGAIN.get().map(|_| TRY_AGAIN.to_string()));
     for program in programs {
         asked.extend([program.krate.clone(), program.dir.display().to_string(), program.path.clone()]);
     }
     asked
 }
 
-/// What a runner that was a command of its own said came of it.
+/// What a runner that was a command of its own said came of it. The tests it
+/// says passed the second time are kept with this process's own.
 pub fn heard(ran: &Ran) -> Outcome {
     let said = |before: &str| -> Vec<String> {
         ran.lines.iter().filter_map(|(_, line)| line.strip_prefix(before)).map(str::to_string).collect()
     };
+    keep_again(Passed { tests: said(PASSED_AGAIN), said: said(SAID_FIRST) });
     Outcome { problems: said(PROBLEM), timed: said(TIMED).pop().unwrap_or_else(|| "no tests".into()) }
 }

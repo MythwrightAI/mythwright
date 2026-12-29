@@ -267,6 +267,15 @@ fn only_what_removes_a_comments_words_reads_where_a_removal_keeps_them_and_a_cop
         }
     }
     naming.sort();
-    // Written by the one, read by the other, and kept whole by a copy of the factory, which reads nothing of it.
-    assert_eq!(naming, ["folders/src/studio_copy.rs", "served/src/removed.rs", "topics/src/comments.rs"]);
+    // Written by the one, read by the other, and kept whole by a copy of the factory, which reads nothing of it. A
+    // change of a project's id names it for the project it says alone, and reads no words either.
+    assert_eq!(
+        naming,
+        [
+            "folders/src/renamed/kept.rs",
+            "folders/src/studio_copy.rs",
+            "served/src/removed.rs",
+            "topics/src/comments.rs"
+        ]
+    );
 }

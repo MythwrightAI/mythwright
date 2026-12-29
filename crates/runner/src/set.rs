@@ -99,6 +99,7 @@ pub(crate) struct Conductors {
     /// How many instances the conductors have taken up since they were
     /// made ([`Engine::how_far`]).
     pub taken: AtomicUsize,
+    pub restricted: OnceLock<crate::reach::Notice>,
     /// What a wait that names an operation does between taking where every
     /// journal stands and looking, for a program run to be tested
     /// ([`crate::AtBound`]).
@@ -563,6 +564,19 @@ impl Engine {
         let made = self.front().beside(project, was.inner.own.clone()).await?;
         made.stand(standing::STARTING);
         set.beside.write().expect("conductors lock").insert(project.to_string(), made.clone());
-        made.resume_own().await
+        // Never let a caller through to half a conductor. A retry replaces it
+        // only once everything it managed to start has been halted.
+        match made.take_up().await {
+            Ok(count) => {
+                made.stand(standing::UP);
+                Ok(count)
+            }
+            Err(error) => {
+                made.halt_own();
+                self.halted_one(project).await;
+                made.stand(was.stands());
+                Err(error)
+            }
+        }
     }
 }

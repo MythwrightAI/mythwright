@@ -12,7 +12,8 @@
     "Every price matches.",
     "The cart is right."
   ],
-  "cost_usd": 0.05,
+  "cost_usd": null,
+  "cost_total_usd": 0.05,
   "input_tokens": 40,
   "output_tokens": 11,
   "failure": null,

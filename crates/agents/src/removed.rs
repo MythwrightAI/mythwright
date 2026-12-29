@@ -8,7 +8,8 @@
 //! **Who may.** A person, who holds what changing agents takes and what
 //! managing the factory takes (`agents:write`, `admin`): it cannot be put
 //! back. Never an agent, whatever it holds, its own credential included,
-//! and nothing the daemon does by itself.
+//! and nothing the daemon does by itself. One from outside is taken away
+//! only by whoever opens its project (`crate::external::may_change`).
 //!
 //! **What is in the way**, each said in a sentence that says what to do:
 //!
@@ -92,19 +93,22 @@ impl Agents {
             )));
         }
         by.require("admin")?;
-        self.taken_away(name, by, engine, look).await
+        self.taken_away(name, by, engine, look, true).await
     }
 
-    /// The same, asked of nobody: for what takes an agent away with
-    /// something it was part of (a project deleted for good, `forgotten`),
-    /// once whoever asked for that was held to what it takes.
+    /// The same, asked of nobody but, where `held` says so, whether `by`
+    /// opens the project of an agent from outside: for what takes an agent
+    /// away with something it was part of (a project deleted for good,
+    /// `forgotten`), once whoever asked for that was held to what it takes.
     pub(crate) async fn taken_away(
         &self,
         name: &str,
         by: &Principal,
         engine: &Engine,
         look: bool,
+        held: bool,
     ) -> Result<Removed> {
+        let may = |slot: &Slot| if held { crate::external::may_change(slot, by) } else { Ok(()) };
         let brought = self.brought_by(&kernel::text::slug(name), engine).await?;
         // One added by hand is taken away with its own text, which is
         // stopped first, as somebody would stop it: once nothing is in
@@ -113,6 +117,7 @@ impl Agents {
             && !look
         {
             let slot = self.slot(name).await?;
+            may(&slot)?;
             if let Some(why) = self.in_hand_of(&slot).await? {
                 return Err(Error::conflict(why));
             }
@@ -122,6 +127,7 @@ impl Agents {
         // is asked of it, and nobody is called it, in between.
         let _held = self.inner.choosing.lock().await;
         let slot = self.slot(name).await?;
+        may(&slot)?;
         let actor = slot.principal().actor();
         let refused = match self.held_by(&slot, &brought) {
             Some(why) => Some(why),
@@ -179,6 +185,10 @@ impl Agents {
         let member = actor.clone();
         let wrote = self.inner.journal.write(move |writing| {
             let within = writing.transaction();
+            studio::projects::local::end(writing, &gone)?;
+            // A local request may never inherit a departed identity, even
+            // when the project's own journal keeps the removal event.
+            writing.keep("agent.local.names", &gone, &serde_json::Value::Null)?;
             within.execute("DELETE FROM slots WHERE name = ?1", [&gone])?;
             // Each conversation its program remembered: the name, a `/`
             // and the conversation, and a name has no `/` in it.
@@ -239,6 +249,7 @@ impl Agents {
                 slot.name
             ));
         }
+        self.forget_laid(&slot.name, None);
         removed.removed = true;
         Ok(removed)
     }

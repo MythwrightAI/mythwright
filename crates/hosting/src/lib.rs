@@ -22,6 +22,7 @@ pub mod machine;
 pub mod measured;
 pub mod memory;
 pub mod named;
+pub mod opened;
 pub mod outlives;
 pub mod owned;
 pub mod placed;
@@ -48,6 +49,7 @@ pub mod unsaid;
 mod waited;
 pub mod wall;
 mod watch;
+mod without;
 pub mod wrapped;
 
 use std::collections::HashMap;
@@ -347,6 +349,13 @@ impl Hosting {
 
     pub(crate) fn run_dir(&self) -> PathBuf {
         self.inner.run_dir.clone()
+    }
+
+    /// Where the wall of what is started as `tag` leaves its mark
+    /// ([`Shown::marks`]): beside the files of what runs here. An agent's
+    /// is its slot's name, since it has one turn in hand at a time.
+    pub fn wall_mark(&self, tag: &str) -> PathBuf {
+        self.run_dir().join("walls").join(tag.replace(['/', '\\', ':'], "_"))
     }
 
     /// This device's file notifications, for anything else that follows a

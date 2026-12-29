@@ -13,6 +13,8 @@
 //! it always was. A kept one is there for whoever reads it, and for
 //! everybody else it answers in the words a channel that does not exist
 //! answers in: being told that one is there is reading that it is.
+//! [`Channels::may_be_told`] is no door to reading: it is leave for the
+//! factory's bot to tell an agent something there, asked for it.
 //!
 //! **The reader.** What a door gives is a [`Reader`], leave for that
 //! channel, and nothing of a channel is handed out without one: a
@@ -264,15 +266,48 @@ impl Channel {
 }
 
 /// Whether `channel` is there for `by` by the workspace it is the own of, where `own` says which
-/// (`Channels::own_opened`).
+/// (`Channels::own_opened`). One of no project and no workspace is there for whoever opens everything, as what is said
+/// of it is told (`journal::Placed`).
 fn own_there(channel: &Channel, by: &Principal, own: Option<&HashMap<String, String>>) -> bool {
     if by.opens.every() || channel.conversation {
         return true;
     }
-    match own.and_then(|own| own.get(&channel.id)) {
+    let Some(own) = own else { return true };
+    match own.get(&channel.id) {
         Some(workspace) => by.opens.workspace_opened(workspace),
-        None => true,
+        None => channel.project.is_some(),
     }
+}
+
+/// Where every channel is, as the tables say: for who is told what is said of it (`journal::Journal::whose`). The
+/// journal follows it from here by what is said of each.
+async fn placed(journal: &Journal) -> Result<Vec<(String, journal::Placed)>> {
+    let read = |connection: &mut rusqlite::Connection| -> rusqlite::Result<Vec<(String, journal::Placed)>> {
+        // Nothing keeps workspaces where this crate is used alone, or before they are first opened.
+        let own = match own_of(connection)? {
+            true => "(SELECT workspace FROM workspace_channels WHERE channel = c.id)",
+            false => "NULL",
+        };
+        let asked =
+            format!("SELECT c.id, c.name, nullif(c.project, ''), {own}, c.conversation FROM channels c");
+        let mut statement = connection.prepare(&asked)?;
+        let rows = statement.query_map([], |row| {
+            let (name, project, workspace) = (row.get(1)?, row.get(2)?, row.get(3)?);
+            Ok((row.get(0)?, journal::Placed { name, project, workspace, conversation: row.get(4)? }))
+        })?;
+        rows.collect()
+    };
+    journal.db().call(read).await
+}
+
+/// Whether there are workspaces to own channels.
+fn own_of(connection: &rusqlite::Connection) -> rusqlite::Result<bool> {
+    let there: Option<String> = journal::optional(connection.query_row(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'workspace_channels'",
+        [],
+        |row| row.get(0),
+    ))?;
+    Ok(there.is_some())
 }
 
 /// Who is in each kept channel, by the channel's id.
@@ -358,6 +393,7 @@ impl Memory {
             })
             .await?;
         *memory.archived.write().expect("members lock") = archived.into_iter().collect();
+        journal.channels_are(placed(journal).await?);
         Ok(memory)
     }
 
@@ -591,6 +627,33 @@ impl Channels {
         Ok((Reader { of: Some(found.id.clone()), writes: true }, found))
     }
 
+    /// Leave for the factory's bot to say in `channel` what came of what
+    /// `agent` asked for in a turn of its own there (`told::asks`), as
+    /// things stand now: the agent is in it, opens its project, and it is
+    /// not archived. No scope of the channels' is asked, as none is of its
+    /// answer there ([`Channels::post_answer`]), nor that its turn is in
+    /// hand, which is over by then. So whoever asks for this hands the
+    /// agent nothing of the channel, and says there only the factory's words.
+    pub async fn may_be_told(&self, channel: &str, agent: &Principal) -> Result<Reader> {
+        let found = self.row(channel).await?;
+        let project = found.project.as_deref().filter(|project| !project.is_empty());
+        let opened = project.is_none_or(|project| agent.opens(project));
+        if !opened || !found.has(&agent.actor()) || !self.own_opened(&found, agent).await? {
+            return Err(missing(channel));
+        }
+        match found.archived {
+            Some(_) => Err(crate::archived::refused(&found)),
+            None => Ok(Reader { of: Some(found.id), writes: true }),
+        }
+    }
+
+    /// Whether `said` names the channel `channel`, which whoever asks
+    /// knows it by already: by its id or its name, or as it was said.
+    pub async fn is_called(&self, channel: &str, said: &str) -> bool {
+        let (channel, said) = (channel.trim_start_matches('#'), said.trim().trim_start_matches('#'));
+        said == channel || self.row(channel).await.is_ok_and(|row| said == row.id || said == row.name)
+    }
+
     /// Leave for `by` to be told that `channel` is there and who is in
     /// it, with no scope of the channels' asked first: for what asks a
     /// scope of its own and always went by that alone (taking a channel
@@ -793,12 +856,7 @@ impl Channels {
         }
         let read =
             |connection: &mut rusqlite::Connection| -> rusqlite::Result<Option<HashMap<String, String>>> {
-                let there: Option<String> = journal::optional(connection.query_row(
-                    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'workspace_channels'",
-                    [],
-                    |row| row.get(0),
-                ))?;
-                if there.is_none() {
+                if !own_of(connection)? {
                     return Ok(None);
                 }
                 let mut asked = connection.prepare("SELECT channel, workspace FROM workspace_channels")?;

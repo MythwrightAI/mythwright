@@ -195,3 +195,13 @@ fn a_version_2_transcript_pinned_as_bytes_is_read_by_the_hub_of_today() {
     assert_eq!(heard.from, known_keys(DEVICE_SEED).public);
     assert_eq!(heard.payload, b"may I come in", "the encapsulation key is taken off the front");
 }
+
+#[test]
+fn the_engine_and_owner_proofs_are_not_interchangeable() {
+    let (_, own) = installation("engine", DEVICE_SEED);
+    let (_, other) = installation("other-engine", DEVICE_SEED);
+    let nonce = "local-engine/one";
+    assert_eq!(own.proves_engine(nonce), other.proves_engine(nonce));
+    assert_ne!(own.proves_engine(nonce), other.proves(nonce));
+    assert_ne!(own.proves(nonce), other.proves_engine(nonce));
+}

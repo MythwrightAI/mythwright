@@ -7,6 +7,7 @@ mod given;
 mod granted;
 mod groups;
 mod handle;
+mod heldto;
 mod identity;
 mod issuers;
 mod keymap;

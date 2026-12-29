@@ -127,6 +127,19 @@ async fn play_launches(walled: bool, held: bool) {
                 .map(String::from),
         );
     }
+    // A build of the command line made where the agent works is started by a command its slot names, and is that
+    // command's: what a named `cargo test` starts is not asked about.
+    let (built, by_built) =
+        (daemon.dir.join("data/slots/tester/built"), daemon.dir.join("data/slots/tester/by"));
+    if walled {
+        std::fs::create_dir_all(built.parent().unwrap()).unwrap();
+        std::fs::copy(crate::BINARY, &built).unwrap();
+        let (built, by) = (built.to_str().unwrap(), by_built.to_str().unwrap());
+        words.extend(
+            ["run", "(", built, "measure", "probe", "--", STANDIN, "write", by, "built", ")"]
+                .map(String::from),
+        );
+    }
     words.extend(["say".into(), json!({"text":"finished"}).to_string()]);
     let manifest = format!(
         r#"extension: holder
@@ -169,6 +182,8 @@ agent:
             "tester",
             "--adapter",
             "holder",
+            "--model",
+            "basic",
             "--channel",
             "checks",
             "--permission",
@@ -200,6 +215,10 @@ agent:
         if hit.exists() {
             std::fs::remove_file(&hit).unwrap();
         }
+        assert_eq!(
+            std::fs::read_to_string(&by_built).unwrap_or_default(),
+            if walled { "built\n" } else { "" }
+        );
         if walled || !held {
             daemon.stop().await;
             return;
@@ -240,8 +259,13 @@ agent:
                 .await
                 .unwrap();
             let err = String::from_utf8_lossy(&output.stderr);
+            // It names the command, says what of the slot stands in the way, and where to ask.
+            let why = match args.iter().position(|word| *word == "--") {
+                Some(at) => format!("slot does not name `{}`", args[at + 1..].join(" ")),
+                None => format!("slot does not let you run `{} {}`", brand::CLI, args[0]),
+            };
             assert!(
-                !output.status.success() && err.contains("slot does not name") && err.contains("card"),
+                !output.status.success() && err.contains(&why) && err.contains("Ask a person on the card"),
                 "{args:?}: {err}"
             );
             assert!(!hit.exists());

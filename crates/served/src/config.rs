@@ -189,6 +189,27 @@ pub struct Config {
 }
 
 impl Config {
+    /// Children start in their own working folders. Resolve paths before
+    /// handing any on, even when the folder has yet to be made.
+    pub fn absolute_paths(&mut self) -> kernel::Result<()> {
+        for path in [
+            Some(&mut self.data_dir),
+            self.projects_dir.as_mut(),
+            self.ui_dir.as_mut(),
+            self.packages_dir.as_mut(),
+            self.registry.as_mut(),
+            self.from.as_mut(),
+            self.user_home.as_mut(),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            *path = std::path::absolute(&*path)
+                .map_err(|err| kernel::Error::from(err).context(path.display()))?;
+        }
+        Ok(())
+    }
+
     pub fn new(data_dir: impl Into<PathBuf>) -> Self {
         Self {
             data_dir: data_dir.into(),

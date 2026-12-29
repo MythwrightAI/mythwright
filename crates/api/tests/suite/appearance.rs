@@ -37,7 +37,10 @@ async fn how_what_somebody_reads_looks_is_theirs_wherever_they_sign_in_and_nobod
     let (mut to_mira, mut to_owner) = (Told::of(rig, &mira.token).await, Told::of(rig, &rig.token).await);
 
     // 1: nothing is kept for anybody yet.
-    assert_eq!(appearance(rig, &mira.token).await, json!({ "appearance": null, "nth": 0, "changed": null }));
+    assert_eq!(
+        appearance(rig, &mira.token).await,
+        json!({ "appearance": null, "back":{"first":25,"step":25,"ratio":2.0,"most":200}, "nth": 0, "changed": null })
+    );
 
     // 2: what is not a setting is refused in a sentence, and nothing is kept.
     for (body, says) in [
@@ -83,4 +86,32 @@ async fn how_what_somebody_reads_looks_is_theirs_wherever_they_sign_in_and_nobod
     to_mira.until("\"dark\"").await;
     reads_none("on what the owner is told", &to_owner.heard, &["largest", "\"dark\""]);
     reads_none("on what Mira is told", &to_mira.heard, &["smaller", "\"light\""]);
+}
+
+#[tokio::test]
+async fn channel_history_follows_the_reader_to_another_session_alone() {
+    let rig = &Rig::new().await;
+    let mira = person(rig, "Mira").await;
+    let elsewhere = signed_in(rig, "Mira").await;
+    let mut second = Told::of(rig, &elsewhere).await;
+    let mut owner = Told::of(rig, &rig.token).await;
+    let back = json!({"first":31,"step":70,"ratio":1.75,"most":150});
+    let kept = keeps(rig, &mira.token, json!({"back":back})).await;
+    assert_eq!(kept["back"], back);
+    second.until("\"ratio\":1.75").await;
+    assert_eq!(appearance(rig, &elsewhere).await, kept);
+    assert_eq!(appearance(rig, &rig.token).await["back"]["first"], 25);
+    let (status, _) = asked(
+        rig,
+        &rig.token,
+        Method::PUT,
+        "/api/appearance",
+        Some(json!({"account":mira.actor.trim_start_matches("user:"),"back":{"first":42}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    keeps(rig, &rig.token, json!({"back":{"first":42}})).await;
+    owner.until("\"first\":42").await;
+    reads_none("another reader's batches", &owner.heard, &["\"ratio\":1.75"]);
+    assert_eq!(appearance(rig, &mira.token).await, kept);
 }

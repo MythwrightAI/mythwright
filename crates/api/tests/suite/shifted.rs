@@ -88,7 +88,7 @@ async fn shop() -> (Rig, PathBuf) {
 /// What a project whose folder went to `to` comes to: its row says so, the
 /// old one is gone, its repository and the card in a lane (`lane`) are
 /// where they went, the channel said so once, its environment is as it
-/// was, a settings file changed there is applied, the card in the lane is
+/// was, a settings file changed there is heard, the card in the lane is
 /// passed and merged there, and another card is worked and merged there.
 async fn goes_on_at(rig: &Rig, was: &Path, to: &Path, lane: &str) {
     assert_eq!(path_of(rig).await, to);
@@ -107,7 +107,15 @@ async fn goes_on_at(rig: &Rig, was: &Path, to: &Path, lane: &str) {
     assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
     let before = rig.mark();
     std::fs::write(&file, text.replacen("count = 1\n", "count = 2\n", 1)).unwrap();
-    let applied = rig.event("settings.applied", |event| event.seq > before).await;
+    // Following cannot vouch for the team file's writer. The owner
+    // applies the change from its new place.
+    let refused =
+        rig.event("settings.refused", |event| event.seq > before && event.data["kind"] == "team").await;
+    let why = refused.data["why"].as_str().unwrap();
+    let command = format!("{} settings apply shop team", brand::CLI);
+    assert!(why.contains("agents:write") && why.contains(&command), "{why}");
+    rig.send("/api/projects/shop/settings/team/apply", json!({})).await;
+    let applied = rig.event("settings.applied", |event| event.seq > refused.seq).await;
     assert_eq!(applied.data["changed"], 1, "{}", applied.data);
 
     // The card that was in a lane is passed and merged where it is now.

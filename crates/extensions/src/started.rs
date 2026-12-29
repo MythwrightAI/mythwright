@@ -14,8 +14,27 @@ impl Extension {
     /// for every element of that list, the element being `item` in its
     /// arguments, and not at all for an empty one: so a list the slot says
     /// (`turn.commands`) can be put to a program one flag at a time.
-    pub(crate) fn turn_args(&self, turn: &Value) -> Vec<String> {
-        let at = scope("turn", turn.clone());
+    pub(crate) fn turn_args(&self, turn: &Value, log: &dyn Fn(&str)) -> Vec<String> {
+        let mut args = turn.clone();
+        let excluded = &self.wall.rule_excludes;
+        if !excluded.is_empty() && turn["permission"] != "full" {
+            for key in ["reads", "changes"] {
+                if let Some(paths) = args[key].as_array_mut() {
+                    paths.retain(|value| {
+                        let path = value.as_str().unwrap_or_default();
+                        if let Some(c) = path.chars().find(|c| c.is_control() || excluded.contains(*c)) {
+                            log(&format!(
+                                "Left {path:?} out of the path rules because {} treats {c:?} as special.",
+                                self.title
+                            ));
+                            return false;
+                        }
+                        true
+                    });
+                }
+            }
+        }
+        let at = scope("turn", args);
         let mut out = Vec::new();
         for entry in self.args.iter().filter(|entry| holds(&entry.when, &at)) {
             let items = match &entry.each {
@@ -43,7 +62,7 @@ impl Extension {
     /// What its program is started with for `turn`, as the package says:
     /// its arguments, in order. A package's examples hold it to them.
     pub fn started_with(&self, turn: &Turn) -> Vec<String> {
-        self.turn_args(&Self::turn_value(turn))
+        self.turn_args(&Self::turn_value(turn), &*turn.progress)
     }
 
     /// What a turn looks like to a manifest's expressions.
@@ -56,6 +75,8 @@ impl Extension {
             "model": turn.model,
             "permission": turn.permission_mode,
             "workdir": turn.workdir.to_string_lossy(),
+            "reads": turn.reads,
+            "changes": turn.changes,
             "lane_git": turn.behind.as_ref().map(|wall| wall.shown.lane_git()).unwrap_or_default(),
             // The factory's own command: what it is called, and where it is
             // for this program.

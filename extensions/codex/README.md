@@ -31,7 +31,7 @@ factory's for each piece of work, as `extension.yaml` says under `signin`:
 | Kind | How the program is handed it |
 |---|---|
 | `key` | `CODEX_API_KEY`, which `codex exec` reads |
-| `folder` | `CODEX_HOME`: a folder the program was signed in with (`CODEX_HOME=<folder> codex login`). It keeps and renews its sign-in there, and its conversations and settings |
+| `folder` | `CODEX_HOME`: a folder the program was signed in with (`CODEX_HOME=<folder> codex login`). It renews its sign-in there and reads its settings; behind a wall its conversations are kept in the agent's own home (*A home of its own*) |
 
 There is no `token`: the program has no long-lived token of a subscription
 to be handed. With a key, `CODEX_HOME` is a folder of the slot's own
@@ -54,7 +54,7 @@ keys are under, and the standing instructions it was given) is written
 before each turn into `.codex/AGENTS.md` in its home, which the program reads
 as its global guidance (`wall.instructions` in `extension.yaml`), and the turn then
 hands the program what it was asked with one line more. The file is in the
-agent's own home, where of `.codex` only the sign-in is shown, and is
+agent's own home, where of `.codex` only the sign-in and the settings are shown, and is
 never written in the home of whoever runs the daemon. With a key
 handed, the program reads `CODEX_HOME` in place of `.codex`, and the agent is
 told all of it ahead of what it is asked, as before.
@@ -70,11 +70,33 @@ asked what its instructions are.
 Behind a wall every turn of an agent is in a home of the agent's own
 (`<data>/slots/<agent>/home`), and one that signs in as whoever runs the
 daemon is shown there, of what the program keeps in that person's home,
-only its sign-in (`.codex/auth.json`, `.codex/config.toml` and `.codex/installation_id`), where it is. Everything else the program keeps
-under `.codex` (its settings, its history, its conversations) is that
-home's own: it sees nothing else of that person's, and what it remembered
-of a conversation held in their home before is not carried on, so each
-agent begins its conversations afresh once.
+only two files, where they are:
+
+- its sign-in, `.codex/auth.json`, which it may change, to renew it
+  (`wall.signin`);
+- the settings, `.codex/config.toml`, which it may only read
+  (`wall.reads`). They can name commands for the program to run, and the
+  person's own starts of it go by the same file with no wall.
+
+Everything else the program keeps under `.codex` (its history, its
+conversations) is that home's own: it sees nothing else of that person's,
+and what it remembered of a conversation held in their home before is not
+carried on, so each agent begins its conversations afresh once.
+
+Which installation it is, `.codex/installation_id`, is that home's own too.
+The program opens this file to be written as it starts, and ends at once
+where it may only read it. In a new home it makes one of its own. Both were
+seen with the program itself on 2026-12-28.
+
+A turn does not write `config.toml` as a rule: that is known by the file's
+date alone, older than many turns that ended well (2026-12-28). Not known
+here: what a turn does where it tries to and is refused.
+
+Where the daemon is started with `CODEX_HOME`, or the agent is handed a
+`folder`, that folder is shown the same way. At its path is the agent's own
+`.codex`, with `auth.json` of the real folder in it, to change, and
+`config.toml`, to read. Nothing else the agent writes there reaches the real
+folder, and nothing else in that one is shown to it.
 
 ## In a channel kept to its members
 
@@ -82,15 +104,15 @@ A channel may be kept to its members, and an agent in one has a home of its
 own for it behind its wall, so that what its program keeps of what it was
 asked there is found by no turn asked anywhere else
 ([docs/architecture.md](../../docs/architecture.md), *Identity*). An agent
-that signs in as whoever runs the daemon is shown, in that home, only what
-`extension.yaml` says is its sign-in (`wall.signin`): the files
-`.codex/auth.json`, `.codex/config.toml` and `.codex/installation_id`.
+that signs in as whoever runs the daemon is shown, in that home, the same
+two files as in its ordinary one: `.codex/auth.json`, to change, and
+`.codex/config.toml`, to read.
 Everything else the program keeps under `.codex` is then that home's own.
 
 **None of this has been run against the program.** It is written from the
 names of what it keeps on Linux. To be checked by whoever first has such an
 agent in a kept channel: that it starts there and is signed in; and how it
-renews its sign-in. A file that is shown is written where it is and cannot
+renews its sign-in. The sign-in's file is written where it is and cannot
 have another file put in its place from behind the wall, so a program that
 renews its sign-in by putting a new file in its place will fail to from a
 kept channel's home: its turns there then fail as those of a program that

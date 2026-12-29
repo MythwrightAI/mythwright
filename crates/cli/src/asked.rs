@@ -22,9 +22,11 @@ pub async fn ask(client: &Client, args: &Args) -> Result<(), String> {
     if pairs.is_empty() {
         return Err("missing what is to change: one or more of `field=value`, as in `wall=off`".into());
     }
+    let literal = args.has("literal");
     let was = client.get(&format!("/api/records/{}", encode(record))).await?;
     let set =
-        held_by(client, text(&was, "project"), text(&was, "collection"), &pairs, Some(&was["data"])).await?;
+        held_by(client, text(&was, "project"), text(&was, "collection"), &pairs, Some(&was["data"]), literal)
+            .await?;
     let body =
         json!({ "record": record, "set": set, "to": to, "why": why, "channel": channel, "thread": thread });
     let came = client.post("/api/asked", body).await?;

@@ -1,6 +1,8 @@
 //! The origin of a local CLI launch. A wall mounts this at a fixed name,
 //! including for another copy of the CLI. With walls switched off the
 //! supplied executable has its own directory. No credential is copied.
+//! A build of the CLI made in the agent's own work is not held here
+//! ([`Origin::built_there`]): only a command the slot names starts one.
 
 use crate::{Agents, Slot};
 use serde::{Deserialize, Serialize};
@@ -18,9 +20,26 @@ pub struct Origin {
     pub slot: String,
     mode: String,
     commands: Vec<String>,
+    /// The program the turn was given, and the folder it works in.
+    program: PathBuf,
+    work: PathBuf,
 }
 
 impl Origin {
+    /// Whether `exe` is a program built where the agent works, and not the one
+    /// its turn was given. `edit` lets the CLI run whole and every other file
+    /// only by a command the slot names, so a build of this program that a
+    /// named `cargo test` starts is that command's, as anything else it
+    /// starts. Where either file cannot be looked at it is taken for the CLI.
+    pub fn built_there(&self, exe: &Path) -> bool {
+        self.mode == "edit" && exe.starts_with(&self.work) && another(exe, &self.program) == Some(true)
+    }
+
+    /// Whether the turn was begun on `read`, which runs no command, named or not.
+    pub fn only_reads(&self) -> bool {
+        self.mode == "read"
+    }
+
     pub fn restricted(&self) -> bool {
         self.mode != "full"
     }
@@ -30,15 +49,16 @@ impl Origin {
     }
 
     pub fn here() -> Result<Option<Self>, String> {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let read = |path: &Path| {
             let bytes = fs::read(path).map_err(|e| e.to_string())?;
-            serde_json::from_slice(&bytes).map(Some).map_err(|e| e.to_string())
+            let origin: Self = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+            Ok(Some(origin).filter(|origin| !origin.built_there(&exe)))
         };
         #[cfg(target_os = "linux")]
         if Path::new(MARK).try_exists().map_err(|e| e.to_string())? {
             return read(Path::new(MARK));
         }
-        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         if let Some(dir) = exe.parent().filter(|dir| dir.ends_with(BIN)) {
             return read(&dir.join("origin"));
         }
@@ -62,6 +82,7 @@ impl Agents {
     pub(crate) fn turn_client(
         &self,
         slot: &Slot,
+        workdir: &Path,
         env: &mut BTreeMap<String, String>,
         behind: Option<&mut crate::walled::Behind>,
     ) -> std::io::Result<PathBuf> {
@@ -72,12 +93,15 @@ impl Agents {
         let token = self.token_path(&slot.name);
         let dir = self.inner.config.home.join(".turns").join(&slot.name).join(BIN);
         fs::create_dir_all(&dir)?;
+        let source = self.inner.config.program.as_ref().unwrap_or(&client);
         let origin = Origin {
             url: self.api_url().into(),
             token,
             slot: slot.name.clone(),
             mode: slot.permission_mode.clone(),
             commands: slot.commands.clone(),
+            program: source.clone(),
+            work: kernel::whole::whole(workdir).unwrap_or_else(|_| workdir.to_path_buf()),
         };
         let file = dir.join("origin");
         fs::write(dir.join("next"), serde_json::to_vec(&origin)?)?;
@@ -87,7 +111,6 @@ impl Agents {
             return Ok(client);
         }
         // A symlink would resolve back to the person's executable.
-        let source = self.inner.config.program.as_ref().unwrap_or(&client);
         let target = dir.join(client.file_name().unwrap());
         let staging = dir.join("new");
         if staging.try_exists()? {
@@ -106,6 +129,19 @@ impl Agents {
         *path = format!("{}{separator}{path}", dir.display());
         Ok(target)
     }
+}
+
+/// Whether these are two files, by the files and not by their names: a link
+/// to one is that one. Nothing where either cannot be looked at.
+fn another(one: &Path, other: &Path) -> Option<bool> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let file = |path: &Path| fs::metadata(path).ok().map(|is| (is.dev(), is.ino()));
+        Some(file(one)? != file(other)?)
+    }
+    #[cfg(not(unix))]
+    Some(fs::canonicalize(one).ok()? != fs::canonicalize(other).ok()?)
 }
 
 /// With walls disabled a changed PATH may select the ordinary binary.

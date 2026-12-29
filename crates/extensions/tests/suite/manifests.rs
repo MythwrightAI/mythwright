@@ -99,6 +99,9 @@ fn every_package_here_checks_and_reads_its_own_examples_as_it_says_it_should() {
                 "output_tokens": reading.reply.output_tokens,
                 "failure": reading.failure,
             });
+            if let Some(total) = reading.reply.cost_total_usd {
+                got["cost_total_usd"] = json!(total);
+            }
             // What it was refused, where it says it was.
             if !reading.reply.refused.is_empty() {
                 got["refused"] = json!(reading.reply.refused);
@@ -143,13 +146,27 @@ fn every_package_here_checks_and_reads_its_own_examples_as_it_says_it_should() {
             let mut turn = asked(permission, said("model"), said("session"), cli);
             turn.web = case["web"] == json!(true);
             turn.steps = case["steps"] == json!(true);
-            turn.commands = case["commands"]
-                .as_array()
-                .map(|said| said.iter().filter_map(Value::as_str).map(str::to_string).collect())
-                .unwrap_or_default();
+            let list = |key: &str| {
+                case[key]
+                    .as_array()
+                    .map(|said| said.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                    .unwrap_or_default()
+            };
+            turn.commands = list("commands");
+            turn.reads = list("reads");
+            turn.changes = list("changes");
             let expected: Vec<String> =
                 case["args"].as_array().unwrap().iter().map(|arg| filled(arg.as_str().unwrap())).collect();
+            let log = Arc::new(std::sync::Mutex::new(Vec::new()));
+            let recorded = log.clone();
+            turn.progress = Arc::new(move |line| recorded.lock().unwrap().push(line.to_string()));
             assert_eq!(extension.started_with(&turn), expected, "{name}, held to `{permission}`: {case}");
+            let log = log.lock().unwrap();
+            let omitted = list("omitted");
+            assert_eq!(log.len(), omitted.len(), "{name}: {case} {log:?}");
+            for (line, path) in log.iter().zip(omitted) {
+                assert!(line.contains(&path) && line.contains("because"), "{line}");
+            }
             // And the variables it is given beside what any program is,
             // where the case says: none where it says none.
             let env: Vec<(String, String)> = case["env"]
@@ -203,6 +220,8 @@ pub(crate) fn asked(
         web: false,
         steps: false,
         commands: Vec::new(),
+        reads: Vec::new(),
+        changes: Vec::new(),
         cancel: Cancel::new(),
         progress: Arc::new(|_: &str| {}),
         planned: Arc::new(|_: &[extensions::planned::Task]| {}),
@@ -469,4 +488,101 @@ fn the_guides_worked_example_is_a_package_that_checks_and_reads_its_program_as_i
     let refused = refused.unwrap_err();
     assert!(refused.starts_with("the package does not check:"), "{refused}");
     assert!(refused.contains("colour"), "{refused}");
+}
+
+#[test]
+fn a_package_says_whether_a_cost_is_for_the_turn_or_the_conversation() {
+    let source = r#"
+extension: priced
+agent:
+  program: priced
+  output:
+    - reply: ${ event.text }
+      cost_usd: ${ event.cost }
+"#;
+    for (field, want) in [("cost_usd", (Some(1.5), None)), ("cost_total_usd", (None, Some(1.5)))] {
+        let extension = Extension::load(&source.replace("cost_usd", field)).unwrap();
+        let mut reading = Reading::new(&extension);
+        reading.line(r#"{"text":"done","cost":1.5}"#, &mut |_| {});
+        assert_eq!((reading.reply.cost_usd, reading.reply.cost_total_usd), want);
+    }
+    for more in ["      cost_total_usd: ${ event.total }", "    - cost_total_usd: ${ event.total }"] {
+        let problems = Extension::load(&format!("{source}{more}\n")).err().unwrap();
+        assert_eq!(
+            problems,
+            [
+                "`agent.output` must choose either `cost_usd` for each turn or `cost_total_usd` for the conversation"
+            ]
+        );
+    }
+}
+
+#[test]
+fn answers_accumulate_even_when_only_their_tokens_are_new_but_the_last_reply_wins() {
+    let source = r#"
+extension: sample
+agent:
+  program: sample
+  output:
+    - reply: ${ event.text }
+      input_tokens: ${ event.read }
+      output_tokens: ${ event.wrote }
+"#;
+    for (field, words, expected, tokens) in [
+        ("reply", &["one", "two"][..], "two", (2, 4)),
+        ("answer", &["one", ""], "one", (3, 6)),
+        ("answer", &["one", "one"], "one", (3, 6)),
+        ("answer", &["one", "two", "three", "one"], "one\n\ntwo\n\nthree", (10, 20)),
+    ] {
+        let extension = Extension::load(&source.replace("reply", field)).unwrap();
+        let mut reading = Reading::new(&extension);
+        for (index, word) in words.iter().enumerate() {
+            let n = index + 1;
+            let event = json!({"text": word, "read": n, "wrote": n * 2});
+            reading.line(&event.to_string(), &mut |_| {});
+        }
+        assert!(reading.finished);
+        assert_eq!(reading.reply.text, expected);
+        assert_eq!((reading.reply.input_tokens, reading.reply.output_tokens), tokens);
+    }
+}
+
+#[test]
+fn a_package_cannot_mix_reply_and_answer() {
+    for indent in ["    - ", "      "] {
+        let source = format!(
+            "extension: sample\nagent:\n  program: sample\n  output:\n    - reply: ${{ event.text }}\n{indent}answer: ${{ event.text }}\n"
+        );
+        assert_eq!(
+            Extension::load(&source).err().unwrap(),
+            ["`agent.output` must choose either `reply` or `answer`"]
+        );
+    }
+}
+
+fn after_error(field: &str) -> extensions::Failure {
+    let package = packages().into_iter().find(|dir| dir.join("examples/two-results.jsonl").exists()).unwrap();
+    let source = std::fs::read_to_string(package.join(MANIFEST)).unwrap();
+    let source = source.replace("answer: ${ event.result", &format!("{field}: ${{ event.result"));
+    let extension = Extension::load_package(&source, &extensions::extension::beside(&package)).unwrap();
+    let mut reading = Reading::new(&extension);
+    for line in [
+        r#"{"type":"result","result":"Hand-back","is_error":false}"#,
+        r#"{"type":"result","result":"Limit reached","is_error":true}"#,
+    ] {
+        reading.line(line, &mut |_| {});
+    }
+    let message = reading.failure.take().unwrap();
+    assert_eq!(message, "Limit reached");
+    reading.failed(message)
+}
+
+#[test]
+fn an_error_result_is_not_part_of_the_answer() {
+    assert_eq!(after_error("answer").answer, "Hand-back");
+}
+
+#[test]
+fn a_reply_before_an_error_is_not_an_answer() {
+    assert!(after_error("reply").answer.is_empty());
 }

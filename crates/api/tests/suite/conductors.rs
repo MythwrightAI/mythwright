@@ -96,6 +96,52 @@ fn blueprints(said: &Value) -> Vec<String> {
 }
 
 #[tokio::test]
+async fn a_process_taken_up_between_reads_is_listed_once_under_its_conductor() {
+    use std::task::{Context, Waker};
+
+    let rig = Rig::new().await;
+    listened(&rig, "@").await;
+    let factory = conducted(&rig, "@").await;
+    let conductor = factory["process"]["id"].as_str().unwrap();
+    let applied = rig.send("/api/apply", json!({ "source": COUNTER, "wait": true })).await;
+    let id = applied["instance"].as_str().unwrap();
+    let app = &rig.node().app;
+    let db = app.journal.db();
+    // Leave the counter as if it had started before its conductor.
+    let counter = id.to_string();
+    let changed = db
+        .call(move |connection| {
+            connection.execute("UPDATE instances SET supervisor = NULL WHERE id = ?1", [counter])
+        })
+        .await
+        .unwrap();
+    assert_eq!(changed, 1);
+    assert!(app.engine.to_adopt(None).await.unwrap().iter().any(|one| one.id == id));
+
+    // With only the factory journal, the first three reads find the conductor,
+    // the live supervisors and the unlooked processes. In the old order they
+    // found the conductor, its charges and the live supervisors instead.
+    let answer = conducting::routes::conductor(&app.engine, &app.journal, "@");
+    let mut answer = std::pin::pin!(tokio::task::unconstrained(answer));
+    for _ in 0..3 {
+        // Queue exactly one read per poll, even on a fast database thread.
+        let (release, held) = std::sync::mpsc::channel();
+        let hold = db.call_apart(move |_| {
+            let _ = held.recv();
+            Ok(())
+        });
+        assert!(answer.as_mut().poll(&mut Context::from_waker(Waker::noop())).is_pending());
+        release.send(()).unwrap();
+        hold.await.unwrap();
+        db.call_apart(|_| Ok(())).await.unwrap();
+    }
+    assert!(app.engine.supervise(id, conductor, vec![]).await.unwrap());
+    let said = answer.await.unwrap();
+    let count = |list: &str| said[list].as_array().unwrap().iter().filter(|one| one["id"] == id).count();
+    assert_eq!((count("looks_after"), count("unlooked")), (1, 0), "{said}");
+}
+
+#[tokio::test]
 async fn a_new_project_is_given_its_conductor_which_looks_after_what_it_was_set_up_with() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board"] })).await;

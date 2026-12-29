@@ -177,3 +177,19 @@ async fn another_projects_pool_saying_that_something_waits_begins_nothing_for_th
     over(&rig, stranger).await;
     assert!(said_of(&rig, "card.waiting", "order-7").await.is_empty());
 }
+
+#[tokio::test]
+async fn queued_pool_notice_arriving_after_withdrawal_cannot_hide_a_dependency() {
+    let rig = Rig::new().await;
+    board(&rig).await;
+    let floor = add(&rig, "Lay the floor", &[]).await;
+    let shelves = add(&rig, "Put the shelves up", &[&floor]).await;
+    say(&rig, "after.asked", &shelves).await;
+    rig.event("card.waiting", |_| true).await;
+    let late = json!({ "project": "shop", "pool": "shop/ready", "about": shelves, "limit": 1 });
+    let seq = rig.node().app.journal.emit("pool.waiting", Source::default(), late).await.unwrap().seq;
+    over(&rig, seq).await;
+    assert_eq!(card(&rig, &shelves).await["more"]["waiting"], format!("after {floor}, not done yet"));
+    move_card(&rig, &floor, "done", None).await;
+    rig.event("after.clear", move |e| e.data["card"] == shelves).await;
+}

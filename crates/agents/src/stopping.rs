@@ -16,8 +16,8 @@
 //!
 //! What it has in hand is stopped where it is, whichever is said.
 
-use kernel::Result;
 use kernel::queues::OnStop;
+use kernel::{Principal, Result};
 use rusqlite::params;
 use serde_json::json;
 
@@ -39,9 +39,25 @@ impl Agents {
     /// Stops a slot at once, what waits for it going as `how` says, or as
     /// its slot says where nothing is said: what it was doing is stopped
     /// where it was, and its credential is revoked. Its history stays.
-    pub async fn stop_as(&self, name: &str, how: Option<OnStop>) -> Result<Stopped> {
+    /// One from outside is stopped only by whoever opens its project.
+    pub async fn stop_as(&self, name: &str, how: Option<OnStop>, by: &Principal) -> Result<Stopped> {
+        self.stopped(name, how, Some(by)).await
+    }
+
+    /// The same, asked of `by` where somebody asks it: the factory stops an
+    /// agent by itself too, as what brought it up ends or its project is
+    /// deleted for good.
+    pub(crate) async fn stopped(
+        &self,
+        name: &str,
+        how: Option<OnStop>,
+        by: Option<&Principal>,
+    ) -> Result<Stopped> {
         let held = self.inner.choosing.lock().await;
         let slot = self.slot(name).await?;
+        if let Some(by) = by {
+            crate::external::may_change(&slot, by)?;
+        }
         let how = how.unwrap_or_else(|| OnStop::kept(&slot.on_stop));
         self.put_out(name).await?;
         let mut stopped = Stopped { queue: how.word(), ..Stopped::default() };

@@ -462,6 +462,14 @@ pub async fn post(client: &Client, args: &Args) -> Result<(), String> {
         true => String::new(),
         false => format!(", with the project's file {} as it is and no copy", named.join(" and ")),
     };
+    // Once, where somebody who reads the channel does not open the project: who they are is not said.
+    let files = match posted["kept_from_some"].as_bool() {
+        Some(true) => format!(
+            "{files}\n(not everybody who reads this channel opens that project: the file is there for those who do, and \
+             `--copy` hands it to everybody)"
+        ),
+        _ => files,
+    };
     show(client, &posted, || match posted["thread"].as_str() {
         Some(under) => format!("posted to #{channel}, in the thread under {under}{files}"),
         None => format!("posted to #{channel}{files}"),

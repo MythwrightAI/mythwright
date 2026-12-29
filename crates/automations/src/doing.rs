@@ -69,6 +69,10 @@ impl Automations {
         if let Some(why) = self.wrong(&automation, &table, &makers).await? {
             return Ok(Err(why));
         }
+        // A row held to a place one of them does not open is as one deleted: what is done, they may do.
+        if makers.iter().any(|maker| !table.opens_row(&row.data, maker)) {
+            return Ok(Err("the row was deleted".into()));
+        }
         let Some(maker) = makers.into_iter().next() else { return Ok(Err("nobody wrote it".into())) };
         Ok(Ok(Due { act, automation, table, row, maker }))
     }
@@ -90,7 +94,7 @@ impl Automations {
         let Some(one) = due.automation.steps.get(step) else {
             return Err(ActionError::new("the automation was changed, and does this no more"));
         };
-        let words = self.filled(one.says().unwrap_or_default(), &due.table, &due.row).await;
+        let words = self.filled(one.says().unwrap_or_default(), &due.table, &due.row, &due.maker).await;
         match one {
             Step::Tell { to, .. } => self.tell(&due, step, to, words, false).await?,
             Step::Ring { to, .. } => self.tell(&due, step, to, words, true).await?,
@@ -101,7 +105,12 @@ impl Automations {
         Ok(json!({}))
     }
 
+    /// Tells those of `to` who open the row's place; where none does, nobody is told, which is no failure.
     async fn tell(&self, due: &Due, step: usize, to: &[String], says: String, notice: bool) -> Result<()> {
+        let to = self.opening(&due.table, &due.row, to, &due.maker).await?;
+        if to.is_empty() {
+            return Ok(());
+        }
         let rung = Noticed {
             project: Some(due.table.project.clone()),
             takes: due.table.reads.clone(),
@@ -114,7 +123,7 @@ impl Automations {
             (true, false) => format!("record:{}", due.row.id),
         };
         let telling = Telling {
-            to: to.to_vec(),
+            to,
             says,
             why: format!("{WHY}:{}", due.automation.id),
             about,

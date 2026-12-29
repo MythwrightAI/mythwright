@@ -1,16 +1,18 @@
 //! The board and records. Agents and packages are `agented`'s; channels are in `talk`.
 
 use axum::extract::{Path, Query, State};
+use axum::response::{IntoResponse, Response};
 use axum::routing::{get, patch, post, put};
 use axum::{Json, Router};
 use kernel::Error;
+use kernel::looked::{self, Looked, SEEN};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use studio::Changes;
 use studio::kept::Over;
 
 use super::{required, text};
-use crate::http::ApiResult;
+use crate::http::{ApiError, ApiResult};
 use crate::state::{App, Auth, Said};
 
 pub fn routes() -> Router<App> {
@@ -526,7 +528,7 @@ async fn item_change(
     Said { who, actor }: Said,
     Path(id): Path<String>,
     Json(body): Json<Value>,
-) -> ApiResult<Json<Value>> {
+) -> Result<Response, ApiError> {
     // Asked to be done only if the card is one project's (`within`: the
     // factory's bot, asked in that project's channel). Whether whoever
     // asks may change a card at all is said first, in the words it always
@@ -542,14 +544,15 @@ async fn item_change(
     }
     // `"assignee": null` or `""` clears it; leaving it out keeps it. A
     // bare word is an agent by its name or a person by their handle or
-    // email, and refused where it is nobody's.
+    // email, and refused where it is nobody's, or an agent's they are not shown.
     let assignee = match body.get("assignee").map(|value| value.as_str().filter(|who| !who.is_empty())) {
-        Some(Some(word)) => {
-            let agents: Vec<String> = app.agents.slots().await?.into_iter().map(|slot| slot.name).collect();
-            let accounts = app.studio.identity.accounts().await?;
-            Some(Some(studio::handle::assignee(word, &agents, &accounts).map_err(Error::invalid)?))
-        }
+        Some(Some(word)) => Some(Some(app.agents.somebody(word, &who).await?)),
         said => said.map(|_| None),
+    };
+    // The commit whoever moves it looked at (`seen`), and where its branch is; and whether that is what `seen` says.
+    let (looked, names_a_commit) = match (text(&body, "status"), body.get(SEEN)) {
+        (Some(_), Some(_)) => looked_at(&app, &who, &id, &body).await?,
+        _ => (None, false),
     };
     let mut changes = Changes {
         title: text(&body, "title").map(str::to_string),
@@ -569,6 +572,7 @@ async fn item_change(
             .filter(|(name, _)| {
                 (studio::models::set_by_name(name) || !studio::models::CARD.has(name))
                     && !MOVING.contains(&name.as_str())
+                    && !(names_a_commit && name.as_str() == SEEN)
             })
             .chain(body.get("fields").and_then(Value::as_object).into_iter().flatten())
             .map(|(name, value)| (name.clone(), value.clone()))
@@ -594,6 +598,10 @@ async fn item_change(
             let closing = typed::closing::Closing::taken(&mut changes.more);
             let with = (Some(&closing), &changes, give);
             app.studio.board.may_move(&id, status, &who, Some(&actor), with).await?;
+            // Asked last before anything is written: neither what is changed with the move nor the move is.
+            if let Some(looked) = looked.as_ref().filter(|looked| !looked.stands()) {
+                return Ok(super::reviewed::later(&id, looked));
+            }
             Some((status, give, closing))
         }
         None => None,
@@ -604,10 +612,31 @@ async fn item_change(
         let (before, note, closing) = (text(&body, "before"), text(&body, "note"), Some(&closing));
         // Sent back with the client's Send back (`sent_back`), it is said so and not as a move.
         let did = (body.get("sent_back") == Some(&json!(true))).then_some(kernel::worded::SENT_BACK);
-        let moving = studio::board::Moving { before, note, give, did, closing, release: None };
+        let looked = looked.as_ref();
+        let moving = studio::board::Moving { before, note, give, did, closing, release: None, looked };
         item = app.studio.board.move_said(&id, status, moving, &who, &actor).await?;
     }
-    Ok(Json(json!(app.studio.board.seen_one(item, &who).await?)))
+    Ok(Json(json!(app.studio.board.seen_one(item, &who).await?)).into_response())
+}
+
+/// What `seen` says of a card that is moved: the commit of its branch that was looked at, with where the branch is, and
+/// that it says one. On a board that keeps a field of its own by that name, what is no commit's whole id is that
+/// field's, as it was before a move could name a commit.
+async fn looked_at(
+    app: &App,
+    who: &kernel::Principal,
+    id: &str,
+    body: &Value,
+) -> Result<(Option<Looked>, bool), Error> {
+    who.require("board:write")?;
+    let (board, record) = app.studio.board.card(id).await?;
+    if board.field(SEEN).is_some() && !body[SEEN].as_str().is_some_and(|said| looked::is_whole(said.trim())) {
+        return Ok((None, false));
+    }
+    // Where its branch is, is told to whoever may read the card.
+    board.may_read_row(id, &record.data, who)?;
+    let tip = async |card: &studio::Item| super::reviewed::tip(app, card).await;
+    Ok((told::decided::looked(who, &studio::board::item(record), body, tip).await?, true))
 }
 
 /// Presses something a card's column offers on it, or takes a press back

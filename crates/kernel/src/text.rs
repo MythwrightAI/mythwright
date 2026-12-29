@@ -114,3 +114,37 @@ pub fn first_line(text: &str, most: usize) -> Option<String> {
     let cut: String = line.chars().take(most.saturating_sub(1)).collect();
     Some(format!("{}…", cut.trim_end()))
 }
+
+/// A list written as a field assignment. Plain record ids still go to
+/// the daemon as one line, where it splits and checks them.
+pub fn field_list(name: &str, value: &str, kind: &str, literal: bool) -> Result<Value, String> {
+    if literal {
+        return Ok(Value::Array(vec![Value::from(value)]));
+    }
+    if let Some(rest) = value.trim_start().strip_prefix('[') {
+        // A bracketed word like [draft] is still a word. Once the first
+        // item looks like JSON, never fall back to splitting broken JSON.
+        let rest = rest.trim_start();
+        let first = rest.split([',', ']', ' ', '\t', '\r', '\n']).next().unwrap_or_default();
+        if rest.is_empty()
+            || rest.starts_with(['"', '[', '{', ']', ','])
+            || matches!(first, "true" | "false" | "null")
+            || (first.starts_with(|c: char| c.is_ascii_digit() || c == '-') && first.parse::<f64>().is_ok())
+        {
+            if let Ok(items) = serde_json::from_str::<Vec<Value>>(value.trim())
+                && items.iter().all(|item| !item.is_array() && !item.is_object())
+            {
+                return Ok(Value::Array(items));
+            }
+            return Err(format!(
+                "Give `{name}` as words between commas or a JSON array of plain values, as in `{name}=/a,/b` or `{name}=[\"/a\",\"/b\"]`."
+            ));
+        }
+    }
+    if kind == "records" {
+        return Ok(Value::from(value));
+    }
+    Ok(Value::Array(
+        value.split(',').map(str::trim).filter(|item| !item.is_empty()).map(Value::from).collect(),
+    ))
+}

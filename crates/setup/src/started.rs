@@ -35,9 +35,32 @@ pub const SCOPE: &str = kernel::principal::PROJECTS_BEGIN;
 /// the actions it is done by take, and nothing that runs a command.
 pub const HOLDS: &[(&str, &[&str])] = &[
     ("project.brief", &["projects:write", "blueprints:run", "board", "records", "channels:write"]),
-    ("interview.start", &["blueprints:run", "records", "channels", "agents", "inbox:write", "projects:read"]),
+    (
+        "interview.start",
+        &[
+            "run:std/guided",
+            "run:std/guided-step",
+            "projects:write",
+            "records:read",
+            "channels:read",
+            "channels:write",
+            "inbox:write",
+            "projects:read",
+        ],
+    ),
     ("team.propose", &["projects:write", "records:read"]),
-    ("team.apply", &["projects:write", "blueprints:run", "records", "agents", "channels:write", "board"]),
+    (
+        "team.apply",
+        &[
+            "projects:write",
+            "blueprints:run",
+            "records",
+            "agents:read",
+            "fleet:read",
+            "channels:write",
+            "board",
+        ],
+    ),
     ("workspace.set_up", &["records"]),
     ("build.start", &["board"]),
 ];
@@ -67,7 +90,7 @@ pub fn register(registry: &mut Registry, studio: Studio) {
         .making("a project", "name")
         .required("name", T::String, "what the project is called")
         .arg("brief", T::String, "what it is to be, in Markdown: its page, `Brief`; none where it says nothing")
-        .arg("anew", T::Bool, "a new project, or none: where the name is a project's already, refused, saying which")
+        .arg("anew", T::Bool, crate::begun::ANEW)
         .output("id", "the project's id")
         .output("name", "what it is called")
         .output("channel", "its channel, by its id")
@@ -151,9 +174,24 @@ pub fn register(registry: &mut Registry, studio: Studio) {
     );
 }
 
+/// Asked at the HTTP door for a permission response, and by the action
+/// itself for every caller, before it borrows anything for the step.
+pub fn may_step(who: &Principal, name: &str) -> kernel::Result<()> {
+    who.require(SCOPE)?;
+    if name == "team.apply" {
+        who.require("agents:write")?;
+    }
+    Ok(())
+}
+
 /// Does the step `name` as whoever asked, and says it was done.
 async fn stepped(cx: &ActionCx, studio: &Studio, name: &str, args: &Fields) -> ActionResult {
+    // Starting to build moves cards and begins nothing by itself, and a milestone that ships does it.
+    if name != "build.start" {
+        crate::begun::not_lent(cx, name).await?;
+    }
     let who = cx.principal().clone();
+    may_step(&who, name)?;
     let project = said(args, "project");
     if let Some(project) = &project {
         studio.projects.get(project).await?;
@@ -161,14 +199,14 @@ async fn stepped(cx: &ActionCx, studio: &Studio, name: &str, args: &Fields) -> A
             return Err(Error::denied(format!("{} does not open `{project}`", who.name)).into());
         }
     }
-    let held = holding(&who, name);
+    let held = || holding(&who, name);
     let done = match name {
-        "project.brief" => brief(cx, &held, args).await?,
-        "interview.start" => interview(cx, studio, &held, args).await?,
-        "team.propose" => propose(cx, studio, &held, args).await?,
-        "team.apply" => apply(cx, studio, &held, args).await?,
-        "workspace.set_up" => workspace(cx, studio, &who, &held, args).await?,
-        _ => build(cx, &held, args).await?,
+        "project.brief" => brief(cx, studio, &held(), args).await?,
+        "interview.start" => interview(cx, studio, args).await?,
+        "team.propose" => propose(cx, studio, &held(), args).await?,
+        "team.apply" => apply(cx, studio, &held(), args).await?,
+        "workspace.set_up" => workspace(cx, studio, &who, &held(), args).await?,
+        _ => build(cx, &held(), args).await?,
     };
     let project = project.or_else(|| done["id"].as_str().map(str::to_string)).unwrap_or_default();
     let data = json!({ "action": name, "project": project, "by": who.actor() });
@@ -197,17 +235,27 @@ fn fields(value: Value) -> Fields {
     }
 }
 
-async fn brief(cx: &ActionCx, held: &Principal, args: &Fields) -> ActionResult {
+pub async fn may_brief(engine: &runner::Engine, who: &Principal, args: &Fields) -> kernel::Result<()> {
+    let rows = usual::asked(engine, &json!({"set_up":["board","docs"]})).await?.unwrap_or_default();
+    usual::check_loan(engine, &kernel::text::slug(&said(args, "name").unwrap_or_default()), who, &rows)
+}
+
+async fn brief(cx: &ActionCx, studio: &Studio, held: &Principal, args: &Fields) -> ActionResult {
     let name =
         said(args, "name").ok_or_else(|| ActionError::new("say what the project is called (`name`)"))?;
     let anew = args.get("anew").cloned().unwrap_or(json!(false));
     let asking = cx.asking(None, held.clone());
     // Its board and library, and no fleet: the team is proposed and applied later.
-    let begun = asking
-        .call("project.begin", fields(json!({ "name": name, "set_up": ["board", "docs"], "anew": anew })))
-        .await?;
+    let begun = crate::begun::begin(
+        &asking,
+        studio,
+        &fields(json!({ "name": name, "set_up": ["board", "docs"], "anew": anew })),
+        Some(cx.principal()),
+    )
+    .await?;
     let id = begun["id"].as_str().unwrap_or_default().to_string();
-    let here = cx.asking(Some(&id), held.clone());
+    // Its channel and its page are asked by somebody who opens it, as what set it up was.
+    let here = cx.asking(Some(&id), usual::maker(cx.engine(), held, &id, false));
     let channel = here.call("channel.ensure", fields(json!({ "name": id, "project": id }))).await?;
     let page = match said(args, "brief") {
         Some(body) => {
@@ -223,7 +271,85 @@ async fn brief(cx: &ActionCx, held: &Principal, args: &Fields) -> ActionResult {
     }))
 }
 
-async fn interview(cx: &ActionCx, studio: &Studio, held: &Principal, args: &Fields) -> ActionResult {
+/// Check the caller before lending anything, also at the HTTP door for a 403.
+/// Only the shipped pair may borrow. A replacement runs as an ordinary apply.
+pub async fn may_interview(
+    engine: &runner::Engine,
+    studio: &Studio,
+    who: &Principal,
+    args: &Fields,
+) -> kernel::Result<behaviour::Labels> {
+    let project = said(args, "project").unwrap_or_default();
+    let blueprint = said(args, "blueprint").unwrap_or_else(|| INTERVIEW.to_string());
+    if !who.opens(&project) {
+        return Err(Error::denied(format!("{} does not open `{project}`", who.name)));
+    }
+    let require = |name: &str| {
+        if who.may_apply(name) {
+            return Ok(());
+        }
+        Err(Error::denied(format!(
+            "{} may not start `{name}` (needs `{}` or `blueprints:run`)",
+            who.name,
+            kernel::principal::run_scope(name)
+        )))
+    };
+    let guided = blueprint == INTERVIEW && engine.ships_for(INTERVIEW, Some(&project));
+    let lend = guided && engine.ships_for("std/guided-step", Some(&project));
+    if !lend {
+        require(&blueprint)?;
+        if guided {
+            require("std/guided-step")?;
+        }
+    }
+    if let Some(params) = args.get("params") {
+        let other_table = params.get("table").is_some_and(|table| table != "steps");
+        if other_table || params.get("defaults").is_some() {
+            who.require("records:write")?;
+        }
+        // Declaring another table can change its fields and what its rows steer.
+        if other_table {
+            who.require("projects:write")?;
+        }
+    }
+    if said(args, "channel").is_some_and(|channel| channel != project) {
+        who.require("channels:write")?;
+    }
+    let mut labels = behaviour::Labels::new();
+    if lend {
+        labels.insert(runner::Engine::SHIPPED_ONLY.into(), "true".into());
+        if !who.can("projects:write") {
+            // A previous guided process may have used an older field set.
+            // Authorize only that exact predecessor in the eventual write.
+            let previous = match studio.collections.find(&project, "steps").await? {
+                None => String::new(),
+                Some(table) => {
+                    let refuse = || {
+                        Error::denied(format!(
+                            "To use the existing `steps` table in `{project}`, start the interview as someone with `projects:write`."
+                        ))
+                    };
+                    let owner = table.owner.ok_or_else(refuse)?;
+                    let process = engine.process(&owner).await.map_err(|_| refuse())?;
+                    if process.project.as_deref() != Some(project.as_str())
+                        || !matches!(behaviour::of_source(&process.source), Some((INTERVIEW, _)))
+                        || engine.loaded_source(&process.source)
+                    {
+                        return Err(refuse());
+                    }
+                    owner
+                }
+            };
+            labels.insert(
+                runner::Engine::SHIPPED_ONLY.into(),
+                format!("{}{previous}", studio::collections::NEW_OR_MINE),
+            );
+        }
+    }
+    Ok(labels)
+}
+
+async fn interview(cx: &ActionCx, studio: &Studio, args: &Fields) -> ActionResult {
     let project = said(args, "project").unwrap_or_default();
     // Where its agent decides or a person directs the work, no guided process is begun (card 1426).
     let mode = studio.run_mode(&project).await?;
@@ -234,6 +360,7 @@ async fn interview(cx: &ActionCx, studio: &Studio, held: &Principal, args: &Fiel
         }));
     }
     let blueprint = said(args, "blueprint").unwrap_or_else(|| INTERVIEW.to_string());
+    let labels = may_interview(cx.engine(), studio, cx.principal(), args).await?;
     // Asked again, the interview begun is found, whether it still runs or ended done, and not begun again: a guided
     // process ends with its last step (card 1488), and one asked between the two would be begun twice.
     let filter = runner::ProcessFilter {
@@ -259,7 +386,18 @@ async fn interview(cx: &ActionCx, studio: &Studio, held: &Principal, args: &Fiel
     if let Some(agent) = said(args, "agent") {
         params.insert("agent".into(), json!(agent));
     }
-    held.require_apply(&blueprint)?;
+    let principal = if labels.contains_key(runner::Engine::SHIPPED_ONLY) {
+        // collection.ensure needs projects:write even for an existing table.
+        // Never let factory parameter defaults redirect that loan.
+        params.entry("table").or_insert(json!("steps"));
+        params.entry("defaults").or_insert(json!([]));
+        holding(cx.principal(), "interview.start")
+    } else {
+        cx.principal().clone()
+    };
+    // It is applied as somebody would, who may open what this step's own project does not find.
+    let named = (blueprint.as_str(), Some(project.as_str()));
+    cx.engine().may_begin_for(cx.process(), named, &params, &principal).await?;
     let apply = runner::Apply {
         supervisor: None,
         behaviour: blueprint.clone(),
@@ -270,9 +408,9 @@ async fn interview(cx: &ActionCx, studio: &Studio, held: &Principal, args: &Fiel
         parent: None,
         target: None,
         project: Some(project),
-        principal: held.clone(),
+        principal,
         force: false,
-        labels: Default::default(),
+        labels,
         environment: Some(String::new()),
     };
     let applied = cx.engine().apply(apply).await?;
@@ -322,6 +460,31 @@ async fn propose(_cx: &ActionCx, studio: &Studio, held: &Principal, args: &Field
     Ok(json!({ "draft": draft, "checked": checked, "agents": agents }))
 }
 
+/// Only a team without a table needs a new fleet. Check its requirements
+/// before setup can write anything, including when called from a blueprint.
+pub async fn needs_fleet(
+    engine: &runner::Engine,
+    studio: &Studio,
+    project: &str,
+    caller: &Principal,
+) -> kernel::Result<bool> {
+    if studio.collections.find(project, "agents").await?.is_some() {
+        return Ok(false);
+    }
+    let rows = usual::asked_later(engine, &json!({"names":["fleet"]})).await?;
+    usual::check_loan(engine, project, caller, &rows)?;
+    let held = holding(caller, "team.apply");
+    let missing = crate::given::fleet_lacks(engine, &held);
+    if !missing.is_empty() {
+        return Err(Error::denied(format!(
+            "To start the fleet for `{project}`, {} also needs `{}`.",
+            held.name,
+            missing.join("`, `")
+        )));
+    }
+    Ok(true)
+}
+
 async fn apply(cx: &ActionCx, studio: &Studio, held: &Principal, args: &Fields) -> ActionResult {
     let project = said(args, "project").unwrap_or_default();
     let kind = team();
@@ -332,13 +495,12 @@ async fn apply(cx: &ActionCx, studio: &Studio, held: &Principal, args: &Fields) 
             brand::CLI
         ))
     })?;
-    let given = match studio.collections.find(&project, "agents").await? {
-        Some(_) => Value::Null,
-        None => {
-            let rows = usual::asked_later(cx.engine(), &json!({ "names": ["fleet"] })).await?;
-            let found = studio.projects.get(&project).await?;
-            usual::give_later(cx.engine(), &found, held, &rows).await?
-        }
+    let given = if needs_fleet(cx.engine(), studio, &project, cx.principal()).await? {
+        let rows = usual::asked_later(cx.engine(), &json!({ "names": ["fleet"] })).await?;
+        let found = studio.projects.get(&project).await?;
+        usual::first(cx.engine(), &found, held, cx.principal(), &rows, true).await?
+    } else {
+        Value::Null
     };
     let settings = settings::Settings::new(studio).naming(cx.engine());
     // Over whatever the rows were at: the draft is what was approved.

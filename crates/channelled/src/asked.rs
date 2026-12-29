@@ -81,29 +81,67 @@ async fn ask(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -
 /// it: the channel (and thread) said, or, for an agent that says none, the
 /// one its turn in hand is in and the thread it was asked under there, or
 /// the card it answers on.
+///
+/// An agent's own turn is leave enough to be told where it is, and is
+/// kept as `own`, which nothing a request says sets: `told::asks` asks as
+/// it answers whether the agent is there still. Any other channel or
+/// thread takes writing in that channel, refused before anything is kept.
 pub(crate) async fn place_of(app: &App, who: &Principal, body: &Value) -> ApiResult<Value> {
-    let channel = match (text(body, "channel"), &who.kind) {
-        (Some(channel), _) => Some(channel.to_string()),
-        (None, PrincipalKind::Agent) => app.agents.asking_in(&who.id).await,
-        (None, _) => None,
+    let (named, under) = (text(body, "channel"), text(body, "thread"));
+    let turn = match who.kind {
+        PrincipalKind::Agent => app.agents.asking_in(&who.id).await,
+        _ => None,
     };
-    let mut place = json!({});
-    if let Some(channel) = channel {
-        let reader = app.studio.channels.may_write(&channel, who).await?;
-        let thread = match (text(body, "thread"), &who.kind) {
+    if let Some(turn) = &turn
+        && let Some(place) = own_turn(app, who, turn, (named, under)).await
+    {
+        return Ok(place);
+    }
+    if let Some(channel) = named.or(turn.as_ref().map(|turn| turn.channel.as_str())) {
+        let reader = app.studio.channels.may_write(channel, who).await?;
+        let thread = match (under, &who.kind) {
             (Some(thread), _) => Some(thread.to_string()),
-            (None, PrincipalKind::Agent) => app.agents.asked_under(&reader, &who.id, &channel).await,
+            (None, PrincipalKind::Agent) => app.agents.asked_under(&reader, &who.id, channel).await,
             (None, _) => None,
         };
-        let found = app.studio.channels.get(&reader, &channel).await?;
-        place = json!({ "channel": found.id, "thread": thread });
-    } else if who.kind == PrincipalKind::Agent
+        let found = app.studio.channels.get(&reader, channel).await?;
+        return Ok(json!({ "channel": found.id, "thread": thread }));
+    }
+    if who.kind == PrincipalKind::Agent
         && let Some(card) = app.agents.card_in_hand(&who.id).await
     {
         // Asked while it answers on a card: what comes of it is said on that card.
-        place = json!({ "card": card });
+        return Ok(json!({ "card": card }));
     }
-    Ok(place)
+    Ok(json!({}))
+}
+
+/// The place of the agent `who`'s own `turn`, where `named` and `under`
+/// (a channel and a thread, as asked) say no other: nowhere, so that it is
+/// told in its inbox, where it could not be told there (the channel is
+/// archived or gone), since that refuses no ask. Nothing where they name another.
+async fn own_turn(
+    app: &App,
+    who: &Principal,
+    turn: &agents::AskingIn,
+    (named, under): (Option<&str>, Option<&str>),
+) -> Option<Value> {
+    let channels = &app.studio.channels;
+    if let Some(named) = named
+        && !channels.is_called(&turn.channel, named).await
+    {
+        return None;
+    }
+    let Ok(reader) = channels.may_be_told(&turn.channel, who).await else { return Some(json!({})) };
+    let thread = app.agents.asked_in_thread(&reader, turn).await;
+    if let Some(under) = under {
+        // Any message of a thread names it.
+        let said = channels.message(&reader, under).await.ok()?;
+        if Some(said.thread.unwrap_or(said.id)) != thread {
+            return None;
+        }
+    }
+    Some(json!({ "channel": reader.channel(), "thread": thread, "own": true }))
 }
 
 /// Whether `who` may be shown the ask `id`, asked before anything is

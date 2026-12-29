@@ -55,7 +55,7 @@ async fn saved(
         (Some(text), None) => text.to_string(),
         (None, Some(agent)) => {
             caller.who.require("agents:read")?;
-            let slot = handles.agents.slot(agent).await?;
+            let slot = handles.agents.slot_for(agent, &caller.who).await?;
             let title = body["title"].as_str().filter(|title| !title.trim().is_empty()).unwrap_or(&name);
             shaped::templates::of_slot(title, &slot)
         }

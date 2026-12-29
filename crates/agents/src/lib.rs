@@ -35,8 +35,10 @@ mod away;
 mod calledoff;
 pub mod carded;
 mod chosen;
+mod cleared;
 pub mod connected;
 mod passing;
+mod released;
 /// What the package that came differs by from an installed copy, which
 /// is `kernel::came`: a function of two manifests, with no agent in it.
 pub use kernel::came;
@@ -58,15 +60,18 @@ pub mod events;
 pub mod external;
 mod filed;
 pub mod forgotten;
+mod found;
 mod given;
 mod grace;
 mod heard;
 pub mod holding;
 mod installed;
 mod models;
+pub mod paired;
 pub use installed::Over;
 mod kept;
 pub mod keys;
+mod laid;
 pub mod lead;
 mod letgo;
 pub use slotted::moved;
@@ -92,8 +97,10 @@ pub mod repository;
 pub mod rule;
 mod seated;
 mod seating;
+pub mod seenon;
 pub mod shown;
 pub mod signins;
+mod standing;
 pub mod stopping;
 pub mod timeline;
 mod together;
@@ -102,6 +109,7 @@ mod topical;
 pub mod tried;
 mod turns;
 pub mod unheard;
+mod vacated;
 pub mod walled;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -130,6 +138,7 @@ pub use deciding::picks::Order;
 pub use extensions::builtin::FleetUp;
 pub use external::{Invitation, Invite, Joined, Standing};
 pub use filed::{TURN_LOOKED_UP, TURN_WAITED};
+pub use heard::AskingIn;
 pub use installed::{Asked, Taken};
 pub use picking::Candidate;
 pub use removed::{Brought, Removed};
@@ -210,6 +219,8 @@ struct Inner {
     draining: std::sync::atomic::AtomicBool,
     /// The turns in hand that are of a channel kept to its members.
     hand: Arc<kept::Hand>,
+    /// Whose program is at work in each agent's homes (`cleared`).
+    at_work: Arc<cleared::AtWork>,
     /// The agents whose programs go on without the daemon, as their
     /// slots say now (`running::Outliving`).
     outliving: Arc<running::Outliving>,
@@ -268,7 +279,9 @@ impl Agents {
         // agent's key opens that channel for, from here: asked by the
         // channels each time an agent reads one (`kept`).
         let hand = Arc::new(kept::Hand::default());
+        let at_work = Arc::new(cleared::AtWork::default());
         for (turn, slot, kept) in &left {
+            at_work.left(slot, kept.as_deref(), turn);
             if let Some(kept) = kept {
                 hand.takes(turn, slot, kept);
             }
@@ -276,6 +289,7 @@ impl Agents {
         let asked = hand.clone();
         studio.channels.asked_with(Arc::new(move |channel, actor| asked.has(channel, actor)));
         studio::assigned::install(&journal, &studio);
+        found::install(&studio);
         // And which agents are started by nobody here, each of a kept
         // channel it is in as a person is: asked the same way.
         let outside = journal.db().call(|connection| {
@@ -378,6 +392,7 @@ impl Agents {
                 left_in_hand: Mutex::new(left_in_hand),
                 draining: Default::default(),
                 hand,
+                at_work,
                 outliving,
                 queues,
                 piped: Mutex::default(),
@@ -691,7 +706,7 @@ impl Agents {
     }
 
     pub async fn slot(&self, name: &str) -> Result<Slot> {
-        self.find(name).await?.ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))
+        self.find(name).await?.ok_or_else(|| found::no_agent(name))
     }
 
     pub async fn slots(&self) -> Result<Vec<Slot>> {
@@ -752,6 +767,7 @@ impl Agents {
         timeline::register(registry, self);
         answer::register(registry, self);
         assign::register(registry, self);
+        released::register(registry, self);
         passing::register(registry, self);
         letgo::register(registry, self);
         councilled::register(registry, self);
@@ -838,6 +854,12 @@ impl Agents {
     /// is waited for, `most` at the longest (`places::Places::settle`).
     pub async fn settle(&self, most: std::time::Duration) {
         self.inner.places.settle(most).await;
+    }
+
+    /// Where work is given places of its own, for whoever asks which git is
+    /// here (`places::Places::git_version`).
+    pub fn worked_in(&self) -> &places::Places {
+        &self.inner.places
     }
 
     /// Whose repository somebody has looked at, which is followed whole

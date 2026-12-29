@@ -21,6 +21,8 @@ pub const GIT_OFF: Prompt = prompt!("brief/git/off.md", takes: [], needs: []);
 pub const GIT_READ: Prompt = prompt!("brief/git/read.md", takes: [], needs: []);
 pub const GIT_COMMIT: Prompt = prompt!("brief/git/commit.md", takes: [], needs: []);
 pub const GIT_WRITE: Prompt = prompt!("brief/git/write.md", takes: [], needs: []);
+// What is only read all the same, since what git goes by there could not be held, told after that word.
+pub const GIT_UNHELD: Prompt = prompt!("brief/git/unheld.md", takes: ["what", "why"], needs: []);
 // Where it works as git has it, told beside what it may do with git (`git` of `brief/wall.md`).
 pub const GIT_ON: Prompt = prompt!("brief/git/on.md", takes: ["branch", "tip"], needs: []);
 pub const GIT_UNBRANCHED: Prompt = prompt!("brief/git/unbranched.md", takes: ["tip"], needs: []);
@@ -112,6 +114,7 @@ pub const PROMPTS: &[Prompt] = &[
     GIT_READ,
     GIT_COMMIT,
     GIT_WRITE,
+    GIT_UNHELD,
     GIT_ON,
     GIT_UNBRANCHED,
     WRITTEN,

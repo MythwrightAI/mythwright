@@ -8,6 +8,8 @@ use std::time::Duration;
 
 async fn allowed(origin: &Origin, argv: Option<&[String]>) -> Result<bool, String> {
     let unavailable = || "The factory did not confirm this command. Ask a person on the card.".to_string();
+    // `origin.url` is plain HTTP on this device. Once the daemon can be asked encrypted (card 1561), the origin
+    // carries the key to expect too, and it is checked here before the credential is sent, never again in clear.
     let token = std::fs::read_to_string(&origin.token).map_err(|_| unavailable())?;
     let request = Request::asking(Verb::Post, "/api/me/launch".into(), Some(serde_json::json!(argv)));
     let response = link::tls::builder()
@@ -40,10 +42,21 @@ async fn allowed(origin: &Origin, argv: Option<&[String]>) -> Result<bool, Strin
 pub async fn check(name: &str, argv: Option<&[String]>) -> Result<bool, String> {
     let Some(origin) = Origin::here()? else { return Ok(false) };
     if !allowed(&origin, argv).await? {
-        let command = argv.map(|args| args.join(" ")).unwrap_or_else(|| format!("{} {name}", brand::CLI));
-        return Err(format!(
-            "Your slot does not name `{command}` as a command you may run. Ask a person on the card to allow it."
-        ));
+        // Each says what would let it, since naming a command helps in one of these alone.
+        return Err(match argv.map(|args| args.join(" ")) {
+            None => format!(
+                "Your slot does not let you run `{} {name}`: it starts a program on this machine, which takes \
+                 `full`. Ask a person on the card to do it.",
+                brand::CLI
+            ),
+            Some(command) if origin.only_reads() => format!(
+                "Your slot does not let you run `{command}`: it is on `read`, which runs no command. Ask a person \
+                 on the card."
+            ),
+            Some(command) => format!(
+                "Your slot does not name `{command}` as a command you may run. Ask a person on the card to allow it."
+            ),
+        });
     }
     Ok(origin.restricted())
 }

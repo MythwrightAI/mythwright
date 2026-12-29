@@ -109,6 +109,16 @@ fn actor_of(by: &Principal) -> String {
     }
 }
 
+fn may_apply(project: &str, kind: &Kind, by: &Principal) -> Result<()> {
+    if kind.name == "team" && !by.can("agents:write") {
+        return Err(Error::denied(format!(
+            "To apply the team file, have someone with `agents:write` run `{} settings apply {project} team`.",
+            brand::CLI
+        )));
+    }
+    by.require("records:write")
+}
+
 impl Settings {
     pub fn new(studio: &Studio) -> Settings {
         Settings { studio: studio.clone(), engine: None, turns: Arc::default() }
@@ -415,22 +425,25 @@ impl Settings {
         by: &Principal,
         over: bool,
     ) -> Result<Applied> {
-        by.require("records:write")?;
+        may_apply(project, kind, by)?;
         self.studio.projects.get(project).await?;
         let _turn = self.turn(project).await;
-        self.apply_held(project, kind, text, by, over).await
+        self.apply_held(project, kind, text, (by, false), over).await
     }
 
-    /// [`Settings::apply`], by whoever holds the project's turn.
+    /// [`Settings::apply`], by whoever holds the project's turn. `heard`: the
+    /// file was heard changed, and `by` is whoever follows the project's
+    /// files, who may not be who saved it. A version it names is then asked
+    /// for as of somebody who opens this project alone, and all else of `by`.
     async fn apply_held(
         &self,
         project: &str,
         kind: &Kind,
         text: Option<&str>,
-        by: &Principal,
+        (by, heard): (&Principal, bool),
         over: bool,
     ) -> Result<Applied> {
-        by.require("records:write")?;
+        may_apply(project, kind, by)?;
         let path = file::path_of(kind, project);
         let text = match text {
             Some(text) => text.to_string(),
@@ -447,13 +460,14 @@ impl Settings {
         let tables = self.tables(project, kind).await?;
         let collections: Vec<Collection> = tables.iter().map(|(collection, _)| collection.clone()).collect();
         let read = file::read(kind, &text, &collections).map_err(|wrong| not_applied(&path, &wrong))?;
+        let said_now = self.rows_now(project, kind, &tables).await;
         if let Some(engine) = &self.engine {
-            let wrong = crate::named::unnamed(engine, project, &read);
+            let names = if heard { &by.opening_alone(Some(project)) } else { by };
+            let wrong = crate::named::unnamed(engine, &read, &said_now, names);
             if !wrong.is_empty() {
                 return Err(not_applied(&path, &wrong));
             }
         }
-        let said_now = self.rows_now(project, kind, &tables).await;
         let kept = self.kept(project, kind).await?;
         if !over && let Some(kept) = &kept {
             let from = read.version.unwrap_or(0);
@@ -546,7 +560,8 @@ impl Settings {
             writing.say("settings.applied", Source::actor(by_actor), data)?;
             Ok(())
         });
-        let laid = self.studio.records.lay(project, wanted, (by, None), Some(also)).await;
+        let records = if heard { &self.studio.records.from_the_folder() } else { &self.studio.records };
+        let laid = records.lay(project, wanted, (by, None), Some(also)).await;
         let laid = laid.map_err(|refused| refused_row(&path, &changes, refused))?;
         // The board's columns are its declaration, written by the board as
         // a write of their own after the rows: a column that still has
@@ -657,7 +672,7 @@ impl Settings {
         // change meanwhile; refused, said once.
         let rows = kept.body != body;
         if !rows && let Some(follower) = self.follower(project).await {
-            return match self.apply_held(project, kind, None, &follower, false).await {
+            return match self.apply_held(project, kind, None, (&follower, true), false).await {
                 Ok(applied) => Ok(Looked::Applied(applied.version)),
                 Err(refused) => {
                     self.refused(project, kind, kept, there.unwrap_or_default(), &refused.message).await?;
@@ -862,7 +877,7 @@ fn counted(changes: &[Change]) -> (usize, usize, usize) {
     let of = |is: fn(&Change) -> bool| changes.iter().filter(|change| is(change)).count();
     (
         of(|change| matches!(change, Change::Add { .. })),
-        of(|change| matches!(change, Change::Change { .. })),
+        of(|change| matches!(change, Change::Change { cells, .. } if !cells.is_empty())),
         of(|change| matches!(change, Change::Remove { .. })),
     )
 }
@@ -888,6 +903,9 @@ fn refused_row(path: &str, changes: &[Change], refused: Refused) -> Error {
     let said = match change {
         Change::Add { table, line, cells } => {
             format!("line {line}, the row `{}` of `{table}`, which is to be added", called(cells))
+        }
+        Change::Change { table, line, id, cells } if cells.is_empty() => {
+            format!("line {line}, the row `{id}` of `{table}` to confirm")
         }
         Change::Change { table, line, cells, .. } => {
             let names: Vec<&str> = cells.keys().map(String::as_str).collect();

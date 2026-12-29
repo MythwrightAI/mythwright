@@ -228,3 +228,49 @@ async fn reading_and_changing_take_what_themes_take_and_an_agent_keeps_none() {
     let agent = Principal { kind: PrincipalKind::Agent, ..person("worker", &["*"]) };
     assert!(appearance.of(&agent).await.unwrap_err().message.contains("an agent or a device has none"));
 }
+
+#[tokio::test]
+async fn channel_history_checks_both_limits_as_they_will_stand_and_keeps_the_rest() {
+    let rig = Rig::new().await;
+    let store = &rig.appearance;
+    let grace = person("grace", MEMBER_SCOPES);
+    let ada = person("ada", &["*"]);
+    let usual = json!({"first":25,"step":25,"ratio":2.0,"most":200});
+    assert_eq!(json!(store.of(&grace).await.unwrap().back), usual);
+    let kept = store
+        .keep(&grace, &json!({"width":"wide","back":{"step":300,"most":400,"ratio":1.5}}))
+        .await
+        .unwrap();
+    assert_eq!(json!(kept.back), json!({"first":25,"step":300,"ratio":1.5,"most":400}));
+    for invalid in [
+        json!({"first":0}),
+        json!({"step":501}),
+        json!({"most":501}),
+        json!({"first":2.5}),
+        json!({"step":1.1}),
+        json!({"most":"500"}),
+        json!({"ratio":0.9}),
+        json!({"ratio":10.1}),
+        json!({"ratio":true}),
+        json!({"most":299}),
+        json!({"step":401}),
+        json!({"other":25}),
+        json!([]),
+    ] {
+        let refused = store.keep(&grace, &json!({"back":invalid})).await.unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::Invalid);
+        assert!(refused.message.ends_with('.'), "{refused:?}");
+    }
+    assert_eq!(store.of(&grace).await.unwrap(), kept);
+    let partial = store.keep(&grace, &json!({"back":{"first":12}})).await.unwrap();
+    assert_eq!(json!(partial.back), json!({"first":12,"step":300,"ratio":1.5,"most":400}));
+    let patch = json!({"back":{"first":1,"step":500,"most":500,"ratio":10}});
+    let changed = store.keep(&grace, &patch).await.unwrap();
+    assert_eq!(changed.appearance.as_ref().unwrap().width, "wide");
+    assert_eq!(store.keep(&grace, &patch).await.unwrap(), changed);
+    assert_eq!(store.keep(&grace, &json!({"text":"larger"})).await.unwrap().back, changed.back);
+    assert_eq!(json!(store.of(&ada).await.unwrap().back), usual);
+    store.keep(&ada, &json!({"back":{"ratio":1}})).await.unwrap();
+    assert_eq!(store.of(&grace).await.unwrap().back, changed.back);
+    assert_eq!(json!(store.keep(&grace, &json!({"back":null})).await.unwrap().back), usual);
+}

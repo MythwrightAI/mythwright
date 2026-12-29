@@ -55,6 +55,7 @@ mod members;
 mod moved;
 mod opened;
 mod outlined;
+mod pairing;
 mod parted;
 mod pathed;
 mod piped;
@@ -301,6 +302,9 @@ async fn act(args: &Args) -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
+    if command == "agent" && matches!(args.word(1), Some("join" | "place")) && args.has("app") {
+        return ended(args, pairing::local(args).await);
+    }
     let mut client = match Client::new(args) {
         Ok(client) => client,
         Err(message) => {

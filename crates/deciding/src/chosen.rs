@@ -1,5 +1,5 @@
 //! What an agent chose, read from the end of its reply: the last
-//! `DECISION: <option>` line, and the reply without it. It came out of
+//! `DECISION: <option>` line, and the reply without any choice lines. It came out of
 //! the agents' `turns.rs` when that file was at its ceiling, and out of
 //! that crate when it was at its own (card 721).
 
@@ -21,17 +21,17 @@ pub fn decision(reply: &str, options: &[String]) -> Option<String> {
     })
 }
 
-/// What an agent said, without the line it chose on: for work, where the
+/// What an agent said, without the lines it chose on: for work, where the
 /// choice is the behaviour's to read and the rest is what is shown.
 pub fn without_decision(reply: &str, options: &[String]) -> String {
-    let lines: Vec<&str> = reply.lines().collect();
-    let chosen = lines.iter().rposition(|line| decision(line, options).is_some());
-    match chosen {
-        Some(at) => {
-            let kept: Vec<&str> =
-                lines.iter().enumerate().filter(|(index, _)| *index != at).map(|(_, line)| *line).collect();
-            kept.join("\n").trim().to_string()
-        }
-        None => reply.to_string(),
-    }
+    let mut removed = false;
+    let kept: Vec<_> = reply
+        .lines()
+        .filter(|line| {
+            let choice = decision(line, options).is_some();
+            removed |= choice;
+            !choice
+        })
+        .collect();
+    if removed { kept.join("\n").trim().to_string() } else { reply.to_string() }
 }

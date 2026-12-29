@@ -76,6 +76,45 @@ async fn handbook(rig: &Rig) -> (String, String, String, String) {
 }
 
 #[tokio::test]
+async fn pages_chosen_together_take_the_pages_under_them_only_for_whoever_opens_where_each_is() {
+    let rig = Rig::new().await;
+    for project in ["Shop", "Yard"] {
+        rig.studio.projects.create(project, None, &ada()).await.unwrap();
+    }
+    let mut pages = Vec::new();
+    for project in ["shop", "yard"] {
+        let title = format!("Plans of {project}");
+        let top = rig.topics.make(&title, "", (None, Some(project)), (None, false), &ada()).await.unwrap();
+        let top = top["id"].as_str().unwrap().to_string();
+        let below = make(&rig, &format!("Costs of {project}"), &top).await;
+        // A page is always of the place of the page it is under, so what goes with one is opened by whoever opens it.
+        let (_, held) = rig.studio.collections.record(&below).await.unwrap();
+        assert_eq!(held.data["project"], json!(project));
+        pages.push((top, below));
+    }
+    let [(shops, under_shops), (yards, under_yards)] = &pages[..] else { unreachable!() };
+    let opens = kernel::Opens::project("yard");
+    let grace = kernel::Principal { opens, ..crate::person("Grace", &["records:read", "records:write"]) };
+    let (records, at) = (&rig.studio.records, ("@", "topics"));
+    let before = rig.events("record.removed,trash.put").await.len();
+    for hidden in [shops, under_shops] {
+        let asked = async |id: &str| {
+            let ids = [yards.clone(), id.to_string()];
+            let refused = records.removing_many(at, &ids, &grace).await.unwrap_err();
+            (refused.kind, refused.message.replace(id, "it"))
+        };
+        assert_eq!(asked(hidden).await, asked("@-topics-999").await);
+    }
+    assert_eq!(rig.events("record.removed,trash.put").await.len(), before);
+    assert!(trash(&rig.journal).await.is_empty());
+    let gone = records.removing_many(at, std::slice::from_ref(yards), &grace).await.unwrap();
+    assert_eq!((gone.removed, gone.with), (1, 1), "her page, and the one under it");
+    for (id, there) in [(yards, false), (under_yards, false), (shops, true), (under_shops, true)] {
+        assert_eq!(rig.studio.collections.record(id).await.is_ok(), there, "{id}");
+    }
+}
+
+#[tokio::test]
 async fn a_page_deleted_takes_every_page_under_it_into_one_entry_of_the_trash_in_one_write() {
     let rig = Rig::new().await;
     let (_, deploying, staging, back) = handbook(&rig).await;

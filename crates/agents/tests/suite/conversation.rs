@@ -281,6 +281,34 @@ async fn where_an_agent_is_being_asked_is_the_thread_its_turn_in_hand_was_asked_
 }
 
 #[tokio::test]
+async fn what_an_agent_asks_for_while_it_answers_is_asked_from_the_channel_and_thread_of_its_turn_in_hand() {
+    let rig = Rig::new().await;
+    rig.agent("builder", "fake").await;
+    let channels = &rig.studio.channels;
+    assert_eq!(rig.agents.asking_in("builder").await, None, "it has nothing in hand");
+    let shop = channels.get(&crate::own(), "shop").await.unwrap().id;
+
+    // In the channel itself, and then in the thread under what it was asked there.
+    let asked = rig.say("@builder how should we build the cart? [gate:channel]").await;
+    rig.fake.saw(1).await;
+    let turn = rig.agents.asking_in("builder").await.unwrap();
+    assert_eq!(turn.channel, shop);
+    assert_eq!(rig.agents.asked_in_thread(&crate::own(), &turn).await, None);
+    rig.fake.open("channel");
+    rig.turns_finished(1).await;
+
+    let under = studio::Place { thread: Some(&asked.id), ..studio::Place::default() };
+    channels.post_at("shop", &ada(), "and the checkout? [gate:thread]", under).await.unwrap();
+    rig.fake.saw(2).await;
+    let turn = rig.agents.asking_in("builder").await.unwrap();
+    assert_eq!(turn.channel, shop);
+    assert_eq!(rig.agents.asked_in_thread(&crate::own(), &turn).await, Some(asked.id));
+    rig.fake.open("thread");
+    rig.turns_finished(2).await;
+    assert_eq!(rig.agents.asking_in("builder").await, None, "it has answered");
+}
+
+#[tokio::test]
 async fn a_thread_under_a_message_an_agent_answered_is_a_conversation_with_that_agent() {
     let rig = Rig::new().await;
     rig.agent("builder", "fake").await;

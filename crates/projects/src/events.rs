@@ -18,7 +18,17 @@ pub fn events() -> Vec<EventSpec> {
                 String,
                 "what it is known by: a record's id, a file's path in its project, a project's id",
             )
-            .maybe("project", String, "the project it is of; not said of a project, which is the factory's")
+            .maybe(
+                "project",
+                String,
+                "the project it is of; not said of a project, which is the factory's, nor of a channel",
+            )
+            .maybe(
+                "channel",
+                String,
+                "the channel it is, or whose message it was taken off, by its id: told as the channel is",
+            )
+            .maybe("workspace", String, "the workspace a channel was the own of")
     };
     let all = vec![
         EventSpec::new("project.created", "A project was made, or a folder was taken up as one.")
@@ -136,7 +146,21 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("said", String, "where it came to be, where that is not where it was: a page whose page above it is gone, given back as a wiki of its own"),
         trashed("trash.gone", "Something in the Trash was deleted for good.")
             .field("why", String, "`asked`, where somebody deleted it for good; `days`, where it had been there as long as the factory keeps what is deleted; `settled`, where a daemon finished what one stopped in the middle of; `project`, where its project was deleted for good"),
+        EventSpec::new(
+            "agent.root.ended",
+            "A project's root agent, let in by a person's Allow, is its root no longer: it left, was stopped, removed \
+             or invited again, was moved to another project or to none, or what it was let in to was deleted for \
+             good. Kept in the factory's own journal, in the write that ended its place; the project's channel is \
+             told from it, once.",
+        )
+        .field("slot", String, "the agent's name")
+        .field("project", String, "the project it was the root of")
+        .maybe("channel", String, "the channel it answered in, by its id")
+        .field("revision", Int, "the team's revision after it"),
     ];
     // Who may be told of each: whoever may read what it is about.
-    behaviour::events::heard(all, &[("project", "projects:read"), ("trash", "projects:read")])
+    behaviour::events::heard(
+        all,
+        &[("project", "projects:read"), ("trash", "projects:read"), ("agent", "agents:read")],
+    )
 }

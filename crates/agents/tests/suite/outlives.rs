@@ -67,7 +67,7 @@ async fn in_hand(rig: &Rig, request: TurnRequest) -> String {
 /// the agent's turns: the wait alone says only that something did not
 /// come, and it has been seen to give up once in some two thousand runs
 /// of this suite on a crowded machine, with nothing to say which.
-async fn until(rig: &Rig, file: &Path, so: impl Fn(&Path) -> bool) {
+pub(super) async fn until(rig: &Rig, file: &Path, so: impl Fn(&Path) -> bool) {
     let mut changes = rig.hosting.watch().files(&[file]).or_looking();
     let waited = async {
         while !so(file) {
@@ -96,7 +96,7 @@ async fn turns_said(rig: &Rig) -> String {
     format!("the agent's turns, the newest first: {turns:?}; its program said it was asked {said:?}")
 }
 
-fn files(rig: &Rig, turn: &str, what: &str) -> PathBuf {
+pub(super) fn files(rig: &Rig, turn: &str, what: &str) -> PathBuf {
     rig.dir.join("run").join(format!("turn.{turn}.{what}"))
 }
 
@@ -706,8 +706,13 @@ async fn a_program_that_outlives_the_daemon_is_behind_the_wall_it_was_behind_and
     // start what it started before, word for word: what keeps the program
     // going is outside the wall, and its files are the daemon's.
     assert_eq!(std::fs::read_to_string(&told).unwrap(), before);
+    // Of the folder they are in it is shown one, the empty one its wall
+    // leaves its mark in (`refused.rs`), and that only to read.
     let kept_in = rig.dir.join("run").display().to_string();
-    assert!(!before.contains(&kept_in), "{before}");
+    let mark = format!("--bind\n{}\n/.wall\n", rig.hosting.wall_mark("builder").display());
+    let (rest, after) = before.split_once(&mark).unwrap_or_else(|| panic!("{before}"));
+    assert!(after.starts_with("--dir\n/.wall/whole\n--remount-ro\n/.wall\n"), "{before}");
+    assert!(!rest.contains(&kept_in) && !after.contains(&kept_in), "{before}");
     // Nor is the program told where they are.
     let env = std::fs::read_to_string(rig.dir.join("standin/1.0/bin/env")).unwrap();
     assert!(!env.contains("CONDUCTOR_KEPT") && !env.contains(&kept_in), "{env}");

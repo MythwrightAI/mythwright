@@ -115,6 +115,37 @@ actions:
 }
 
 #[test]
+fn what_the_command_line_starts_for_an_agent_is_what_its_slot_lets_its_program_run() {
+    let list = said(&["npm test", "make"]);
+    let asks = |held: bool, mode: &str, words: &[&str]| {
+        commands::permits(held, mode, &list, Some(said(words).as_slice()))
+    };
+    // As it is written, and with anything after it.
+    for named in [&["npm", "test"][..], &["npm", "test", "--all"], &["make"], &["make", "lint"]] {
+        assert!(asks(true, "edit", named), "{named:?}");
+        assert!(!asks(true, "read", named), "{named:?}: nothing on `read`");
+    }
+    // By its words, each whole and in its place, and never through a shell or another program.
+    for other in [
+        &[][..],
+        &["npm"],
+        &["npm", "testing"],
+        &["npm test"],
+        &["npm", "run", "test"],
+        &["./make"],
+        &["sh", "-c", "npm test"],
+        &["npx", "npm", "test"],
+    ] {
+        assert!(!asks(true, "edit", other), "{other:?}");
+        assert!(asks(true, "full", other), "{other:?}: anything on `full`");
+        assert!(asks(false, "edit", other), "{other:?}: a program with no list has a sandbox of its own");
+    }
+    // What starts a program of another kind has no command to go by, so a list never lets it.
+    assert!(!commands::permits(true, "edit", &said(&["mw up", "mw"]), None));
+    assert!(commands::permits(true, "full", &[], None) && commands::permits(false, "edit", &[], None));
+}
+
+#[test]
 fn every_agent_package_here_says_what_a_list_of_commands_is_to_its_program_and_one_that_cannot_be_held_refuses_one()
  {
     let mut held = 0;

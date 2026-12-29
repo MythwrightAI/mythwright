@@ -126,6 +126,14 @@ agent:
   # on it that signs in as whoever runs the daemon is shown all of both,
   # where they are, has no home of its own, and is in no private channel.
   #
+  # All of both is shown to be changed, the program's settings with it, and
+  # the person's own starts of it go by those with no wall: such an agent
+  # can have the person's own program run a command of its choosing
+  # (`docs/extensions.md`, *`signin`*). This file names none of them as
+  # only read (`reads`) either: that a turn never writes them (its
+  # `cli-config.json` above all) is not known here. An agent handed a key
+  # the factory holds (`signin`, above) is shown none of it, and is not so.
+  #
   # It says no `instructions`: which file in its home it reads as standing
   # instructions in every project is not known here for certain. So an
   # agent on it is told what it is and how it stands ahead of what it is

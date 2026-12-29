@@ -1,6 +1,14 @@
 //! One test binary for the crate; add modules here.
 
 mod asks;
+mod decided;
+mod hiddenrows;
+mod names;
+mod opened;
+mod ownturn;
+#[path = "../../../runs/tests/suite/plan.rs"]
+pub mod plan;
+mod refusals;
 
 use std::path::PathBuf;
 use std::sync::Arc;

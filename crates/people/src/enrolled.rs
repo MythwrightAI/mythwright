@@ -146,6 +146,26 @@ impl Identity {
         self.journal.kv_set(INVITATIONS, &digest(secret), &serde_json::Value::Null).await
     }
 
+    /// In the write that stops an agent, withdraw its ordinary sign-in
+    /// and any invitation still waiting for it.
+    pub fn withdraw_agent_in(&self, writing: &mut journal::Writing<'_>, name: &str) -> rusqlite::Result<()> {
+        let db = writing.transaction();
+        db.execute(
+            "DELETE FROM kv WHERE namespace = ?1 AND json_extract(value, '$.kind') = 'agent'
+             AND json_extract(value, '$.subject') = ?2",
+            [INVITATIONS, name],
+        )?;
+        if db.execute(
+            "UPDATE credentials SET revoked=?2 WHERE kind='agent' AND subject=?1 AND revoked IS NULL",
+            params![name, writing.ts()],
+        )? > 0
+        {
+            let identity = self.clone();
+            writing.once_kept(move || identity.say_withdrawn());
+        }
+        Ok(())
+    }
+
     /// Withdraws whatever invitation waits for `subject`: how many did.
     pub async fn uninvite(&self, kind: CredentialKind, subject: &str) -> Result<usize> {
         let mut withdrawn = 0;

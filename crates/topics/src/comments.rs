@@ -215,7 +215,8 @@ impl Comments {
         // What the line said before this write, which a removal erases wherever it was copied.
         let was = [line.said.clone(), before.clone()];
         let mut line = line;
-        line.data = self.changed(&line.data, kind, &body, note, by).await;
+        let writer = line.actor.clone().unwrap_or_default();
+        line.data = self.changed((id, &line.data, &writer), kind, &body, note, by).await;
         line.said = self.worded(&collection, &line, kind, by, note).await;
         let named = match kind {
             EDITED => self.newly_named(&before, &body).await,
@@ -281,10 +282,11 @@ impl Comments {
         }
     }
 
-    /// What its line keeps of it, once it says `body`.
+    /// What its line, one of the record `id`'s, keeps of it once it says `body`, `writer` being whoever said it, or
+    /// whoever the step that did runs as.
     async fn changed(
         &self,
-        data: &Value,
+        (id, data, writer): (&str, &Value, &str),
         kind: &str,
         body: &str,
         note: Option<&str>,
@@ -294,8 +296,21 @@ impl Comments {
         if !kept.contains_key(AS_SAID) {
             let before = text(data, "body");
             let mut agents = Vec::new();
+            let identity = &self.studio.identity;
+            // The line is read by whoever reads the record: an agent that whoever said it is not shown is no agent
+            // they named (`agents::found`), and is not said here to be one, but where it did something there.
+            let lines = self.studio.collections.history(id).await.unwrap_or_default();
+            let there = studio::done::there(&lines);
+            let did =
+                |name: &str| there.iter().any(|(one, by)| by.is_none() && *one == format!("agent:{name}"));
+            let writer = match identity.holder(writer).await.ok().flatten() {
+                Some(writer) => writer,
+                None => Principal { opens: identity.opens_of_actor(writer), ..Principal::system() },
+            };
             for name in talk_mentions(&before) {
-                if self.studio.identity.holder(&format!("agent:{name}")).await.ok().flatten().is_some() {
+                if identity.holder(&format!("agent:{name}")).await.ok().flatten().is_some()
+                    && (did(&name) || !self.studio.channels.hides_agent(&name, &writer).await.unwrap_or(true))
+                {
                     agents.push(name);
                 }
             }

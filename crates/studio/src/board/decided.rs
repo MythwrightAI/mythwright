@@ -117,7 +117,7 @@ impl Studio {
                         owner, kind: Kind::Decided, about: format!("{}#{}", card.id, wanted.id),
                         place: card.id.clone(), from: actor, why: "card".into(), says: Some(says),
                         said_by: Some(format!("{}#{}#{nth}", card.id, wanted.id)),
-                        parts: None, agent: None, noticed: None,
+                        parts: None, agent: None, noticed: None, project: None,
                     };
                     inbox.tell_in(writing, &tell, at)?;
                 }
@@ -133,8 +133,10 @@ impl crate::Collections {
     pub async fn forget_card_answers(&self, id: &str) -> Result<()> {
         let id = id.to_string();
         self.factory()
-            .db()
-            .call(move |db| db.execute("DELETE FROM card_decided WHERE card = ?1", [id]))
+            .write(move |writing| {
+                projects::local::destination(writing, "card", &id)?;
+                writing.transaction().execute("DELETE FROM card_decided WHERE card = ?1", [id])
+            })
             .await?;
         Ok(())
     }

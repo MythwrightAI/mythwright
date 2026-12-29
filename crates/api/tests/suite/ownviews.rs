@@ -252,8 +252,9 @@ async fn views_kept_from_before_a_view_could_be_private_are_shared() {
              ) WHERE name = 'board';
              UPDATE schema_versions SET version = 19 WHERE namespace = 'collections';
              -- The steps after it, which keep earlier text, what automations did, a table's type and each time a
-             -- form was sent, and the marks on logs, are to come too.
+             -- form was sent, the marks on logs, and who wrote a row last, are to come too.
              ALTER TABLE record_attachments DROP COLUMN log;
+             ALTER TABLE records DROP COLUMN written_by;
              ALTER TABLE record_history DROP COLUMN log_id;
              DROP TABLE record_earlier;
              DROP TABLE automation_acts;
