@@ -14,6 +14,7 @@ use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::Rig;
+use crate::fenced::given_shell;
 use crate::fleets::{add, add_row, card, change, shop, shop_with};
 use crate::kept::{Person, reads_none};
 use crate::lanes::{move_card, moved};
@@ -293,6 +294,8 @@ fn handed(named: &str) -> Vec<(&'static str, Value)> {
 async fn a_hidden_version_handed_to_a_blueprint_that_ships_is_refused_as_it_is_applied_and_nothing_is_begun()
 {
     let (rig, grace) = yard().await;
+    // `std/fleet` takes `shell` of whoever applies it: without it she is refused for that, and no name is looked at.
+    let grace = given_shell(&rig, grace).await;
     let brought = ["std/council", "std/project", "std/starter", "std/fleet", "std/role", "recipe"];
     let others = |name: &str| brought.contains(&kernel::text::unversioned(name));
     let before = begun(&rig, others).await;
@@ -306,8 +309,7 @@ async fn a_hidden_version_handed_to_a_blueprint_that_ships_is_refused_as_it_is_a
             // By Grace herself, and by a step of a text, which runs as Ada.
             let body =
                 json!({ "blueprint": blueprint, "project": "yard", "params": params, "key": "handed" });
-            let (status, refused) =
-                rig.call(Method::POST, "/api/apply", Some(&grace.token), Some(body)).await;
+            let (status, refused) = rig.call(Method::POST, "/api/apply", Some(&grace), Some(body)).await;
             let by_hand = refused["error"]["message"].as_str().unwrap_or_default().to_string();
             if status != StatusCode::BAD_REQUEST || !by_hand.contains("which is no blueprint here") {
                 wrong.push(format!("{blueprint} {params} by hand: {status} {refused}"));
@@ -421,7 +423,11 @@ async fn a_projects_own_text_a_segment_does_begins_no_other_projects_version_and
 async fn a_fleets_rows_still_begin_the_versions_of_their_own_project_by_their_numbers() {
     let (rig, _at) = crate::fleets::rig().await;
     shop(&rig, json!({})).await;
-    load_for(&rig, "shop", &text("salad", "own-1", "hers")).await;
+    // One that takes what a segment hands what it begins: the card, and more beside it.
+    let salad = r#"var meta = { name: "salad", version: "own-1", takes_more: true, ends: ["on"] };
+function next(view) { return { end: "on" }; }
+"#;
+    load_for(&rig, "shop", salad).await;
     let own = written_from(&rig, "std/review", REVIEW).await;
     let review = load_for(&rig, "shop", &own).await["version"].as_str().unwrap().to_string();
     let review = format!("std/review@{review}");
@@ -564,6 +570,8 @@ async fn followed() -> (Rig, PathBuf) {
     let folder = settings::file::kind("board").unwrap().folder;
     let at = PathBuf::from(project["path"].as_str().unwrap()).join(brand::ID).join(folder).join("yard.toml");
     board(&rig).await;
+    // Where a refusal is said: a project with no fleet has a channel only where one of its name was made.
+    rig.send("/api/channels", json!({ "name": "yard", "project": "yard" })).await;
     let before = rig.mark();
     let on = Some(json!({ "on": true }));
     let (status, said) =
