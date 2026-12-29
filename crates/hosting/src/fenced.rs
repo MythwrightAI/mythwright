@@ -31,7 +31,10 @@
 //!   has none, `crate::without`), a home of
 //!   its own where the home of whoever runs the daemon is, and nothing of
 //!   the data folder, that home or the settings home. The network is the
-//!   device's, as today.
+//!   device's, as today. Which folder it says that it works in (`cwd`) shows
+//!   it nothing more: one that is neither in the project nor in a folder of
+//!   the setting's is refused (`works_in`), for a step, a service at each
+//!   start and its health check, and a step a hub sent.
 //! - **The owner in person, where the project's setting says `wall: off`**
 //!   and the owner said it: none, and the step's log says so.
 //!
@@ -146,8 +149,8 @@ pub struct Fenced {
     pub home: PathBuf,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hidden: Vec<PathBuf>,
-    /// The folder of the project it is run for, where that is not where
-    /// it works (a service started in a folder of its project's).
+    /// The folder of the project it is run for, kept with a service, which
+    /// is asked at each start whether it still works in there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base: Option<PathBuf>,
     /// What its project's setting shows it besides, to read and to change.
@@ -307,7 +310,8 @@ impl Hosting {
         mark: Option<&Path>,
     ) -> Result<Held, String> {
         let apart = self.inner.apart.get().cloned().unwrap_or_default();
-        let mut shown = Shown::starting_in(cwd);
+        // Before anything is made or shown for it.
+        let mut shown = Shown::starting_in(&works_in(&apart, fenced, base, cwd)?);
         for folder in [Some(&apart.data), Some(&apart.settings), apart.home.as_ref()].into_iter().flatten() {
             if !folder.as_os_str().is_empty() {
                 shown.never(folder);
@@ -360,10 +364,8 @@ impl Hosting {
                 shown.without_credentials(folder);
             }
         }
+        // Where it works is in what is shown already, and is shown no other way.
         shown.change(base);
-        if !cwd.starts_with(base) {
-            shown.change(cwd);
-        }
         // All of the repository but what git would run: the daemon asks
         // git with no wall, and so does the owner's terminal. None, where
         // part of the project is kept from whoever it is run for: its
@@ -418,9 +420,49 @@ impl Hosting {
     ) -> Result<Option<Held>, String> {
         let Some(fenced) = fenced else { return Ok(None) };
         let path = env.get("PATH").cloned().or_else(|| std::env::var("PATH").ok()).unwrap_or_default();
-        let base = fenced.base.as_deref().unwrap_or(cwd);
+        // Each is kept with its project's folder; one that said none would be of no project.
+        let base = fenced.base.as_deref().unwrap_or(&fenced.home);
         self.held(fenced, base, cwd, &path).map(Some)
     }
+}
+
+/// The folder that a command walled by `fenced` works in, every link in
+/// `cwd` followed: in `base`, or in a folder the project's setting shows it.
+/// Anywhere else it is not started: whoever names where it works would else
+/// be shown whatever they named. A sentence of why not, for whoever meets it.
+fn works_in(apart: &Apart, fenced: &Fenced, base: &Path, cwd: &Path) -> Result<PathBuf, String> {
+    let whole = kernel::whole::whole;
+    let at = whole(cwd).map_err(|_| format!("the working directory {} does not exist", cwd.display()))?;
+    let shown = std::iter::once(base).chain(fenced.reads.iter().chain(&fenced.changes).map(PathBuf::as_path));
+    if shown.filter_map(|folder| whole(folder).ok()).any(|folder| kernel::whole::within(&at, &folder)) {
+        return Ok(at);
+    }
+    let not = format!("A command run for {} is not started", fenced.whose);
+    // Behind a link in the place of the lanes: that is what is in the way.
+    if let Some(unheld) = repository::behind_a_link(base, &at) {
+        return Err(format!("{not}: {}", unheld.why));
+    }
+    let not = format!("{not}: it says that it works (`cwd`) in `{}`", at.display());
+    if base == fenced.home {
+        return Err(format!(
+            "{not}, and a step of no project here works in a home of its own and nowhere outside it. Have it run in \
+             the project whose folder that is, or say no `cwd`"
+        ));
+    }
+    let row = kernel::fenced::ROW;
+    if shown_of(apart, &at).is_err() {
+        return Err(format!(
+            "{not}, which is outside its project and is, holds or is in what is never shown to a command (the \
+             factory's own data, the settings and the whole home of whoever runs it). The project's setting {row:?} \
+             cannot name it either: have it work in its project's folder"
+        ));
+    }
+    Err(format!(
+        "{not}, which is neither in its project's folder nor in one that the project's setting {row:?} names. To have \
+         it work there, somebody with `shell` adds that folder to the setting, under `changes`, or under `reads` for \
+         it only to be read (`{cli} help wall`)",
+        cli = brand::CLI
+    ))
 }
 
 /// Whether `folder` may be shown to a command of a project's, by its
@@ -473,10 +515,13 @@ pub(crate) fn checked(walled: Option<&Held>, script: &str) -> Result<tokio::proc
     Ok(command)
 }
 
-/// The folder a step works in where it is walled: `workdir` where it is a
-/// project's, and otherwise (the daemon's own folder) its home.
-pub(crate) fn working(fenced: Option<&Fenced>, workdir: PathBuf, project: Option<&str>) -> PathBuf {
-    match (fenced, project) {
+/// The folder a step works in: `workdir`, its project's. Where it is walled
+/// and has no project here (a hub may send a step of one that only the hub
+/// has), that is the daemon's own folder, which is nobody's to be shown: it
+/// works in its home.
+pub(crate) fn working(fenced: Option<&Fenced>, workdir: PathBuf, cx: &runner::ActionCx) -> PathBuf {
+    let here = cx.project().and_then(|project| cx.engine().workdir_of(Some(project)));
+    match (fenced, here) {
         (Some(fenced), None) => fenced.home.clone(),
         _ => workdir,
     }

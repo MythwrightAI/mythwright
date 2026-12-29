@@ -1321,6 +1321,25 @@ session. So whoever could have a command run could be the owner.
   says so in its log, and why (`Fence::walled`). A record changed to what
   it says already is no change and stamps nobody: the owner says `on`,
   then `off`.
+- **Where a command says that it works shows it nothing** (card 1912). A `cwd`
+  is a folder in the project's, or in one that the project's setting names, and
+  is shown as that says: one under `reads` is only read there too. Links and
+  `..` are followed before it is asked.
+  - Anywhere else the command is not started, and the sentence names the folder
+    and says that somebody with `shell` can add it to the setting. Up to card
+    1912 a folder written from the top was shown to change, wherever it was:
+    another project's, one in the home, one in the factory's data.
+  - No setting can name a folder in the factory's data, and the sentence says so
+    there. Projects the factory made are in it (`<data>/projects`) unless
+    `--projects` says elsewhere.
+  - It is asked in one place, `fenced::works_in`, as each wall is planned: for a
+    `shell` step, for a service at every start and at each health check, for a
+    terminal, and for a step a hub sent to this device.
+  - A step of no project works in its home and nowhere outside it. So does one
+    of a project this device does not have, which a hub may send: the folder the
+    daemon was started in is nobody's to be shown.
+  - The owner's walled command is held the same. One with no wall is not, as
+    nothing else here holds it.
 - **A repository's settings are held until somebody outside writes them.**
   Nothing the daemon asks of git does. A person's own `git config`, `git push
   -u` or `git branch -d` there puts a new `.git/config` in place of the one
