@@ -123,6 +123,7 @@ mod bykind;
 mod calledagain;
 mod calledoff;
 mod captained;
+mod cardasked;
 mod carddecided;
 mod carded;
 mod cardreleases;

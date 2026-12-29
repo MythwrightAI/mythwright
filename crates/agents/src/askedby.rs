@@ -22,11 +22,11 @@ impl Agents {
     }
 
     /// Refuses unless `asker` opens every project `slot`'s agent opens (decision 0012, §3): an agent reads what it opens
-    /// with its own credential, and what it answers is posted on its asker's leave. A person or an agent is held to it;
-    /// the factory, a conductor and whatever asks for nobody in particular are not. The refusal names no project: what
-    /// the agent opens beyond its asker is just what they are not to be told of.
+    /// with its own credential, and what it answers is posted on its asker's leave. A person, a key (which opens what its
+    /// maker does) or an agent is held to it; the factory, a conductor and whatever asks for nobody in particular are
+    /// not. The refusal names no project: what the agent opens beyond its asker is just what they are not to be told of.
     pub(crate) async fn may_be_asked(&self, slot: &Slot, asker: &str) -> Result<()> {
-        if !(asker.starts_with("user:") || asker.starts_with("agent:")) {
+        if !(asker.starts_with("user:") || asker.starts_with("agent:") || asker.starts_with("key:")) {
             return Ok(());
         }
         let (theirs, its) = (self.opens_of(asker).await, self.principal_of(slot).opens);

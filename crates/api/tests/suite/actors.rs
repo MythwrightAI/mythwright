@@ -88,7 +88,7 @@ const READERS: &[(&str, usize, &str)] = &[
     (
         "crates/agents/src/askedby.rs",
         2,
-        "a person or an agent asking is held to what it opens; the factory, a conductor and whatever asks for nobody in particular are not",
+        "a person, a key or an agent asking is held to what it opens; the factory, a conductor and whatever asks for nobody in particular are not",
     ),
     (
         "crates/agents/src/away.rs",

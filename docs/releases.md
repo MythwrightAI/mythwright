@@ -57,6 +57,16 @@ next release's notes when that is made.
   - A card you give to such an agent reads as one given to a name nobody has.
     A card its owner gave it shows that it works there, and what it said and
     spent, and not its program, its model or what its program printed.
+- **Security.** On a card, an agent now answers only those who open every
+  project it opens, as in a channel and on a page. Up to now it answered
+  anybody who could comment there and held what it holds, with what it could
+  read itself. This goes for naming it, for replying to it and for going on in
+  the card's conversation. The card says that it was not asked.
+  - On a page, a key is now held to what its maker opens.
+  - If a fleet was set up by somebody who opens less than the agent leading a
+    card, that agent no longer answers the fleet's worker there, and a person
+    has to. Narrow the agent to its project (`mw agent narrow <name>`), or have
+    somebody who opens as much set the fleet up.
 - A project's commands, services and terminals can no longer make a git
   repository at the top of a project that has none, as an agent already
   could not. A person makes it once, with `git init` in the project's

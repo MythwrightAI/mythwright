@@ -17,12 +17,12 @@ use crate::{Rig, ada, own};
 const HIDDEN: [&str; 2] = ["helper", "walls"];
 const NOBODY: &str = "nobody";
 /// What says that `helper` was refused her, in words that name nothing she does not open.
-const REFUSED: &str = "helper was not asked: `helper` opens projects you do not open, and is asked only by whoever \
-                       opens everything it does";
+pub(crate) const REFUSED: &str = "helper was not asked: `helper` opens projects you do not open, and is asked only \
+                                  by whoever opens everything it does";
 
 /// The places somebody names an agent in words.
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Place {
+pub(crate) enum Place {
     Channel,
     Page,
     Card,
@@ -30,7 +30,7 @@ enum Place {
 const PLACES: [Place; 3] = [Place::Channel, Place::Page, Place::Card];
 
 /// The factory, with Hazel as she is signed in.
-async fn played() -> (Rig, Principal) {
+pub(crate) async fn played() -> (Rig, Principal) {
     let rig = Rig::holding(crate::kept::walls()).await;
     rig.agent("helper", "fake").await;
     let (studio, identity) = (&rig.studio, &rig.studio.identity);
@@ -82,7 +82,7 @@ async fn played() -> (Rig, Principal) {
 }
 
 /// A place of the yard made anew: its id.
-async fn made(rig: &Rig, place: Place, title: &str) -> String {
+pub(crate) async fn made(rig: &Rig, place: Place, title: &str) -> String {
     let studio = &rig.studio;
     match place {
         Place::Channel => studio.channels.create(title, Some("yard"), "", &ada()).await.unwrap().id,
@@ -95,7 +95,13 @@ async fn made(rig: &Rig, place: Place, title: &str) -> String {
     }
 }
 
-async fn say(rig: &Rig, (place, id): (Place, &str), by: &Principal, words: &str, answers: Option<u64>) {
+pub(crate) async fn say(
+    rig: &Rig,
+    (place, id): (Place, &str),
+    by: &Principal,
+    words: &str,
+    answers: Option<u64>,
+) {
     match place {
         Place::Channel => drop(rig.studio.channels.post(id, by, words, None).await.unwrap()),
         _ => drop(rig.studio.records.reply(id, words, answers, by, None).await.unwrap()),
@@ -103,7 +109,7 @@ async fn say(rig: &Rig, (place, id): (Place, &str), by: &Principal, words: &str,
 }
 
 /// What was said in a place, each by whom, and as an answer to what.
-async fn said(rig: &Rig, (place, id): (Place, &str)) -> Vec<(u64, String, String)> {
+pub(crate) async fn said(rig: &Rig, (place, id): (Place, &str)) -> Vec<(u64, String, String)> {
     if place == Place::Channel {
         let all = rig.studio.channels.messages(&own(), id, None, 100).await.unwrap();
         return all.into_iter().map(|one| (0, one.author, one.body)).collect();
@@ -117,7 +123,7 @@ async fn said(rig: &Rig, (place, id): (Place, &str)) -> Vec<(u64, String, String
 
 /// Has everything said in a place so far heard: Ada names an agent of the yard there, and what comes of it is waited
 /// for, since what is said in one place is heard in the order it was said.
-async fn heard(rig: &Rig, (place, id): (Place, &str)) {
+pub(crate) async fn heard(rig: &Rig, (place, id): (Place, &str)) {
     let mut named = rig.from_now("agent.named");
     say(rig, (place, id), &ada(), "@digger is it dug?", None).await;
     crate::soon("what names digger to be heard", async {
@@ -127,7 +133,7 @@ async fn heard(rig: &Rig, (place, id): (Place, &str)) {
 }
 
 /// The bodies of what the factory said in a place of the agent `name`.
-async fn answers(rig: &Rig, at: (Place, &str), name: &str) -> Vec<String> {
+pub(crate) async fn answers(rig: &Rig, at: (Place, &str), name: &str) -> Vec<String> {
     let all = said(rig, at).await.into_iter().map(|(_, _, body)| body);
     all.filter(|body| body.starts_with(&format!("{name} "))).collect()
 }
@@ -242,10 +248,7 @@ async fn an_agent_that_said_something_on_a_page_or_a_card_is_named_there_by_whoe
         heard(&rig, at).await;
         let notes = answers(&rig, at, "helper").await;
         assert_eq!(notes.len(), 1, "{place:?}: {notes:?}");
-        assert!(notes[0].starts_with("helper was not asked: ") && !notes[0].contains("shop"), "{notes:?}");
-        if place == Place::Page {
-            assert!(notes[0].starts_with(REFUSED), "{notes:?}");
-        }
+        assert!(notes[0].starts_with(REFUSED) && !notes[0].contains("shop"), "{notes:?}");
     }
 }
 
@@ -281,7 +284,7 @@ async fn a_comment_on_a_row_that_names_a_hidden_agent_is_kept_as_naming_nobody()
 }
 
 /// A card of the yard in Doing that `by` gave to the agent `name`: its id.
-async fn given(rig: &Rig, name: &str, by: &Principal) -> String {
+pub(crate) async fn given(rig: &Rig, name: &str, by: &Principal) -> String {
     let board = &rig.studio.board;
     let card = board.add("yard", "Dig", "", Some("doing"), Vec::new(), &ada()).await.unwrap().id;
     let to = Changes { assignee: Some(Some(format!("agent:{name}"))), ..Default::default() };
