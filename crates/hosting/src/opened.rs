@@ -15,15 +15,16 @@
 //! to since. A program that turns a folder and a link about over and over is
 //! given up on after a few tries ([`Stopped::Turned`]).
 //!
-//! A file to be written in such a home needs the same: made beside what is
-//! there and given its name within the held folder. That is one more thing done
-//! to a name in `held`, and is not here yet.
+//! A file is written there the same way ([`Folder::write`]): made beside what is
+//! there, as one that was not there before, and given its name within the held
+//! folder. And read ([`Folder::read`]) only where it is a plain file: what a link
+//! leads to is somebody else's, and a pipe would keep the daemon waiting.
 //!
 //! Where the system is not a Unix no wall is held, so no program is behind one
 //! that could change only its home: there the same is done by a path (`bypath`).
 
 use std::ffi::{OsStr, OsString};
-use std::io::{self, ErrorKind};
+use std::io::{self, ErrorKind, Read, Write};
 use std::path::{Component, Path, PathBuf};
 
 #[cfg(unix)]
@@ -97,6 +98,48 @@ impl Folder {
     /// Takes `name` in it away: a file or a link, and never a folder.
     pub fn take_away(&self, name: &OsStr) -> io::Result<()> {
         self.held.take_away(name)
+    }
+
+    /// Takes `name` in it away, whatever it is: a folder with all that is in
+    /// it, and a link in it as a link. The first thing that cannot be taken
+    /// away ends it.
+    pub fn take_away_whole(&self, name: &OsStr) -> io::Result<()> {
+        one(name)?;
+        let Some(folder) = self.within(name)? else { return self.take_away(name) };
+        for inside in folder.names()? {
+            folder.take_away_whole(&inside)?;
+        }
+        self.held.take_away_emptied(name)
+    }
+
+    /// What is in the file `name` in it, and no more than its first `most`
+    /// bytes. `None` where there is no plain file of that name, a link to one
+    /// included.
+    pub fn read(&self, name: &OsStr, most: usize) -> io::Result<Option<Vec<u8>>> {
+        one(name)?;
+        let Some(file) = self.held.opened(name)? else { return Ok(None) };
+        if !file.metadata()?.is_file() {
+            return Ok(None);
+        }
+        let mut read = Vec::new();
+        file.take(most as u64).read_to_end(&mut read)?;
+        Ok(Some(read))
+    }
+
+    /// Writes the file `name` in it, whole at once: over what file or link was
+    /// there, and never over a folder. Where it is `private`, nobody but its
+    /// owner can read it from the moment it is there.
+    pub fn write(&self, name: &OsStr, bytes: &[u8], private: bool) -> io::Result<()> {
+        one(name)?;
+        let mut beside = OsString::from(".");
+        beside.push(name);
+        beside.push(format!(".{}.part", &kernel::id::secret()[..12]));
+        let mut file = self.held.new_file(&beside, private)?;
+        let written = file.write_all(bytes);
+        drop(file);
+        written.and_then(|()| self.held.rename(&beside, name)).inspect_err(|_| {
+            let _ = self.take_away(&beside);
+        })
     }
 
     /// Makes the folder `name` in it.
@@ -206,6 +249,14 @@ impl Folder {
             }
             came => Ok(came),
         }
+    }
+}
+
+/// Holds that `name` is one name in a folder, and no way to anywhere else.
+fn one(name: &OsStr) -> io::Result<()> {
+    match names_of(Path::new(name))?.as_slice() {
+        [only] if only == name => Ok(()),
+        _ => Err(io::Error::new(ErrorKind::InvalidInput, "it is not one name in the folder")),
     }
 }
 

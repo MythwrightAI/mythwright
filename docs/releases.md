@@ -38,6 +38,12 @@ next release's notes when that is made.
     blueprint can still write another project's version into a row, or give it
     to an agent, and it is then begun from there. Until that is closed, load
     only blueprints whose writer you trust with every project you open.
+- **Security.** What somebody hands a pipeline as they run it by hand can no
+  longer have a blueprint of a project they do not open begun. A version
+  named there is asked of whoever asks, and one that is not there for them is
+  refused as one nobody has. What the pipeline's row says is as it was. A
+  pipeline also no longer has another run begun by saying itself that one is
+  due (`pipeline.fired`): ask for it, with `pipeline.asked`.
 - **This stops working, on purpose:** a blueprint loaded in one project that
   begins another project's version by its number (`recipe@2`), or that
   project's own by its name alone there, also where you open both. So does a
@@ -78,6 +84,22 @@ next release's notes when that is made.
     its own, nor get at what it is asked in a private channel it joins later.
   - An empty file that an agent's program made read-only in its own home is no
     longer taken away at its next start.
+- **Security: an agent can no longer have the factory write over your own
+  instructions file.** Before each turn the factory writes an agent's standing
+  instructions into the agent's own home. An agent could put a link there to
+  your program's folder in your home, and your file was then written over. Your
+  program read it at every start of yours.
+  - **If you ran agents on 0.5.3 or earlier, look at your own instructions
+    file**, such as `~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`. If it begins
+    with `<!-- Written by Mythwright before each turn of`, an agent did this.
+    What you had there is gone: put it back from a copy, or delete the file.
+    One that you had and that is no longer there may have gone the same way.
+  - An agent of no project could also have another of your files written over
+    with one line, and have the folder removed that another agent keeps for a
+    private channel. It could learn the branch and commit of a repository of
+    yours. None of these goes on.
+  - An agent of no project is no longer told which branch its own folder is on,
+    if it made a repository there. It can ask git itself.
 - **Security: a git repository inside a card's worktree can no longer have the
   factory run a command.** The settings of one that an agent made or cloned
   there, or of a submodule, were gone by when its card was committed, merged or

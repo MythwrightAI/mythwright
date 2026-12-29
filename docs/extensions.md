@@ -1179,6 +1179,9 @@ told all of it ahead of what it is asked, as `turn.system`.
 - A file the factory wrote (known by its opening comment) that no turn
   uses any more is removed: the package no longer names it, or it could
   not be written. A file without that comment is never touched.
+- A link the agent put on the way to the file is not followed. It is taken
+  away, and a folder made in its place. Where that cannot be, the agent is
+  told all of it as `turn.system`.
 - A key's value is never written there. What the agent is handed is named
   by its variables, and whatever it was handed is removed from the text,
   as from what its program prints.

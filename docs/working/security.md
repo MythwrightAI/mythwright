@@ -1875,12 +1875,28 @@ An id does not say whose something in the Trash is where two projects have had i
   owner follows the files. All else of the file is still the follower's.
   `mw settings apply` by hand asks whoever applies. A blueprint's own file
   names no version as it is loaded; its steps are asked as they run.
+- **What an event hands over** is asked of whoever said the event (card
+  1917, `Engine::may_hand_said`). A pipeline asked for by hand
+  (`pipeline.asked`) is handed settings by whoever asks, and what begins it
+  is what ships, which is asked nothing. So `triggers.fired` asks them, by
+  what they open now, before the run is due. One who is gone opens nothing.
+  What the row says is not asked again, since its writer was.
+- Where a step said the event, it is asked as that step is. One of a loaded
+  text finds what its own project finds and what whoever it runs as opens,
+  by the text its run began on. In another project a name with no version
+  is asked there too. The event's `source` says the step, which nothing a
+  sender writes can set.
+- What an instance hears as its own (`scope: own`) is said by all it
+  started too, the loaded texts among them. `std/pipeline` (11) begins a
+  run by `pipeline.fired` only where it said that itself, or a pipeline
+  could name what nobody was asked of. A shipped blueprint that begins what
+  an event names does one of the two: it asks, or it looks who said it.
 - What names a version already goes on, whoever has it begun: an instance
   that runs, a row or a setting written before, a row given back from the
   Trash. Such a door hands the apply its source, found by the factory
   (`Engine::source_written`). The factory's own programs are asked
   nothing.
-- Tests: the API suite's `ownbegun.rs` and `ownstepped.rs`, and the small
+- Tests: the API suite's `ownbegun.rs`, `ownstepped.rs` and `ownhanded.rs`, and the small
   suites of `runner` (`named.rs`, `ownstep.rs`), `behaviour`
   (`naming.rs`), `setup` (`ownstep.rs`), `comparisons` (`asked.rs`),
   `modules`, `studio` (`begins.rs`) and `told` (`names.rs`).
@@ -2736,8 +2752,31 @@ An id does not say whose something in the Trash is where two projects have had i
     and folders made, and no more. No file is taken away and no mode changed. A
     start that needs a folder opened, which the agent shut against writing, is
     refused until that program has ended.
-  - Writing an agent's standing instructions (`crates/agents/src/told.rs`) still
-    goes by a path. That is to go the same way.
+- **Whatever else the daemon writes, reads or takes away where an agent may
+  change something goes the same way**: `Folder::write`, `Folder::read` and
+  `Folder::take_away_whole`. A file is made beside what is there and given its
+  name in the folder held open. Only a plain file is read, never by a link.
+  - An agent's standing instructions (`crates/agents/src/told.rs`). By a path, a
+    link in the place of its program's folder had the person's own written over
+    before every turn. A link on the way is now taken away and a folder made.
+    Where that cannot be, the agent is told in the turn's words.
+  - What says where they were last written is `home.briefed` or
+    `kept/<channel>.briefed` beside the records above. The `briefed` that a
+    factory from before kept beside the home is read once and goes.
+  - An agent's key (`token`): one that is a link is made anew.
+  - What an agent had for a kept channel, when it leaves it. An agent of no
+    project could make `kept` a link to another agent's.
+  - Git is not asked where an agent of no project works: it could lead its own
+    folder to a repository of the person's, and was told that one's branch and
+    commit in its brief (`Agents::attempt`).
+- Two reads by a path are left, each open only to a program at work in that very
+  moment:
+  - The key is looked up once more as the wall is planned (`Agents::behind`). A
+    second program of an agent of no project that starts then could be shown
+    another file in its place, to read.
+  - The count of what is on disk (`storage::walked`) lists a folder some time
+    after it saw that it was one. What a link leads to is then counted: a size,
+    and no name.
 - **What is left open is the moment until the holder follows a path itself.** A
   program of the same agent, at work in the home, can put a link back in it.
   The daemon itself removes and changes nothing of the person's then. The

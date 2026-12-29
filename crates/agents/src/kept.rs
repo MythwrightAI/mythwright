@@ -109,8 +109,10 @@
 //! and what stops one (`crate::calledoff`) all ask it.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::path::PathBuf;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 
+use hosting::opened::{Folder, Is};
 use journal::Prepared;
 use kernel::{Error, Opens, Principal, Result};
 use rusqlite::params;
@@ -445,8 +447,12 @@ impl Agents {
             return;
         }
         self.forget_said(slot, kept).await;
-        // The folder last: gone, nothing of the channel is the agent's.
-        let _ = std::fs::remove_dir_all(self.place_for(slot, kept));
+        // The folder last: gone, nothing of the channel is the agent's. By no
+        // link: one of no project may have put one in the place of the folder
+        // all of them are in, to another agent's.
+        if let Some((all, name, _)) = self.of_the_channel(slot, kept) {
+            let _ = all.take_away_whole(&name);
+        }
         self.forget_laid(slot, Some(kept));
     }
 
@@ -484,10 +490,18 @@ impl Agents {
     /// kept channel `channel`, asked anything there or not.
     pub(crate) fn with_a_place(&self, channel: &str, slots: &mut BTreeSet<String>) {
         for folder in std::fs::read_dir(&self.inner.config.home).into_iter().flatten().flatten() {
-            if folder.path().join(PLACES).join(channel).exists() {
-                slots.insert(folder.file_name().to_string_lossy().into_owned());
+            let slot = folder.file_name().to_string_lossy().into_owned();
+            if self.of_the_channel(&slot, channel).is_some_and(|(_, _, is)| is != Is::Nothing) {
+                slots.insert(slot);
             }
         }
+    }
+
+    /// What `slot` has for the kept channel `channel`, come to by no link: the
+    /// folder all it has for such channels is in, the name in it and what that
+    /// is. Nothing where it has no such folder.
+    fn of_the_channel(&self, slot: &str, channel: &str) -> Option<(Folder, OsString, Is)> {
+        Folder::at(&self.inner.config.home.join(slot)).ok()?.look(&Path::new(PLACES).join(channel))
     }
 
     /// What `turn`, which has ended, was of is a kept channel its agent

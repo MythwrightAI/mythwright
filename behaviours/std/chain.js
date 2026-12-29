@@ -25,7 +25,7 @@
 
 var meta = {
   name: "std/chain",
-  version: 4,
+  version: 5,
   description: "Says who is next for a card that waits on somebody, as the rows of the project's chain say.",
   takes: [{ name: "project", label: "Project", kind: "text", sentence: "The project whose fleet this is attached to." }],
   hears: [
@@ -38,10 +38,27 @@ var meta = {
     { name: "moved", on: "board.item.moved", where: { project: "${params.project}" }, turn: "${event.data.id}" },
     { name: "due", on: "later.over", scope: "own", turn: "${event.data.about}" },
   ],
-  does: ["collection.ensure", "rows.read", "chain.read"],
+  does: ["collection.ensure", "rows.read", "chain.read", "chain.visit"],
   holds: ["inbox", "records", "projects", "board", "blueprints"],
   ends: ["on"],
   cases: [
+    {
+      name: "a version 3 timer passes its recovered visit to the same rung",
+      view: {
+        about: { project: "shop" }, by: "due",
+        heard: { topic: "later.over", seq: 23, source: { instance: "timer" }, data: { about: "shop-1", says: {
+          due: 1, heard: "card.waits", said: { card: "shop-1", kind: "review" },
+        } } },
+        done: [{ key: "visit", do: "chain.visit", status: "ended", output: { visit: 4 } }],
+      },
+      answer: { do: [
+        { key: "visit", do: "chain.visit", with: { id: "shop-1", later: "timer" }, must: true },
+        { key: "wait", do: "call", with: { blueprint: "std/chain-wait", as: "wait-shop-1-23", with: {
+          project: "shop", asking: "chain-23", item: "shop-1", topic: "card.waits",
+          said: { card: "shop-1", kind: "review" }, due: 1, visit: 4,
+        } }, must: true },
+      ] },
+    },
     {
       name: "a timer returns the first visit even if the card has come back to review",
       view: {
@@ -193,8 +210,14 @@ function next(view) {
     var w = waiting(view, heard);
     var given = { project: about.project, asking: "chain-" + heard.seq, item: w.card, topic: w.topic, said: w.said };
     if (view.by === "due") {
-      // A timer from before visits were recorded cannot identify its wait.
-      if (w.visit == null) return { end: "on" };
+      // A version 3 timer still has its original deadline and event key.
+      // Recover its visit once, then use the same checks as a new timer.
+      if (w.visit == null) {
+        var timer = (heard.source || {}).instance;
+        if (!timer) return { end: "on" };
+        w.visit = s.need("visit", "chain.visit", { id: w.card, later: timer }).visit;
+        if (w.visit == null) return { end: "on" };
+      }
       given.due = w.due;
       given.visit = w.visit;
     }
