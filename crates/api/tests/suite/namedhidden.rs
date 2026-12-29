@@ -28,7 +28,9 @@ async fn played(label: &str) -> (Rig, Person) {
     let rig = Rig::owned(rig).await;
     let grace = grace(&rig).await;
     rig.send("/api/projects", json!({ "name": "Quarry", "set_up": false })).await;
-    let hewer = json!({ "name": "hewer", "project": "quarry", "adapter": "hewing", "model": "granite" });
+    // It may read a card, so that only whose it is keeps it from answering on one.
+    let scopes = json!(["channels", "board:read", "records:read"]);
+    let hewer = json!({ "name": "hewer", "project": "quarry", "adapter": "hewing", "model": "granite", "scopes": scopes });
     rig.send("/api/agents", hewer).await;
     let asked = json!({ "name": "walls", "project": "quarry", "template": "helper" });
     let invitation = rig.send("/api/agent/invite", asked).await["invitation"].clone();
@@ -43,6 +45,7 @@ async fn played(label: &str) -> (Rig, Person) {
     }
     // One of her own project that was stopped: named, it is said so, and nothing else comes of it.
     rig.send("/api/agents", json!({ "name": "idler", "project": "a" })).await;
+    rig.send("/api/agents/idler/narrow", json!({})).await;
     let (status, said) = rig.call(Method::DELETE, "/api/agents/idler", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{said}");
     (rig, grace)
