@@ -50,6 +50,16 @@ agent:
       args: ["--setting-sources=", "--strict-mcp-config"]
     - when: ${ turn.settings != null }
       args: ["--settings", "${ turn.settings }"]
+    # Handed a key the factory holds (`signin`, below), it is told how to take
+    # it. A key in its environment alone it takes only where its own
+    # `.claude.json` says a person approved that key, and nobody is there to:
+    # it answers "Not logged in". A key that a helper prints it takes unasked.
+    # So its helper prints the variable the key is in, the one `signin` names
+    # under `key`; the value is in no argument. It never meets the
+    # `--settings` above: one that draws its sign-in is handed none of the
+    # person's settings. Played with 2.1.349 on 2026-12-30: see the README.
+    - when: ${ turn.signin == "key" }
+      args: ["--settings", '{"apiKeyHelper":"printenv ANTHROPIC_API_KEY"}']
     - when: ${ turn.permission == "read" }
       args: ["--permission-mode", "plan"]
     - when: ${ turn.permission == "edit" }
@@ -181,11 +191,14 @@ agent:
         once: ${ event.message.id ?? event.uuid }
 
   # How it is handed a sign-in the factory holds, for an agent that is told
-  # to draw one. Written from the program's documentation and NOT tried
-  # against the program: see the README beside this file before relying
-  # on it.
+  # to draw one. A key and a token were played with 2.1.349 in December
+  # 2026, and the program signs in with either. A folder is written from its
+  # documentation and NOT tried against the program: see the README beside
+  # this file before relying on it.
   signin:
-    # A key for the API.
+    # A key for the API. In this variable alone the program does not take it:
+    # it is also started with a helper that prints it (`args`, above), which
+    # says this name too.
     key: ANTHROPIC_API_KEY
     # The long-lived token of a subscription, as `claude setup-token` prints.
     token: CLAUDE_CODE_OAUTH_TOKEN

@@ -59,7 +59,7 @@ factory's for each piece of work, as `extension.yaml` says under `signin`:
 
 | Kind | How the program is handed it |
 |---|---|
-| `key` | `ANTHROPIC_API_KEY` |
+| `key` | `ANTHROPIC_API_KEY`, and a helper that prints it (below) |
 | `token` | `CLAUDE_CODE_OAUTH_TOKEN`: what `claude setup-token` prints, for a subscription |
 | `folder` | `CLAUDE_CONFIG_DIR`: a folder the program was signed in with (`CLAUDE_CONFIG_DIR=<folder> claude`, then `/login`). It renews its sign-in there; behind a wall its conversations are kept in the agent's own home (*A home of its own*) |
 
@@ -70,12 +70,32 @@ that user's settings, memory files or MCP servers. `ANTHROPIC_AUTH_TOKEN`,
 `CLAUDE_CODE_USE_BEDROCK` and `CLAUDE_CODE_USE_VERTEX` are taken out of its
 environment, with the variables of the kinds it was not handed.
 
-**None of this has been run against the program.** It is written from its
-documentation. To be checked by whoever first uses it: that a turn with a
-folder of the slot's own and a key, or a token, starts without asking
-anything; that on macOS, where the program keeps its sign-in in the
-keychain, a `folder` is a sign-in of its own; and that a settings file
-with an `apiKeyHelper` does not override what was handed.
+**A key is taken by a helper.** With a key in `ANTHROPIC_API_KEY` alone the
+program answers "Not logged in", until a person has approved that key in the
+folder it keeps its things in. Nobody is there to in a turn. So a turn handed a
+key is also started with
+`--settings '{"apiKeyHelper":"printenv ANTHROPIC_API_KEY"}'`: the program runs
+that and takes what it prints. The argument names the variable and never holds
+the key. A turn handed a token or a folder has no such argument.
+
+**What was played**, with version 2.1.349 in December 2026:
+
+- A token signs in.
+- A key signs in, on `edit` and on `full`: on 30 December, with an empty
+  `CLAUDE_CONFIG_DIR`, a made-up key, no network and a stand-in for the provider,
+  which was sent the key. Without the helper nothing was sent.
+- Another `apiKeyHelper` in the `settings.json` of that folder is not run: ours is.
+- After the turn the key is in no file of that home.
+
+**What was not played:**
+
+- a key on `read`. It is started as on `edit`, but for its mode and what it may
+  run;
+- a `folder`, on any system. On macOS the program keeps its sign-in in the
+  keychain, and whether a folder is a sign-in of its own there is not known;
+- a token beside an `apiKeyHelper` in that folder's `settings.json`;
+- any of it on Windows, where there may be no `printenv`. A key then does not
+  sign in, and a token needs no helper.
 
 ## What an agent on `read` or `edit` goes by
 
@@ -114,7 +134,8 @@ with `--setting-sources=` and `--strict-mcp-config`, and reads none of them. On
 `mw agent try <name>` names every key that is there and stays behind. An agent
 that draws a sign-in the factory holds is handed none of them.
 
-**`ANTHROPIC_API_KEY` by itself may not be enough.** The program takes it only in
+**`ANTHROPIC_API_KEY` by itself may not be enough**, in these settings or in the
+daemon's environment, for an agent that draws no sign-in. The program takes it only in
 a home whose own `.claude.json` says that it was approved, and answers "Not
 logged in" otherwise. In a home where nobody has approved it, use an
 `apiKeyHelper`.

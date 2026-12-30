@@ -776,6 +776,7 @@ impl Agents {
                 behind,
                 permission_mode: slot.permission_mode.clone(),
                 settings: goes.settings.take(),
+                signin: drawn.as_ref().map(|drawn| drawn.kind),
                 cli: Some(client),
                 web: slot.web,
                 steps: slot.steps,

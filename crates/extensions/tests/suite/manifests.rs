@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use extensions::extension::Reading;
+use extensions::handed::Kind;
 use extensions::{Extension, MANIFEST, Turn};
 use kernel::{Cancel, Principal, PrincipalKind};
 use serde_json::{Value, json};
@@ -147,6 +148,7 @@ fn every_package_here_checks_and_reads_its_own_examples_as_it_says_it_should() {
             turn.web = case["web"] == json!(true);
             turn.steps = case["steps"] == json!(true);
             turn.settings = said("settings").map(PathBuf::from);
+            turn.signin = said("signin").map(|kind| Kind::parse(kind).expect("a kind of sign-in"));
             let list = |key: &str| {
                 case[key]
                     .as_array()
@@ -218,6 +220,7 @@ pub(crate) fn asked(
         behind: None,
         permission_mode: permission.into(),
         settings: None,
+        signin: None,
         cli: cli.map(Path::to_path_buf),
         web: false,
         steps: false,
@@ -228,6 +231,32 @@ pub(crate) fn asked(
         progress: Arc::new(|_: &str| {}),
         planned: Arc::new(|_: &[extensions::planned::Task]| {}),
         kept: None,
+    }
+}
+
+#[test]
+fn a_package_reads_the_kind_of_sign_in_a_turn_was_handed_and_null_where_it_was_handed_none() {
+    let source = r#"
+extension: signing
+agent:
+  program: signing
+  args:
+    - when: ${ turn.signin == null }
+      args: ["--as-its-person"]
+    - when: ${ turn.signin != null }
+      args: ["--handed", "${ turn.signin }"]
+  output:
+    - reply: ${ event.text }
+"#;
+    let extension = Extension::load(source).unwrap_or_else(|problems| panic!("{problems:#?}"));
+    for (signin, expected) in [
+        (None, &["--as-its-person"][..]),
+        (Some(Kind::Key), &["--handed", "key"]),
+        (Some(Kind::Token), &["--handed", "token"]),
+        (Some(Kind::Folder), &["--handed", "folder"]),
+    ] {
+        let turn = Turn { signin, ..asked("edit", None, None, None) };
+        assert_eq!(extension.started_with(&turn), expected, "{signin:?}");
     }
 }
 

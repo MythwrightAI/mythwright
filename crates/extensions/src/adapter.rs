@@ -59,6 +59,10 @@ pub struct Turn {
     /// its program finds it: what goes along of the person's own
     /// ([`crate::goesby`]). `None` where none is.
     pub settings: Option<PathBuf>,
+    /// The kind of sign-in the factory handed it for this turn, and never
+    /// which one or what it holds. `None` where it signs in as whoever runs
+    /// the daemon.
+    pub signin: Option<crate::handed::Kind>,
     /// The factory's own command as this slot's program finds it: the
     /// whole path of what is first on its `PATH` under the command's
     /// name. A package whose program asks leave for each command it runs

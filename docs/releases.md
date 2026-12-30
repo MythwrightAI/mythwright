@@ -63,6 +63,15 @@ next release's notes when that is made.
     can write your own settings. So can one that may change the folder they are
     in, where the file is not there yet, and it is then handed what it wrote:
     make the file first.
+- **An agent on `claude` that draws a key the factory holds now signs in with
+  it** (`mw agent add <name> --signin key`). In 0.5.3 and earlier each of its
+  turns failed with "Not logged in". A token was not affected.
+  - **A factory that is upgraded goes on failing so until its package is taken
+    again**: `mw package update claude`.
+  - Take the package after the upgrade and not before: 0.5.3 and earlier refuse
+    this one as it is installed, naming the fields they do not know, and keep
+    the one they have.
+  - On Windows it was not tried. A token is the surer sign-in there.
 - **Security: a command you name with no folder is the program you have, and not
   one the agent put there.** An agent on `edit` that may run `rg` could put a
   program of that name in a folder of the `PATH` that it can write in. Now the
