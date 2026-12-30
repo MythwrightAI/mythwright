@@ -11,6 +11,7 @@ mod limited;
 mod ownstep;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
+mod rearranged;
 
 #[tokio::test]
 async fn an_old_fleets_running_and_fallback_definitions_lose_borrowed_write_access() {
