@@ -15,7 +15,7 @@ use crate::lanes::{fleet, git, worked};
 
 /// A new factory that gives its workspace, whose start made its owner,
 /// signed in as them; its agent `writer` writes a file and says so.
-async fn new_factory() -> Rig {
+pub(crate) async fn new_factory() -> Rig {
     let mut rig = Rig::with("api-parts", |config, _| {
         config.makes_owner = true;
         config.gives_workspace = true;
@@ -35,14 +35,14 @@ async fn parts(rig: &Rig) -> Value {
 }
 
 /// The application project's id and folder.
-async fn application(rig: &Rig) -> (String, PathBuf) {
+pub(crate) async fn application(rig: &Rig) -> (String, PathBuf) {
     let id = parts(rig).await["application"].as_str().expect("an application project").to_string();
     let project = rig.read(&format!("/api/projects/{id}")).await;
     (id, PathBuf::from(project["path"].as_str().unwrap()))
 }
 
 /// Where what each part shipped as is kept, for the application project.
-fn beside(rig: &Rig, application: &str) -> PathBuf {
+pub(crate) fn beside(rig: &Rig, application: &str) -> PathBuf {
     rig.placed(application).join("shipped")
 }
 

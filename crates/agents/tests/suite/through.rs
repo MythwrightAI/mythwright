@@ -102,7 +102,7 @@ async fn begun(walls: &Walls) -> (Rig, PathBuf, Theirs) {
 
 /// How git is held as these are played: by the look alone, and behind the
 /// system's wall, where it holds one.
-fn ways_to_hold() -> Vec<Walls> {
+pub(crate) fn ways_to_hold() -> Vec<Walls> {
     let system = crate::system_walls();
     match hosting::written::can(&system) {
         Ok(()) => vec![Walls::Open, system],
@@ -453,10 +453,20 @@ async fn a_filter_with_its_store_outside_the_repository_is_said_with_what_to_set
     assert_eq!(std::fs::read_to_string(inside.join("one")).unwrap(), "all of it\n");
     assert!(!logged(&run).contains("may write only"), "{}", logged(&run));
 
-    // One that may fail: git goes on without it and ends well, and the step's log is where that is said.
+    // One of which nothing is said is held to it as well, however often it is asked: the file is never kept as it is.
     store(&outside);
     git(&dir, &["config", "--unset", "filter.large.required"]);
     std::fs::write(at.join("one.large"), "all of it, again\n").unwrap();
+    for nth in ["first", "second"] {
+        let step = tried(&rig, "place.keep", keep.clone(), async |_| {}).await;
+        let why = step.error.unwrap_or_else(|| panic!("kept at the {nth} try: {}", step.output));
+        let ways = ["`large`", "`one.large`", "Nothing was committed", "Mend the filter", "`.gitattributes`"];
+        assert!(ways.iter().chain(&says).all(|says| why.contains(says)), "the {nth} try: {why}");
+        assert_eq!((kept(), stands(&outside).len()), ("stored".to_string(), 0), "the {nth} try");
+    }
+
+    // One the person says may fail: git goes on without it and ends well, and the step's log is where that is said.
+    git(&dir, &["config", "filter.large.required", "false"]);
     let step = tried(&rig, "place.keep", keep, async |id| run = id.to_string()).await;
     assert_eq!((json!(step.output)["committed"].clone(), step.error), (json!(true), None));
     assert_eq!(kept(), "all of it, again");

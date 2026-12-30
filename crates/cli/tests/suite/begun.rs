@@ -190,6 +190,29 @@ async fn where_git_does_not_know_who_to_commit_as_a_new_project_is_made_and_says
     );
 }
 
+/// A filter of the person's own, for every project of theirs, that fails.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_starting_file_that_a_filter_fails_for_is_not_committed_as_it_is_and_what_to_do_is_said() {
+    let daemon = factory().await;
+    let attributes = daemon.dir.join("attributes");
+    std::fs::write(&attributes, "*.md filter=secrets\n").unwrap();
+    let settings = format!(
+        "[user]\n\tname = Ada\n\temail = ada@example.com\n[core]\n\tattributesFile = {}\n[filter \"secrets\"]\n\t\
+         clean = \"echo no store there >&2; cat > /dev/null; exit 1\"\n",
+        attributes.display()
+    );
+    std::fs::write(daemon.dir.join(".gitconfig"), settings).unwrap();
+    let (dir, said) = shop(&daemon).await;
+
+    assert!(said.contains("project `shop` created at"), "{said}");
+    let (made, _) = git_as(&daemon, &dir, &["rev-parse", "--verify", "--quiet", "HEAD"]);
+    assert!(!made, "no commit was made");
+    assert_eq!(git(&daemon, &dir, &["ls-files"]), "", "and nothing is put forward");
+    for says in ["could not be committed (", "the filter `secrets`", "`README.md`", "Mend the filter"] {
+        assert!(said.contains(says), "{says}: {said}");
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_folder_that_was_there_already_is_taken_up_with_nothing_of_it_committed() {
     let daemon = factory().await;
