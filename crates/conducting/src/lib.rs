@@ -16,6 +16,10 @@
 //!   (`std/ready`, or what a gate's row names), applied by its conductor.
 //! - [`deleting`]: the deleting, through the Trash, that it asks after
 //!   packing, and only it.
+//! - [`owners`]: what the factory says to its owner by itself, and the
+//!   lists an update leaves them, each told of once.
+//! - [`stopped`]: the first of those: what names another project's version
+//!   of a blueprint, and stops.
 //! - [`routes`]: what is read of them.
 //!
 //! A conductor runs as a `Bot` of its own (`kernel::Principal::conductor`),
@@ -31,9 +35,11 @@ mod fleets;
 pub mod greeted;
 pub mod kept;
 pub mod offered;
+pub mod owners;
 pub mod quieting;
 pub mod ready;
 pub mod routes;
+pub mod stopped;
 pub mod stopping;
 pub mod take_up;
 pub mod told;

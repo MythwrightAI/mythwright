@@ -487,3 +487,42 @@ async fn a_version_begun_before_is_taken_up_as_the_conductor_starts_and_is_not_a
         assert!(refused.contains(&format!("there is no blueprint called `{named}@1`")), "{how}: {refused}");
     }
 }
+
+#[tokio::test]
+async fn what_is_listed_as_refused_is_what_a_loaded_step_is_refused() {
+    let rig = Rig::new().await;
+    let listed = |named: &str, with: &Value| {
+        rig.engine.refused_to(Some("yard"), (named, Some("yard")), &kernel::fields(with.clone()))
+    };
+    let brings = |name: &str| json!({ "begins": ["test/instant@1", name] });
+    let rows = |name: &str| json!({ "rows": [{ "does": "test/brings", "with": { "begins": [name] } }] });
+    for (named, with, says) in [
+        ("own/shops@1", json!({}), Some(None)),
+        ("test/brings", brings("own/shops@1"), Some(Some("begins"))),
+        ("test/rows", rows("own/shops@1"), Some(Some("begins"))),
+        ("own/yards@1", json!({}), None),
+        ("own/factorys@1", json!({}), None),
+        ("test/instant", json!({}), None),
+        // In its own project a name alone goes on.
+        ("own/shops", json!({}), None),
+        ("test/brings", brings("own/yards@1"), None),
+        ("test/brings", brings("own/shops"), None),
+    ] {
+        let refused = listed(named, &with);
+        assert_eq!(refused.first().map(|one| one.setting.as_deref()), says, "{named} {with}");
+        assert!(refused.iter().all(|one| one.version == "own/shops@1"), "{refused:?}");
+        for how in WAYS {
+            let why = why(&stepped(&rig, "own/names", &crate::user(), how, named, with.clone()).await);
+            assert_eq!(why.is_empty(), says.is_none(), "{named} by {how}: {why}");
+        }
+    }
+    // What nobody has is refused too, and is no other project's.
+    assert_eq!(listed("own/shops@9", &json!({})), []);
+    // In another project a name alone finds what that one has, and what everybody has goes on there.
+    let there = |named: &str| rig.engine.refused_to(Some("yard"), (named, Some("shop")), &Default::default());
+    let shops = there("own/shops");
+    assert_eq!((shops[0].named.as_str(), shops[0].version.as_str()), ("own/shops", "own/shops@1"));
+    assert_eq!((there("own/factorys"), there("test/instant")), (vec![], vec![]));
+    // A text of no project finds what the factory has.
+    assert_eq!(rig.engine.refused_to(None, ("own/yards@1", None), &Default::default()).len(), 1);
+}

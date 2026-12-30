@@ -105,6 +105,7 @@ What the factory tells by itself, on unless you say otherwise:
   blueprint.refused a project's own blueprint did not load    to whoever its files are loaded as
   agents.waiting    agents answering each other wait          to the person last talking there
   fleet.mended      a fleet that lost a part was set up again to whoever applied it, else the owner
+  update.left       an update left a list to look at          to the owner, once a list
 
 Each of those is told to somebody else in their place with `inbox kind
 <kind> --whom agent:<name>` (or `user:<id>`, several with commas): the

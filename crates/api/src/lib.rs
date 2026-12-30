@@ -30,6 +30,7 @@ mod removed;
 mod routes;
 mod runners;
 mod state;
+mod stopped;
 mod taken;
 mod takeup;
 mod through;
@@ -714,6 +715,8 @@ impl Node {
         });
         let _ = journal.emit("system.started", Source::actor("system"), started).await;
         settling.up();
+        // What this update leaves the owner to look at: looked for with the door open, which waits for none of it.
+        begun.tasks.push(tokio::spawn(stopped::left_by_update(app.clone())).abort_handle());
         begun.up = true;
         Ok(Node { app, addr, arrived, begun: std::mem::take(begun), restarting, made })
     }

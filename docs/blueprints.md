@@ -433,6 +433,35 @@ text under a version that is kept is refused. What is already running
 keeps the version it began with; what begins after a load uses the new
 one. Nothing is restarted.
 
+**Which version is found.** A blueprint somebody loaded finds what its own
+project has, what the factory keeps and what ships. Another project's
+version is refused as one there is none of, whoever it runs as. Load that
+version in the project that uses it: `mw blueprint load <name> <file>
+--project <project>`.
+
+- **What stops for that** is listed by `mw blueprint list --stopped`, as it
+  is now: each blueprint, process, row and setting that names such a
+  version, with whose the version is and the commands that put it right.
+- **Its commands** need no file. `mw blueprint current recipe 2 --project
+  shop` has the version found in `shop`. The one after it gives the name
+  alone back what it found: `mw blueprint current recipe 5 --project shop`,
+  or `mw blueprint remove recipe --project shop` where the shop had none of
+  its own. The version stays found there by its number.
+- **Or change the row or the text**, so that it names a version its own
+  project has.
+- **A process in no project** finds only what the factory keeps. Its commands
+  name no project, and let everybody read that text.
+- **Only the factory's owner** reads it, signed in as themselves. Their inbox
+  says once, after an update, that there is such a list. Turn that off with
+  `mw inbox off update.left`.
+- **It finds what is written out.** A name put together as a blueprint runs
+  (`"recipe@" + version`) is not on it. A blueprint that cannot be read, as a
+  WebAssembly module, is named as one not looked through.
+- A blueprint of the factory's is looked at for the projects it runs in, and
+  not for when somebody starts it by hand in no project.
+- A line that says **may begin** is a name written where nothing says what
+  is done with it.
+
 **Saved in a project's folder.** Where a project's files are followed
 (`mw settings follow <project>`, as for its settings files), a blueprint
 saved there loads with no command:

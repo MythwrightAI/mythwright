@@ -91,6 +91,7 @@ mod talked;
 pub(crate) mod terminals;
 mod themes;
 mod together;
+mod updates;
 mod views;
 mod waited;
 mod work;
@@ -133,6 +134,7 @@ pub fn router(app: App) -> Router {
         .merge(filled::routes())
         .merge(connected::routes())
         .merge(conductors::routes())
+        .merge(updates::routes())
         .merge(offered::routes())
         .merge(coded::routes())
         .merge(collab::routes())

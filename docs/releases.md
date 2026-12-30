@@ -169,6 +169,16 @@ next release's notes when that is made.
   project's own copy of a shipped blueprint that takes such a number from a
   row. Load that version in the project that uses it: `mw blueprint load
   <name> <file> --project <project>`. What is running already goes on.
+  - **What stops in your factory** is said by `mw blueprint list --stopped`:
+    each blueprint, process, row and setting, with the commands to type for
+    it. They need no file, and leave what the name alone finds there as it
+    was. The factory's owner alone may read the list, and their inbox says
+    once, at the first start, that there is one.
+  - It finds what is written out. A name that a blueprint puts together as it
+    runs is not on it, and stops all the same.
+  - A WebAssembly module cannot be looked through, and is named there as one
+    that was not. The owner is told of it where a project it runs in has
+    versions of another project hidden from it.
 - **Security: an agent behind its wall can no longer change the settings of
   your own program.** Such settings can name commands, which your program then
   ran with no wall. It was open for agents signed in as whoever runs the

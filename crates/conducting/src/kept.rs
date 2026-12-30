@@ -25,6 +25,7 @@ use typed::runs_kept::Whole;
 use crate::Conducting;
 use crate::actions::failed;
 use crate::answer::named;
+use crate::owners::Line;
 
 /// The blueprint, and the key each conductor applies it under at the top of its place.
 pub const NAME: &str = "std/runs-kept";
@@ -295,19 +296,9 @@ impl Conducting {
             size(packed.before),
             size(packed.after),
         );
-        let telling = talk::telling::Telling {
-            to: vec![owner],
-            says,
-            why: "packed".into(),
-            about: KEY.into(),
-            place: String::new(),
-            said_by: "once runs-kept first pack".into(),
-            parts: Vec::new(),
-            agent: String::new(),
-            notice: None,
-            kind: "runs.packed".into(),
-        };
-        self.channels.tell(&Principal::system(), telling).await?;
+        let said_by = "once runs-kept first pack".into();
+        self.tell_owner(owner, Line { says, kind: "runs.packed", why: "packed", about: KEY, said_by })
+            .await?;
         factory.kv_set(crate::take_up::KEPT, FIRST, &json!({ "place": place, "runs": packed.runs })).await
     }
 }
