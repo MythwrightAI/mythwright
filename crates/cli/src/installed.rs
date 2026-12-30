@@ -2,7 +2,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use kernel::desktop::{registry_value, with_folder};
+use kernel::desktop::{on_path_said, registry_value, window_program, with_folder};
 
 use crate::args::Args;
 
@@ -256,12 +256,11 @@ fn publish(bin: &Path, to: &Path, name: &std::ffi::OsStr) -> Result<(), String> 
     println!("  {} runs {}", command.display(), runs.display());
     match onto_path(bin) {
         Err(why) => eprintln!("{why}"),
-        Ok(true) => println!(
-            "  {} is added to your Path. A PowerShell opened from now on finds `{cli}`: `{cli} desktop` opens the window.",
-            bin.display()
-        ),
-        Ok(false) => {
-            println!("  {} is on your Path already: `{cli} desktop` opens the window.", bin.display())
+        Ok(added) => {
+            let names = crate::launched::names();
+            let window =
+                window_program(&[to.to_path_buf()], &names, std::env::consts::EXE_SUFFIX, Path::is_file);
+            println!("{}", on_path_said(&bin.display().to_string(), added, cli, window.is_some()));
         }
     }
     Ok(())

@@ -518,12 +518,11 @@ fn each_systems_page_names_the_notes_of_the_first_run_and_they_say_how_a_command
 
 #[test]
 fn the_notes_a_package_carries_are_the_sources_own_with_no_link_to_a_page_it_does_not_hold() {
-    let source = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/first-run.md"),
-    )
-    .expect("the notes of the first run are in the repository");
-    for system in [System::Linux, System::Macos, System::Windows] {
-        let notes = package::notes(&source, &about(system));
+    // With a client in it and with none: each is another page of the source.
+    let cases = ALL.map(|system| [about(system), released(system)]).into_iter().flatten();
+    for about in cases {
+        let source = the_walk(&about);
+        let notes = package::notes(&source, &about);
         for (at, _) in notes.match_indices("](") {
             let to = &notes[at + 2..];
             assert!(
@@ -533,16 +532,83 @@ fn the_notes_a_package_carries_are_the_sources_own_with_no_link_to_a_page_it_doe
             );
         }
         // Every line of the source's is there as it was, but for the lines a
-        // link was on and the block of settings at its head, which says the
-        // page is public and is about the file.
-        let read = source
-            .strip_prefix("---\n")
-            .and_then(|after| after.split_once("\n---\n"))
-            .map_or(source.as_str(), |(_, rest)| rest);
-        assert!(!notes.contains("public: true"), "{notes}");
-        let kept = read.lines().filter(|line| !line.contains("](")).all(|line| notes.contains(line));
-        assert!(kept, "a line of the source's notes is not in the package's");
-        assert!(notes.contains("## 9. An experiment: two ways of asking"), "{notes}");
+        // link was on and what its head says of the file, that it is public.
+        let read = source.strip_prefix("<!-- public -->\n").unwrap_or(&source);
+        // A link's words may begin on the line before.
+        let begun = |line: &str| line.rfind('[').is_some_and(|at| !line[at..].contains(']'));
+        for line in read.lines().filter(|line| !line.contains("](") && !begun(line)) {
+            assert!(notes.contains(line), "`{line}` of the source's notes is not in the package's");
+        }
+        let last = if about.client {
+            "## 9. An experiment: two ways of asking"
+        } else {
+            "## Two ways, side by side"
+        };
+        assert!(notes.contains(last), "{notes}");
+    }
+}
+
+/// The page of the real source that the notes of a package are.
+fn the_walk(about: &About) -> String {
+    let page = package::walk(about.client);
+    std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(page))
+        .unwrap_or_else(|err| panic!("{page}: {err}"))
+}
+
+#[test]
+fn the_notes_have_one_heading_and_nothing_of_what_the_file_says_of_itself_whichever_page_they_are() {
+    for system in ALL {
+        for about in [about(system), released(system)] {
+            let notes = package::notes(&the_walk(&about), &about);
+            // Of the first level, and outside the blocks of commands, where `#` begins a remark.
+            let mut inside = false;
+            let headings: Vec<&str> = notes
+                .lines()
+                .filter(|line| {
+                    inside ^= line.starts_with("```");
+                    !inside && line.starts_with("# ")
+                })
+                .collect();
+            assert_eq!(headings.len(), 1, "{headings:?}");
+            assert!(notes.starts_with(headings[0]), "{notes}");
+            assert!(!notes.contains("<!--"), "{notes}");
+            // Under it, which page of the source it is.
+            let head = notes.split("\n\n").nth(1).unwrap();
+            assert!(head.contains(&format!("`{}`", package::walk(about.client))), "{head}");
+        }
+    }
+    // An older source says that it is public in a block of settings.
+    let notes = package::notes("---\npublic: true\n---\n\n# A walk\n\nIts words.\n", &about(System::Linux));
+    assert!(notes.starts_with("# A walk\n\n> ") && notes.ends_with("\n\nIts words.\n"), "{notes}");
+    assert!(!notes.contains("public: true"), "{notes}");
+}
+
+#[test]
+fn a_package_with_no_client_walks_through_it_as_commands_and_sends_nobody_to_what_is_not_in_the_folder() {
+    for system in ALL {
+        let about = released(system);
+        let notes = package::notes(&the_walk(&about), &about);
+        let (_, walk) = notes.split_once("\n\n> ").and_then(|(_, rest)| rest.split_once("\n\n")).unwrap();
+        for absent in ["mw open", "mw desktop", "browser", ".md", "](", "step 9"] {
+            assert!(!walk.contains(absent), "`{absent}` in\n{walk}");
+        }
+        assert!(!speaks_of_a_window(walk), "{walk}");
+        for wanted in
+            ["mw board move shop-1 ready", "mw compare show prompts", "Everything here is done with"]
+        {
+            assert!(walk.contains(wanted), "`{wanted}` in\n{walk}");
+        }
+        // And the page beside it says what is walked through there, and no more.
+        let page = package::readme(&about);
+        assert!(
+            page.contains("is the longer walk: a card taken by an agent,\nwhat a project starts with"),
+            "{page}"
+        );
+        assert!(!page.contains("second\ndevice") && !page.contains("the first hour"), "{page}");
+        // With a client in the folder it is the hour in the client, second device and all.
+        let page = package::readme(&self::about(system));
+        assert!(page.contains("is the longer walk: the first hour, a card taken\nby an agent"), "{page}");
+        assert!(page.contains("and a second\ndevice."), "{page}");
     }
 }
 

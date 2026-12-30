@@ -9,7 +9,9 @@ unpacking. Use [mw install](upgrading.md) for every subsequent update.
 **The package.** Each release has one for each system: a folder to
 unpack and run, with nothing to build. Its own `README.md` says how to
 start it, what it needs, where the data is kept and how to remove it all.
-`FIRST-RUN.md` beside it is the longer walkthrough ([first-run.md](first-run.md)).
+`FIRST-RUN.md` beside it is the longer walk: as commands
+([first-ten-minutes.md](first-ten-minutes.md)), or in the client where the
+package carries it ([first-run.md](first-run.md)).
 
 A package made from main (`cargo xtask package`) carries the client and
 the window only where Mythwright client is built beside the repository

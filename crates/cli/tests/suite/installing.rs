@@ -188,6 +188,32 @@ fn tar_links_devices_and_traversal_are_refused() {
 }
 
 #[test]
+fn an_install_names_the_window_only_where_its_program_is_in_the_copy() {
+    use kernel::desktop::{on_path_said, window_program};
+    let dir = crate::scratch("told-last");
+    let bin = r"C:\Users\ada\.local\bin";
+    let (window, up) =
+        (format!("`{} desktop`", brand::CLI), format!("`{} up` starts the factory", brand::CLI));
+    let said = |added| {
+        let copy = [dir.clone()];
+        let found = window_program(&copy, &[brand::ID, "desktop"], ".exe", std::path::Path::is_file);
+        on_path_said(bin, added, brand::CLI, found.is_some())
+    };
+    fs::write(dir.join(format!("{}.exe", brand::CLI)), "the command").unwrap();
+    for added in [true, false] {
+        let said = said(added);
+        assert!(!said.contains(&window) && !said.contains("window"), "{said}");
+        assert!(said.contains(bin) && said.contains(&up), "{said}");
+    }
+    fs::write(dir.join(format!("{}.exe", brand::ID)), "the window").unwrap();
+    for added in [true, false] {
+        let said = said(added);
+        assert!(said.contains(bin) && said.contains(&format!("{window} opens the window")), "{said}");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn install_check_is_a_switch_but_api_check_keeps_its_value() {
     let args = |words: &[&str]| manual::args::Args::parse(words.iter().map(|s| s.to_string())).unwrap();
     assert_eq!(args(&["install", "--check", "download"]).word(1), Some("download"));

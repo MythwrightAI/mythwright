@@ -1497,9 +1497,11 @@ the details, column and review unchanged.
   the guide (`views/versionpanel.tsx`). A line is added only where pressing it does
   something.
 - A package carries the first-run notes (`FIRST-RUN.md`,
-  `package::notes`): `docs/first-run.md` as it stands under a head saying
-  how a command is typed on that system, with links to pages the package
-  lacks left as words. The text is not rewritten per system.
+  `package::notes`): the page `package::walk` names, which is
+  `docs/first-ten-minutes.md` with no client in the package and
+  `docs/first-run.md` with one. It stands under a head saying how a command
+  is typed on that system, with links left as words. So the walk as commands
+  names no other page by its file and sends nobody to a window (`systems.rs`).
 - Forgetting a project stops nothing of what was applied for it and is not
   refused for what runs (a project can be let go and taken up again with
   its fleet); only the factory's own, its conductor and keeper, go with it

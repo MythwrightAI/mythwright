@@ -48,8 +48,9 @@ impl Tree {
         write(&root.join("THIRD-PARTY-NOTICES.md"), "whose work is in it");
         write(
             &root.join("docs/first-run.md"),
-            "# The first run\n\nThe [README](../README.md) has the same path.\n",
+            "<!-- public -->\n\n# The first run\n\nThe [README](../README.md) has the same path.\n",
         );
+        write(&root.join("docs/first-ten-minutes.md"), "# As commands\n\nAll of it with `sm`.\n");
         write(&root.join("extensions/first/extension.yaml"), "extension: first\n");
         write(&root.join("extensions/first/notes/more.txt"), "more of it\n");
         write(
@@ -184,6 +185,8 @@ fn a_package_holds_the_programs_under_the_names_people_type_and_all_they_need_be
         notes.contains("that is `./sm ...`") && notes.ends_with("The README has the same path.\n"),
         "{notes}"
     );
+    // What to try it with, last: the client is in it to be opened.
+    assert!(said.ends_with("  ./sm --profile try open\n"), "{said}");
     // Which revision it is, where the program looks for that.
     assert!(read(&folder.join("installed")).starts_with("revision "));
     // And a page of its own, in the names this product has.
@@ -710,6 +713,29 @@ fn a_package_made_with_no_client_beside_the_repository_says_what_is_in_its_folde
         assert!(!page.contains(absent), "`{absent}` in\n{page}");
     }
     assert!(page.contains("(`./sm help client`)"), "{page}");
+}
+
+#[test]
+fn a_package_made_with_no_client_carries_the_walk_as_commands_and_nobody_is_told_to_open_one() {
+    let tree = Tree::new("walked");
+    fs::remove_dir_all(tree.client_repo()).unwrap();
+    let (ok, said) = tree.package(&[]);
+    assert!(ok, "{said}");
+    let notes = read(&tree.folder().join("FIRST-RUN.md"));
+    assert!(notes.starts_with("# As commands\n\n> The notes of the first run"), "{notes}");
+    assert!(notes.contains("(`docs/first-ten-minutes.md`)"), "{notes}");
+    assert!(notes.ends_with("\n\nAll of it with `sm`.\n"), "{notes}");
+    // What making it says last is to be tried with what is in it.
+    assert!(said.ends_with("  ./sm --profile try status\n"), "{said}");
+    assert!(!said.contains("try open"), "{said}");
+
+    // Without that page there is no package, though the other one is there.
+    fs::remove_dir_all(tree.out()).unwrap();
+    fs::remove_file(tree.root.join("docs/first-ten-minutes.md")).unwrap();
+    let (ok, said) = tree.package(&[]);
+    assert!(!ok && said.contains("docs/first-ten-minutes.md is not in the repository"), "{said}");
+    assert!(said.contains("carries the notes of the first run as `FIRST-RUN.md`"), "{said}");
+    assert!(!tree.out().exists(), "nothing was put anywhere");
 }
 
 #[test]
