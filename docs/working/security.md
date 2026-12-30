@@ -1475,8 +1475,24 @@ session. So whoever could have a command run could be the owner.
     disk, mount it there (`mount --bind`) and do not link it. A repository kept
     elsewhere as a whole (`--separate-git-dir`) is no way round: a program behind
     its wall is not shown it, and cannot commit.
+  - `.git/worktrees` is looked at the same way, and so is the part in it that git
+    would write in or take away: that of the worktree it is asked in, or that a
+    `worktree` command names, and every part for a `prune` and for git's upkeep.
+    Git empties the folder such a link leads to as it takes the part away.
+    - A disk is not mounted for one part. Its folder is put back in its place.
+      Where that is gone, the worktree and the link are both taken away, and the
+      factory makes a card's worktree again on its branch.
   - A project whose `.git` itself is a link is read as ever, and nothing is written
-    there: the step says to put the folder itself in its place.
+    there, wherever git is asked (card 1957). A worktree's own `.git` is a file that
+    may name where the link leads, so the project's is looked at too.
+    - The step says to put the folder itself in its place, and then to run
+      `git worktree repair` in the project: a worktree made meanwhile still names
+      the old place. While the link is there, that command refuses.
+  - A `.git` file that names a link to the repository's folder is refused too, in
+    the project and in its worktrees. The step says the line the file is to have.
+    `git worktree repair` does not help there: git takes such a file for right.
+    - A project that is itself a worktree of another repository, and whose file
+      names the folder itself, goes on where that repository's `.git` is a link.
   - **Three things have the look alone**, and no wall:
     - a fetch, a pull or a push, since your ssh and what keeps your passwords
       write in your home;
@@ -1489,6 +1505,29 @@ session. So whoever could have a command run could be the owner.
     where one of them cannot be made so. It is tried as the daemon starts, by
     trying and by no version (`hosting::written::can`). `mw status` says when the
     daemon's git has no wall, and why, and so does a step's log.
+  - **It is tried again where a git was refused its wall**
+    (`hosting::written::never_asked`, card 1954): a disk mounted since the start
+    can be one that cannot be shown so. This trial gives nothing of the
+    repository to be changed.
+    - It holds: something in the repository was in the way. Where that is a link
+      which is still there, the step names it and what has to be in its place.
+      Otherwise the step says to ask again.
+    - The holder says that a mount cannot be shown only to read: that is kept,
+      and `mw status` says it with the mount. The git that met it fails once and
+      says why. What is asked after it has the look alone, until the factory is
+      started again without that mount.
+    - It fails for anything else: nothing is kept, and git is not asked. **A
+      program at work must not be able to take git's wall away.** It could use up
+      what the system allows, or move the folder a mount is in just then. So only
+      a refusal that is the system's own counts, by its words, and none for a
+      mount in the project or its repository. The step says to ask again, and to
+      start the factory again where that does not help.
+    - **A mount elsewhere that an agent may change is a limit** (card 1968 mends
+      it). One in another project's folder, or in a folder that a slot names for
+      its agent to change, does count, and an agent there might bring such a
+      refusal about at the right moment.
+    - No real mount was played (29 December 2026): a holder that refuses stood in.
+      Where a holder says it in words not known here, nothing is kept.
   - **With the look alone, what still runs at that moment is a limit.** It can put
     a link back between the look and git, and have git write in a file outside.
     - A card's own agent cannot once its turn is over: its program is ended
@@ -1523,18 +1562,43 @@ session. So whoever could have a command run could be the owner.
       it is, and the next try commits it: git asks no filter of a file it takes
       for unchanged.
     - The step fails, and the card is left for a person and not given back to its
-      agent: one of the two ways on is to take the filter away. They are to mend
-      the filter, or to take it out of `.gitattributes`.
+      agent, since which way on it is to be is theirs to say. There are three:
+      mend the filter, take it out of `.gitattributes`, or set
+      `required = false`.
     - Where the settings say `required = false`, git goes on without the filter,
       and a wall's refusal is said in the step's log alone.
     - A filter with a `smudge` and no `clean` is left alone. One run as a
       `process` cannot be told from outside to work only on the way out, and
       stops too: such a one needs `required = false`.
-    - **What an agent's own git took in is a limit.** Its filter runs behind the
-      agent's wall, and that git goes on without it. The daemon's git then finds
-      the file unchanged, and commits it as it is.
-    - A filter that `.gitattributes` names and no setting has is none to git, and
-      the file is committed as it is.
+  - **What an agent's own git took in is asked about before a card is kept**
+    (`Place::all_went_through` in `places`, card 1964). That git runs behind the
+    agent's wall and may have gone on without the filter; the daemon's then finds
+    the file unchanged.
+    - Each file the card changed that names a filter is worked out again
+      (`git hash-object`), also where nothing is left to commit. Where the filter
+      fails there, the card stops with the three ways above.
+    - A filter that encrypts comes out different each time. So a file counts as
+      unfiltered only where it is what git makes of it with that filter off.
+    - One that is only put forward is put forward again through its filter, and
+      the card goes on.
+    - One that a commit of the branch has as it is stops the card with the file,
+      the filter and the commit. The factory rewrites no commit: a person writes
+      that one again, or begins the branch anew.
+    - The branch's last commit is asked about by itself for that. Git looks again
+      into a file written in the same moment as its index, and may by then have
+      put it forward filtered over the commit that has it as it is.
+    - **A filter that `.gitattributes` names and the settings do not have stops
+      the card too.** Git by itself takes such a name for none. A new project's
+      first commit and the application project are not asked about it.
+    - A merge or a rebase puts each side through its filters again only where
+      `merge.renormalize` is on. The filters are required of it there alone,
+      since a required filter also stops git where its `smudge` fails. A rebase is
+      then made beside the card's worktree, as git cannot take back one that
+      stops midway.
+    - **What is left:** an older commit of the branch that has the file as it was,
+      where the file was changed again later. Only what the branch comes to is
+      asked about. A file left out of the worktree (a sparse checkout) is not
+      asked about either.
   - A merge in a project that was cloned in part fetches what it lacks behind the
     wall. Where your ssh has to write in your home for that, it fails: fetch the
     project first, or clone it whole.

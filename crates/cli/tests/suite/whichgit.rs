@@ -80,6 +80,57 @@ async fn status_says_that_the_daemons_git_writes_behind_no_wall_and_why_and_noth
     assert_eq!(walls["git"], serde_json::json!({ "held": true }), "{walls}");
 }
 
+/// A disk mounted since, which is stood in for: the holder refuses once a file is beside it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn status_says_that_git_lost_its_wall_and_to_what_once_a_git_met_a_disk_mounted_since_the_start() {
+    if let Err(why) = hosting::written::can(&crate::system_walls()) {
+        eprintln!("{why}");
+        return;
+    }
+    let beside = scratch("mountedsince");
+    std::fs::create_dir_all(&beside).unwrap();
+    let holder = beside.join("holder");
+    let script = r#"#!/bin/sh
+case " $* " in *'--bind /put/'*' / '*)
+  if [ -e "$0.mounted" ]; then
+    echo "bwrap: Can't remount readonly on /newroot/mnt/stick: Operation not permitted" >&2
+    exit 1
+  fi ;;
+esac
+exec /usr/bin/bwrap "$@"
+"#;
+    std::fs::write(&holder, script).unwrap();
+    std::fs::set_permissions(&holder, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let walls = api::Walls::Held(holder);
+    let (lines, read) = stands(walls.clone()).await;
+    assert!(lines.len() == 1 && lines[0].starts_with("Walls are held here"), "{lines:#?}");
+    assert_eq!(read["git"], serde_json::json!({ "held": true }), "{read}");
+
+    // Whatever git is asked there: nothing of a repository is in the way.
+    std::fs::write(beside.join("holder.mounted"), "").unwrap();
+    let top = std::path::Path::new("/");
+    let asks = || {
+        let git = kernel::git::asking_version();
+        hosting::written::ready(&walls, top, top, git, &["commit"], false).unwrap()
+    };
+    let mut met = asks();
+    assert!(met.held, "{:?}", met.unheld);
+    // For a project that the disk is not mounted in.
+    let why = hosting::written::never_asked(&walls, &beside, &met.git.output().unwrap()).unwrap();
+    assert!(why.contains("mounted at `/mnt/stick`"), "{why}");
+    assert!(!asks().held);
+
+    let (lines, read) = stands(walls).await;
+    assert!(lines.len() == 2 && lines[0].starts_with("Walls are held here"), "{lines:#?}");
+    assert!(
+        lines[1].starts_with("The daemon's git writes behind no wall here")
+            && lines[1].contains("mounted at `/mnt/stick`"),
+        "{lines:#?}"
+    );
+    assert_eq!((&read["held"], &read["git"]["held"]), (&Value::Bool(true), &Value::Bool(false)), "{read}");
+    let _ = std::fs::remove_dir_all(beside);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn status_says_in_a_line_that_git_is_older_than_is_needed_and_nothing_of_one_that_is_not() {
     let own = std::env::var("PATH").unwrap_or_default();

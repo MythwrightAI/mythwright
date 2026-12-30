@@ -410,6 +410,75 @@ async fn a_persons_objects_on_another_disk_are_said_to_be_in_the_way_and_nothing
     }
 }
 
+/// A card's worktree made before `.git` was made a link names that, and one
+/// made since names where it leads: neither has anything written there.
+#[tokio::test]
+async fn a_card_of_a_project_whose_git_is_a_link_stops_and_is_kept_once_what_is_said_was_done() {
+    for walls in ways_to_hold() {
+        let (rig, dir, _) = begun(&walls).await;
+        let (own, disk) = (dir.join(".git"), rig.dir.join("disk"));
+        let (before, _) = worked(&rig, &dir, "shop-1").await;
+        std::fs::rename(&own, &disk).unwrap();
+        symlink(&disk, &own).unwrap();
+        // By a person's own git: the factory makes none there.
+        git(&dir, &["worktree", "add", "--quiet", "-b", "lane/shop-2", ".lanes/shop-2"]);
+        let after = dir.join(".lanes/shop-2");
+        let says = std::fs::read_to_string(after.join(".git")).unwrap();
+        assert!(says.contains(disk.to_str().unwrap()), "{says}");
+        let made = tried(&rig, "place.make", json!({ "item": "shop-3" }), async |_| {}).await;
+        assert!(made.error.is_some_and(|why| why.contains("is a link")), "{}", made.output);
+        let keep = |item: &str| json!({ "item": item, "dir": format!(".lanes/{item}"), "by": "worker" });
+        let stood = stands(&disk);
+        for (item, at) in [("shop-2", &after), ("shop-1", &before)] {
+            std::fs::write(at.join("left.md"), "left\n").unwrap();
+            let step = tried(&rig, "place.keep", keep(item), async |_| {}).await;
+            assert!(stands(&disk) == stood, "{walls:?} {item}: it was written behind the link");
+            let why = step.error.unwrap_or_else(|| panic!("{item} was kept: {}", step.output));
+            assert!(why.contains(&format!("`{}` is a link", own.display())), "{item}: {why}");
+            assert!(why.contains("`git worktree repair`") && !why.contains("ask again"), "{item}: {why}");
+            // It is shown as ever: what the card changed, and the Git page of it and of the project.
+            let changed = ask(&rig, "place.changed", json!({ "item": item })).await;
+            assert_eq!(changed["there"], true, "{changed}");
+            assert_eq!(changed["changed"].to_string().contains("shop-1.md"), item == "shop-1", "{changed}");
+            let seen = places::seen::seen(at, None).await.unwrap();
+            assert!(seen.changes.iter().any(|change| change.path == "left.md"), "{item}");
+            assert_eq!(seen.head.branch.as_deref(), Some(format!("lane/{item}").as_str()));
+        }
+        let seen = places::seen::seen(&dir, None).await.unwrap();
+        assert_eq!(seen.head.branch.as_deref(), Some("main"));
+
+        std::fs::remove_file(&own).unwrap();
+        std::fs::rename(&disk, &own).unwrap();
+        git(&dir, &["worktree", "repair"]);
+        for item in ["shop-1", "shop-2"] {
+            assert_eq!(ask(&rig, "place.keep", keep(item)).await["committed"], true, "{walls:?} {item}");
+        }
+        assert_eq!(ask(&rig, "place.make", json!({ "item": "shop-3" })).await["came"], "fresh");
+    }
+}
+
+/// What is said of a part that is a link, and whose folder is gone: both are
+/// taken away, and the card has its worktree again on its branch.
+#[tokio::test]
+async fn a_card_whose_part_is_a_link_has_its_worktree_again_once_both_are_taken_away() {
+    for walls in ways_to_hold() {
+        let (rig, dir, theirs) = begun(&walls).await;
+        let (at, tip) = worked(&rig, &dir, "shop-1").await;
+        let part = dir.join(".git/worktrees/shop-1");
+        led(&part, &theirs.folder);
+        let checkout = json!({ "item": "dev", "commit": "main" });
+        // Git's own tidying before a checkout would have emptied it.
+        ask(&rig, "place.checkout", checkout).await;
+        theirs.as_it_was("place.checkout");
+        assert!(part.is_symlink(), "a person's link was taken away");
+        std::fs::remove_dir_all(&at).unwrap();
+        std::fs::remove_file(&part).unwrap();
+        assert_eq!(ask(&rig, "place.make", json!({ "item": "shop-1" })).await["came"], "rejoined");
+        assert_eq!(git(&at, &["rev-parse", "HEAD"]), tip);
+        theirs.as_it_was("place.make");
+    }
+}
+
 /// A filter of the person's that keeps what is large in a store, and leaves a
 /// word for it in the commit.
 #[tokio::test]

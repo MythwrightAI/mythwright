@@ -1,8 +1,9 @@
 //! What whoever worked an item left, kept as a commit on its branch
 //! (`place.keep`): the end of a merge begun for them where one is under
 //! way, but never with a clash left unsaid (`clashed`), a marker git
-//! left (`merged::marked`), or a repository made in there that nobody said
-//! is to be one (`inside`).
+//! left (`merged::marked`), a repository made in there that nobody said
+//! is to be one (`inside`), or a file that a filter was to change and did
+//! not (`filtered`).
 
 use kernel::Fields;
 use runner::{ActionError, ActionResult};
@@ -76,6 +77,9 @@ pub(super) async fn keep(it: &Place, args: &Fields) -> ActionResult {
     if merging && let Some((why, said)) = merged::marked(it, &at).await? {
         return unkept(why, &said, true);
     }
+    // Nor with a file as it is that a filter was to change, whoever put it forward or committed it: so it is asked
+    // where nothing is left to commit too.
+    it.all_went_through(&inside.top, merging).await?;
     let staged = it.ask(&at, &["diff", "--cached", "--quiet"]).await?;
     let committed = match staged.code {
         Some(0) if !merging => {

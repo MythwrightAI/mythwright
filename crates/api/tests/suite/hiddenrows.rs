@@ -24,6 +24,23 @@ async fn page(rig: &Rig, title: &str, project: &str) -> String {
     id_of(&rig.send("/api/pages", json!({ "title": title, "body": words, "project": project })).await)
 }
 
+/// Whether `text` names the row `id`, and not only one whose id begins with it, as `@-topics-10` does with
+/// `@-topics-1`.
+pub(crate) fn names_id(text: &str, id: &str) -> bool {
+    let longer = |after: &str| after.starts_with(|next: char| next.is_ascii_digit());
+    text.match_indices(id).any(|(at, _)| !longer(&text[at + id.len()..]))
+}
+
+#[test]
+fn a_text_names_an_id_where_it_stands_whole_and_not_where_a_longer_one_begins_with_it() {
+    for text in ["@-topics-1", r#"{"id":"@-topics-1"}"#, "@-topics-10, then @-topics-1.", "@-topics-1-2"] {
+        assert!(names_id(text, "@-topics-1"), "{text}");
+    }
+    for text in ["", "@-topics-", r#"{"id":"@-topics-10"}"#, "@-topics-12 @-topics-100"] {
+        assert!(!names_id(text, "@-topics-1"), "{text}");
+    }
+}
+
 /// What `token` is answered, as text: some of these hand out a file.
 async fn asked(rig: &Rig, token: &str, path: &str) -> (StatusCode, String) {
     let sent = rig.client.get(format!("{}{path}", rig.url)).bearer_auth(token).send().await.unwrap();
@@ -197,7 +214,7 @@ async fn how_many_pages_there_are_who_asked_which_agent_and_what_happened_say_no
         let (status, said) = asked(&rig, &grace.token, path).await;
         assert_eq!(status, StatusCode::OK, "{path}: {said}");
         for word in [WORD, request.as_str(), hidden.as_str()] {
-            assert!(!said.contains(word), "{path} says {word}: {said}");
+            assert!(!names_id(&said, word), "{path} says {word}: {said}");
         }
     }
     // The ask was made in a comment on a card of a, which is hers to read there: any other line that says so is not.
@@ -205,17 +222,17 @@ async fn how_many_pages_there_are_who_asked_which_agent_and_what_happened_say_no
     let (status, said) = asked(&rig, &grace.token, "/api/history?limit=200").await;
     assert_eq!(status, StatusCode::OK, "{said}");
     for word in [request.as_str(), hidden.as_str()] {
-        assert!(!said.contains(word), "the history says {word}: {said}");
+        assert!(!names_id(&said, word), "the history says {word}: {said}");
     }
     let read: Value = serde_json::from_str(&said).unwrap();
     for line in read["lines"].as_array().unwrap().iter().filter(|line| line["project"] != "a") {
         assert!(!line.to_string().contains(WORD), "{line}");
     }
     let owners = rig.read("/api/history?limit=200").await.to_string();
-    assert!(owners.contains(&hidden), "the owner reads the page's lines: {owners}");
+    assert!(names_id(&owners, &hidden), "the owner reads the page's lines: {owners}");
     // The table says no history, so its activity is empty for everybody: its rows are what the owner reads.
     let (_, owners) = asked(&rig, &rig.token, "/api/collections/@/agent-requests/rows?limit=50").await;
-    assert!(owners.contains(&request), "the owner reads it as before: {owners}");
+    assert!(names_id(&owners, &request), "the owner reads it as before: {owners}");
 
     // That she looked at one she does not open is not written down, and is answered as any other view is.
     let views = async |id: &str| {
@@ -231,11 +248,26 @@ async fn how_many_pages_there_are_who_asked_which_agent_and_what_happened_say_no
     assert!(kept.contains(&grace.actor), "{kept}");
 }
 
+/// The ids of the rows a try of an automation answers with: the one it was tried on, and those to choose among.
+fn ids_tried(tried: &Value) -> Vec<&str> {
+    let rows = tried["rows"].as_array().unwrap().iter();
+    rows.chain([&tried["row"]]).map(|row| row["id"].as_str().unwrap()).collect()
+}
+
 #[tokio::test]
 async fn an_automation_of_the_pages_is_tried_on_none_somebody_does_not_open() {
     let rig = Rig::new().await;
     let grace = grace(&rig).await;
-    let (hidden, hers) = (page(&rig, WORD, "b").await, page(&rig, "Sheds", "a").await);
+    let hidden = page(&rig, WORD, "b").await;
+    // Hers is one whose id begins with the hidden one's, and the last made: a try shows the 20 newest rows alone.
+    let mut nth = 0;
+    let hers = loop {
+        nth += 1;
+        let made = page(&rig, &format!("Sheds {nth}"), "a").await;
+        if made.starts_with(&hidden) {
+            break made;
+        }
+    };
     let then = json!([{ "do": "tell", "to": [grace.actor], "says": "{Title}!" }]).to_string();
     let tries = async |record: Option<&str>| {
         let mut body = json!({ "title": "News", "table": "topics", "when": "added", "then": then });
@@ -246,8 +278,18 @@ async fn an_automation_of_the_pages_is_tried_on_none_somebody_does_not_open() {
     };
     let (status, tried) = tries(None).await;
     assert_eq!(status, StatusCode::OK, "{tried}");
-    let said = tried.to_string();
-    assert!(said.contains(&hers) && !said.contains(WORD) && !said.contains(&hidden), "{said}");
+    let (said, ids) = (tried.to_string(), ids_tried(&tried));
+    assert!(ids.contains(&hers.as_str()) && !said.contains(WORD), "{said}");
+    assert!(!ids.contains(&hidden.as_str()) && !names_id(&said, &hidden), "{said}");
+    // An answer that did show it is told from this one, as the row tried on or as one to choose.
+    for at in ["/row/id", "/rows/0/id"] {
+        let mut shown = tried.clone();
+        *shown.pointer_mut(at).unwrap() = json!(hidden);
+        assert!(
+            ids_tried(&shown).contains(&hidden.as_str()) && names_id(&shown.to_string(), &hidden),
+            "{at}"
+        );
+    }
     let none = nobodys(&hidden);
     let ((status, refused), (missing, words)) = (tries(Some(&hidden)).await, tries(Some(&none)).await);
     assert_eq!((status, refused.to_string().replace(&hidden, &none)), (missing, words.to_string()));
@@ -265,7 +307,7 @@ async fn an_ask_of_a_card_that_waits_on_one_of_a_board_somebody_may_not_read_say
     let body = json!({ "record": card, "set": { "title": "Sell mugs" } });
     let (status, came) = rig.call(Method::POST, "/api/asked", Some(&grace.token), Some(body.clone())).await;
     assert_eq!((status, &came["came"]), (StatusCode::OK, &json!("nothing")), "{came}");
-    assert!(!came.to_string().contains(&far), "{came}");
+    assert!(!names_id(&came.to_string(), &far), "{came}");
     assert_eq!(came["record"]["withheld"]["after"], 1, "{came}");
     let (_, owners) = rig.call(Method::POST, "/api/asked", Some(&rig.token), Some(body)).await;
     assert_eq!(owners["record"]["data"]["after"], json!([far]), "{owners}");

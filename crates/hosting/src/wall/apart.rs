@@ -544,4 +544,4 @@ pub fn plain(said: &str) -> std::borrow::Cow<'_, str> {
 /// How long the name of one start is (`kernel::id::secret`).
 const NAME: usize = 52;
 /// What is said in the place of a private one.
-const PRIVATE: &str = "<a folder it is shown>";
+pub(crate) const PRIVATE: &str = "<a folder it is shown>";

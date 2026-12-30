@@ -96,7 +96,7 @@ const STARTED: &[(&str, usize, For, &str)] = &[
         1,
         For::Factory,
         "the wall the daemon's git writes behind: started with the git `kernel::git` made and what that was \
-         told, and tried once with the version asked of git",
+         told, and tried with the version asked of git",
     ),
     (
         "crates/hosting/src/memory.rs",

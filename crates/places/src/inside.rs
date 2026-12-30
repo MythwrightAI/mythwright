@@ -36,7 +36,7 @@ const COMMIT: &str = "160000 ";
 /// The repositories inside a worktree, each by its folder from the worktree's top.
 pub(super) struct Inside {
     /// The worktree's top.
-    top: PathBuf,
+    pub(super) top: PathBuf,
     /// Those its index records, whether or not they are there.
     recorded: BTreeSet<String>,
     /// Those it does not, but for what git is told to ignore.

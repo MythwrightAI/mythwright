@@ -25,6 +25,9 @@ const LAST: &str = "--last";
 
 /// How this program's own words begin where a wall is not made.
 pub const SAYS: &str = "wall: ";
+/// What follows a place, begun with a backtick, that could not be opened: by it
+/// the place is read back (`crate::written`).
+pub(crate) const WAS_TO_SHOW: &str = "`, which it was to show, ";
 
 /// Where a program is that answers [`FLAG`], for one that is not the factory's.
 static INSTEAD: OnceLock<PathBuf> = OnceLock::new();
@@ -118,10 +121,8 @@ fn first(words: &[OsString]) -> Result<std::convert::Infallible, String> {
 #[cfg(unix)]
 fn not_opened(path: &Path, err: &std::io::Error) -> String {
     match err.kind() {
-        std::io::ErrorKind::NotFound => format!("`{}`, which it was to show, is not there", path.display()),
-        _ => {
-            format!("`{}`, which it was to show, could not be opened by its own name: {err}", path.display())
-        }
+        std::io::ErrorKind::NotFound => format!("`{}{WAS_TO_SHOW}is not there", path.display()),
+        _ => format!("`{}{WAS_TO_SHOW}could not be opened by its own name: {err}", path.display()),
     }
 }
 

@@ -38,6 +38,8 @@ mod leaving;
 mod ledon;
 mod linked;
 mod loaned;
+#[cfg(unix)]
+mod mountedsince;
 mod moved;
 mod namedinwords;
 #[cfg(unix)]
@@ -71,6 +73,8 @@ mod through;
 mod together;
 mod turned;
 mod walls;
+#[cfg(unix)]
+mod wentthrough;
 mod without;
 mod worded;
 

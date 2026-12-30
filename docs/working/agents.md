@@ -1089,6 +1089,9 @@ placed. A turn's brief says its limit (`brief/memory.md`).
   - It is told the project, and goes by the names of the worktree, its part and
     the repository, never by where a link in the place of one leads. Whether
     there is a wall for it at all is `written::can`.
+  - It looks at the project's `.git` wherever git is asked, before a wall is
+    planned: a link there is seen in no worktree's own file. What only reads is not
+    refused for it (`written::has_its_index`).
   - What only reads is listed in `kernel::git` (`READS`). A new word that is not
     there is taken to write.
   - Behind that wall `.git/worktrees`, `.lanes` and `.builds` are only there to

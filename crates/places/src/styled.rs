@@ -166,8 +166,9 @@ pub(super) async fn rebase(it: &Place, item: &str, branch: &str) -> Result<Merge
         return Ok(Merged::Conflict(String::new()));
     }
     // Nor in a place that holds a repository git is too old to be kept out of (`inside`): beside it then, as of a
-    // commit somebody looked at, and the item's branch is left as it is.
-    if it.joined_beside(&at).await? {
+    // commit somebody looked at, and the item's branch is left as it is. Nor where git asks the filters of each commit
+    // (`filtered`): it ends in the middle at one that fails, with files there that it does not call off.
+    if it.joined_beside(&at).await? || it.joins_through_filters(&at).await? {
         let tip = it.does(project, &["rev-parse", branch]).await?.out.trim().to_string();
         return rebase_seen(it, item, &tip).await;
     }

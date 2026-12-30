@@ -7,7 +7,7 @@ use std::path::Path;
 use std::process::{Command, Output};
 use std::sync::OnceLock;
 
-use hosting::written::{ELSEWHERE, Ends, Ready, SCRATCH, ready, was_elsewhere};
+use hosting::written::{ELSEWHERE, Ends, Ready, SCRATCH, never_asked, ready, was_elsewhere};
 use kernel::{Source, git};
 use runner::ActionError;
 use serde_json::json;
@@ -49,6 +49,17 @@ impl Place {
             self.unlinked(&taken).await?;
         }
         Ok(Ok((git, held)))
+    }
+
+    /// Why git was never asked, where what `answered` behind its wall was not git
+    /// (`hosting::written::never_asked`). A wall may be started to find out.
+    pub(super) async fn never_asked(&self, answered: &Output) -> Option<String> {
+        if answered.status.success() {
+            return None;
+        }
+        let (walls, project, ran) = (self.hosting.walls(), self.project.clone(), answered.clone());
+        let found = tokio::task::spawn_blocking(move || never_asked(&walls, &project, &ran)).await;
+        found.unwrap_or_else(|err| std::panic::resume_unwind(err.into_panic()))
     }
 
     /// What git `said` as it `answered` behind its wall. Where it, or what it
