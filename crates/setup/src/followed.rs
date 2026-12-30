@@ -39,55 +39,46 @@ use crate::byhand::TEXT;
 
 /// Sets every slot that has come to differ from what brings it up again
 /// by that. Asked as the daemon starts, once what was running has been
-/// taken up and the agents are up.
-pub async fn take_up(engine: &Engine, agents: &Agents, journal: &Journal, studio: &studio::Studio) {
+/// taken up, the agents are up and the fleets are arranged again
+/// ([`crate::rearranged`]), so that no slot is set from settings its row has
+/// left behind.
+pub async fn take_up(engine: &Engine, agents: &Agents, journal: &Journal) {
     let live = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
-    let Ok(mut instances) = engine.processes(live.clone()).await else { return };
-    // A previous daemon may have saved the row but never reached its role.
-    // Have the arrangement read its tables under its own authority. Never
-    // copy raw cells into a slot or replay stale child settings afterwards.
-    let mut refreshed = false;
-    for arrangement in instances.iter().filter(|one| is(one, behaviours::arrangement::NAME)) {
-        let holder = engine.holder_now(arrangement);
-        if needs_refresh(studio, &instances, arrangement, &holder).await {
-            let again = engine.apply_again(&arrangement.id, holder, true, false).await;
-            let _ = outcome(engine, again).await;
-            refreshed = true;
-        }
-    }
-    if refreshed {
-        let Ok(now) = engine.processes(live).await else { return };
-        instances = now;
-    }
+    let Ok(instances) = engine.processes(live).await else { return };
     reconcile(engine, agents, journal, &instances, None).await;
 }
 
-fn is(instance: &ProcessInfo, name: &str) -> bool {
+pub(crate) fn is(instance: &ProcessInfo, name: &str) -> bool {
     instance.behaviour.split('@').next() == Some(name)
 }
 
-async fn needs_refresh(
+/// Whether `one` is a stage that never looks for what it was not told of.
+/// Older working stages never look for cards whose worker went away, and no
+/// older stage finds a card that was due as its role emptied, where somebody
+/// was back at once.
+pub(crate) fn older(one: &ProcessInfo) -> bool {
+    let looks_since = [
+        (behaviours::working::NAME, 27),
+        (behaviours::reviewing::NAME, 24),
+        (behaviours::planning::NAME, 10),
+    ];
+    let version = one.behaviour.rsplit_once('@').and_then(|(_, version)| version.parse::<u32>().ok());
+    looks_since.iter().any(|(name, since)| is(one, name) && version.is_some_and(|version| version < *since))
+}
+
+/// Whether `arrangement` is to be applied again: a stage of it is older, or
+/// a previous daemon saved a row that never reached its role. It then reads
+/// its tables under its own authority: raw cells are never copied into a
+/// slot, nor stale child settings replayed.
+pub(crate) async fn needs_refresh(
     studio: &studio::Studio,
     instances: &[ProcessInfo],
     arrangement: &ProcessInfo,
     holder: &kernel::Principal,
 ) -> bool {
     let Some(project) = arrangement.project.as_deref() else { return false };
-    // Older working stages never look for cards whose worker went away, and
-    // no older stage finds a card that was due as its role emptied, where
-    // somebody was back at once. Reapply their arrangement so that its own
-    // rows and grants survive.
-    let looks_since = [
-        (behaviours::working::NAME, 27),
-        (behaviours::reviewing::NAME, 24),
-        (behaviours::planning::NAME, 10),
-    ];
-    let older = |one: &ProcessInfo| {
-        let version = one.behaviour.rsplit_once('@').and_then(|(_, version)| version.parse::<u32>().ok());
-        looks_since
-            .iter()
-            .any(|(name, since)| is(one, name) && version.is_some_and(|version| version < *since))
-    };
+    // Its arrangement is reapplied, and no stage alone, so that its own rows
+    // and grants survive.
     if instances.iter().any(|one| one.parent.as_ref() == Some(&arrangement.id) && older(one)) {
         return true;
     }

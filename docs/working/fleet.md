@@ -425,7 +425,7 @@ its own worktree.
   daemon started again makes no look for this.
 - This is so from `std/working` 27, `std/reviewing` 24 and `std/planning`
   10. A fleet with an older stage is arranged again as the daemon starts
-  (`needs_refresh` of `setup::followed`), which carries its stages over.
+  (`setup::rearranged`), which carries its stages over.
 - **A handler's place moves for what was addressed to it**, and a handler
   replacing one of its name carries on from that place with its `for:`
   recomputed. So a stage whose row is given another column is handed every

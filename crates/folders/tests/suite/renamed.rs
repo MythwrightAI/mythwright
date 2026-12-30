@@ -166,6 +166,7 @@ pub fn by_key(id: &str) -> Vec<Kept> {
         ("features.carried", format!("{id}/checkout"), json!({ "card": "shop-1" })),
         ("otlp.redacted", format!("{id}/logs"), said()),
         ("project.texts.retired", format!("{id}/std/fleet"), json!({ "said": true })),
+        ("project.fleets.left", format!("{id}/proc_1"), json!({ "why": "cbf29ce484222325" })),
         ("records.renamed", format!("{id}/notes/area"), json!("area-2")),
         ("records.retired", format!("{id}/notes"), json!(7)),
         ("rows.defaults", format!("{id}/notes"), said()),

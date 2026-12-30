@@ -170,6 +170,21 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
          `agent.slot.set_again` says as a word and nothing else of",
     ),
     (
+        "crates/setup/src/rearranged.rs",
+        "Some(run) => engine.wait_run(run).await.map(|run| (run.status, run.error)),",
+        1,
+        "a fleet arranged again by the factory as the daemon starts: read for whether that failed, which \
+         `project.fleet_left` and the project's channel say with the run's id, and nothing of why; the words are \
+         kept as a fingerprint alone, to tell one reason from another",
+    ),
+    (
+        "crates/setup/src/rearranged.rs",
+        "let runs = engine.runs(&was.id, LATEST).await.unwrap_or_default();",
+        1,
+        "the same fleet's older stages, each read for whether the run that carries it over is under way: only the \
+         stage's title is said",
+    ),
+    (
         "crates/gateway/src/actions.rs",
         "finished = engine.wait_run(run) => finished?,",
         1,

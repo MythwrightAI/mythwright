@@ -695,6 +695,7 @@ page events/project.fill.retained.md
 page events/project.flag.asked.md
 page events/project.flag.changed.md
 page events/project.flag.unchanged.md
+page events/project.fleet_left.md
 page events/project.folder.made.md
 page events/project.git.changed.md
 page events/project.going_on.md

@@ -363,6 +363,9 @@ next release's notes when that is made.
     settings the other has, and then stop the other.
   - A key that changes a setting of the board's `std/cards` itself silences it
     again. The card then says so, with what mends it.
+- The first start after the upgrade arranges each project's fleet again. One
+  that could not be arranged says so in its project's channel, with the command
+  that does it. Until then it goes on working.
 
 ## 0.5.3: toward headless, and processes a person guides
 

@@ -170,8 +170,12 @@ async fn a_removed_helpers_card_goes_to_the_role() {
     assert_eq!(given(&rig, "shop-worker-1").await.len(), 1);
 }
 
-/// The same lane, left by a stage that did not notice the disappearance.
-/// Plant the old assignment while the daemon is down, with no event to help it.
+/// The same lane, left by a stage of a version that did not notice the
+/// disappearance (25), with the old assignment planted while the daemon is
+/// down and no event to help it. It proves that the start carries the stage
+/// over, and that the stage carried over looks for the card and gives it on:
+/// the stage is on 25 whole, its text's revision with it, since one left with
+/// the later revision is taken for current and is never carried.
 pub(crate) async fn upgrade() {
     let (mut rig, mut held) = rig().await;
     shop(&rig, json!({"workers":2,"reviewers":0})).await;
@@ -181,8 +185,12 @@ pub(crate) async fn upgrade() {
     let row = crate::fleets::row(&rig, "stages", "work").await;
     let file = rig.kept_in("shop");
     rig.stop().await;
-    let edit = "behaviour = replace(behaviour, '@27', '@25'), source = replace(source, '@27', '@25')";
-    assert_eq!(crate::upgraded::left_as(&rig, &format!("working-{row}"), edit), 1);
+    let was = "behaviour:std/working@25";
+    let edit = format!(
+        "behaviour = 'std/working@25', source = '{was}', revision = '{}'",
+        kernel::text::revision(was)
+    );
+    assert_eq!(crate::upgraded::left_as(&rig, &format!("working-{row}"), &edit), 1);
     let db = rusqlite::Connection::open(file).unwrap();
     assert_eq!(
         db.execute("UPDATE records SET data=json_set(data, '$.assignee', 'agent:former') WHERE id=?1", [&id])
@@ -192,6 +200,10 @@ pub(crate) async fn upgrade() {
     drop(db);
     rig.start().await;
     held.until_asked("work", 2).await;
+    let of = runner::ProcessFilter { behaviour: Some("std/working".into()), limit: 10, ..Default::default() };
+    let stages = rig.node().app.engine.processes(of).await.unwrap();
+    let runs: Vec<&str> = stages.iter().map(|stage| stage.behaviour.as_str()).collect();
+    assert_eq!(runs, ["std/working@27"], "the stage was not carried over");
     held.work();
     moved(&rig, &id, "review", 0).await;
     assert_eq!(held.asked("work"), 2);

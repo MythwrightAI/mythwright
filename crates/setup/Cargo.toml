@@ -35,8 +35,10 @@ serde_json = { workspace = true }
 tokio = { workspace = true }
 
 [dev-dependencies]
-# The board that ships, played with its real actions (`boardsword.rs`).
+# The board that ships, played with its real actions (`boardsword.rs`), and a fleet with its (`rearranged.rs`).
 acting = { workspace = true }
+blocks = { workspace = true }
+link = { workspace = true }
 
 [[test]]
 name = "suite"

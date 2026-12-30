@@ -35,6 +35,10 @@
 //! until it had taken up everything, and the most memory the daemon held
 //! by then, each phase of it said as the daemon says it.
 //!
+//! With `--from PROGRAM` it is an upgrade: step 1 begins with that program
+//! (`factory`, in the folder of an installed copy), and step 3 installs what
+//! is built here over it.
+//!
 //! Linux only: walls are held by bubblewrap, and the stand-ins wait at
 //! named pipes.
 
@@ -108,6 +112,11 @@ pub fn run(repo: &Repo, args: &[String]) -> Result<(), String> {
     };
     say("1. installed, and the daemon started from the copy, holding walls");
     install()?;
+    if let Some(older) = value("--from") {
+        crate::install::copy_to(Path::new(older), &lib.join("factory"))
+            .map_err(|err| format!("could not begin with {older}: {err}"))?;
+        println!("   begun with {older}, and not with what is built here");
+    }
     let port = std::net::TcpListener::bind("127.0.0.1:0")
         .and_then(|probe| probe.local_addr())
         .map_err(|err| format!("could not find a free port: {err}"))?

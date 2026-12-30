@@ -127,7 +127,9 @@ async fn a_start_says_where_its_time_went_phase_by_phase() {
     assert!(
         at("client") < at("services")
             && at("services") < at("instances")
-            && at("instances") < at("conductors")
+            && at("instances") < at("fleets arranged again")
+            && at("fleets arranged again") < at("agents set again")
+            && at("agents set again") < at("conductors")
     );
     let answering: Vec<&Value> =
         phases["phases"].as_array().unwrap().iter().filter(|phase| phase["answering"] == true).collect();

@@ -420,7 +420,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   (`resuming::holds`) until `system.started` has been emitted, so what
   the plays hold is unchanged: nothing a request changes meets a start
   half done. Something new done as a node starts that a write may meet
-  goes inside `take_up` in `crates/api/src/lib.rs`, before the door
+  goes inside `take_up` in `crates/api/src/takeup.rs`, before the door
   opens; something new that says how a daemon stands reads what is
   written and waits for no conductor (`Engine::processes_written`,
   `Engine::how_far`). Checked by the API suite's `rising.rs`, which
@@ -450,6 +450,12 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   behind all of them, 447 s of a start with nine thousand cards ready
   (card 862). What only asks what would be takes no such turn, and what
   is applied again at a start is applied for all before any is waited for.
+- A start arranges every fleet an upgrade left on older stages again, all
+  at once, as whoever holds each (`setup::rearranged`, the phase `fleets
+  arranged again`); one whose project is stopped is arranged as that goes on.
+  One whose holder may not do all of it is passed over whole, and that or a
+  failure is said at each start (`project.fleet_left`), once in its channel,
+  without the run's own words or what the holder lacks.
 
 ## Stops
 
