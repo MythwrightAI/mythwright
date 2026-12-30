@@ -652,10 +652,11 @@ fn apart(project: &Path, name: &str) -> Result<PathBuf, String> {
 /// is a link or a file. It makes nothing, and looks at nothing behind a link.
 pub fn is_apart(project: &Path, name: &str) -> Result<(), String> {
     let at = project.join(name);
-    if is_folder(&at) || !is_there(&at) {
-        return Ok(());
-    }
-    let is = is_a(&at).unwrap_or("something else");
+    // One look: at a second, one that somebody made just now would be in the way.
+    let is = match is_a(&at) {
+        None | Some("a folder") => return Ok(()),
+        Some(is) => is,
+    };
     Err(format!(
         "`{name}` in the project is {is}, and has to be a folder of the project's own: worktrees are made in it, and \
          a program that works in the project could have a link lead them anywhere. Put a folder in its place; to have \

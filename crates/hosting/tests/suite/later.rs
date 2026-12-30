@@ -328,6 +328,27 @@ fn put_there(at: &Path) -> Vec<(String, String)> {
     [ways, vec![("a folder of its own".into(), made), ("a link of its own".into(), led)]].concat()
 }
 
+#[test]
+fn a_folder_that_worktrees_are_made_in_is_not_in_the_way_as_somebody_makes_it() {
+    let project = Project::with(&[]);
+    let at = project.0.join(".lanes");
+    let looked = std::sync::atomic::AtomicBool::new(false);
+    let done = || looked.load(std::sync::atomic::Ordering::Relaxed);
+    let refused = std::thread::scope(|all| {
+        // It comes and goes, so that it is made between one look and the next again and again.
+        all.spawn(|| {
+            while !done() {
+                std::fs::create_dir(&at).unwrap();
+                std::fs::remove_dir(&at).unwrap();
+            }
+        });
+        let refused = (0..100_000).find_map(|_| repository::is_apart(&project.0, ".lanes").err());
+        looked.store(true, std::sync::atomic::Ordering::Relaxed);
+        refused
+    });
+    assert_eq!(refused, None);
+}
+
 #[tokio::test]
 async fn a_link_or_a_file_where_worktrees_are_made_is_no_programs_to_replace_and_whoever_is_stopped_is_told_why()
  {
