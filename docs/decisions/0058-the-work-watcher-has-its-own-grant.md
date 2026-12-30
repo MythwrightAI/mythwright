@@ -30,6 +30,9 @@ Four actions also check the supervised instance:
 
 - `activity.read` reads board positions, active slots and workloads, turn and public naming
   metadata, owners, the clock, journal positions, application `reminders` and the watcher prompt.
+  Of each active agent it tells the name, project and role, whether the factory starts it, whether it is
+  busy, which rules may not ask it, and whether the work of its project is stopped. That last is for
+  mentions, which have no card to say that they wait.
   It also asks each card's path, as the factory, whether the card waits for somebody else (below).
 - `turn.queue` queues a task for a named agent on a reminder thread.
 - `activity.append` adds a row only to the watcher's application `stalls` table.

@@ -214,6 +214,26 @@ async fn what_keeps_a_card_from_its_agent_is_one_word_and_nothing_where_the_agen
     assert_eq!(word(&rig, &review).await, Some("move"));
 }
 
+/// Asked beside [`word`], since the two answers differ here, and in the name alone.
+#[tokio::test]
+async fn a_card_given_to_a_person_says_their_name_on_its_path_and_none_is_looked_up_for_the_watcher() {
+    let rig = Rig::new().await;
+    project(&rig, "Shop").await;
+    for (column, more) in [("ready", json!({})), ("doing", json!({ "taken": "ready" }))] {
+        let id = card(&rig, "shop", column).await;
+        write(&rig, &id, json!({ "assignee": "user:grace" })).await;
+        write(&rig, &id, more).await;
+        let own =
+            |name: Value| json!({ "for": "person", "to": "own", "who": "user:grace", "who_name": name });
+        assert_eq!(waits(&rig, &id, &ada()).await, own(json!("grace")), "{column}: its path");
+        let card = rig.studio.board.get(&id).await.unwrap();
+        let asked = rig.agents.waits(&card, &mut agents::Boards::default(), &rig.engine).await.unwrap();
+        let asked = asked.unwrap();
+        assert_eq!(asked.held(), Some("own"), "{column}");
+        assert_eq!(asked.value(), own(Value::Null), "{column}: the watcher's");
+    }
+}
+
 /// What keeps a pool's rows as `std/pool` does, and gives no places itself:
 /// `std/pool` is of a crate above this one.
 struct Pool(Meta);

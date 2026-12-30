@@ -15,7 +15,7 @@
 use std::collections::BTreeMap;
 
 use deciding::path::{Ahead, Facts, Visit, Waits, ahead, answered, been, tried, waiting};
-use deciding::rules::an_agent;
+use deciding::rules::{a_person, an_agent};
 use deciding::spent::{self, Said, Turn};
 use kernel::{Error, Principal, Result};
 use runner::Engine;
@@ -120,7 +120,10 @@ impl Agents {
         let rounds = spent::rounds(&columns, &said, Self::of_card(id, turns));
         let mut past = been(&columns, &said, &card.card.status, &assignee, &rounds);
         let stands = Stands { left: left(&past, &card), assignee: current, stopped: keeps == Keeps::Stopped };
-        let asked = self.path_asked(&card, fields, &board, (stands, at_work), (engine, by)).await?;
+        let mut asked = self.path_asked(&card, fields, &board, (stands, at_work), (engine, by)).await?;
+        if a_person(current) {
+            asked.facts.assignee_name = self.called(current).await;
+        }
         // The turns agents took answering what was said on it, each with the stay it was asked in.
         answered(&mut past, &Self::of_card(id, answering));
         Ok(json!({
