@@ -11,12 +11,15 @@
 //! A step is read in the two ways the texts that ship write one: a mapping
 //! that says `do`, and a call that is handed the action and then what it is
 //! done with (`steps.need("work", "call", { … })`). A name given once to a
-//! word (`var SOUP = "soup@2"`) is read where the word is used. What the
-//! text says of itself (`meta`) is not read: whoever asks has it already.
+//! word (`var SOUP = "soup@2"`) is read where the word is used. What is done
+//! around a step (`on_success`, `watch`) is read as steps are. What the text
+//! says of itself (`meta`) is not read in it: whoever asks has that already,
+//! and asks [`of_itself`] what it begins.
 
 use std::cell::Cell;
 use std::collections::HashMap;
 
+use behaviour::Meta;
 use serde_json::{Map, Value};
 
 /// The actions that begin a blueprint by a name they are handed, or hand
@@ -37,6 +40,9 @@ pub const BEGINS: &[&str] = &[
 const ASKED: &str = "pipeline.asked";
 /// The actions that read the rows of a table named `collection`.
 const READS: &[&str] = &["rows.read", "record.list"];
+/// Where a step says the rules it is watched by, and what each of those fires on.
+const WATCHES: &str = "watch";
+const FIRES: &[&str] = &["after", "every", "log"];
 /// The deepest brackets are read in a text, and the deepest a word given
 /// once is followed.
 const MOST_DEEP: usize = 120;
@@ -63,6 +69,33 @@ pub enum Worth {
 impl Worth {
     fn unknown() -> Worth {
         Worth::Open(Vec::new())
+    }
+
+    /// What `value` comes to, where it is written out: a word with a hole in
+    /// it (`${params.soup}`) is filled by the runner, as it runs.
+    fn of(value: &Value) -> Worth {
+        match value {
+            Value::String(word) if word.contains("${") => Worth::unknown(),
+            Value::Array(all) => Worth::List(all.iter().map(Worth::of).collect()),
+            Value::Object(all) => {
+                let cells = all.iter().map(|(name, value)| (name.clone(), Worth::of(value))).collect();
+                Worth::Map { cells, open: false }
+            }
+            value => Worth::Said(value.clone()),
+        }
+    }
+
+    /// The blueprint that is named in it: as `behaviour`, by a text from before that was said `blueprint`,
+    /// which goes first where both are.
+    fn blueprint(&self) -> Option<Worth> {
+        let written = |name: &str| match self {
+            Worth::Map { cells, .. } => cells.iter().rev().find(|(called, _)| called == name),
+            _ => None,
+        };
+        let said = |name: &str| written(name).filter(|(_, worth)| *worth != Worth::Said(Value::Null));
+        said("blueprint")
+            .or_else(|| said("behaviour"))
+            .map_or_else(|| self.cell("blueprint"), |(_, worth)| Some(worth.clone()))
     }
 
     /// What is said under `name`: open, where all of it is; nothing, where
@@ -214,6 +247,21 @@ pub fn written(source: &str, acts: &dyn Fn(&str) -> bool) -> Result<Written, Str
     found.loose.sort();
     found.loose.dedup();
     Ok(found)
+}
+
+/// What a blueprint says of itself that it begins: by what is done as a run
+/// of it goes well, fails or ends, as it is carried over, and as its
+/// instance stops, is held and goes on. `call` and `start` are steps of a
+/// run, and none of these does them.
+pub fn of_itself(meta: &Meta) -> Vec<Begins> {
+    let runs = [&meta.on_success, &meta.on_fail, &meta.on_finish, &meta.on_update].into_iter().flatten();
+    let runs = runs.filter_map(|entry| Some((entry.get("do")?.as_str()?, Worth::of(entry.get("with")?))));
+    let stops = [&meta.stops, &meta.held, &meta.goes_on].into_iter().flatten();
+    let stops = stops.map(|stop| (stop.does.as_str(), Worth::of(&Value::Object(stop.with.clone()))));
+    runs.chain(stops)
+        .filter(|(does, _)| !matches!(*does, "call" | "start"))
+        .flat_map(|(does, with)| begun(does, &with))
+        .collect()
 }
 
 /// A piece of a text.
@@ -577,7 +625,7 @@ impl Text<'_> {
             return worth;
         }
         match nodes {
-            [Node::Quoted(word)] => Worth::Said(Value::from(word.as_str())),
+            [Node::Quoted(word)] => Worth::of(&Value::from(word.as_str())),
             [Node::Other] => Worth::Said(Value::Null),
             [Node::Word(word)] => match word.as_str() {
                 "true" => Worth::Said(Value::Bool(true)),
@@ -681,11 +729,19 @@ impl Text<'_> {
 
     /// Whether `within` is a step, a mapping that says `do`, and read as one.
     fn mapped(&self, within: &[Node], deep: usize, found: &mut Written) -> bool {
-        let says_do = |part: &[Node]| matches!(part, [Node::Word(name) | Node::Quoted(name), Node::Sign(":"), ..] if name == "do");
-        if !parts(within).any(says_do) {
+        let says = |word: &str| {
+            parts(within).any(|part| matches!(part, [Node::Word(name) | Node::Quoted(name), Node::Sign(":"), ..] if name == word))
+        };
+        // A rule a step is watched by may say an event in place of an action.
+        let emits = !says("do") && says("emit") && FIRES.iter().any(|one| says(one));
+        if !says("do") && !emits {
             return false;
         }
         let step = self.map(within, deep + 1);
+        if emits {
+            self.step("emit", &step.cell("emit").unwrap_or_else(Worth::unknown), found);
+            return true;
+        }
         let does = step.cell("do").unwrap_or_else(Worth::unknown);
         let Worth::Said(Value::String(does)) = &does else {
             // Which action it is, is known only as it runs: it may begin what stands in it.
@@ -711,6 +767,14 @@ impl Text<'_> {
                 _ => false,
             };
             parts(within).filter(put_together).for_each(|part| self.walk(&part[2..], false, deep + 1, found));
+        }
+        // What is done around it, and as a rule that watches it says, are steps of their own.
+        for part in parts(within) {
+            if let [Node::Word(name) | Node::Quoted(name), Node::Sign(":"), rest @ ..] = part
+                && (name == WATCHES || behaviour::around::AROUND.contains(&name.as_str()))
+            {
+                self.walk(rest, false, deep + 1, found);
+            }
         }
         true
     }
@@ -770,7 +834,11 @@ fn begun(does: &str, with: &Worth) -> Vec<Begins> {
         rows.iter().filter_map(|row| named(row, "blueprint", "with", elsewhere.clone())).collect()
     };
     match does {
-        "call" | "start" => named(with, "blueprint", "with", None).into_iter().collect(),
+        "call" | "start" => {
+            let hands = of(with, "with").unwrap_or(Worth::Map { cells: Vec::new(), open: false });
+            let one = |name| Begins { name, with: hands, asked: true, elsewhere: None };
+            with.blueprint().map(one).into_iter().collect()
+        }
         "instance.start" => named(with, "blueprint", "params", None).into_iter().collect(),
         "interview.start" => {
             let elsewhere = of(with, "project").map(Elsewhere::Project);
@@ -792,7 +860,7 @@ fn begun(does: &str, with: &Worth) -> Vec<Begins> {
 fn ways(with: &Worth) -> Vec<Begins> {
     let ways = with.cell("ways").map(|ways| ways.items()).unwrap_or_default();
     let one = |way: &Worth| {
-        let name = way.cell("blueprint").or_else(|| with.cell("of"))?;
+        let name = way.blueprint().or_else(|| with.cell("of"))?;
         let name = match (&name, way.cell("version")) {
             (Worth::Said(Value::String(name)), Some(Worth::Said(Value::String(version)))) => {
                 Worth::Said(Value::from(behaviour::named(name, &version)))

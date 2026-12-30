@@ -196,6 +196,9 @@ async fn the_factory_itself_is_told_what_each_project_runs_of_its_own_and_whose_
     let runs = [(None, "1".to_string()), own("shop", "3"), own("yard", "2")];
     assert_eq!(in_use.collect::<Vec<_>>(), runs);
     assert!(kept.any());
+    assert_eq!((kept.current_of("review"), kept.current_of("other")), (Some("1".to_string()), None));
+    // Version 3 is there for whoever opens the shop, and is hidden from everybody else.
+    assert!(!kept.hides_any(&opening("ada", &["shop"])) && kept.hides_any(&grace));
     // The one it was first loaded for before those that run it or ran it; the factory is no project.
     assert_eq!(kept.whose("review", "2"), ["shop", "yard"]);
     assert_eq!(kept.whose("review", "3"), ["shop"]);

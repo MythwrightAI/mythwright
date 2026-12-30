@@ -1,7 +1,7 @@
 //! What a script writes out of what it begins (`modules::begins`, card 1918): the names in its steps, however a step is
 //! written, and nothing that is put together as it runs or is said of something else.
 
-use modules::begins::{Begins, Elsewhere, Worth, Written, written};
+use modules::begins::{Begins, Elsewhere, Worth, Written, of_itself, written};
 use serde_json::{Value, json};
 
 fn acts(word: &str) -> bool {
@@ -53,6 +53,71 @@ fn each_action_that_begins_one_is_read_where_it_says_the_name() {
     assert_eq!(of("compare.start", ways), [json!("a@1"), json!("b@2"), json!(null)]);
     let each = "return { do: [{ key: 'a', do: 'call', each: [{ blueprint: 'a@1' }, { blueprint: 'b@1' }], with: {} }] };";
     assert_eq!(names(each), [json!("a@1"), json!("b@1")]);
+}
+
+#[test]
+fn a_name_said_as_it_was_said_before_is_read_and_goes_after_the_one_said_now() {
+    for does in ["call", "start"] {
+        let of =
+            |with: &str| names(&format!("return {{ do: [{{ key: 'a', do: '{does}', with: {with} }}] }};"));
+        assert_eq!(of("{ behaviour: 'soup@2', with: {} }"), [json!("soup@2")]);
+        assert_eq!(of("{ behaviour: 'soup@2', blueprint: 'tea@1' }"), [json!("tea@1")]);
+    }
+    let ways = "({ do: 'compare.start', with: { of: 'a', ways: [{ behaviour: 'b', version: '2' }, { behaviour: 'c@1', blueprint: 'd@1' }] } })";
+    assert_eq!(names(ways), [json!("b@2"), json!("d@1")]);
+    // The runner takes the older word in those alone.
+    assert_eq!(names("({ do: 'instance.start', with: { behaviour: 'soup@2' } })"), [json!(null); 0]);
+}
+
+#[test]
+fn what_is_done_around_a_step_and_by_the_rules_that_watch_it_is_read_as_steps_are() {
+    let begins = "{ do: 'instance.start', with: { blueprint: 'soup@2' } }";
+    for around in ["on_start", "on_success", "on_fail", "on_timeout", "on_finish"] {
+        let step = format!("({{ key: 'a', do: 'board.get', with: {{}}, {around}: [{begins}] }})");
+        assert_eq!(names(&step), [json!("soup@2")], "{around}");
+    }
+    let watched = |rule: &str| {
+        read(&format!("({{ key: 'a', do: 'call', with: {{ blueprint: 'b' }}, watch: [{rule}] }})"))
+    };
+    let begun = watched("{ after: '1m', do: 'instance.start', with: { blueprint: 'soup@2' } }").begins;
+    assert_eq!(begun.iter().map(|one| one.name.value()).collect::<Vec<_>>(), ["b", "soup@2"]);
+    // An event a rule says asks for a pipeline's run as a step's does.
+    for fires in ["after: '1m'", "every: '1m'", "log: 'slow'"] {
+        let asks = format!(
+            "{{ {fires}, emit: {{ topic: 'pipeline.asked', pipeline: 'p', with: {{ shape: 'soup@2' }} }} }}"
+        );
+        let begun = watched(&asks).begins;
+        assert_eq!((begun.len(), begun[1].asked), (2, false), "{asks}");
+        assert_eq!(begun[1].with.value(), json!({ "shape": "soup@2" }));
+    }
+    // One begun by a name the runner fills as it is done is known only then.
+    assert!(read("({ key: 'a', do: 'noop', on_fail: [{ do: 'instance.start', with: { blueprint: '${params.soup}' } }] })").open());
+}
+
+#[test]
+fn what_a_text_says_of_itself_that_it_begins_is_read_in_each_place_it_can_say_it() {
+    let meta = |of: &str, entry: Value| -> behaviour::Meta {
+        serde_json::from_value(json!({ "name": "a", "version": "1", of: [entry] })).unwrap()
+    };
+    let begins =
+        json!({ "do": "instance.start", "with": { "blueprint": "soup@2", "params": { "salt": true } } });
+    for place in ["on_success", "on_fail", "on_finish", "on_update", "stops", "held", "goes_on"] {
+        let found = of_itself(&meta(place, begins.clone()));
+        assert_eq!(found.len(), 1, "{place}");
+        assert_eq!(
+            (found[0].name.value(), found[0].with.value()),
+            (json!("soup@2"), json!({ "salt": true }))
+        );
+        let told = json!({ "do": "instance.start", "with": { "blueprint": "${params.soup}" } });
+        assert!(of_itself(&meta(place, told))[0].name.is_open(), "{place}");
+        // No such entry does a run's own steps, nor does one that only says a name begin it.
+        for none in [
+            json!({ "do": "call", "with": { "blueprint": "soup@2" } }),
+            json!({ "do": "emit", "with": { "topic": "shop.sold", "blueprint": "soup@2" } }),
+        ] {
+            assert_eq!(of_itself(&meta(place, none)), [], "{place}");
+        }
+    }
 }
 
 #[test]

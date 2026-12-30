@@ -139,19 +139,79 @@ async fn the_terminal_lists_to_the_owner_what_names_another_projects_version_wit
     let listed = rig.run(&stopped).await.ok();
     let (cli, lines) = (brand::CLI, listed.lines().collect::<Vec<_>>());
     assert_eq!(lines[0], "in shop: the blueprint cook@1 names recipe@2, which is of yard", "{listed}");
-    assert_eq!(lines[1].trim(), format!("{cli} blueprint load recipe <file> --project shop"), "{listed}");
-    // Its text is had from the project whose it is, and loaded as the line says it is gone.
-    let prints = format!("its text: {cli} blueprint show recipe --source --project yard");
-    assert_eq!(lines[2].trim(), prints, "{listed}");
-    let text = rig.run(&["blueprint", "show", "recipe", "--source", "--project", "yard"]).await.ok();
-    let file = dir.join("yards.js");
-    std::fs::write(&file, text).unwrap();
-    rig.run(&["blueprint", "load", "recipe", file.to_str().unwrap(), "--project", "shop"]).await.ok();
+    // The shop finds nothing under the name alone, so there is nothing to put back.
+    assert_eq!(lines[1].trim(), format!("{cli} blueprint current recipe 2 --project shop"), "{listed}");
+    assert_eq!(lines[2], "", "{listed}");
+    assert!(
+        listed.contains("change the row or the text, so that it names a version its own project has"),
+        "{listed}"
+    );
+    // With one of its own under it, the line has the command that gives the shop that back.
+    let own = dir.join("shops.js");
+    std::fs::write(&own, recipe.replace("\"2\"", "\"5\"")).unwrap();
+    rig.run(&["blueprint", "load", own.to_str().unwrap(), "--project", "shop"]).await.ok();
+    let listed = rig.run(&stopped).await.ok();
+    let commands: Vec<&str> = listed.lines().skip(1).take_while(|line| !line.is_empty()).collect();
+    assert_eq!(
+        commands,
+        [2, 5].map(|version| format!("    {cli} blueprint current recipe {version} --project shop")),
+        "{listed}"
+    );
+    // Given as they are printed, the line is gone.
+    for command in commands {
+        rig.run(&command.split_whitespace().skip(1).collect::<Vec<_>>()).await.ok();
+    }
     assert_eq!(rig.run(&stopped).await.ok(), none);
+    let shown = rig.run(&["blueprint", "list", "--project", "shop"]).await.ok();
+    assert!(shown.lines().any(|line| line.starts_with("recipe  its own 5")), "{shown}");
+    // What a project's own says is had as it is kept, to load elsewhere.
+    let text = rig.run(&["blueprint", "show", "recipe", "--source", "--project", "yard"]).await.ok();
+    assert_eq!(text, recipe);
 
     let refused = rig.run(&["blueprint", "list", "--stopped", "--project", "shop"]).await;
     assert_ne!(refused.code, 0);
     assert!(refused.err.contains("is of the whole factory"), "{}", refused.err);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_terminal_says_of_what_runs_in_no_project_that_its_command_lets_everybody_read_the_text() {
+    let rig = Rig::signed_in().await;
+    let dir = scratch("blueprint-nowhere");
+    for project in ["shop", "yard"] {
+        rig.run(&["project", "create", project]).await.ok();
+    }
+    let recipe = "var meta = { name: \"recipe\", version: \"2\", ends: [\"on\"] };\n\
+                  function next(view) { return { end: \"on\" }; }\n";
+    let stands = "var meta = { name: \"stands\", version: \"1\", ends: [\"on\"], hears: [{ on: \"test.ask\", scope: \"fleet\" }] };\n\
+                  function next(view) {\n  if (!view.by || view.by === \"main\") return { end: \"on\" };\n  \
+                  return { do: [{ key: \"soup\", do: \"call\", with: { blueprint: \"recipe@2\" } }] };\n}\n";
+    let (yards, factorys) = (dir.join("recipe.js"), dir.join("stands.js"));
+    std::fs::write(&yards, recipe).unwrap();
+    std::fs::write(&factorys, stands).unwrap();
+    rig.run(&["blueprint", "load", yards.to_str().unwrap(), "--project", "yard"]).await.ok();
+    rig.run(&["blueprint", "load", factorys.to_str().unwrap()]).await.ok();
+    let applied = rig.run(&["apply", "stands", "--json"]).await.ok();
+    let applied: serde_json::Value = serde_json::from_str(&applied).unwrap();
+    let id = applied["instance"].as_str().unwrap_or_else(|| panic!("{applied}"));
+
+    let stopped = ["blueprint", "list", "--stopped"];
+    let (listed, cli) = (rig.run(&stopped).await.ok(), brand::CLI);
+    let lines: Vec<&str> = listed.lines().take_while(|line| !line.is_empty()).collect();
+    assert_eq!(
+        lines,
+        [
+            format!("in no project: the process {id} (stands@1) names recipe@2, which is of yard"),
+            "    what is in no project finds only what the factory keeps, so this lets everybody read that text:"
+                .to_string(),
+            format!("    {cli} blueprint current recipe 2"),
+            "the factory's, in shop: the blueprint stands@1 names recipe@2, which is of yard".to_string(),
+            format!("    {cli} blueprint current recipe 2 --project shop"),
+        ],
+        "{listed}"
+    );
+    rig.run(&["blueprint", "current", "recipe", "2"]).await.ok();
+    let none = rig.run(&stopped).await.ok();
+    assert!(none.starts_with("nothing written out here names another project's version"), "{none}");
 }
 
 /// A behaviour that reads a words file of its own and says it as it ends.

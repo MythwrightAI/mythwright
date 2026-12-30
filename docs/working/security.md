@@ -1970,8 +1970,16 @@ An id does not say whose something in the Trash is where two projects have had i
   everybody else before anything is looked at, an elevated member, one who
   holds `admin` and a key of the owner's among them. Its words do not say
   whether there is anything on it.
-- The line in the inbox (`update.left`) names nothing on the list, since a
-  kind's `whom` may give it to somebody else. No event says any of it.
+- The line in the inbox (`update.left`) names nothing on the list and does
+  not say how long it is, since a kind's `whom` may give it to somebody
+  else. No event says any of it. A look is measured
+  (`update.looked.blueprints`): that it ran, how long it took and whether it
+  failed, for whoever holds `fleet:read`.
+- **Its commands widen no more than they say.** Each makes the version
+  current in the one project that is refused it, and then gives the name back
+  what it found. The version stays there for that project alone, as one it
+  ran (`modules`' `Rows::leaving`). Only for a process in no project are they
+  the factory's, and the list says that everybody may then read that text.
 - The list asks `Engine::refused_to` of each name it finds, which is what
   the step itself is asked. An action that newly begins a blueprint by a
   name goes in `modules::begins::BEGINS`; a cell that one more shipped

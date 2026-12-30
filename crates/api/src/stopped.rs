@@ -8,13 +8,21 @@
 //! [`runner::Engine::refused_to`], which asks as the step itself is asked.
 //! What is here is where the names are:
 //!
-//! - in the **text**: the steps it writes out (`modules::begins`), what it
-//!   attaches (`uses`), and its settings' defaults;
-//! - in a **process** of one: the same, and what it was applied with;
+//! - in the **text**: the steps it writes out (`modules::begins`) and what
+//!   it says of itself that it begins, what it attaches (`uses`), and its
+//!   settings' defaults;
+//! - in a **process** of one: the same, but only what it attaches that is
+//!   not there under it, and what it was applied with;
 //! - in a **row** that is handed to one: a cell of a table that a
 //!   blueprint that ships takes and the project runs its own of, of a
 //!   table such a text reads itself, or what a row hands on to a loaded
 //!   text it names.
+//!
+//! **Which texts are looked through:** those that are current, and each
+//! version named by its number in a project by any of those, which is what
+//! is begun there whatever is current since ([`Looking::follow`]). What one
+//! of them names is followed in turn. One nobody names never runs, and is
+//! not on the list.
 //!
 //! A row that what ships takes goes on, and is not listed; nor is a name
 //! that a text puts together as it runs, which nothing here can find: the
@@ -23,14 +31,19 @@
 //!
 //! What was under way goes on: a child that runs already is found by the
 //! step that began it, and is not listed for that run.
+//!
+//! **What could not be read** is never taken for nothing. A table that was
+//! not has the look of a start fail, and the next start looks again. A text
+//! that is not (a WebAssembly module) has the owner told all the same where
+//! something is hidden from a project it runs in, and nobody where nothing is.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
-use behaviour::{Kind, Meta};
+use behaviour::{Kind, Meta, Setting};
 use conducting::owners::Left;
-use conducting::stopped::{LIST, Line, NOTE, Stopped, Unread, says, takes};
-use kernel::{Error, Fields, Result};
+use conducting::stopped::{LIST, Line, NOTE, Stopped, Unread, not_looked, says, takes};
+use kernel::{Error, Fields, Principal, Result};
 use modules::Kept;
 use modules::begins::{Begins, Elsewhere, Worth, Written};
 use runner::{Engine, InstanceStatus, ProcessFilter, ProcessInfo, Refused};
@@ -43,12 +56,21 @@ use crate::state::App;
 const MOST: usize = 100_000;
 
 /// Tells the owner once of each list this update leaves them, one after
-/// another, as the factory runs. One that cannot be looked through now is
-/// measured as failed and looked through at the next start, and keeps none
+/// another, as the factory runs. One that cannot be looked through whole now
+/// is measured as failed and looked through at the next start, and keeps none
 /// after it from being told. Another list is one more [`Left`] here.
 pub async fn left_by_update(app: App) {
-    let stopped = Left { list: LIST, lines: async { Ok(stopped(&app).await?.lines.len()) }, says };
-    let _ = app.conducting.told_once(stopped).await;
+    let any = async {
+        let looked = look(&app).await?;
+        match looked.whole {
+            true => Ok(looked.blind || !looked.found.lines.is_empty()),
+            false => Err(Error::internal("a table could not be read")),
+        }
+    };
+    if app.conducting.told_once(Left { list: LIST, any, says }).await.is_err() {
+        // Not why: that would name a project where others may read it.
+        eprintln!("{}", not_looked());
+    }
 }
 
 /// The rows of a table: the id and the cells of each.
@@ -62,10 +84,24 @@ struct Place {
     tables: Vec<(Collection, Rows)>,
 }
 
+/// What came of a look.
+struct Look {
+    found: Stopped,
+    /// Whether every table was read.
+    whole: bool,
+    /// Whether a text that could not be read runs where something is hidden from it: it may stop, and no line says so.
+    blind: bool,
+}
+
 /// What will stop, as it is now.
 pub async fn stopped(app: &App) -> Result<Stopped> {
+    Ok(look(app).await?.found)
+}
+
+async fn look(app: &App) -> Result<Look> {
     if !app.behaviours.any() {
-        return Ok(Stopped { note: NOTE, ..Stopped::default() });
+        let found = Stopped { note: NOTE, ..Stopped::default() };
+        return Ok(Look { found, whole: true, blind: false });
     }
     let (mut places, mut unread) = (Vec::new(), Vec::new());
     let collections = &app.studio.collections;
@@ -85,19 +121,24 @@ pub async fn stopped(app: &App) -> Result<Stopped> {
         }
         places.push(Place { id: project.id, name: project.name, tables });
     }
+    let whole = unread.is_empty();
     let live = ProcessFilter { live_only: true, limit: MOST, ..ProcessFilter::default() };
     let processes = app.engine.processes(live).await?;
     let (engine, kept) = (app.engine.clone(), app.behaviours.clone());
     // Texts are read, and some compiled: off the tasks that serve.
     let looked = tokio::task::spawn_blocking(move || {
-        let (texts, lines) = (HashMap::new(), BTreeSet::new());
-        let mut looking = Looking { engine, kept, places, texts, lines, unread };
+        let (texts, lines, named) = (HashMap::new(), BTreeSet::new(), BTreeSet::new());
+        let mut looking = Looking { engine, kept, places, texts, lines, unread, named, blind: false };
         looking.texts();
         looking.processes(&processes);
         looking.rows(&processes);
-        looking.said()
+        looking.followed();
+        (looking.blind, looking.said())
     });
-    looked.await.map_err(|_| Error::internal("looking for what will stop was cut off before it was done"))
+    let (blind, found) = looked
+        .await
+        .map_err(|_| Error::internal("looking for what will stop was cut off before it was done"))?;
+    Ok(Look { found, whole, blind })
 }
 
 /// A text somebody loaded, as it is read.
@@ -105,6 +146,7 @@ struct Text {
     name: String,
     version: String,
     meta: Meta,
+    /// What it writes out, with what it says of itself that it begins.
     written: Written,
 }
 
@@ -123,6 +165,9 @@ impl Hit {
     }
 }
 
+/// What is named to be begun: the project it is begun in, and its name.
+type Named = (Option<String>, String);
+
 struct Looking {
     engine: Engine,
     kept: Arc<Kept>,
@@ -131,11 +176,40 @@ struct Looking {
     texts: HashMap<String, Option<Arc<Text>>>,
     lines: BTreeSet<Line>,
     unread: Vec<Unread>,
+    /// The versions named by their number that are still to be looked through: the project, the name and the version.
+    named: BTreeSet<(String, String, String)>,
+    /// [`Look::blind`].
+    blind: bool,
 }
 
 /// A name as it is written: its name, and its version where one is said.
 fn parted(name: &str) -> (&str, Option<&str>) {
     behaviour::split(name).map_or((name, None), |(name, version)| (name, Some(version)))
+}
+
+/// Each word in `value` that says a version.
+fn versions(value: &Value, found: &mut Vec<String>) {
+    match value {
+        Value::String(word) if behaviour::split(word).is_some() => found.push(word.clone()),
+        Value::Array(all) => all.iter().for_each(|one| versions(one, found)),
+        Value::Object(all) => all.values().for_each(|one| versions(one, found)),
+        _ => {}
+    }
+}
+
+/// The names `begins` may begin, and whether which it is, is known only as it runs.
+fn names_of(begins: &Begins) -> (Vec<String>, bool) {
+    match &begins.name {
+        Worth::Said(Value::String(name)) => (vec![name.clone()], false),
+        Worth::Open(words) => (words.clone(), true),
+        _ => (Vec::new(), false),
+    }
+}
+
+/// What `text` is handed where nobody says anything.
+fn defaults(text: &Text) -> Fields {
+    let said = text.meta.takes.iter().filter_map(|one| Some((one.name.clone(), one.default.clone()?)));
+    said.collect()
 }
 
 impl Looking {
@@ -163,8 +237,23 @@ impl Looking {
         }
         let meta = self.engine.behaviour_found(None, name, Some(version))?.meta().clone();
         let acts = |word: &str| self.engine.registry().get(word).is_some();
-        let written = modules::begins::written(&row.source, &acts)?;
+        let mut written = modules::begins::written(&row.source, &acts)?;
+        written.begins.extend(modules::begins::of_itself(&meta));
         Ok(Text { name: name.into(), version: version.into(), meta, written })
+    }
+
+    /// The same, of one that runs in `own`: where it cannot be read, and something is hidden from it there, the owner
+    /// is told that there is something to look at.
+    fn run_in(&mut self, own: Option<&str>, name: &str, version: &str) -> Option<Arc<Text>> {
+        let text = self.text(own, name, version);
+        if text.is_none() {
+            self.unseen(own);
+        }
+        text
+    }
+
+    fn unseen(&mut self, own: Option<&str>) {
+        self.blind |= self.kept.hides_any(&Principal::system().opening_alone(own));
     }
 
     /// Whether what `begins` begins in `own` has a setting that names blueprints, handed something known only as it runs.
@@ -201,11 +290,7 @@ impl Looking {
         let mut hits = Vec::new();
         for begins in &text.written.begins {
             let (project, with) = (self.project_of(own, begins), begins.with.fields());
-            let (names, open) = match &begins.name {
-                Worth::Said(Value::String(name)) => (vec![name.clone()], false),
-                Worth::Open(words) => (words.clone(), true),
-                _ => (Vec::new(), false),
-            };
+            let (names, open) = names_of(begins);
             for name in &names {
                 let to = (name.as_str(), project.as_deref());
                 let refused = match begins.asked {
@@ -232,15 +317,10 @@ impl Looking {
 
     /// Each word of `value` that is a version `own` is refused, as one that may be begun.
     fn versions_in(&self, value: &Value, own: Option<&str>) -> Vec<Hit> {
-        match value {
-            Value::String(word) if behaviour::split(word).is_some() => {
-                let refused = self.engine.refused_to(own, (word, own), &Fields::new());
-                refused.into_iter().map(|refused| Hit { may: true, ..Hit::sure(refused) }).collect()
-            }
-            Value::Array(all) => all.iter().flat_map(|one| self.versions_in(one, own)).collect(),
-            Value::Object(all) => all.values().flat_map(|one| self.versions_in(one, own)).collect(),
-            _ => Vec::new(),
-        }
+        let mut words = Vec::new();
+        versions(value, &mut words);
+        let refused = words.iter().flat_map(|word| self.engine.refused_to(own, (word, own), &Fields::new()));
+        refused.map(|refused| Hit { may: true, ..Hit::sure(refused) }).collect()
     }
 
     /// What `text`, run in `own` and handed `params`, is refused of what they name, where it begins what it is handed.
@@ -273,27 +353,120 @@ impl Looking {
             let refused = self.engine.refused_to(own, (&attached.behaviour, own), &attached.with);
             hits.extend(refused.into_iter().map(Hit::sure));
         }
-        let mut defaults = Fields::new();
-        for setting in &text.meta.takes {
-            if let Some(default) = &setting.default {
-                defaults.insert(setting.name.clone(), default.clone());
-            }
-        }
-        hits.extend(self.given(text, own, &defaults));
+        hits.extend(self.given(text, own, &defaults(text)));
         hits
     }
 
-    /// The line of `hit`, found in `project` (none: in what the factory keeps for all).
-    fn line(&self, project: Option<&str>, (what, id, at): (&'static str, &str, String), hit: &Hit) -> Line {
-        let (cli, version) = (brand::CLI, hit.refused.version.as_str());
-        let (name, number) = parted(version);
-        let whose = self.kept.whose(name, number.unwrap_or_default());
-        let has = whose.iter().find(|one| self.kept.own_of(one, name).as_deref() == number);
-        let text = has.map(|one| format!("{cli} blueprint show {name} --source --project {one}"));
-        let mut load = format!("{cli} blueprint load {name} <file>");
-        if let Some(project) = project {
-            load.push_str(&format!(" --project {project}"));
+    /// What the steps `text` writes out name, run in `own`, for [`Looking::follow`].
+    fn names_written(&self, text: &Text, own: Option<&str>) -> Vec<Named> {
+        let mut named = Vec::new();
+        for begins in &text.written.begins {
+            let (project, with) = (self.project_of(own, begins), begins.with.fields());
+            let ((names, open), mut found) = (names_of(begins), Vec::new());
+            for name in &names {
+                self.names_handed(project.as_deref(), name, &with, &mut found);
+            }
+            if open {
+                versions(&Value::Object(with), &mut found);
+            }
+            if begins.asked {
+                found.extend(names);
+            }
+            named.extend(found.into_iter().map(|name| (project.clone(), name)));
         }
+        if self.passes(text, own) {
+            named.extend(text.written.loose.iter().map(|word| (own.map(str::to_string), word.clone())));
+        }
+        named
+    }
+
+    /// The same of what is begun as `text` itself is.
+    fn names_at_start(&self, text: &Text, own: Option<&str>) -> Vec<Named> {
+        let mut found = self.names_told(text, own, &defaults(text));
+        for attached in &text.meta.uses {
+            self.names_handed(own, &attached.behaviour, &attached.with, &mut found);
+            found.push(attached.behaviour.clone());
+        }
+        found.into_iter().map(|name| (own.map(str::to_string), name)).collect()
+    }
+
+    /// What `params` name, handed to `text`.
+    fn names_told(&self, text: &Text, own: Option<&str>, params: &Fields) -> Vec<String> {
+        let mut found = Vec::new();
+        self.names_set(own, &text.meta.takes, params, &mut found);
+        if text.written.open() {
+            params.values().for_each(|value| versions(value, &mut found));
+        }
+        found
+    }
+
+    /// What `with` names, handed to the blueprint `name` in `project`.
+    fn names_handed(&self, project: Option<&str>, name: &str, with: &Fields, found: &mut Vec<String>) {
+        let (name, version) = parted(name);
+        if let Ok(it) = self.engine.behaviour_found(project, name, version) {
+            self.names_set(project, &it.meta().takes, with, found);
+        }
+    }
+
+    /// What `params` name in the settings `takes` that name blueprints, and what those are handed there in turn.
+    fn names_set(&self, project: Option<&str>, takes: &[Setting], params: &Fields, found: &mut Vec<String>) {
+        for setting in takes {
+            for begins in params.get(&setting.name).map(|value| setting.begins(value)).unwrap_or_default() {
+                self.names_handed(project, &begins.name, &begins.with, found);
+                found.push(begins.name);
+            }
+        }
+    }
+
+    /// Keeps each version `named` says by its number to be looked through as it runs where it is begun. One that is
+    /// hidden from what names it, in `own`, is not begun, but where what ships names it, which is refused none.
+    fn follow(&mut self, own: Option<&str>, named: Vec<Named>, ships: bool) {
+        for (project, name) in named {
+            let (Some(project), Some((of, version))) = (project, behaviour::split(&name)) else { continue };
+            let refused = || !self.engine.refused_to(own, (&name, Some(&project)), &Fields::new()).is_empty();
+            if self.kept.keeps(of, version) && (ships || !refused()) {
+                self.named.insert((project.clone(), of.to_string(), version.to_string()));
+            }
+        }
+    }
+
+    /// The commands after which `version` of `name` is found in `project` (none: by what is in no project, and so by
+    /// everybody), and the name alone finds what it finds now. A version another takes the place of stays there for
+    /// whoever had it (`modules`' `Rows::leaving`).
+    fn commands(&self, project: Option<&str>, name: &str, version: &str) -> Vec<String> {
+        let cli = brand::CLI;
+        let place = project.map(|project| format!(" --project {project}")).unwrap_or_default();
+        let mut commands = vec![format!("{cli} blueprint current {name} {version}{place}")];
+        let had = match project {
+            Some(project) => self.kept.own_of(project, name),
+            None => self.kept.current_of(name),
+        };
+        match had {
+            Some(had) => commands.push(format!("{cli} blueprint current {name} {had}{place}")),
+            None if self.engine.behaviour_found(project, name, None).is_ok() => {
+                commands.push(format!("{cli} blueprint remove {name}{place}"));
+            }
+            None => {}
+        }
+        commands
+    }
+
+    /// The line of `hit`, found in `project` (none: in what the factory keeps for all, which stops in `stops_in`, or in
+    /// what is in no project).
+    fn line(
+        &self,
+        project: Option<&str>,
+        (what, id, at): (&'static str, &str, String),
+        hit: &Hit,
+        stops_in: Vec<String>,
+    ) -> Line {
+        let version = hit.refused.version.as_str();
+        let (name, number) = parted(version);
+        let number = number.unwrap_or_default();
+        let commands = match stops_in.is_empty() {
+            true => self.commands(project, name, number),
+            false => stops_in.iter().flat_map(|one| self.commands(Some(one), name, number)).collect(),
+        };
         Line {
             project: project.map(str::to_string),
             what,
@@ -301,11 +474,10 @@ impl Looking {
             at,
             names: hit.refused.named.clone(),
             version: version.to_string(),
-            whose,
-            stops_in: Vec::new(),
+            whose: self.kept.whose(name, number),
+            stops_in,
             may: hit.may,
-            load,
-            text,
+            commands,
         }
     }
 
@@ -325,8 +497,6 @@ impl Looking {
             if owner.as_ref().is_some_and(|owner| !self.places.iter().any(|place| place.id == *owner)) {
                 continue;
             }
-            let Some(text) = self.text(owner.as_deref(), &row.name, &row.version) else { continue };
-            let id = behaviour::named(&row.name, &row.version);
             let runs_in: Vec<String> = match &owner {
                 Some(owner) => vec![owner.clone()],
                 None => {
@@ -334,46 +504,103 @@ impl Looking {
                     ids.filter(|place| self.kept.own_of(place, &row.name).is_none()).collect()
                 }
             };
-            let mut stops: BTreeMap<(String, String), (Hit, BTreeSet<String>)> = BTreeMap::new();
-            for own in runs_in {
-                let mut hits = self.written(&text, Some(&own));
-                hits.extend(self.at_start(&text, Some(&own)));
-                for hit in hits {
-                    let key = (hit.refused.version.clone(), hit.given.clone().unwrap_or_default());
-                    let (had, stops_in) = stops.entry(key).or_insert_with(|| (hit.clone(), BTreeSet::new()));
-                    had.may &= hit.may;
-                    stops_in.insert(own.clone());
-                }
-            }
-            for ((_, at), (hit, stops_in)) in stops {
-                let line = self.line(owner.as_deref(), ("text", &id, at), &hit);
-                // A text of a project's own stops in that one, which its line says already.
-                let stops_in = if owner.is_none() { stops_in.into_iter().collect() } else { Vec::new() };
-                self.put(Line { stops_in, ..line });
+            match self.text(owner.as_deref(), &row.name, &row.version) {
+                Some(text) => self.stops(owner.as_deref(), &text, &runs_in),
+                None => runs_in.iter().for_each(|own| self.unseen(Some(own))),
             }
         }
     }
 
-    /// Each process on a loaded text.
+    /// Puts on the list what `text` is refused where it runs (`runs_in`), as lines of `project` (none: the factory's),
+    /// and has what it names there followed.
+    fn stops(&mut self, project: Option<&str>, text: &Text, runs_in: &[String]) {
+        let id = behaviour::named(&text.name, &text.version);
+        let mut stops: BTreeMap<(String, String), (Hit, BTreeSet<String>)> = BTreeMap::new();
+        for own in runs_in {
+            let mut hits = self.written(text, Some(own));
+            hits.extend(self.at_start(text, Some(own)));
+            for hit in hits {
+                let key = (hit.refused.version.clone(), hit.given.clone().unwrap_or_default());
+                let (had, stops_in) = stops.entry(key).or_insert_with(|| (hit.clone(), BTreeSet::new()));
+                had.may &= hit.may;
+                stops_in.insert(own.clone());
+            }
+            let mut named = self.names_written(text, Some(own));
+            named.extend(self.names_at_start(text, Some(own)));
+            self.follow(Some(own), named, false);
+        }
+        for ((_, at), (hit, stops_in)) in stops {
+            // A text of a project's own stops in that one, which its line says already.
+            let stops_in = if project.is_none() { stops_in.into_iter().collect() } else { Vec::new() };
+            let line = self.line(project, ("text", &id, at), &hit, stops_in);
+            self.put(line);
+        }
+    }
+
+    /// Each version named by its number that is not current where it is named, and what those name in turn, each once.
+    fn followed(&mut self) {
+        let mut seen = BTreeSet::new();
+        while let Some(next) = self.named.pop_first() {
+            if !seen.insert(next.clone()) {
+                continue;
+            }
+            let (own, name, version) = next;
+            // One that is current there was looked through as that.
+            let current = self.kept.own_of(&own, &name).or_else(|| self.kept.current_of(&name));
+            if current.as_ref() == Some(&version) {
+                continue;
+            }
+            if let Some(text) = self.run_in(Some(&own), &name, &version) {
+                self.stops(Some(&own), &text, std::slice::from_ref(&own));
+            }
+        }
+    }
+
+    /// Each process on a loaded text; and what each process, whatever it runs, was handed that names a version.
     fn processes(&mut self, processes: &[ProcessInfo]) {
         for process in processes {
-            let Some(text) = self.running(process) else { continue };
             let own = process.project.as_deref();
+            let there = |found: &dyn Fn(&ProcessInfo) -> bool| {
+                processes.iter().any(|one| one.parent.as_ref() == Some(&process.id) && found(one))
+            };
+            let here = |names: Vec<String>| -> Vec<Named> {
+                names.into_iter().map(|name| (own.map(str::to_string), name)).collect()
+            };
+            if !self.engine.loaded_source(&process.source) {
+                let mut names = Vec::new();
+                if let Some((name, version)) = behaviour::of_source(&process.source) {
+                    self.names_handed(own, &behaviour::named(name, version), &process.params, &mut names);
+                }
+                self.follow(own, here(names), true);
+                continue;
+            }
+            let Some(text) = self.running(process) else { continue };
             let mut hits = self.written(&text, own);
             hits.extend(self.given(&text, own, &process.params));
+            let mut named = self.names_written(&text, own);
+            named.extend(here(self.names_told(&text, own, &process.params)));
+            // What it attaches is begun only where it is not there under it (`Engine::start_missing_attachments`).
+            for attached in &text.meta.uses {
+                if !there(&|one| one.key == attached.key) {
+                    let refused = self.engine.refused_to(own, (&attached.behaviour, own), &attached.with);
+                    hits.extend(refused.into_iter().map(Hit::sure));
+                    let mut names = vec![attached.behaviour.clone()];
+                    self.names_handed(own, &attached.behaviour, &attached.with, &mut names);
+                    named.extend(here(names));
+                }
+            }
+            self.follow(own, named, false);
             for hit in hits {
                 // Begun by the run that is under way: that run finds it.
                 let source = format!("{}{}", behaviour::SOURCE, hit.refused.version);
-                let there =
-                    |one: &ProcessInfo| one.parent.as_ref() == Some(&process.id) && one.source == source;
-                if process.status == InstanceStatus::Starting && processes.iter().any(there) {
+                if process.status == InstanceStatus::Starting && there(&|one| one.source == source) {
                     continue;
                 }
                 let (what, at) = match &hit.given {
                     Some(setting) => ("setting", setting.clone()),
                     None => ("process", behaviour::named(&text.name, &text.version)),
                 };
-                let line = self.line(own, (what, &process.id, at), &hit);
+                let line = self.line(own, (what, &process.id, at), &hit, Vec::new());
                 self.put(line);
             }
         }
@@ -385,7 +612,7 @@ impl Looking {
         if !self.engine.loaded_source(&process.source) {
             return None;
         }
-        self.text(process.project.as_deref(), name, version)
+        self.run_in(process.project.as_deref(), name, version)
     }
 
     /// The loaded texts that run in `own` and begin what they are handed.
@@ -407,7 +634,7 @@ impl Looking {
         copies
     }
 
-    /// Each row that is handed to a loaded text.
+    /// Each row that is handed to a loaded text; and what each row names by its number.
     fn rows(&mut self, processes: &[ProcessInfo]) {
         for nth in 0..self.places.len() {
             let own = self.places[nth].id.clone();
@@ -426,9 +653,11 @@ impl Looking {
                         })
                     };
                     for (cell, name) in typed::begins::versions(table, row, None) {
-                        if taken(&cell) {
+                        let taken = taken(&cell);
+                        if taken {
                             self.row(&own, (table, id, &cell), &name);
                         }
+                        self.follow(Some(&own), vec![(Some(own.clone()), name)], !taken);
                     }
                     self.handed(&own, (table, id, row));
                 }
@@ -440,29 +669,35 @@ impl Looking {
     fn row(&mut self, own: &str, (table, id, cell): (&Collection, &str, &str), name: &str) {
         for refused in self.engine.refused_to(Some(own), (name, Some(own)), &Fields::new()) {
             let at = format!("{}.{cell}", table.name);
-            let line = self.line(Some(own), ("row", id, at), &Hit::sure(refused));
+            let line = self.line(Some(own), ("row", id, at), &Hit::sure(refused), Vec::new());
             self.put(line);
         }
     }
 
-    /// What the row `id` hands (`with`) to each loaded text it names itself.
+    /// What the row `id` hands (`with`) to each blueprint it names itself: refused where that is a loaded text.
     fn handed(&mut self, own: &str, (table, id, row): (&Collection, &str, &Map<String, Value>)) {
         if row.get("paused") == Some(&Value::Bool(true)) {
             return;
         }
+        let here = |names: Vec<String>| names.into_iter().map(|name| (Some(own.to_string()), name)).collect();
         for handed in typed::begins::handed(table, row, None) {
             let (name, version) = parted(&handed.name);
             let Ok(found) = self.engine.behaviour_found(Some(own), name, version) else { continue };
             let (name, version) = (found.meta().name.clone(), found.meta().version.clone());
             if !self.kept.keeps(&name, &version) {
+                let mut names = Vec::new();
+                self.names_set(Some(own), &found.meta().takes, &handed.with, &mut names);
+                self.follow(Some(own), here(names), true);
                 continue;
             }
-            let Some(text) = self.text(Some(own), &name, &version) else { continue };
+            let Some(text) = self.run_in(Some(own), &name, &version) else { continue };
             for hit in self.given(&text, Some(own), &handed.with) {
                 let at = format!("{}.{}", table.name, behaviour::naming::WITH);
-                let line = self.line(Some(own), ("row", id, at), &hit);
+                let line = self.line(Some(own), ("row", id, at), &hit, Vec::new());
                 self.put(line);
             }
+            let names = self.names_told(&text, Some(own), &handed.with);
+            self.follow(Some(own), here(names), false);
         }
     }
 

@@ -9,13 +9,12 @@ fn row(value: Value) -> Map<String, Value> {
 }
 
 #[test]
-fn the_line_says_how_many_there_are_and_the_command_and_that_not_all_is_found_is_said_with_the_list() {
-    let command = format!("`{} blueprint list --stopped`", brand::CLI);
-    for (lines, counted) in [(1, "has 1 thing on it"), (12, "has 12 things on it")] {
-        let line = says(lines);
-        assert!(line.contains(counted) && line.contains(&command), "{line}");
-    }
+fn the_line_says_the_command_and_no_number_and_what_is_not_found_is_said_with_the_list() {
+    let line = says();
+    assert!(line.contains(&format!("`{} blueprint list --stopped`", brand::CLI)), "{line}");
+    assert!(!line.contains(|one: char| one.is_ascii_digit()) && !line.contains("version"), "{line}");
     assert!(NOTE.contains("Only what is written out is found"), "{NOTE}");
+    assert!(NOTE.contains("starts it by hand in no project"), "{NOTE}");
 }
 
 #[test]
@@ -28,6 +27,7 @@ fn a_row_is_taken_by_what_ships_only_where_that_begins_what_its_cell_names() {
     let agent = |count: Value| row(json!({ "title": "hand", "count": count }));
     let of = |stage: &str| row(json!({ "title": "Soup", "stage": stage }));
     let trigger = |paused: bool| row(json!({ "name": "cook", "paused": paused }));
+    let again = |mode: &str| row(json!({ "title": "review", "reroute": mode }));
     let nothing = Map::new();
     for (name, table, cell, row, taken) in [
         // The whole fleet is arranged from its three tables.
@@ -59,6 +59,12 @@ fn a_row_is_taken_by_what_ships_only_where_that_begins_what_its_cell_names() {
         ("std/working", "stages", "merges", &work, false),
         ("std/merge-each", "stages", "routes", &review, true),
         ("std/merge-each", "stages", "routes", &work, false),
+        // The rule is asked again as it changes only where the row says so, whether the stage merges or not.
+        ("std/reroute", "stages", "routes", &again("waiting"), true),
+        ("std/reroute", "stages", "routes", &again("unlanded"), true),
+        ("std/reroute", "stages", "routes", &again("new"), false),
+        ("std/reroute", "stages", "routes", &review, false),
+        ("std/reroute", "stages", "merges", &again("waiting"), false),
         ("std/pipeline", "triggers", "pipeline", &trigger(false), true),
         ("std/pipeline", "triggers", "pipeline", &trigger(true), false),
         ("std/contest", "contests", "judging", &nothing, true),

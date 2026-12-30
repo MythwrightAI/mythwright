@@ -5,13 +5,14 @@
 //! update stops with it, on purpose, and only the owner may be told what:
 //! a line that named a project would tell somebody else that it exists. So
 //! the list is read by a command, by the owner alone ([`Conducting::owners`]),
-//! and their inbox is told once that there is one, how long it is and the
-//! command ([`Conducting::told_once`]). The line names nothing of what is on
-//! the list, since its kind may be told somebody in the owner's place.
+//! and their inbox is told once that there is one, and the command
+//! ([`Conducting::told_once`]). The line names nothing of what is on the
+//! list, and not how long it is, since its kind may be told somebody in the
+//! owner's place.
 //!
 //! **Another list** is one more [`Left`], with a word of its own that it is
-//! kept under, what finds how many lines it has, and what the line says;
-//! `told_once` for it where the first has it (`api`'s
+//! kept under, what finds whether it has anything for the owner, and what
+//! the line says; `told_once` for it where the first has it (`api`'s
 //! `stopped::left_by_update`, which a start begins once its door is open);
 //! and its route beside the first's, which asks `owners` before it looks
 //! at anything.
@@ -20,9 +21,13 @@
 //! after, in the factory's own journal. A start cut off between the two
 //! tells it again, and finds the line there (`said_by`). What could not be
 //! looked through, or found nobody to tell, is kept as nothing, and the
-//! next start looks again. A list with nothing on it is kept as told with
-//! nothing said, by a factory started new before it has an owner at all: so
-//! what is loaded there later is never said to be an update's.
+//! next start looks again. A list with nothing on it is kept as looked for
+//! with nothing said, by a factory started new before it has an owner at
+//! all: so what is loaded there later is never said to be an update's.
+//!
+//! **What is measured** (`update.looked.<list>`) is read by whoever reads the
+//! factory's measurements (`fleet:read`): that a look ran, how long it took
+//! and whether it failed, and never what it found.
 
 use std::future::Future;
 
@@ -46,10 +51,10 @@ pub(crate) struct Line {
 pub struct Left<F> {
     /// The word it is kept under once it is told.
     pub list: &'static str,
-    /// How many lines it has now.
-    pub lines: F,
-    /// What the line says, told how many there are: it names no project and nothing of one.
-    pub says: fn(usize) -> String,
+    /// Whether it has anything for the owner to look at now; or that it could not be looked through whole.
+    pub any: F,
+    /// What the line says: it names no project and nothing of one, nor how much there is.
+    pub says: fn() -> String,
 }
 
 impl Conducting {
@@ -82,24 +87,25 @@ impl Conducting {
         Err(Error::denied("only the factory’s owner reads this, signed in as themselves and not by a key"))
     }
 
-    /// Tells the owner once that an update left them the list `left`, where it has any line.
+    /// Tells the owner once that an update left them the list `left`, where it has anything for them.
     pub async fn told_once<F>(&self, left: Left<F>) -> Result<()>
     where
-        F: Future<Output = Result<usize>>,
+        F: Future<Output = Result<bool>>,
     {
         let key = format!("left.{}", left.list);
         if self.journal.kv_get(crate::take_up::KEPT, &key).await?.is_some() {
             return Ok(());
         }
         let began = std::time::Instant::now();
-        let looked = left.lines.await;
+        let looked = left.any.await;
         let took = began.elapsed().as_secs_f64() * 1000.0;
-        self.journal.measure("update.looked", &[("list", left.list)], took, looked.is_ok());
-        let lines = looked?;
-        if lines > 0 {
+        // Under no label: those are for what a blueprint measures, and people list them.
+        self.journal.measure(&format!("update.looked.{}", left.list), &[], took, looked.is_ok());
+        let any = looked?;
+        if any {
             let Some(owner) = self.identity.owner().await? else { return Ok(()) };
             let line = Line {
-                says: (left.says)(lines),
+                says: (left.says)(),
                 kind: "update.left",
                 why: "update",
                 about: "",
@@ -107,6 +113,6 @@ impl Conducting {
             };
             self.tell_owner(owner, line).await?;
         }
-        self.journal.kv_set(crate::take_up::KEPT, &key, &json!({ "lines": lines })).await
+        self.journal.kv_set(crate::take_up::KEPT, &key, &json!({ "any": any })).await
     }
 }

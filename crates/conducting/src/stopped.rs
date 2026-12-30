@@ -18,12 +18,13 @@ pub const LIST: &str = "blueprints";
 /// What the list cannot say, said with it.
 pub const NOTE: &str = "Only what is written out is found. A name that a blueprint puts together as it runs, or is \
                         told by what it asks, is not on this list, and stops all the same where it is another \
-                        project's version.";
+                        project's version. A blueprint of the factory's is looked at for the projects it runs in, \
+                        and not for when somebody starts it by hand in no project.";
 
 /// One thing that names another project's version, and will be refused it.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 pub struct Line {
-    /// The project it is in; none for a text of the factory's own.
+    /// The project it is in; none for a text of the factory's own, and for a process in no project.
     pub project: Option<String>,
     /// `text`, `process`, `row` or `setting`.
     pub what: &'static str,
@@ -41,10 +42,12 @@ pub struct Line {
     pub stops_in: Vec<String>,
     /// It is written out where nothing says that it is begun.
     pub may: bool,
-    /// The way on, as a command.
-    pub load: String,
-    /// The command that prints the version's text, where one does.
-    pub text: Option<String>,
+    /// The way on, as commands to give in this order: for each project it
+    /// stops in, the one that has the version found there, and then the one
+    /// that gives the name alone back what it finds there now, where it
+    /// finds anything. Where it is in no project, they are the factory's,
+    /// and everybody may read that text from then on.
+    pub commands: Vec<String>,
 }
 
 /// A text or a table that could not be looked through.
@@ -63,14 +66,24 @@ pub struct Stopped {
     pub note: &'static str,
 }
 
-/// The line in the owner's inbox. It names nothing of what is listed: it may be told somebody in their place.
-pub fn says(lines: usize) -> String {
+/// The line in the owner's inbox. It names nothing of what is listed, and
+/// not how much that is: it may be told somebody in their place.
+pub fn says() -> String {
     let cli = brand::CLI;
-    let counted = if lines == 1 { "1 thing".to_string() } else { format!("{lines} things") };
     format!(
-        "Since this update, a blueprint somebody loaded no longer runs another project’s version of one. The list \
-         of what may stop for that has {counted} on it. `{cli} blueprint list --stopped` shows it to the factory’s \
-         owner, with the command that puts each right."
+        "Some of what your projects run may stop the next time it runs, because it uses a blueprint that belongs to \
+         another project. Nothing is lost. `{cli} blueprint list --stopped` shows each place, and what to type so \
+         that it goes on."
+    )
+}
+
+/// What the daemon's own output says where a start could not look for it all, or tell of it: why is not said, since
+/// that would name what is a project's.
+pub fn not_looked() -> String {
+    format!(
+        "What this update stops could not be looked for in full, so nobody was told of it. The next start looks \
+         again. Until then `{} blueprint list --stopped` shows the factory's owner what could be read.",
+        brand::CLI
     )
 }
 
@@ -98,7 +111,7 @@ fn is_of(row: &Map<String, Value>, stage: &Map<String, Value>) -> bool {
 /// names, or hands it on where it is asked for: so a project's own of that name is refused what is not its
 /// project's. `stages` are the project's. What each takes is in its own
 /// module of `behaviours` (`arrangement`, `role`, `working`, `reviewing`,
-/// `planning`, `round`, `merging`) and script (`std/pipeline`, `std/contest`,
+/// `planning`, `round`, `merging`, `reroute`) and script (`std/pipeline`, `std/contest`,
 /// `std/contended`, `std/fill`): a cell one more of them takes is said here too.
 pub fn takes(
     name: &str,
@@ -126,6 +139,10 @@ pub fn takes(
         },
         ("std/merge-each" | "std/merge-train" | "std/merge" | "std/pass-by-hand", "stages") => {
             cell == "routes" && merges
+        }
+        // It asks the rule again of what the stage routed, whether the stage merges or not.
+        ("std/reroute", "stages") => {
+            cell == "routes" && matches!(word(row, "reroute"), "waiting" | "unlanded")
         }
         ("std/pipeline", "triggers") => row.get("paused") != Some(&Value::Bool(true)),
         ("std/contest" | "std/contended", "contests") => cell == "judging",

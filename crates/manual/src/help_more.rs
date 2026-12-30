@@ -392,8 +392,9 @@ WebAssembly module of its own exporting `memory`, `alloc`, `meta` and `next`
             a version it began with; with `--stopped`, for the factory's
             owner alone, what names another project's version and is refused
             it: each loaded text, process, row and setting, with whose that
-            version is and the command that loads it where it is named. It
-            finds what is written out, and no name put together as it runs
+            version is and the commands after which it is found there, and
+            the name alone finds what it did. It finds what is written out,
+            and no name put together as it runs
   show      its versions, which is current, and what that one says of itself:
             what it takes, what it is begun for, what it may do and end with.
             `--source` gives the text to begin one of your own from: the

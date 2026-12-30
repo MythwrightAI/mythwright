@@ -113,14 +113,18 @@ fn several(words: &Value) -> String {
 }
 
 /// What names another project's version and is refused it: what it is and
-/// where, whose the version is, and the command that puts it right.
+/// where, whose the version is, and the commands that put it right.
 fn stopped_lines(found: &Value) -> String {
     let mut said: Vec<String> = Vec::new();
     for one in list(&found["lines"]) {
         let (id, at) = (text(one, "id"), text(one, "at"));
+        let stops_in = several(&one["stops_in"]);
+        // A process in no project finds only what the factory keeps for everybody.
+        let everybodys = one["project"].is_null() && stops_in.is_empty();
         let place = match one["project"].as_str() {
             Some(project) => format!("in {project}"),
-            None => format!("the factory's, in {}", several(&one["stops_in"])),
+            None if everybodys => "in no project".to_string(),
+            None => format!("the factory's, in {stops_in}"),
         };
         let what = match (text(one, "what"), at) {
             ("process", at) => format!("the process {id} ({at})"),
@@ -136,13 +140,25 @@ fn stopped_lines(found: &Value) -> String {
             none if none.is_empty() => String::new(),
             whose => format!(", which is of {whose}"),
         };
-        said.push(format!("{place}: {what} {names} {named}{finds}{whose}\n    {}", text(one, "load")));
-        if let Some(prints) = one["text"].as_str() {
-            said.push(format!("    its text: {prints}"));
+        said.push(format!("{place}: {what} {names} {named}{finds}{whose}"));
+        if everybodys {
+            said.push(
+                "    what is in no project finds only what the factory keeps, so this lets everybody read that text:"
+                    .to_string(),
+            );
         }
+        let commands = list(&one["commands"]).iter().filter_map(Value::as_str);
+        said.extend(commands.map(|command| format!("    {command}")));
     }
     if said.is_empty() {
         said.push("nothing written out here names another project's version".to_string());
+    } else {
+        said.push(
+            "\nGive the commands of a line in their order: the first has that version found there, and the next gives \
+             the name alone back what it finds now.\nOr change the row or the text, so that it names a version its \
+             own project has."
+                .to_string(),
+        );
     }
     let unread = list(&found["unread"]);
     if !unread.is_empty() {

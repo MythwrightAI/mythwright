@@ -139,6 +139,17 @@ impl Kept {
         !self.rows.lock().expect("behaviours lock").versions.is_empty()
     }
 
+    /// Whether any version is kept that is not there for `who`.
+    pub fn hides_any(&self, who: &Principal) -> bool {
+        let rows = self.rows.lock().expect("behaviours lock");
+        rows.versions.values().any(|row| !rows.known(row, Some(who)))
+    }
+
+    /// The version that is current for the factory under `name`, where it keeps one.
+    pub fn current_of(&self, name: &str) -> Option<String> {
+        self.rows.lock().expect("behaviours lock").current.get(name).cloned()
+    }
+
     /// `version` of `name` as it is kept, for the factory itself.
     pub fn row(&self, name: &str, version: &str) -> Option<Version> {
         self.rows.lock().expect("behaviours lock").versions.get(&key(name, version)).cloned()
