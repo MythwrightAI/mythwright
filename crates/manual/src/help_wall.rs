@@ -50,6 +50,9 @@ and a program here is held by three. Unload it and keep it from being loaded
 again, then write and load the one above in its place:
 
 sudo ln -sf /etc/apparmor.d/bwrap-userns-restrict /etc/apparmor.d/disable/
-sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict"
+sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict
+
+You need both blocks, in either order: after this one alone, no wall holds at
+all. Then start the factory again, as above."
     )
 }

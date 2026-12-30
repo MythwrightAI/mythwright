@@ -98,6 +98,9 @@ sudo ln -sf /etc/apparmor.d/bwrap-userns-restrict /etc/apparmor.d/disable/
 sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict
 ```
 
+**You need both blocks, in either order:** after this one alone, no wall holds
+at all. Then start the factory again, as above.
+
 ## Windows
 
 Download `mythwright-<version>-windows-x86_64.zip`, about 215 MB, in a
