@@ -249,6 +249,8 @@ which it is; `{cli} status` says whether walls are held here. It is tried once,
 as the factory starts: start it again after a change. `{cli} up --walls off`
 starts a factory that holds none at all.
 
+{holder}
+
 The daemon's own git, which commits and merges what agents did, writes behind
 a wall of another kind: it reads the whole device and may change only the
 repository. A system may hold an agent's wall and not that one, which `{cli}
@@ -316,7 +318,8 @@ for it by name. Where no wall can be held (no `bwrap`; Windows and macOS),
 the owner's commands run with none, each log saying so, and anybody
 else's are not started, and the step says so; `{cli} up --walls off` runs
 everybody's in the open. The factory's own upkeep runs with no wall: it
-runs only what the program says."
+runs only what the program says.",
+            holder = crate::help_wall::holder()
         ),
         "web" => format!(
             "{cli} agent add <name> --web | --no-web

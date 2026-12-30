@@ -70,7 +70,8 @@ pub(super) fn holds(holder: &Path) -> Result<(), String> {
     let at = holder.display();
     if let Err(why) = started(&nothing_behind(one.clone()), None) {
         return Err(format!(
-            "`{at}` is here and the system would not let it ({why}). Some systems allow it only once they are told to let programs make a namespace of their own"
+            "`{at}` is here and the system would not let it ({why}). Some systems have to be told to let a program make a namespace of its own; then start the factory again: `{} help wall`",
+            brand::CLI
         ));
     }
     // The same, with one thing handed to it: what it reads, which is all that

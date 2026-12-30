@@ -95,11 +95,14 @@ Read this before running it anywhere that matters.
   work, or all of it, and never its settings or hooks. Your keys, your session, the factory's data and
   your other projects are not there for it to read, and `read` is held to
   reading. It still reaches the network, and it can read the sign-in it
-  was shown: one made for agents costs least to lose. Where the system has
-  no bubblewrap, or will not let it work, an agent is not started until
-  you install it or tell that agent to work with no wall (`--no-wall`);
-  such an agent can read what you can read, and is work you would give a
-  person with your login.
+  was shown: one made for agents costs least to lose.
+- **Where no wall can be held on Linux, an agent is not started**, and says
+  why. Where the system has no bubblewrap, install it. Where it has one and
+  will not let it work (Ubuntu 24.04 as it is installed), there is a step for
+  you to take ([The wall, on Linux](install.md#the-wall-on-linux), `mw help
+  wall`). Failing that, you can tell that agent to work with no wall
+  (`--no-wall`): it can then read what you can read, and is work you would
+  give a person with your login.
 - **Commands run for a project are walled too, on Linux, yours among
   them**: a fleet's `command`, `after` and `gates`, a pipeline's steps, a
   deploy's build, and a service with its health check run on code others

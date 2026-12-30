@@ -153,6 +153,25 @@ fn every_option_the_help_writes_is_parsed_as_it_is_written() {
 }
 
 #[test]
+fn the_step_that_lets_a_system_hold_a_wall_is_the_same_in_the_help_and_in_the_guide() {
+    let guide =
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/install.md")).unwrap();
+    let section = guide.split("\n## The wall, on Linux\n").nth(1).expect("the guide has the section");
+    let section = section.split("\n## ").next().unwrap();
+    let steps: Vec<&str> =
+        section.split("```sh\n").skip(1).map(|block| block.split("```").next().unwrap().trim_end()).collect();
+    assert_eq!(steps.len(), 2, "the profile written and loaded, and Ubuntu's own put away: {steps:?}");
+    let help = manual::topic("wall").unwrap();
+    for step in steps {
+        // At the margin and whole, a line of its own at each end, so that it can be copied from either.
+        assert!(
+            help.contains(&format!("\n\n{step}\n\n")),
+            "`help wall` does not say, as the guide does:\n{step}"
+        );
+    }
+}
+
+#[test]
 fn an_option_two_commands_take_differently_is_read_by_the_command_it_follows() {
     let parsed = |said: &[&str]| Args::parse(said.iter().map(|word| word.to_string())).unwrap();
     // The commands beside those whose switch it is keep their values.

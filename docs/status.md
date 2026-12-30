@@ -60,6 +60,8 @@ This is a preview, and these limits are the most likely to matter first.
   bubblewrap), your own commands run as you, and anybody else's only under
   `mw up --walls off`. Whatever is walled can still reach the network
   ([protected.md](protected.md), `mw help wall`).
+- **Ubuntu 24.04 needs one step of yours** before it lets a wall be held
+  ([The wall, on Linux](install.md#the-wall-on-linux)); 22.04 needs none.
 - **The daemon does not encrypt** what a client and the command line
   send it. On an address other machines can reach, put it behind
   something that does.
