@@ -12,6 +12,17 @@ from those headings.
 What is on the line since 0.5.3 and in no release yet. It becomes the
 next release's notes when that is made.
 
+**Agents and what they may run.**
+
+- An agent runs through `mw measure` only what its slot names. In 0.5.3
+  putting `mw measure` in front of a command let it run anything.
+- An agent that may change a folder which holds the factory's own data is
+  no longer started, and its turn fails naming that folder. After the
+  upgrade, take the folder out of what the agent may change, or name a
+  narrower one that does not hold the factory's data, and ask it again.
+- A build that an agent on `edit` measures no longer says its commit and
+  branch.
+
 - **Security.** A live page, a project's site and the code of a project's
   document are handed only to those who open the project. Anybody else, an
   agent of another project among them, is answered as for a project that is
