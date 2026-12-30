@@ -25,7 +25,7 @@ struct Holder(PathBuf);
 /// holders inside the first are this one too, which nothing is written beside.
 const REFUSES: &str = r#"#!/bin/sh
 case " $* " in *'--bind /put/'*' / '*)
-  { echo one >> "$0.asked"; } 2>/dev/null
+  { printf '%s\n' "$*" >> "$0.asked"; } 2>/dev/null
   if [ -e "$0.every" ]; then cat "$0.every" >&2; exit 1; fi
   case " $* " in *'/.git '*)
     if [ -e "$0.repositories" ]; then cat "$0.repositories" >&2; exit 1; fi ;;
@@ -41,7 +41,18 @@ impl Holder {
         program(&at, REFUSES);
         let walls = Walls::Held(at.clone());
         assert_eq!(can(&walls), Ok(()), "it holds this wall as the factory starts");
-        (Holder(at), walls)
+        let holder = Holder(at);
+        assert_eq!(holder.asked(), 1, "one trial asks for one wall");
+        holder.last_was_the_trial();
+        (holder, walls)
+    }
+
+    /// The last wall asked of it was the trial's, which begins at the top of the
+    /// device and not in the folder this program was started in.
+    fn last_was_the_trial(&self) {
+        let asked = std::fs::read_to_string(self.beside("asked")).unwrap();
+        let last = asked.lines().last().unwrap();
+        assert!(last.ends_with(" --chdir / -- git --version"), "{last}");
     }
 
     fn beside(&self, what: &str) -> PathBuf {
@@ -95,7 +106,7 @@ fn a_disk_mounted_since_the_start_fails_the_git_that_meets_it_and_the_next_has_t
              Operation not permitted",
             "/mnt/a stick",
         ),
-        ("Can't remount readonly on /newroot/mnt/far: Permission denied", "/mnt/far"),
+        ("Can't remount readonly on /newroot/mnt/far: Operation not permitted", "/mnt/far"),
         ("Can't remount readonly on /newroot/mnt/gone: Transport endpoint is not connected", "/mnt/gone"),
     ] {
         let dir = scratch("mounted-since");
@@ -104,7 +115,10 @@ fn a_disk_mounted_since_the_start_fails_the_git_that_meets_it_and_the_next_has_t
         assert!(asks(&walls, &shop, COMMIT).status.success(), "it is behind its wall until then");
 
         holder.refuses("every", says);
+        let before = holder.asked();
         let why = refused(&walls, &shop);
+        assert_eq!(holder.asked(), before + 2, "the git's own wall, and one trial");
+        holder.last_was_the_trial();
         assert!(why.contains("no longer holds the wall") && why.contains("less to hold it"), "{why}");
         assert!(why.contains(&format!("what is mounted at `{mount}`")), "{why}");
         assert!(!why.contains(RACED) && !why.contains("/given/01234"), "{why}");
@@ -130,7 +144,7 @@ fn two_that_meet_it_at_once_are_told_the_same_and_so_is_one_that_was_begun_befor
     let dir = scratch("mounted-two");
     let shop = repository(&dir, "shop");
     let (holder, walls) = Holder::at(&dir);
-    holder.refuses("every", "Can't remount readonly on /newroot/mnt/far: Permission denied");
+    holder.refuses("every", "Can't remount readonly on /newroot/mnt/far: Operation not permitted");
     let ran = asks(&walls, &shop, COMMIT);
     let asked = holder.asked();
     let both = Barrier::new(2);
@@ -164,15 +178,17 @@ fn what_a_program_at_work_can_bring_about_never_has_git_go_on_without_its_wall()
         assert!(readied(&walls, &shop, COMMIT).held, "{what}: the next is not behind its wall");
     };
     // The repository's wall alone is refused, whatever the words: the trial holds.
-    holder.refuses("repositories", "Can't remount readonly on /newroot/mnt/far: Permission denied");
+    holder.refuses("repositories", "Can't remount readonly on /newroot/mnt/far: Operation not permitted");
     let why = refused(&walls, &shop);
     assert!(why.contains(RACED) && why.contains("ask again once that has ended"), "{why}");
     stands("the repository's alone");
     holder.holds_again();
 
     // Every one is, for want of what others used up; for a mount that moved just then, or is there no
-    // more; and for one in the project itself, where a program may change what is around it.
-    let inside = format!("Can't remount readonly on /newroot{}/disk: Permission denied", shop.display());
+    // more; for one in a folder that a program may have closed; and for one in the project itself, where a
+    // program may change what is around it, whatever is said of it.
+    let inside =
+        format!("Can't remount readonly on /newroot{}/disk: Operation not permitted", shop.display());
     for says in [
         "Creating new namespace failed: Resource temporarily unavailable",
         "Creating new namespace failed: No space left on device",
@@ -181,7 +197,9 @@ fn what_a_program_at_work_can_bring_about_never_has_git_go_on_without_its_wall()
         "Can't remount readonly on /newroot/mnt/far: Invalid argument",
         "Can't remount readonly on /newroot/mnt/far: Cannot allocate memory",
         "Can't bind mount /oldroot/a on /newroot/a: Unable to apply mount flags: remount \"/newroot/a\": Not a directory",
-        "Can't open the remount list: Permission denied",
+        "Can't remount readonly on /newroot/mnt/far: Permission denied",
+        // No mount is named.
+        "Can't open the remount list: Operation not permitted",
         &inside,
     ] {
         holder.refuses("every", says);

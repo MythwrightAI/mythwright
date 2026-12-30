@@ -1506,6 +1506,10 @@ session. So whoever could have a command run could be the owner.
       a refusal that is the system's own counts, by its words, and none for a
       mount in the project or its repository. The step says to ask again, and to
       start the factory again where that does not help.
+    - **A mount elsewhere that an agent may change is a limit** (card 1968 mends
+      it). One in another project's folder, or in a folder that a slot names for
+      its agent to change, does count, and an agent there might bring such a
+      refusal about at the right moment.
     - No real mount was played (29 December 2026): a holder that refuses stood in.
       Where a holder says it in words not known here, nothing is kept.
   - **With the look alone, what still runs at that moment is a limit.** It can put
