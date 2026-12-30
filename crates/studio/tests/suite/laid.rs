@@ -123,6 +123,49 @@ async fn laying_the_same_team_replaces_a_missing_writer_without_changing_the_cel
 }
 
 #[tokio::test]
+async fn a_rule_of_the_factorys_watcher_has_a_writer_only_once_somebody_who_may_write_it_saved_it() {
+    let rig = Rig::new().await;
+    rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
+    let (collections, records) = (&rig.studio.collections, &rig.studio.records);
+    let fields = || spec(json!({"title":{"type":"text"},"work":{"type":"text"},"on":{"type":"flag"}}));
+    let owner = Some("std/keep-moving");
+    let narrow = agent("narrow", &["records", "projects"]);
+    let writer = |id: String| async move { records.get(&id, &ada()).await.unwrap().written_by };
+
+    // Written while anybody might, it has none, and has none still once the table is guarded.
+    collections.ensure("shop", "reminders", fields(), owner, &ada()).await.unwrap();
+    let cells = data(json!({"title":"Doing","work":"other work","on":true}));
+    let row = records.add("shop", "reminders", cells, &narrow, None).await.unwrap();
+    assert_eq!(writer(row.id.clone()).await, None);
+    let guarded = fields().taking(Some("admin")).unwrap();
+    let table = collections.ensure("shop", "reminders", guarded, owner, &ada()).await.unwrap();
+    assert!(studio::watcher_rules(&table));
+    assert_eq!(writer(row.id.clone()).await, None);
+    assert!(!records.directs_watcher("").await.unwrap());
+
+    // Saved as it is by somebody who may not write it, nothing: by somebody who may, it is theirs, and no cell changed.
+    let same = || data(json!({"work":"other work"}));
+    assert!(records.update(&row.id, same(), &narrow, None).await.is_err());
+    assert_eq!(writer(row.id.clone()).await, None);
+    let saved = records.update(&row.id, same(), &ada(), None).await.unwrap();
+    assert_eq!((saved.written_by.as_deref(), &saved.data), (Some("user:ada"), &row.data));
+
+    // Out of the Trash it comes back only by somebody who may write it, and as theirs.
+    let journal = rig.journal.records_of(Some("shop"));
+    let trash = records.remove(&row.id, &ada(), None).await.unwrap();
+    let entry = studio::trash::rows(&journal, trash).await.unwrap().pop().unwrap();
+    let refused = collections.restore_record(&journal, &entry, &narrow).await.unwrap_err();
+    assert!(refused.message.contains("admin"), "{}", refused.message);
+    collections.restore_record(&journal, &entry, &ada()).await.unwrap();
+    assert_eq!(writer(row.id.clone()).await.as_deref(), Some("user:ada"));
+
+    // And changed while its guard is off, nobody vouches for it any more.
+    collections.ensure("shop", "reminders", fields(), owner, &ada()).await.unwrap();
+    records.update(&row.id, data(json!({"work":"yet other work"})), &narrow, None).await.unwrap();
+    assert_eq!(writer(row.id.clone()).await, None);
+}
+
+#[tokio::test]
 async fn restoring_a_team_checks_the_restorers_right_to_give_every_cell() {
     let rig = Rig::new().await;
     rig.studio.projects.create("Shop", None, &ada()).await.unwrap();

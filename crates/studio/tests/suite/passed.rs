@@ -23,6 +23,27 @@ async fn waiting(rig: &Rig) -> studio::Item {
 }
 
 #[tokio::test]
+async fn a_card_is_released_only_as_it_was_seen_whatever_was_written_on_it_since() {
+    let rig = Rig::new().await;
+    let (board, who) = (&rig.studio.board, ada());
+    let id = waiting(&rig).await.id;
+    board.move_to(&id, "doing", None, &who).await.unwrap();
+    let given = studio::Changes { assignee: Some(Some("agent:ann".into())), ..Default::default() };
+    board.update(&id, given, &who).await.unwrap();
+    let seen = board.get(&id).await.unwrap();
+    // Written since, it has kept its column, its visit and its agent.
+    let since = studio::Changes { body: Some("Handed back.".into()), ..Default::default() };
+    board.update(&id, since, &who).await.unwrap();
+    let release = |seen| Moving { release: Some(seen), ..Moving::default() };
+    let refused = board.move_said(&id, "ready", release(&seen), &who, "user:ada").await.unwrap_err();
+    assert_eq!(refused.kind, ErrorKind::Conflict);
+    let now = board.get(&id).await.unwrap();
+    assert_eq!((now.status.as_str(), now.assignee.as_deref()), ("doing", Some("agent:ann")));
+    let back = board.move_said(&id, "ready", release(&now), &who, "user:ada").await.unwrap();
+    assert_eq!((back.status.as_str(), back.assignee.as_deref()), ("ready", None));
+}
+
+#[tokio::test]
 async fn a_decision_made_for_another_commit_than_the_branch_is_at_writes_nothing_whichever_way_it_is_made() {
     let rig = Rig::new().await;
     let seen = waiting(&rig).await;

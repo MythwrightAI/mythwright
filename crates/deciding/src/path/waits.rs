@@ -205,6 +205,17 @@ impl Waits {
         }
     }
 
+    /// In one word what keeps the card from whoever would work it or look it over: what a person is to do, or
+    /// else why it waits. Nothing where it waits for nobody but them: it is next and a place is free, or it is in
+    /// hand for whoever of the role is free. It names nobody and nothing of the board.
+    pub fn held(&self) -> Option<&'static str> {
+        match self {
+            Waits::Worker { .. } => None,
+            Waits::Turn { limit, behind, .. } if *limit < 1 || (behind.len() as i64) < *limit => None,
+            waits => Some(waits.to().map_or(waits.why().word(), |to| to.word())),
+        }
+    }
+
     /// The field: `for`, the word, and what goes with it. What is not known is `null`, and never left out.
     pub fn value(&self) -> Value {
         let known = |said: &str| if said.is_empty() { Value::Null } else { json!(said) };

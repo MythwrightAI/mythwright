@@ -172,6 +172,7 @@ pub fn by_key(id: &str) -> Vec<Kept> {
         ("rows.defaults", format!("{id}/notes"), said()),
         ("runs.deleted.told", format!("{id}/2026-12-29"), json!({ "runs": 4 })),
         ("settings", format!("{id}/team"), json!({ "version": 1, "body": "shop" })),
+        ("watcher", format!("{id}/guarded"), json!(7)),
         // By the id and a line break.
         ("fits", format!("{id}\nfleet"), said()),
         ("forked", format!("{id}\nfleet"), said()),

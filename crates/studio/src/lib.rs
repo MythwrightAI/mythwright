@@ -28,7 +28,7 @@ mod column;
 mod commented;
 mod counted;
 mod declared;
-pub use declared::{declared, guarded_rows};
+pub use declared::{confirms, declared, guarded_rows, watcher_rules};
 pub mod defaults;
 mod depended;
 pub mod documents;

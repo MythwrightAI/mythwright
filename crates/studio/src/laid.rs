@@ -119,32 +119,11 @@ impl Records {
                         .map_err(refused)?
                 }
                 Wanted::Change { id, cells } => match self.checked(&id, cells, by).await.map_err(refused)? {
-                    Checking::Same(mut record) => {
-                        if record.collection != "agents" {
-                            continue;
+                    Checking::Same(record) => {
+                        match self.confirming(*record, by, false).await.map_err(refused)? {
+                            Some(confirmed) => confirmed,
+                            None => continue,
                         }
-                        let collection =
-                            collections.get(&record.project, &record.collection).await.map_err(refused)?;
-                        if collection.takes.as_deref() != Some("agents:write") {
-                            continue;
-                        }
-                        let writer = crate::whole::editor(&collection, by);
-                        if record.written_by.as_ref() == Some(&writer)
-                            || self
-                                .writer_holds(record.written_by.as_deref().unwrap_or(""), "agents:write")
-                                .await?
-                        {
-                            continue;
-                        }
-                        plain(&collection, "confirmed").map_err(refused)?;
-                        self.kept_plainly(&collection, "confirmed").map_err(refused)?;
-                        crate::fields::may_give(&collection, &record.data, by).map_err(refused)?;
-                        // Wake the fleet in the same write, without claiming a cell changed.
-                        record.written_by = Some(writer.clone());
-                        let mut data = Self::about(&record);
-                        data["changed"] = json!([]);
-                        let said = vec![Say::new("record.updated", (kernel::Source::actor(writer), data))];
-                        Ready::Put { collection, record: *record, said, how: Put::Confirmed }
                     }
                     Checking::Change(checked) => {
                         self.changing(*checked, (by, through), now).await.map_err(refused)?
@@ -157,6 +136,47 @@ impl Records {
             ready.push(made);
         }
         Ok(self.write_laid(project, ready, also).await?)
+    }
+
+    /// A row saved again as it is, taken on by `by`, who may give every cell
+    /// of it, where whoever wrote it may not have (`confirms`), or whoever
+    /// that was where it is `theirs` from here; nothing where its table
+    /// keeps no writer.
+    async fn confirming(&self, mut record: Record, by: &Principal, theirs: bool) -> Result<Option<Ready>> {
+        if !["agents", "reminders"].contains(&record.collection.as_str()) {
+            return Ok(None);
+        }
+        let collection = self.collections.get(&record.project, &record.collection).await?;
+        if !crate::declared::confirms(&collection) {
+            return Ok(None);
+        }
+        let writer = crate::whole::editor(&collection, by);
+        let was = record.written_by.as_deref().unwrap_or("");
+        if was == writer || (!theirs && self.writer_may(&collection, was).await?) {
+            return Ok(None);
+        }
+        plain(&collection, "confirmed")?;
+        self.kept_plainly(&collection, "confirmed")?;
+        crate::fields::may_give(&collection, &record.data, by)?;
+        // Wake what goes by the row in the same write, without claiming a cell changed.
+        record.written_by = Some(writer.clone());
+        let mut data = Self::about(&record);
+        data["changed"] = json!([]);
+        let said = vec![Say::new("record.updated", (kernel::Source::actor(writer), data))];
+        Ok(Some(Ready::Put { collection, record, said, how: Put::Confirmed }))
+    }
+
+    /// The row `record`, which `by` saved as it is: a rule of the factory's
+    /// watcher is theirs from then, whoever wrote it, since what it may do
+    /// goes by who stands for it. Whoever asks holds the record's turn.
+    pub(crate) async fn saved_as_it_is(&self, record: Record, by: &Principal) -> Result<Record> {
+        if record.collection != "reminders" {
+            return Ok(record);
+        }
+        let (project, id) = (record.project.clone(), record.id.clone());
+        let Some(confirmed) = self.confirming(record.clone(), by, true).await? else { return Ok(record) };
+        self.write_laid(&project, vec![confirmed], None).await?;
+        Ok(self.collections.record(&id).await?.1)
     }
 
     /// A row to be added, checked as [`Records::add`] checks one.

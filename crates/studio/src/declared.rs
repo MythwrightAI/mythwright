@@ -164,6 +164,21 @@ impl crate::Records {
         Ok(actor == "system" || self.identity.holder(actor).await?.is_some_and(|who| who.can(scope)))
     }
 
+    /// Whether `actor` may say now what the factory's watcher does, as an
+    /// actor who wrote one of its rules is kept. Nobody, where none is.
+    pub async fn directs_watcher(&self, actor: &str) -> Result<bool> {
+        let held = self.identity.holder(actor).await?;
+        Ok(actor == "system" || held.is_some_and(|who| kernel::principal::may_direct_watcher(&who).is_ok()))
+    }
+
+    /// Whether `actor`, who wrote a row of `table`, may be its writer still.
+    pub(crate) async fn writer_may(&self, table: &Collection, actor: &str) -> Result<bool> {
+        match watcher_rules(table) {
+            true => self.directs_watcher(actor).await,
+            false => self.writer_holds(actor, "agents:write").await,
+        }
+    }
+
     /// Keep every shipped row even when packages or the rest of the
     /// fleet are not yet in place. Later edits use the ordinary checks.
     pub fn as_shipped(&self) -> crate::Records {
@@ -243,6 +258,26 @@ impl crate::Collections {
             by.id
         )))
     }
+}
+
+/// Whether the rows of `table` are the rules the factory's watcher goes by
+/// (decision 0058): the watcher declared it, and writing it takes `admin`.
+pub fn watcher_rules(table: &Collection) -> bool {
+    table.name == "reminders"
+        && table.owner.as_deref() == Some("std/keep-moving")
+        && table.takes.as_deref() == Some("admin")
+}
+
+/// Whether each row of `table` keeps who authorized its cells
+/// (`Record::written_by`), who is asked about again as the row is acted on.
+pub(crate) fn keeps_writer(table: &Collection) -> bool {
+    table.takes.as_deref() == Some("agents:write") || watcher_rules(table)
+}
+
+/// Whether applying a row of `table` that changes nothing still makes
+/// whoever applies it its writer, where the one it has may not be that.
+pub fn confirms(table: &Collection) -> bool {
+    (table.name == "agents" && table.takes.as_deref() == Some("agents:write")) || watcher_rules(table)
 }
 
 /// Changing a declaration cannot vouch for rows written before the

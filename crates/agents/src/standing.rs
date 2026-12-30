@@ -11,7 +11,7 @@
 
 use deciding::ahead::AheadCame;
 use deciding::path::{Ahead, Facts, Halted, Holder, Places, ToPress};
-use deciding::rules::{Ruled, a_person, an_agent};
+use deciding::rules::{Ruled, an_agent};
 use kernel::cards::Kept;
 use kernel::pool::{Abouts, about_of};
 use kernel::pressed::Pressed;
@@ -34,7 +34,9 @@ struct Other {
 
 impl Agents {
     /// What holds `card` where `asked` says it is, as `by` may be told it;
-    /// `at_work` is whether an agent's turn on it is under way.
+    /// `at_work` is whether an agent's turn on it is under way. What the
+    /// person it is given to is called is not looked up: a card's own path
+    /// adds it (`Agents::path`), and what looks at many cards needs no name.
     pub(crate) async fn facts(
         &self,
         card: &Item,
@@ -54,9 +56,6 @@ impl Agents {
             at_work,
             ..Facts::default()
         };
-        if a_person(&asked.assignee) {
-            facts.assignee_name = self.called(&asked.assignee).await;
-        }
         for id in Kept::of(&asked.status, &asked.card).after {
             match self.other(&id, by).await? {
                 Some(other) if other.done => {}

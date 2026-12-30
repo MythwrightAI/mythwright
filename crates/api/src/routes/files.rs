@@ -273,6 +273,9 @@ pub(super) async fn written(
         true => app.studio.projects.write_new(id, path, content, who).await?,
         false => app.studio.projects.write(id, path, content, who).await?,
     };
+    if app.studio.projects.is_application(id) && written.path == crate::moving::PROMPT {
+        crate::moving::vouch(&app.studio, id, content, who).await?;
+    }
     if let (true, Some(text)) = (library, text) {
         app.studio.records.file_written(id, &written.path, was.as_deref(), text, who).await;
     }

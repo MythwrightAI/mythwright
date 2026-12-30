@@ -42,6 +42,7 @@ mod named;
 pub mod printed;
 pub mod printed_connect;
 pub mod ran;
+pub mod reminders;
 pub mod reports;
 pub mod retained;
 pub mod run_mode;

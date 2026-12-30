@@ -110,6 +110,16 @@ impl Version {
     }
 }
 
+// Earlier factory selections did not check the authority of the person
+// choosing the watcher. Keep the text, but require a fresh selection.
+fn selected(name: &str, version: &str) -> Value {
+    if name == "std/keep-moving" {
+        json!({"version":version, "directed":true})
+    } else {
+        json!({"version":version})
+    }
+}
+
 pub(crate) fn key(name: &str, version: &str) -> String {
     format!("{name}@{version}")
 }
@@ -187,8 +197,11 @@ impl Kept {
             versions.iter().filter_map(|(at, kept)| Some((at.clone(), Version::read(kept)?))).collect();
         let version_of = |kept: &Value| kept["version"].as_str().map(str::to_string);
         let current = journal.kv_list(CURRENT).await?;
-        let current: HashMap<String, String> =
-            current.into_iter().filter_map(|(name, kept)| Some((name, version_of(&kept)?))).collect();
+        let current: HashMap<String, String> = current
+            .into_iter()
+            .filter(|(name, kept)| name != "std/keep-moving" || kept["directed"] == true)
+            .filter_map(|(name, kept)| Some((name, version_of(&kept)?)))
+            .collect();
         let own = journal.kv_list(OWN).await?;
         let own: HashMap<(String, String), String> = own
             .into_iter()
@@ -296,6 +309,9 @@ impl Kept {
                 meta.name
             )));
         }
+        if meta.name == "std/keep-moving" {
+            kernel::principal::may_direct_watcher(by)?;
+        }
         vouch(&meta)?;
         let replaces = self.shipped(&meta.name);
         if meta.name.contains('/') && replaces.is_none() {
@@ -389,7 +405,7 @@ impl Kept {
                         let pointer = json!({ "version": version, "project": project, "name": name });
                         match &project {
                             Some(project) => writing.keep(OWN, &own_key(project, &name), &pointer)?,
-                            None => writing.keep(CURRENT, &name, &json!({ "version": version }))?,
+                            None => writing.keep(CURRENT, &name, &selected(&name, &version))?,
                         }
                         writing.say("blueprint.current", source, said)?;
                     }
@@ -425,6 +441,9 @@ impl Kept {
         version: &str,
         by: &Principal,
     ) -> Result<()> {
+        if name == "std/keep-moving" {
+            kernel::principal::may_direct_watcher(by)?;
+        }
         let _turn = self.changing.lock().await;
         let (was, left) = {
             let rows = self.rows.lock().expect("behaviours lock");
@@ -460,7 +479,7 @@ impl Kept {
                 let pointer = json!({ "version": version2, "project": project2, "name": name2 });
                 match &project2 {
                     Some(project) => writing.keep(OWN, &own_key(project, &name2), &pointer)?,
-                    None => writing.keep(CURRENT, &name2, &json!({ "version": version2 }))?,
+                    None => writing.keep(CURRENT, &name2, &selected(&name2, &version2))?,
                 }
                 writing.say("blueprint.current", source, said).map(|_| ())
             })
@@ -473,6 +492,9 @@ impl Kept {
     /// factory's, or what ships. The versions stay kept, for what runs
     /// them. What was current is handed back.
     pub async fn remove(&self, project: Option<&str>, name: &str, by: &Principal) -> Result<String> {
+        if name == "std/keep-moving" {
+            kernel::principal::may_direct_watcher(by)?;
+        }
         let _turn = self.changing.lock().await;
         let (was, left) = {
             let rows = self.rows.lock().expect("behaviours lock");

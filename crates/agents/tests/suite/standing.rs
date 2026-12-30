@@ -177,6 +177,63 @@ async fn a_question_and_what_is_to_be_pressed_wait_for_a_person_who_is_told_whic
     );
 }
 
+/// What the factory's watcher is told of the card `id`: the one word, held to being what the card's path says.
+async fn word(rig: &Rig, id: &str) -> Option<&'static str> {
+    let card = rig.studio.board.get(id).await.unwrap();
+    let asked = rig.agents.waits(&card, &mut agents::Boards::default(), &rig.engine).await.unwrap();
+    let said = asked.as_ref().map_or(Value::Null, |waits| waits.value());
+    assert_eq!(said, waits(rig, id, &ada()).await, "one judgement of it, whoever asks");
+    asked.and_then(|waits| waits.held())
+}
+
+#[tokio::test]
+async fn what_keeps_a_card_from_its_agent_is_one_word_and_nothing_where_the_agent_has_it_to_do() {
+    let rig = Rig::new().await;
+    project(&rig, "Shop").await;
+    let name = "shop-worker-1";
+    let spec = agents::SlotSpec { name: name.into(), project: Some("shop".into()), ..Default::default() };
+    rig.agents.ensure(spec, &ada()).await.unwrap();
+    let assignee = format!("agent:{name}");
+    // In hand, taken from Ready: its agent's to do, until its round leaves it for a person or it asks one.
+    let id = card(&rig, "shop", "doing").await;
+    write(&rig, &id, json!({ "taken": "ready", "assignee": assignee })).await;
+    assert_eq!(word(&rig, &id).await, None);
+    write(&rig, &id, json!({ "again": ["left", "The frame is done."] })).await;
+    assert_eq!(word(&rig, &id).await, Some("move"));
+    write(&rig, &id, json!({ "again": ["answer", "Go on."] })).await;
+    assert_eq!(word(&rig, &id).await, None);
+    write(&rig, &id, json!({ "question": "Which door?", "asker": name })).await;
+    assert_eq!(word(&rig, &id).await, Some("answer"));
+    // Waiting to be begun: a worker's to take while a place is free, and not while it is behind another.
+    let (before, next) = (card(&rig, "shop", "backlog").await, card(&rig, "shop", "ready").await);
+    assert_eq!(word(&rig, &next).await, None);
+    write(&rig, &next, json!({ "after": [before] })).await;
+    assert_eq!(word(&rig, &next).await, Some("cards"));
+    // No rule reviews here, so a card in Review is a person's to move.
+    let review = card(&rig, "shop", "review").await;
+    assert_eq!(word(&rig, &review).await, Some("move"));
+}
+
+/// Asked beside [`word`], since the two answers differ here, and in the name alone.
+#[tokio::test]
+async fn a_card_given_to_a_person_says_their_name_on_its_path_and_none_is_looked_up_for_the_watcher() {
+    let rig = Rig::new().await;
+    project(&rig, "Shop").await;
+    for (column, more) in [("ready", json!({})), ("doing", json!({ "taken": "ready" }))] {
+        let id = card(&rig, "shop", column).await;
+        write(&rig, &id, json!({ "assignee": "user:grace" })).await;
+        write(&rig, &id, more).await;
+        let own =
+            |name: Value| json!({ "for": "person", "to": "own", "who": "user:grace", "who_name": name });
+        assert_eq!(waits(&rig, &id, &ada()).await, own(json!("grace")), "{column}: its path");
+        let card = rig.studio.board.get(&id).await.unwrap();
+        let asked = rig.agents.waits(&card, &mut agents::Boards::default(), &rig.engine).await.unwrap();
+        let asked = asked.unwrap();
+        assert_eq!(asked.held(), Some("own"), "{column}");
+        assert_eq!(asked.value(), own(Value::Null), "{column}: the watcher's");
+    }
+}
+
 /// What keeps a pool's rows as `std/pool` does, and gives no places itself:
 /// `std/pool` is of a crate above this one.
 struct Pool(Meta);
@@ -252,6 +309,7 @@ async fn a_card_that_waits_its_turn_says_the_limit_and_which_cards_have_the_plac
         waits(&rig, &id, &ada()).await,
         json!({ "for": "turn", "role": "worker", "limit": 2, "behind": behind })
     );
+    assert_eq!(word(&rig, &id).await, Some("turn"), "both places are taken");
 
     pool(keeps(json!({ "paused": "the till is counted" }))).await;
     assert_eq!(waits(&rig, &id, &ada()).await, json!({ "for": "no_places", "why": "the till is counted" }));

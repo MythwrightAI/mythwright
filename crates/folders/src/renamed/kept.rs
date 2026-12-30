@@ -81,6 +81,7 @@ pub const KEYED: &[(&str, Key)] = &[
     (studio::defaults::NAMESPACE, Key::Then("/")),
     ("runs.deleted.told", Key::Then("/")),
     ("settings", Key::Then("/")),
+    ("watcher", Key::Then("/")),
     // By the id and a line break: what the runner keeps by project (`runs::beside`).
     (runs::beside::FITS, Key::Then("\n")),
     (runs::beside::FORKED, Key::Then("\n")),

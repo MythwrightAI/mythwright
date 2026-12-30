@@ -333,7 +333,7 @@ impl Records {
         by.require("records:write")?;
         let _turn = self.collections.changing(id).await;
         match self.checked(id, fields, by).await? {
-            Checking::Same(record) => Ok(*record),
+            Checking::Same(record) => self.saved_as_it_is(*record, by).await,
             Checking::Change(checked) => self.write(*checked, by, through).await,
         }
     }

@@ -4246,15 +4246,71 @@ Each may be answered otherwise later:
 
 ## Keeping work moving (`std/keep-moving`)
 
-The factory applies the watcher under its conductor when the application project is present.
-Its `reminders` table is mirrored by the `keep-moving` settings file. Change a row there or in
-the table and the next round reads it. The words live in `prompts/keep-moving.md`.
+The watcher is off by default. Enabling it can spend paid agent usage.
+Replace `<application>` with the application project ID and run this once:
 
-Each enabled row (`on`) names a column or `mention` in `find`. Set `ask` to `assignee`, `named`,
+```sh
+mw record add <application> reminders title=Watcher find=watcher on=true
+```
+
+Keep the returned record ID. Use `mw record set <id> on=false` to stop wakes and
+`mw record set <id> on=true` to resume. The watcher needs exactly one `find=watcher`
+row with its switch on. Missing or duplicate switches leave it off.
+
+The switch's own `asks` is the most it asks in a day, over every rule and project: add `asks=20`
+to the command above, or set it later. A day begins at midnight UTC. With none, there is no limit.
+Once it is reached the owner is told once that day, and what still waits is asked about the next.
+
+The factory conductor keeps the timer running even while off, checking every 15 minutes.
+The next round takes up the switch. While off, the watcher skips mentions, sends no
+requests or notices and returns no cards. Existing cards retain their age.
+Each queued turn or delivered outside request sends the factory owner a `wake` inbox
+line naming the agent and the work. Escalations remain separate.
+
+Use the owner's full session to edit the application project's `reminders` rows or apply its
+`keep-moving` settings file. The next round reads the new rules. Automatic file following lacks
+the authority to apply them.
+
+Each row keeps who wrote it last (`written_by`), who is asked about at every round
+(`Settings::rules`, `crates/settings/src/reminders.rs`). A row is used where it is one that ships,
+unchanged, or where its writer may still direct the watcher. Any other is held back.
+A rule also asks no agent that opens a project its writer does not. The same holds for whoever
+turned the watcher on, and for whoever wrote the prompt. What such an agent owes is told to a
+person once, without naming the agent.
+
+An upgrade guards a table from before: its switch goes off, and rows changed before have no
+writer, so they are held. The owner's inbox says so once, names them and gives the command that
+turns the watcher on. Turned on with rows still held, the next round names them again.
+Read each, then run `mw settings apply <application> keep-moving` as the owner, or save one row
+as it is. Whoever saves a row stands for it from then.
+
+Save `prompts/keep-moving.md` through the application project's file editor. Only the exact text
+saved by an authorized writer replaces the shipped prompt. Load a replacement blueprint by hand
+with the same authority. It can queue and return only the steps the shipped planner permits.
+
+Each enabled work rule (`on`) names a column or `mention` in `find`. Set `ask` to `assignee`, `named`,
 a project role or an explicit `agent:name`. The prompt uses `work` for what is asked.
 The first ask waits `minutes` (60), the next waits `every` (15). After `asks` (two), the next
 round returns a stalled Doing card or tells `tell` once.
 
+A card is put back to Ready as often as its rule's `returns` says: once, as it ships. After that
+`tell` is told and the card stays where it is. With 0 it is never put back. The count is the card's,
+kept over its visits, and begins anew once a person moves the card by hand (a key counts as its maker).
+A card put back is begun again by a worker. That is a new piece of paid work, which the limit for
+a day does not count.
+
+An agent is asked only about what is the agent's to do. `activity.read` asks each card's path
+(`Agents::waits`) and gives the blueprint one word of it, `waits`, or nothing. A card that waits is
+not asked about or put back, and no time is counted: left for a person, waiting for an answer, a press
+or a place, behind another card, or of a project whose work is stopped. A card whose path cannot be
+asked is `unknown`, and counts as waiting. A mention waits while its agent's project is stopped.
+The hour begins with the first round that finds the wait over, so up to 15 minutes after it was.
+Otherwise it begins with the card's last edit (`Item::edited`). What the factory keeps on a card for
+itself, such as `taken`, is written too and is no edit.
+`turn.queue` and `board.return` ask the same again, and refuse a card that has come to wait since.
+
 The default recipient is the project's creator where that was a person, otherwise the factory owner.
-An outside agent receives its request in its inbox. Read `stalls` by agent and place for each attempt
-and its outcome. Decision 0056 describes the grant and its limits.
+An outside agent receives its request in its inbox. If the assignee of a Doing card has no inbox
+access, the watcher records the attempt as `undelivered`. It counts toward the limit for returning
+the card to Ready. Read `stalls` by agent and place for each attempt and its outcome.
+Decision 0058 describes the grant and its limits.

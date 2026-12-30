@@ -753,7 +753,7 @@ What still runs on a timer, in full:
 | `every:` and `poll:` triggers, waits, timeouts, retries | what the blueprint says | blueprints that ask |
 | `at:` triggers at a time of day in a zone (`trigger/at.rs`; a time missed while away fires once on return), and each `at` row of a project's `triggers` (`std/pipeline-at`) | once a day, or on the days it says | handlers and `triggers` rows that say `at` |
 | A command of a `segments` row with `warn_after` (`std/run`: a `watch` rule's `after:`, not kept across a restart) | what the row says, once | such commands at work |
-| Unattended work across boards and mentions (`std/keep-moving` starts `std/later`) | shortest enabled interval, initially 15 minutes | one per factory with an application project |
+| Unattended work across boards and mentions (`std/keep-moving` starts `std/later`) | 15 minutes while off (default), shortest enabled interval otherwise | one per factory with an application project |
 | A rung of a project's `chain` with a wait (`std/later`, kept across a restart) | what the row says | cards waiting at such a rung |
 | A change or a blueprint take waiting for approval (`told`, on the journal's clock) | once at the earliest seven-day deadline, retrying a failed read after 1 s | one timer while any wait |
 | A worker's question or report waiting on the card for an answer (`std/asks`, timeout `asks_wait`, kept across a restart; ends when anybody answers or the card moves) | what the row or card says (an hour unless said), once | unanswered sayings |

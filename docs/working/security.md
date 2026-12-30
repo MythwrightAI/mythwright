@@ -474,7 +474,9 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   the key or the approver of an ask. A comment changes only the edit stamp.
   Applying an unchanged team row replaces its writer only when missing
   or no longer authorized. Restoring a row checks its cells and records
-  the restorer as its writer.
+  the restorer as its writer. The rules of the factory's watcher keep
+  their writers the same way (`studio::watcher_rules`, decision 0058). A
+  row changed while its table keeps no writer has none.
   On upgrade, the latest creation or update supplies the approver, key
   or actor. Without that history, only an unchanged row can use its creator.
   Some older creates and writes through steps recorded only the key's

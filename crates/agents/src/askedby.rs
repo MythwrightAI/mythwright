@@ -26,7 +26,7 @@ impl Agents {
     /// maker does) or an agent is held to it; the factory, a conductor and whatever asks for nobody in particular are
     /// not. The refusal names no project, and is the same of an agent that opens everything as of any other: what the
     /// agent opens beyond its asker, and how much that is, is just what they are not to be told of.
-    pub(crate) async fn may_be_asked(&self, slot: &Slot, asker: &str) -> Result<()> {
+    pub async fn may_be_asked(&self, slot: &Slot, asker: &str) -> Result<()> {
         if !(asker.starts_with("user:") || asker.starts_with("agent:") || asker.starts_with("key:")) {
             return Ok(());
         }

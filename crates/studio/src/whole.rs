@@ -21,6 +21,7 @@ use kernel::{Error, Principal, Result};
 use serde_json::Value;
 
 use crate::collections::{Collection, Collections, Record, Store, files};
+use crate::declared::keeps_writer;
 
 /// What else the write that keeps a record does, and says, in its
 /// transaction: where it fails, nothing of the write is kept (an approval spent with
@@ -321,7 +322,7 @@ impl Collections {
 /// authority was used, even when a step made the change for its owner.
 pub(crate) fn editor(table: &Collection, by: &Principal) -> String {
     match &by.key {
-        Some(key) if table.takes.as_deref() == Some("agents:write") => format!("key:{key}"),
+        Some(key) if keeps_writer(table) => format!("key:{key}"),
         _ => by.actor(),
     }
 }
@@ -335,7 +336,7 @@ pub(crate) fn update_source(
     mut source: kernel::Source,
 ) -> kernel::Source {
     if let Some(key) = &by.key
-        && (direct || table.takes.as_deref() == Some("agents:write"))
+        && (direct || keeps_writer(table))
     {
         source.actor = Some(format!("key:{key}"));
     }
@@ -351,12 +352,15 @@ pub(crate) fn update_source(
 pub(crate) fn edited(collection: &Collection, record: &mut Record, said: &[Say]) {
     if let Some(news) = said.iter().find(|one| !typed::changed::not_news(collection, &one.data)) {
         record.edited = record.updated;
-        if collection.takes.as_deref() == Some("agents:write") {
-            record.written_by =
-                news.data["approved_by"].as_str().map(str::to_owned).or_else(|| news.source.actor.clone());
-        }
+        // Written while its table keeps no writer, a row has none: guarded later, nobody is taken to vouch for it.
+        record.written_by = keeps_writer(collection)
+            .then(|| {
+                let approved = news.data["approved_by"].as_str().map(str::to_owned);
+                approved.or_else(|| news.source.actor.clone())
+            })
+            .flatten();
         // The factory's, where it was its own doing (`typed::through`).
-        record.edited_by = if collection.takes.as_deref() == Some("agents:write")
+        record.edited_by = if keeps_writer(collection)
             && news.source.actor.as_deref().is_some_and(|actor| actor.starts_with("key:"))
         {
             news.source.actor.clone()
@@ -370,7 +374,7 @@ pub(crate) fn edited(collection: &Collection, record: &mut Record, said: &[Say])
 /// said of its making says it was the factory's own doing for something
 /// (`typed::through`); by whoever made it otherwise, as it was given.
 pub(crate) fn made(collection: &Collection, record: &mut Record, said: &[Say]) {
-    if collection.takes.as_deref() == Some("agents:write") {
+    if keeps_writer(collection) {
         record.written_by = record.edited_by.clone();
     }
     if let Some(credited) = said.first().and_then(|one| kernel::worded::credited(&one.data)) {
