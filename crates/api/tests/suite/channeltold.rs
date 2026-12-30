@@ -316,6 +316,10 @@ const ASKED_OTHERWISE: &[(&str, &str)] = &[
 /// back then from whoever does not open everything, as what it is of is.
 const KEPT_BACK: &[(&str, &str)] = &[
     ("document.moved", "a library's document is always a project's, and says it"),
+    (
+        "place.unlinked",
+        "what git is asked for is a card's or a process's, and says its project wherever that has one",
+    ),
     ("topic.", "a page in no place is there only for whoever opens everything (`Opens::place_opened`)"),
 ];
 

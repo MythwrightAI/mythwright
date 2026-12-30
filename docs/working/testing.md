@@ -233,7 +233,7 @@ the test program in `crates/hosting/standin`.
   wall asks its suite's `crate::system_walls()`, which says so, and never
   `Walls::system()` by itself: nothing would make its walls, and it would be
   passed over. The hosting suite's `threefold.rs` looks for that.
-- **Where walls are held, say so: `FACTORY_WALLS_HELD=1`.** A test of a real wall
+- **Where walls are held, say so: `MW_WALLS_HELD=1`.** A test of a real wall
   prints a line and passes where the system holds none, and nobody reads that.
   With the variable set, a suite that asks for the system's walls fails there,
   and says why (`crates/hosting/standin/walls.rs`). It asks for both kinds: a
