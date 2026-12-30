@@ -6,13 +6,28 @@ accepted
 
 ## Date
 
-2026-12-21
+2026-12-30
 
 ## Context
 
 A stalled worker cannot be relied upon to ask for help. The factory needs to wake agents without
 someone remembering to run a command. Decision 0024 credits scheduled work to the conductor.
 The conductor itself lacks permission to assign turns, move cards or write records.
+
+The owner said yes on 29 and 30 December 2026, to this and nothing wider. Once it is on, the watcher may by itself remind an
+agent about work that has waited, put a card nobody works back in line, and send inbox messages. It may read what the
+decision lists below, and is told whether a card waits and for what.
+
+It may be told which agents there are, with their role, their project, whether they are busy, and whether the work of their
+project is stopped. It may also be told which of them work from outside, and which its rules may not ask. Of an agent's turn
+it may be told when it began and ended, in which conversation, and whether it went well.
+
+It may be told who mentioned or answered whom and where, never what was said. It may be told who made each project, who the
+factory's owner is, and that a person moved a card by hand and when, not who. Of each card in the columns it watches it may
+be told the number, project and column, whom it is given to, when it was last changed and how often it was moved.
+
+The factory may look up for it what each agent may do and which projects it opens, and tells it only the answer. It changes
+nothing by reading, and it is off until the owner turns it on.
 
 ## Decision
 

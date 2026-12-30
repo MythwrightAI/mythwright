@@ -12,6 +12,39 @@ from those headings.
 What is on the line since 0.5.3 and in no release yet. It becomes the
 next release's notes when that is made.
 
+**Before you upgrade.**
+
+- **The package no longer carries a client.** Up to 0.5.3 it did, and `mw open`
+  opened it in a browser. Now a package holds the daemon and `mw`, which does
+  everything (`mw help`). With no client beside it, the daemon's address answers
+  a page that says so. A client is a program of its own, put beside the factory
+  ([install.md](install.md#a-client)).
+- **Do not change a project's id for now**
+  (`mw project rename <project> <name> --id <new-id>`). Its pages may then go to
+  the usual workspace, where others can read them. It is to be mended in a later
+  release.
+
+**New: a watcher for work that has stopped, off until you turn it on.**
+
+- **What it does once it is on.** Every 15 minutes it looks for cards and mentions
+  that an agent has owed an answer to for an hour, and gives that agent a turn.
+  After two turns with no answer it tells whoever made the project. A card in Doing
+  it first puts back in Ready, once. A card that waits for somebody else is left
+  alone.
+- **It costs money.** Each reminder is a paid turn, and each is said in the owner's
+  Inbox. A card put back in Ready is begun again by a worker, which is new paid
+  work that the limit for a day does not count.
+- **It is off, after an upgrade too,** and only somebody with every right the owner
+  has can turn it on. `<application>` is the id of the factory's application
+  project, and `asks` is the most it asks in a day. Without `asks` there is no
+  limit (`mw help settings`):
+  `mw record add <application> reminders title=Watcher find=watcher on=true asks=20`
+- **To turn it off again:** `mw record set <id> on=false`, with the id that the
+  first command gave.
+- **If you ran a nightly,** a watcher may have been at work there with nobody
+  asked. The upgrade turns it off. Rules changed before are not used until the
+  owner saves them again, and the owner's Inbox says so once.
+
 **Agents and what they may run.**
 
 - Through `mw measure`, an agent on `edit` runs only the commands its slot
@@ -319,13 +352,30 @@ next release's notes when that is made.
 - An agent named with `@` in the first moments of a new factory is asked. Up to
   now what was said just as the agents were started could be heard by nobody.
 - Where a card cannot be told why an agent named on it was not asked, that is
-  said with the reason in Agent requests. Up to now nobody was told.
+  said with the reason in Agent requests. Up to now only the reason was said there, and not that the card lacks it.
 - **Security.** What a pipeline's older rounds wrote is told to the same people
   as when they were new: those who read the table and may hear what set the
   round off. Up to now, a round packed into the archive could be told to
   somebody who does not open the channel its words were said in, or kept from
   somebody who may read it. Who set the latest round off is told with that
   round, and no longer to somebody it is kept from.
+- **Security.** What is said in a workspace's channel no longer reaches people
+  who do not open that workspace, through the events of the factory.
+  - **A pipeline or a blueprint may go quiet after the upgrade.** An event said
+    with no `project` is now told only to whoever opens every project, and heard
+    only by what they set up. A pipeline set by somebody who opens less no longer
+    hears it, and its table stays empty. Say the project it is of:
+    `mw emit shop.paid project=shop order=o-17`. The answer to an event that
+    names none says so ([recording.md](recording.md), *Say which project*).
+- **Security.** Nobody makes a channel in a project or a workspace they do not
+  open, or moves one there. A channel made with no place said goes to the usual
+  workspace, and that is asked too: whoever does not open it says a project of
+  theirs.
+- **Security.** An agent held to one project, and given one workspace by hand, no
+  longer comes into every workspace made after it. The ones it came into before
+  are not taken back, since nothing tells them from those you gave it. `mw member`
+  lists who is in each workspace, and
+  `mw member take <workspace> agent:<name>` takes one back.
 - A project's commands, services and terminals can no longer make a git
   repository at the top of a project that has none, as an agent already
   could not. A person makes it once, with `git init` in the project's
