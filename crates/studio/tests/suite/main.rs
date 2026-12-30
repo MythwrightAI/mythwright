@@ -62,6 +62,7 @@ mod synced;
 mod takes;
 mod trashed;
 mod tried;
+mod unopened;
 mod whereto;
 mod whose;
 mod windowed;

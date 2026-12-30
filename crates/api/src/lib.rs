@@ -11,6 +11,7 @@
 //! client reads a thing once and then follows the stream.
 
 mod aliased;
+mod begun;
 mod coded;
 pub mod commands;
 pub mod documented;
@@ -47,9 +48,10 @@ use journal::{Db, Journal, Logs};
 use kernel::{Clock, Error, Result, Source, SystemClock};
 use runner::{Engine, Registry};
 use serde_json::json;
-use served::listening::{let_go_of, listen_at};
+use served::listening::listen_at;
 use studio::Studio;
-use tokio::task::AbortHandle;
+
+use begun::{Begun, PUT_AWAY};
 
 // What works on the data folder as files is `folders`', offered here
 // under the names it always had.
@@ -76,21 +78,6 @@ pub use served::{drain, plain, resuming, sent, store};
 // ceiling (`served::config`), and is offered here under the name it had.
 pub use served::config::Config;
 
-/// How long a node that stops waits for its databases' files to be free.
-/// Each thread ends what it was in the middle of, and then the database
-/// brings its log back and holds the file to the disk as it is closed:
-/// on a machine with much else to write that alone was seen to take more
-/// than two seconds, which is what was waited before, for each in turn
-/// and saying nothing, and a node started next on the same data was told
-/// the database was locked. A daemon is a process that ends, and loses
-/// nothing by going on once this has run out; a node inside a process
-/// that goes on (a test's) is told which were not free, and what the
-/// thread of each was at.
-const PUT_AWAY: Duration = Duration::from_secs(60);
-/// How long a daemon that was asked to stop waits for what git is in the
-/// middle of for a card's place: making a worktree, committing, merging.
-const GIT_PATIENCE: Duration = Duration::from_secs(10);
-
 /// A running node.
 pub struct Node {
     pub app: App,
@@ -98,16 +85,9 @@ pub struct Node {
     /// What this factory was started from, when it was started from a copy
     /// of another and has not said so to anyone yet.
     pub arrived: Option<arrival::Arrived>,
-    tasks: Vec<AbortHandle>,
-    /// What answers at `addr`. Waited for when the node stops, so that the
-    /// address is free by then: a factory with a profile is started
-    /// again where it was.
-    serving: Option<tokio::task::JoinHandle<()>>,
-    /// The databases it opened, each a thread and a file, closed when it stops.
-    opened: Vec<Db>,
-    /// Its data folder, had for as long as the node runs, so a second one
-    /// cannot start on the same data and is told where this one is.
-    had: folder::Had,
+    /// Everything its start began, its data folder among it: put away as
+    /// the node stops, and given back as it is let go of ([`begun`]).
+    begun: Begun,
     /// Asked by a step of its own to be started again (`factory.restart`).
     restarting: std::sync::Arc<restarting::Restarting>,
     /// The owner this start made, signed in for whoever started it: once,
@@ -116,15 +96,24 @@ pub struct Node {
 }
 
 impl Node {
+    /// Starts a node. One that cannot be started has put away what it had
+    /// begun when it gives its error, and one dropped half way puts it away
+    /// without waiting for it ([`begun`]).
     pub async fn start(config: Config) -> Result<Node> {
+        let mut begun = Begun::default();
         // Boxed whole: a start awaits a great deal one after another, and every start's future held on the
         // stack of whatever awaits it (a test's thread starting a factory again) took it past its stack as
         // more was taken up at a start (cards 859, and train 132).
-        Box::pin(Self::started(config)).await
+        let started = Box::pin(Self::started(config, &mut begun)).await;
+        if started.is_err() {
+            Box::pin(begun.failed()).await;
+        }
+        started
     }
 
-    /// What [`Node::start`] does, boxed there.
-    async fn started(mut config: Config) -> Result<Node> {
+    /// What [`Node::start`] does, boxed there. Whatever a step here begins is handed to `begun` the moment it is
+    /// begun: any step after it may fail.
+    async fn started(mut config: Config, begun: &mut Begun) -> Result<Node> {
         config.absolute_paths()?;
         // Where its time goes, phase by phase (`served::started`): each marked as it ends.
         let phases = Arc::new(served::started::Phases::begin());
@@ -172,7 +161,8 @@ impl Node {
         }
         // The folder is this node's alone from here, and says where it is
         // served: whoever comes to it meanwhile is told.
-        let had = folder::Had::serves(&config.data_dir, lock, addr)?;
+        begun.had = Some(folder::Had::serves(&config.data_dir, lock, addr)?);
+        begun.addr = Some(addr);
         phases.mark("listening");
 
         let clock: Arc<dyn Clock> = config.clock.clone().unwrap_or_else(|| Arc::new(SystemClock));
@@ -234,7 +224,12 @@ impl Node {
             journal::Disk::Waited => Db::open(file),
             journal::Disk::Unwaited => Db::open_made(file, config.made),
         };
-        let journal = Journal::open(open(&data.join(DATABASE_FILE))?, clock, device).await?;
+        let factory = open(&data.join(DATABASE_FILE))?;
+        begun.opened.push(factory.clone());
+        let journal = Journal::open(factory, clock, device).await?;
+        // The journal's to give from here, with those of its projects.
+        begun.journal = Some(journal.clone());
+        begun.opened.clear();
         phases.mark("factory's journal");
         if let Some(order) = &config.order {
             journal.orders_by(order.clone());
@@ -263,19 +258,19 @@ impl Node {
             let _ = std::fs::remove_file(data.join(arrival::MARKER));
         }
         let logs = Logs::new(data.join("logs"));
+        begun.logs = Some(logs.clone());
         logs.say_what_is_handed(config.handed);
         // Where the factory's owner said runs' steps write, and wrote before.
         journal.tell_logs(&logs).await;
         let projects_dir = config.projects_dir.clone().unwrap_or_else(|| data.join("projects"));
         // What is searched is kept in a database of its own, and measured the same way.
         let searched = open(&data.join("search.db"))?;
+        begun.opened.push(searched.clone());
         journal.measures(&searched, "search");
-        // The databases this node opened beside its journals', which it
-        // asks for when it stops: closed again then.
-        let opened = vec![searched.clone()];
         let studio =
             Studio::open(journal.clone(), searched, projects_dir.clone(), data.join(snapshot::ATTACHMENTS))
                 .await?;
+        begun.studio = Some(studio.clone());
         studio.projects.keeps_out_of(data);
         if config.commits_first {
             studio.projects.commit_first();
@@ -287,6 +282,7 @@ impl Node {
         requested::Requested::new(journal.clone(), studio.clone()).open().await?;
         phases.mark("studio");
         let hosting = Hosting::new(journal.clone(), logs.clone(), data.join("run")).await?;
+        begun.hosting = Some(hosting.clone());
         hosting.answers_at(own_url(addr));
         // Sealed with a key of this installation's, which no copy has.
         let own = gateway::own::Own::open(data).map_err(|err| Error::internal(err.message))?;
@@ -318,12 +314,14 @@ impl Node {
             user_home: config.user_home.clone(),
         };
         let agents = Agents::open(journal.clone(), studio.clone(), hosting.clone(), agent_config).await?;
+        begun.agents = Some(agents.clone());
         for (name, argv) in &config.adapters {
             agents.add_adapter(name, Arc::new(agents::adapter::Command { argv: argv.clone() }));
         }
 
         agents.name_old_models().await?;
         let gateway = Gateway::new(journal.clone(), studio.identity.clone(), hosting.clone(), data.clone())?;
+        begun.gateway = Some(gateway.clone());
         phases.mark("hosting and agents");
 
         let mut registry = Registry::new();
@@ -449,6 +447,7 @@ impl Node {
         let loads: Arc<dyn behaviour::Loads> = Arc::new(modules::Loader::new());
         let behaviours = Arc::new(modules::Kept::open(journal.clone(), loads.clone()).await?);
         let engine = Engine::new(journal.clone(), logs.clone(), registry).await?;
+        begun.engine = Some(engine.clone());
         // What is told goes by who opens what (decision 0012, D6), from before anything is run or taken up.
         whose::install(&journal, &studio, &engine);
         if let Some(most) = config.most_decided {
@@ -565,6 +564,7 @@ impl Node {
             place,
             (behaviours, brought, shaped, ran, conducting.clone(), analytics, restarting.clone()),
         );
+        begun.app = Some(app.clone());
         app.ways.lasting(config.way_lasts_ms);
         app.resuming.keeps(phases.clone());
         // However the start ends from here short of up, by an error or by being dropped, what it holds is let go of
@@ -582,9 +582,9 @@ impl Node {
         // on this machine; what may change anything done whole, whether or not whoever asked stays for the
         // answer (`served::finished`).
         let router = routes::router(app.clone());
-        let mut serving = Serving(Some(tokio::spawn(async move {
+        begun.serving = Some(tokio::spawn(async move {
             let _ = served::finished::serve(listener, router).await;
-        })));
+        }));
         phases.mark("client");
         phases.answers();
         // Read before anything is taken up, and before a start held there is let go: what fails from here on
@@ -610,9 +610,15 @@ impl Node {
         shaped::offered::take_up(&app.shaped, made.as_ref().map(|made| made.account.id.as_str())).await;
         phases.mark("own parts");
         // Last before the door opens: the conductors, who look after what is applied at the top from here.
-        let conducted =
-            Box::pin(conducting::take_up::take_up(&conducting, &app.engine, &journal, made.is_some(), since))
-                .await?;
+        let tasks = &mut begun.tasks;
+        Box::pin(conducting::take_up::take_up(
+            &conducting,
+            &app.engine,
+            &journal,
+            (made.is_some(), since),
+            tasks,
+        ))
+        .await?;
         Box::pin(moving::install(&app, &conducting)).await?;
         phases.mark("conductors");
         // A test's start told to fail here fails as one whose last steps fail would (`resuming::Held::fails_late`).
@@ -629,9 +635,8 @@ impl Node {
         phases.mark("settings files");
         // What reads the tables for the index, before it reads anything.
         served::indexed::install(&studio);
-        let mut tasks =
-            vec![studio.search.start().abort_handle(), studio.watch_runs(&app.engine).abort_handle()];
-        tasks.push(conducted);
+        tasks.push(studio.search.start().abort_handle());
+        tasks.push(studio.watch_runs(&app.engine).abort_handle());
         tasks.push(told::Asks::new(&journal, &studio).reading(&app.engine).watch().await?.abort_handle());
         tasks.push(tokio::spawn(journal::housekept::keep(journal.clone())).abort_handle());
         tasks.push(tokio::spawn(app.studio.identity.clone().expire_elevations()).abort_handle());
@@ -690,7 +695,7 @@ impl Node {
         phases.mark("followers");
         phases.over();
         // Every table of its own databases is made: for a test's, the next of each kind is a copy (`journal::template`).
-        for db in opened.iter().chain([journal.db()]) {
+        for db in begun.opened.iter().chain([journal.db()]) {
             db.made()?;
         }
         // Said once everything is taken up, and before what waited for
@@ -709,8 +714,8 @@ impl Node {
         });
         let _ = journal.emit("system.started", Source::actor("system"), started).await;
         settling.up();
-        let serving = serving.0.take();
-        Ok(Node { app, addr, arrived, tasks, serving, opened, had, restarting, made })
+        begun.up = true;
+        Ok(Node { app, addr, arrived, begun: std::mem::take(begun), restarting, made })
     }
 
     /// A link that signs the owner in once, for the program this node is in.
@@ -797,133 +802,14 @@ impl Node {
         (left, served::started::stopped(&phases))
     }
 
+    /// Puts away what the node's start began ([`Begun::put_away`]). The folder is given back as the node goes with
+    /// this, last of all.
     async fn stop_telling(
         mut self,
         patience: Duration,
         told: impl Fn(&str),
         phases: &served::started::Phases,
     ) -> Vec<String> {
-        for task in &self.tasks {
-            task.abort();
-        }
-        // A count walking the disk ends where it is and keeps nothing.
-        self.app.storage.cut();
-        // Stopped is when nothing listens here any more, not a moment before.
-        // The folder says so first: it is this node's until its files are
-        // put away, and whoever comes to it meanwhile waits for that and
-        // is not told that it is being served.
-        self.had.serves_no_more();
-        if let Some(serving) = self.serving.take() {
-            serving.abort();
-            let _ = serving.await;
-        }
-        phases.mark("serving ended");
-        self.app.terminals.stop().await;
-        // Every external agent still connected is said away, once, before
-        // anything else of the stop: what serving dropped as it stopped is
-        // written first, and a stream that ends after writes nothing.
-        self.app.agents.away_as_it_stops().await;
-        phases.mark("agents said away");
-        // What git is in the middle of is let come to its end first, and
-        // nothing more is asked of it: stopped half way it leaves a
-        // worktree half made or a lock that the next daemon meets.
-        self.app.agents.settle(GIT_PATIENCE).await;
-        phases.mark("git settled");
-        self.app.engine.halt();
-        self.app.gateway.halt();
-        self.app.agents.halt();
-        self.app.hosting.halt();
-        phases.mark("halted");
-        // A journal that shut at a place it was told keeps one thing more,
-        // that the daemon stopped, and nothing else: not what was measured
-        // since, which a daemon that went at that place would not have
-        // written, and nothing of what may still be about of this one.
-        // Nor where it shuts while that is being written: a journal that
-        // has shut answers nothing, and a stop that looked a moment before
-        // it shut, and then asked, waited for ever.
-        let _ = self.app.journal.unless_shut(self.app.journal.flush_metrics()).await;
-        let _ = self.app.journal.emit_last("system.stopped", Source::actor("system"), json!({})).await;
-        phases.mark("last written");
-        // Nothing of this node asks its databases anything again. Their
-        // threads and files are given back now, and not when the last thing
-        // that still holds the node lets go of it, which may be never.
-        let opened = self.databases();
-        for db in &opened {
-            db.close();
-        }
-        // And stopped is when their files are free: a daemon started on
-        // this data the moment this one has stopped opens them at once.
-        // Every one of them is waited for, under one bound for them all,
-        // each having been asked first: a project's whose thread waits on
-        // the factory's for a run of numbers is answered by the factory's
-        // ending. One that is not free when the bound runs out is said,
-        // with what its thread was at.
-        let put_away = async {
-            for db in &opened {
-                db.closed().await;
-            }
-        };
-        let left = match tokio::time::timeout(patience, put_away).await {
-            Ok(()) => Vec::new(),
-            Err(_) => opened.iter().filter(|db| !db.is_closed()).map(Db::standing).collect(),
-        };
-        phases.mark("databases put away");
-        // And stopped is when its address is free, with the folder still
-        // its own meanwhile (`had` goes with this): whoever comes to it
-        // then waits, as a starting node waits for the lock.
-        let_go_of(self.addr, &told).await;
-        phases.mark("address let go of");
-        left
-    }
-
-    /// Every database this node has open, in the order they are closed
-    /// in: each project's journal, the factory's own, which keeps the
-    /// giver the others draw from, and then what else it opened.
-    fn databases(&self) -> Vec<Db> {
-        let mut all = self.app.journal.dbs();
-        all.extend(self.opened.iter().cloned());
-        all
-    }
-}
-
-/// What answers at a node's address while it starts: ended if the start
-/// fails after it began to answer, so that nothing answers there for a
-/// node that never was.
-struct Serving(Option<tokio::task::JoinHandle<()>>);
-
-impl Drop for Serving {
-    fn drop(&mut self) {
-        if let Some(serving) = &self.0 {
-            serving.abort();
-        }
-    }
-}
-
-/// A node that is let go of gives back what it held, stopped or not: what
-/// it started is ended, and its logs, its databases and what it followed
-/// are closed. A daemon that ends is a process that ends, and the system
-/// takes all of it back. A node inside a process that goes on (a test's)
-/// is held for ever by what it started, which holds it in turn, and with
-/// it a file for each of its databases and logs and what its tasks were
-/// run by. Nothing is said or written here: stopping in order is
-/// [`Node::stop`], which comes here last.
-impl Drop for Node {
-    fn drop(&mut self) {
-        self.app.terminals.halt();
-        for task in &self.tasks {
-            task.abort();
-        }
-        if let Some(serving) = &self.serving {
-            serving.abort();
-        }
-        self.app.engine.halt();
-        self.app.gateway.halt();
-        self.app.agents.halt();
-        self.app.hosting.halt();
-        self.app.studio.halt();
-        self.app.engine.logs().close();
-        for db in self.databases() {
-            db.close();
-        }
+        self.begun.put_away(patience, told, phases).await
     }
 }

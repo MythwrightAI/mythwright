@@ -348,6 +348,9 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
 
 ## A conductor's start
 
+- A start that fails puts away what it began before it gives its error, the
+  folder's lock last, and a new step of a start that begins something hands
+  it to the guard (`Begun`, `crates/api/src/begun.rs`) as it is begun.
 - A start never fails for one instance. One that cannot be begun (what it
   attaches cannot be brought up, its first run cannot be written) is settled
   as failed (`runner::unbegun`). Anything new in `Engine::resume` that can
@@ -780,7 +783,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   was starting holds copies of its open files until it execs, and gives the
   folder lock back before the listener. So a stopping daemon connects to its
   own address until nothing answers, for two seconds at most, saying so if
-  it waits (`let_go_of` in `crates/api/src/lib.rs`, `stop_saying`), with the
+  it waits (`let_go_of` in `crates/served/src/listening.rs`, `stop_saying`), with the
   folder still held. A killed daemon cannot, so a daemon starting on its
   folder waits for the address it was served at
   (`folder::served_when_it_ended`, in `listen_at`). Both are Unix only.
@@ -788,7 +791,8 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   daemon holds that a following start would be refused for is waited for in
   the same two places.
 - A node that is dropped gives back what it held, stopped or not
-  (`Drop for Node`, reached last by `Node::stop`): what it started is ended,
+  (`Drop for Begun` in `crates/api/src/begun.rs`, reached last by
+  `Node::stop`): what it started is ended,
   and what it follows, its databases and its open logs are closed. Something
   new a node opens that holds a thread, a file or a file watch is released
   there, with a line in `crates/api/tests/suite/given_back.rs`.

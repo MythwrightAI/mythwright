@@ -197,6 +197,11 @@ async fn a_journals_file_says_what_it_is_called_and_one_put_in_anothers_place_is
     let refused = opened.keeps_projects_in(&journals).await.unwrap_err();
     assert!(refused.message.contains("this is the journal `project:"), "{}", refused.message);
     assert!(refused.message.contains("put in another's place"), "{}", refused.message);
+    // The file it opened to find that is free as it says so: its log goes with the last to have it open, and no
+    // journal is kept of it for whoever would close it.
+    for file in ["shop.db-wal", "other.db-wal"] {
+        assert!(!journals.join(file).exists(), "{file} is still held");
+    }
     closed(opened).await;
 
     // Nor is a project's opened as a factory's own.

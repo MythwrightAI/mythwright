@@ -160,6 +160,19 @@ pub struct Studio {
     _records: Arc<Collections>,
 }
 
+/// What keeps the histories while the studio is being opened: ended where
+/// it is not, by an error after it was begun or by the opening being
+/// dropped, since nobody has a studio then to halt.
+struct Keeping(Option<tokio::task::AbortHandle>);
+
+impl Drop for Keeping {
+    fn drop(&mut self) {
+        if let Some(keeper) = &self.0 {
+            keeper.abort();
+        }
+    }
+}
+
 impl Studio {
     /// `search_db` is a database of its own, so indexing has its own thread.
     /// `projects_root` is where new projects are created, and `attached` is
@@ -204,7 +217,8 @@ impl Studio {
             named::OnRecords { collections: Arc::downgrade(&held), declared: collections.declared.clone() };
         channels.inbox.records_with(Arc::new(on_records));
         let (progress, history_through) = tokio::sync::watch::channel(journal::Places::default());
-        let keeper = Arc::new(collections.keep_history(identity.clone(), channels.clone(), progress));
+        let mut keeping =
+            Keeping(Some(collections.keep_history(identity.clone(), channels.clone(), progress)));
         let board = Board::open(journal.clone(), collections.clone()).await?;
         let _ = board.holders.set(identity.clone());
         // Which cards a column holds, by its index, for a told line's part to keep.
@@ -234,6 +248,9 @@ impl Studio {
             .placed()
             .gives_back_with(Arc::new(::workspaces::members::place_back_with(identity.membered().clone())));
         projects.placed().restores_with(Arc::new(::workspaces::restore_channels));
+        let emojis = emojis::Emojis::open(journal.clone()).await?;
+        // The last that can fail is behind it: the studio's own to end from here.
+        let keeper = Arc::new(keeping.0.take().expect("taken once, here"));
         Ok(Studio {
             identity,
             themes,
@@ -251,7 +268,7 @@ impl Studio {
             records,
             search,
             workspaces,
-            emojis: emojis::Emojis::open(journal.clone()).await?,
+            emojis,
             journal,
             keeper,
             history_through,

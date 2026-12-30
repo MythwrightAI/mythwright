@@ -22,16 +22,17 @@ pub const BORN: &str = "born";
 pub const SINCE: &str = "since";
 
 /// Takes up the conductors, as the start that read the time `since` before
-/// anything was taken up, and that made the factory's owner where `made`:
-/// gives what keeps the answer by what is said from now, for as long as
-/// the daemon runs.
+/// anything was taken up, and that made the factory's owner where `made`.
+/// What keeps the answer by what is said from now, for as long as the
+/// daemon runs, is put among the start's `tasks` the moment it is begun:
+/// a step after it may fail, and the start then ends it.
 pub async fn take_up(
     conducting: &Conducting,
     engine: &Engine,
     journal: &Journal,
-    made: bool,
-    since: i64,
-) -> Result<tokio::task::AbortHandle> {
+    (made, since): (bool, i64),
+    tasks: &mut Vec<tokio::task::AbortHandle>,
+) -> Result<()> {
     if journal.kv_get(KEPT, BORN).await?.is_none() {
         journal.kv_set(KEPT, BORN, &json!(if made { "new" } else { "before" })).await?;
     }
@@ -68,9 +69,10 @@ pub async fn take_up(
     let kept = tokio::spawn(async move {
         tokio::join!(answered, runs_kept);
     });
+    tasks.push(kept.abort_handle());
     engine.set_supervisors(conducting.answer.clone());
     factorys(engine, conducting).await?;
-    Ok(kept.abort_handle())
+    Ok(())
 }
 
 /// Applies the factory's conductor, as itself and looked after by nobody:

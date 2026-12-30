@@ -9,11 +9,17 @@
 //!
 //! The requests here are written out by hand on a connection of their own,
 //! so that the test says when the connection closes.
+//!
+//! And a start that leaves before it is up, by an error or by being
+//! dropped: it leaves nothing of itself at work, and no file held.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
 
 use api::Node;
+use kernel::{ErrorKind, ManualClock};
 use serde_json::{Value, json};
 use tokio::io::AsyncWriteExt;
 use tokio::net::TcpStream;
@@ -177,4 +183,173 @@ async fn a_write_that_reaches_the_door_after_a_start_failed_is_refused_and_never
     let ran = Arc::new(AtomicUsize::new(0));
     assert_eq!(asked_at_the_door(behind_the_door(up, ran.clone()), "POST").await, 200);
     assert_eq!(ran.load(Ordering::SeqCst), 1);
+}
+
+// What a start that never comes up leaves behind it (card 1983). A start that failed late gave its error and went on
+// working: its runner, its agents and its databases, in a folder the next start had already been given.
+
+/// What a start that failed says it failed for.
+const LATE: &str = "a step after taking up failed, as the test asked";
+
+/// A factory that is stopped with an hour of a timer still to run (`std/later`), the clock it runs on, and the timer's
+/// instance. Two projects, so that a start opens one journal beside the factory's and then another.
+async fn with_a_timer() -> (Rig, ManualClock, String) {
+    let clock = ManualClock::new();
+    let time = clock.clone();
+    let rig = Rig::with("api-leaving", move |config, _| config.clock = Some(Arc::new(time))).await;
+    let mut rig = Rig::owned(rig).await;
+    for name in ["Attic", "Shop"] {
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
+    }
+    let params = json!({ "after": "1h", "about": "the timer" });
+    let timer = json!({ "blueprint": "std/later", "project": "shop", "params": params });
+    let applied = rig.send("/api/apply", timer).await;
+    let instance = applied["instance"].as_str().unwrap().to_string();
+    rig.event("step.waiting", |event| event.source.instance.as_deref() == Some(instance.as_str())).await;
+    rig.stop().await;
+    (rig, clock, instance)
+}
+
+/// Every file of the factory's databases whose name ends so.
+fn of_databases(rig: &Rig, ending: &str) -> Vec<PathBuf> {
+    let data = &rig.config.data_dir;
+    let entries = [data.clone(), data.join("journals")].into_iter().flat_map(std::fs::read_dir).flatten();
+    let files = entries.flatten().map(|entry| entry.path());
+    files.filter(|file| file.to_string_lossy().ends_with(ending)).collect()
+}
+
+/// What is still there of a start on the factory's folder: each file of the folder this process has open (Linux says
+/// which), each database's log, which the last to have the database open takes away, whoever has the folder, and what
+/// says where it is served.
+fn still_there(rig: &Rig) -> Vec<String> {
+    let data = &rig.config.data_dir;
+    let open = std::fs::read_dir("/proc/self/fd").into_iter().flatten().flatten();
+    let open = open.filter_map(|fd| std::fs::read_link(fd.path()).ok()).filter(|file| file.starts_with(data));
+    let mut there: Vec<String> =
+        open.chain(of_databases(rig, "-wal")).map(|file| file.display().to_string()).collect();
+    if api::folder::is_held(data) {
+        there.push("the folder is held".to_string());
+    }
+    if data.join(api::folder::SERVING).exists() {
+        there.push("it says where it is served".to_string());
+    }
+    there
+}
+
+/// The error of a start on the rig's folder that fails once it has taken up what it was doing.
+async fn failed_late(rig: &Rig) -> kernel::Error {
+    let held = Arc::new(api::resuming::Held::default());
+    held.fails_late(LATE);
+    held.go();
+    let mut config = rig.config.clone();
+    config.held = Some(held);
+    match in_time("the start to end", Node::start(config)).await {
+        Ok(_) => panic!("the start was to fail after taking up"),
+        Err(why) => why,
+    }
+}
+
+/// A number that is another once anything but what asks has written the database.
+fn written(database: &rusqlite::Connection) -> i64 {
+    database.query_row("PRAGMA data_version", [], |row| row.get(0)).unwrap()
+}
+
+#[tokio::test]
+async fn a_start_that_failed_late_has_put_everything_away_when_it_gives_its_error() {
+    let (rig, clock, _) = with_a_timer().await;
+    let why = failed_late(&rig).await;
+    // Looked at before anything is waited for: it is put away as the error is given, and not a moment after.
+    assert_eq!(still_there(&rig), Vec::<String>::new(), "what is left of a start that gave its error");
+    // The error is the step's own, word for word, with its kind.
+    assert_eq!((why.kind, why.message.as_str()), (ErrorKind::Internal, LATE));
+
+    // Nothing of it waits for the time the timer is over at, and that time writes nothing.
+    soon("nothing of the start to wait on the clock", async {
+        while clock.sleeping() > 0 {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
+    let files = of_databases(&rig, ".db");
+    assert!(files.len() >= 2, "the factory's journal and what it searches: {files:?}");
+    let databases: Vec<_> = files.iter().map(|file| rusqlite::Connection::open(file).unwrap()).collect();
+    let before: Vec<i64> = databases.iter().map(written).collect();
+    clock.advance(Duration::from_secs(2 * 3600));
+    for _ in 0..1_000 {
+        tokio::task::yield_now().await;
+    }
+    assert_eq!(databases.iter().map(written).collect::<Vec<_>>(), before, "written since, of {files:?}");
+}
+
+#[tokio::test]
+async fn a_timer_left_running_ends_once_when_the_factory_is_started_again_after_a_start_that_failed_late() {
+    let (mut rig, clock, instance) = with_a_timer().await;
+    failed_late(&rig).await;
+    rig.start().await;
+    clock.advance(Duration::from_secs(2 * 3600));
+    rig.event("instance.finished", |event| event.source.instance.as_deref() == Some(instance.as_str())).await;
+    let query = journal::EventQuery { topics: "later.over".into(), ..Default::default() };
+    let over = rig.said(query).await;
+    assert_eq!(over.iter().filter(|event| event.data["about"] == "the timer").count(), 1, "{over:?}");
+    // The start that failed was never up, and so never stopped: only the two that were are said to have been.
+    assert_eq!((rig.count_of("system.started").await, rig.count_of("system.stopped").await), (2, 1));
+}
+
+#[tokio::test]
+async fn a_start_dropped_half_way_leaves_every_file_free() {
+    let (mut rig, _, _) = with_a_timer().await;
+    let held = Arc::new(api::resuming::Held::default());
+    let mut config = rig.config.clone();
+    config.held = Some(held.clone());
+    let starting = tokio::spawn(Node::start(config));
+    soon("the start to reach its taking up", held.reached()).await;
+    assert!(!still_there(&rig).is_empty(), "a start that is held has the folder and its databases");
+    starting.abort();
+    assert!(
+        starting.await.is_err_and(|ended| ended.is_cancelled()),
+        "the start was dropped where it was held"
+    );
+    // Nothing waits as it is dropped: its databases' threads let their files go a moment after they are told.
+    soon("the start that was dropped to have given back its files", async {
+        while !still_there(&rig).is_empty() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
+    rig.start().await;
+}
+
+#[tokio::test]
+async fn a_start_that_fails_before_there_is_a_runner_leaves_every_file_free_and_gives_its_own_error() {
+    let (mut rig, _, _) = with_a_timer().await;
+    let data = rig.config.data_dir.clone();
+    // What the system says of a folder that is a file, as an error of ours.
+    let file = rig.dir.join("a-file");
+    std::fs::write(&file, "no folder").unwrap();
+    let system = kernel::Error::from(std::fs::create_dir_all(&file).unwrap_err());
+    // What is moved aside, whether a file is put in its place, and how the start is refused then. A file where the
+    // agents' folder is fails it once the studio and what hosts are there; and a project's journal that is gone, with
+    // the journals before it open.
+    let mut cases = vec![(data.join(api::snapshot::SLOTS), true, system.kind, system.message)];
+    if !crate::one_journal() {
+        let says = "the journal of the project `shop` is not where it was kept";
+        let gone = data.join("journals").join("shop.db");
+        cases.push((gone, false, ErrorKind::NotFound, says.to_string()));
+    }
+    for (at, replaced, kind, says) in cases {
+        let aside = data.join("aside");
+        std::fs::rename(&at, &aside).unwrap();
+        if replaced {
+            std::fs::write(&at, "no folder").unwrap();
+        }
+        let ended = in_time("the start to end", Node::start(rig.config.clone())).await;
+        assert_eq!(still_there(&rig), Vec::<String>::new(), "left of a start with no {}", at.display());
+        let Err(why) = ended else { panic!("a node started with no {}", at.display()) };
+        assert!(why.kind == kind && why.message.starts_with(&says), "{why:?}, and not {kind:?}: {says}");
+        if replaced {
+            std::fs::remove_file(&at).unwrap();
+        }
+        std::fs::rename(&aside, &at).unwrap();
+    }
+    rig.start().await;
 }
