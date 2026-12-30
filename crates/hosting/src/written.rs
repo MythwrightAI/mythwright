@@ -43,7 +43,10 @@ use crate::opened::{Folder, Is};
 use crate::repository::{COMMON, FOLDERS, LANES, PARTS, asked_in, common_of, is_file, led_elsewhere};
 use crate::wall::apart::plain;
 use crate::wall::device::May;
-use crate::wall::opens::SAYS;
+
+mod unmade;
+
+pub use unmade::never_asked;
 
 /// Git as it is to be started, once what it would write through was looked at.
 pub struct Ready {
@@ -86,7 +89,7 @@ pub fn ready(
         // where one is put there just then.
         None => behind(walls, Vec::new(), &git),
     });
-    let behind = behind.transpose().map_err(|why| unmade(&why))?;
+    let behind = behind.transpose().map_err(|why| unmade::raced(&why))?;
     let taken = there.map_or(Ok(Vec::new()), |there| there.look(asked, behind.is_none()))?;
     let unheld = holds.and_then(Result::err);
     Ok(Ready { held: behind.is_some(), git: behind.unwrap_or(git), taken, unheld })
@@ -140,24 +143,22 @@ impl Drop for Ends {
 /// be shown only to read. One that cannot be (which a holder from 0.12.0 on stops
 /// at) leaves the look alone, for every git here. So the shape that is used is
 /// tried, with git itself, once for each holder: first as the daemon starts
-/// (`Hosting::tries_its_walls`).
+/// (`Hosting::tries_its_walls`). A disk mounted later can have it refused all the
+/// same, so it is tried again where a git was refused its wall ([`never_asked`]).
 pub fn can(walls: &Walls) -> Result<(), String> {
     walls.can()?;
     let Walls::Held(holder) = walls else { return Ok(()) };
-    static TRIED: Mutex<BTreeMap<PathBuf, Result<(), String>>> = Mutex::new(BTreeMap::new());
     let mut tried = TRIED.lock().expect("walls lock");
     if let Some(known) = tried.get(holder) {
         return known.clone();
     }
-    let found = tries(walls).map_err(|why| {
-        format!(
-            "`{}` holds other walls here, and could not show the whole device only to read: {why}",
-            holder.display()
-        )
-    });
+    let found = tries(walls).map_err(|why| unmade::cannot(holder, &why));
     tried.insert(holder.clone(), found.clone());
     found
 }
+
+/// What was found of each holder, and why not.
+static TRIED: Mutex<BTreeMap<PathBuf, Result<(), String>>> = Mutex::new(BTreeMap::new());
 
 /// Asks git which it is behind such a wall, with a folder to change and a file
 /// in it only to read. Nothing is written there.
@@ -201,29 +202,6 @@ fn behind(walls: &Walls, lays: Vec<(May, PathBuf)>, git: &Command) -> Result<Com
     crate::group::leads(&mut held);
     Ok(held)
 }
-
-/// Why git was never asked, where what was started behind a wall (`held`) ended
-/// as `ran` for want of it: something it shows went, or another was put in its
-/// place. What it ended with is then no answer of git's.
-pub fn never_asked(ran: &Output) -> Option<String> {
-    let said = String::from_utf8_lossy(&ran.stderr);
-    let line = said.lines().map(str::trim).find(|line| !line.is_empty())?;
-    if ran.status.code() != Some(1) || ![SAYS, HOLDER_SAYS].iter().any(|says| line.starts_with(says)) {
-        return None;
-    }
-    Some(unmade(&plain(line)))
-}
-
-fn unmade(why: &str) -> String {
-    format!(
-        "git was not asked, and nothing was changed: the wall it writes behind could not be made ({why}). As far as \
-         can be told, another program at work was changing something in the repository just then: ask again once that \
-         has ended"
-    )
-}
-
-/// How the words of what holds a wall begin.
-const HOLDER_SAYS: &str = "bwrap: ";
 
 /// What is said beside git's own words where it, or what it started, was refused
 /// to write behind the wall: the system says only that it may not.

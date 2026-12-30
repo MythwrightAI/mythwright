@@ -12,6 +12,8 @@ mod kept;
 mod later;
 mod led;
 mod memory;
+#[cfg(unix)]
+mod mounted;
 mod named;
 mod onelink;
 mod opened;

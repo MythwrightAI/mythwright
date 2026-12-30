@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use hosting::Walls;
-use hosting::written::{Ready, ready};
+use hosting::written::{Ready, never_asked, ready};
 
 use crate::walls::{program, scratch};
 
@@ -20,14 +20,14 @@ fn told(dir: &Path, asked: &[&str]) -> Command {
     git
 }
 
-fn git(dir: &Path, asked: &[&str]) -> String {
+pub(crate) fn git(dir: &Path, asked: &[&str]) -> String {
     let said = told(dir, asked).output().unwrap();
     assert!(said.status.success(), "git {asked:?}: {}", String::from_utf8_lossy(&said.stderr));
     String::from_utf8_lossy(&said.stdout).trim().to_string()
 }
 
 /// A repository in the folder `name` of `dir`, with one commit.
-fn repository(dir: &Path, name: &str) -> PathBuf {
+pub(crate) fn repository(dir: &Path, name: &str) -> PathBuf {
     let shop = dir.join(name);
     std::fs::create_dir_all(&shop).unwrap();
     git(&shop, &["init", "--quiet", "-b", "main"]);
@@ -38,7 +38,7 @@ fn repository(dir: &Path, name: &str) -> PathBuf {
 }
 
 /// The system's wall, where it holds one.
-fn system() -> Option<Walls> {
+pub(crate) fn system() -> Option<Walls> {
     let walls = crate::system_walls();
     match hosting::written::can(&walls) {
         Ok(()) => Some(walls),
@@ -54,11 +54,11 @@ fn project(dir: &Path) -> &Path {
     dir.parent().filter(|all| all.ends_with(".lanes")).and_then(Path::parent).unwrap_or(dir)
 }
 
-fn readied(walls: &Walls, dir: &Path, asked: &[&str]) -> Ready {
+pub(crate) fn readied(walls: &Walls, dir: &Path, asked: &[&str]) -> Ready {
     ready(walls, project(dir), dir, told(dir, asked), asked, false).unwrap()
 }
 
-fn asks(walls: &Walls, dir: &Path, asked: &[&str]) -> Output {
+pub(crate) fn asks(walls: &Walls, dir: &Path, asked: &[&str]) -> Output {
     let mut ready = readied(walls, dir, asked);
     assert!(ready.held, "{asked:?}: {:?}", ready.unheld);
     ready.git.output().unwrap()
@@ -232,7 +232,9 @@ fn a_place_swapped_for_a_link_once_the_wall_is_planned_shows_nothing_of_where_it
             std::fs::remove_file(&place).unwrap();
             std::fs::rename(&aside, &place).unwrap();
             // Nothing was started, and that is told from an answer of git's.
-            let why = hosting::written::never_asked(&ran).unwrap_or_default();
+            let why = never_asked(&walls, &shop, &ran).unwrap_or_default();
+            // The system holds the wall all the same, and the next git is behind it (`held`, above).
+            assert_eq!(hosting::written::can(&walls), Ok(()), "{name}");
             if !ran.stdout.is_empty() || !why.contains("git was not asked") || !why.contains("is a link") {
                 unsaid.push(format!("{asked:?} {name}: {}", String::from_utf8_lossy(&ran.stderr)));
             }
@@ -268,7 +270,7 @@ fn a_place_swapped_for_a_link_once_the_wall_is_planned_shows_nothing_of_where_it
     tries.current_dir(&lane).args(["-c", WRITES, "sh"]).args([&lane, &theirs, &theirs.join("file")]);
     let ran = ready(&walls, &shop, &lane, tries, commit, false).unwrap().git.output().unwrap();
     assert_eq!(String::from_utf8_lossy(&ran.stdout), "ran\n", "{}", String::from_utf8_lossy(&ran.stderr));
-    assert!(lane.join("made").exists() && hosting::written::never_asked(&ran).is_none());
+    assert!(lane.join("made").exists() && never_asked(&walls, &shop, &ran).is_none());
     assert_eq!(stands(&theirs), stood);
 }
 

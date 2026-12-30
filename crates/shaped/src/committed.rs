@@ -7,7 +7,6 @@
 //! or the folder is no repository, nothing is committed, which is no fault.
 
 use std::path::Path;
-use std::process::Stdio;
 
 use hosting::Walls;
 use kernel::git::filtered;
@@ -55,8 +54,12 @@ fn ran(walls: &Walls, dir: &Path, args: &[&str]) -> bool {
     git.args(args);
     let signs = kernel::git::makes_commits(args) && signs(dir);
     let Ok(mut ready) = hosting::written::ready(walls, dir, dir, git, args, signs) else { return false };
-    let quiet = ready.git.stdout(Stdio::null()).stderr(Stdio::null());
-    quiet.status().is_ok_and(|status| status.success())
+    let Ok(said) = ready.git.output() else { return false };
+    if ready.held {
+        // Where the system holds no such wall any more that is found out here too, and the next is asked without.
+        let _ = hosting::written::never_asked(walls, dir, &said);
+    }
+    said.status.success()
 }
 
 /// The filters git is to be told have to do their work; nothing where that cannot be told.

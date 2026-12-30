@@ -464,7 +464,7 @@ impl Place {
             Ok(answered) => answered,
             Err(err) => return Ok(unasked(format!("git could not be started: {err}"))),
         };
-        if let Some(why) = held.then(|| hosting::written::never_asked(&answered)).flatten() {
+        if held && let Some(why) = self.never_asked(&answered).await {
             return Ok(unasked(why));
         }
         let kept = |stream: char, bytes: &[u8]| {

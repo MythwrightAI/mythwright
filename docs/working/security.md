@@ -1489,6 +1489,25 @@ session. So whoever could have a command run could be the owner.
     where one of them cannot be made so. It is tried as the daemon starts, by
     trying and by no version (`hosting::written::can`). `mw status` says when the
     daemon's git has no wall, and why, and so does a step's log.
+  - **It is tried again where a git was refused its wall**
+    (`hosting::written::never_asked`, card 1954): a disk mounted since the start
+    can be one that cannot be shown so. This trial gives nothing of the
+    repository to be changed.
+    - It holds: something in the repository was in the way. Where that is a link
+      which is still there, the step names it and what has to be in its place.
+      Otherwise the step says to ask again.
+    - The holder says that a mount cannot be shown only to read: that is kept,
+      and `mw status` says it with the mount. The git that met it fails once and
+      says why. What is asked after it has the look alone, until the factory is
+      started again without that mount.
+    - It fails for anything else: nothing is kept, and git is not asked. **A
+      program at work must not be able to take git's wall away.** It could use up
+      what the system allows, or move the folder a mount is in just then. So only
+      a refusal that is the system's own counts, by its words, and none for a
+      mount in the project or its repository. The step says to ask again, and to
+      start the factory again where that does not help.
+    - No real mount was played (29 December 2026): a holder that refuses stood in.
+      Where a holder says it in words not known here, nothing is kept.
   - **With the look alone, what still runs at that moment is a limit.** It can put
     a link back between the look and git, and have git write in a file outside.
     - A card's own agent cannot once its turn is over: its program is ended

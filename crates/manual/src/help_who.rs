@@ -254,7 +254,11 @@ a wall of another kind: it reads the whole device and may change only the
 repository. A system may hold an agent's wall and not that one, which `{cli}
 status` then says, with why. Git then only looks for links in the repository
 before it writes, as it always does where it speaks to a remote or signs a
-commit. A program at work there just then, that may write in the repository,
+commit. That wall is tried as the factory starts, and again where git was
+refused it: a disk mounted meanwhile can be one that cannot be shown only to
+read. The commit that meets it fails once and names the disk, and git goes on
+without that wall. Unmount the disk and start the factory again to have it
+back. A program at work there just then, that may write in the repository,
 could have it write in a file outside: give `git: write` in the project's own
 folder only to an agent you would trust with that.
 

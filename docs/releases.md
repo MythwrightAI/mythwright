@@ -165,6 +165,10 @@ next release's notes when that is made.
     commit that you have signed, one made by a merge too, are only looked at just
     before. So is everything on a system that cannot hold git's wall, which may
     still hold an agent's: `mw status` now says so, and why.
+  - **A disk mounted while the factory runs can take that wall away**, with a
+    newer bubblewrap (0.12.0 on). The commit or merge that meets it fails once
+    and names the disk. Ask again, and it goes on with that look alone. To have
+    the wall back, unmount the disk and start the factory again.
   - There, an agent that may write in the project's own folder, or a command of
     the project, could still do it if it runs just then. Let none of a project you
     do not trust run meanwhile.
