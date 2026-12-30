@@ -107,9 +107,13 @@ fn mount_in(why: &str) -> Option<(PathBuf, &str)> {
 /// have changed. No other word is taken for that: what is not there, or is no
 /// mount, may have been moved just then by a program that may change the folder
 /// around it, and what is used up may have been by one too.
-const THE_SYSTEMS: [&str; 6] = [
+///
+/// Nor is `Permission denied`: a program at work can close a folder of its own
+/// around a mount (`chmod 000`). bubblewrap 0.11.1 made the wall all the same;
+/// 0.12 and later were not tried. Where it is said, a commit that stops with a
+/// reason is better than git without its wall.
+const THE_SYSTEMS: [&str; 5] = [
     "Operation not permitted",
-    "Permission denied",
     "Transport endpoint is not connected",
     "Stale file handle",
     "Input/output error",

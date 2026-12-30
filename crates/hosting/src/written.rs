@@ -169,7 +169,8 @@ fn tries(walls: &Walls) -> Result<(), String> {
         lays.push((May::Change, folder.to_path_buf()));
         lays.push((May::Read, own.clone()));
     }
-    let mut trial = behind(walls, lays, &git::asking_version())?;
+    // Not in the folder the daemon was started in, which may be anybody's to change.
+    let mut trial = behind(walls, lays, git::asking_version().current_dir("/"))?;
     let ran = trial.output().map_err(|err| format!("it could not be started: {err}"))?;
     if ran.status.success() {
         return Ok(());
