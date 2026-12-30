@@ -707,6 +707,10 @@ gives nothing in a project not opened.
   did something there or that somebody who is shown it put there
   (`studio::done::there`). The box of an agent from outside asks the same
   (`talk::commented`, `Comment::writer` and `there`).
+- **That is read from a history that has caught up** (`Agents::lines_of`, by
+  `Studio::record_history`): its keeper writes a line a moment after the event.
+  Read sooner, an agent given a card just before it was named there was a name
+  nobody has, and nobody was told (card 1948). Tests: `lateheard.rs` in `agents`.
 - **A name in a history is not the agent's doing**, unless the journal's actor
   is the agent and no step said it. A step's `decided`, a question it asks in
   an agent's name, and a round said to be worked (`card.worked`, which anybody

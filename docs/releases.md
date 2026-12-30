@@ -316,6 +316,10 @@ next release's notes when that is made.
     card, that agent no longer answers the fleet's worker there, and a person
     has to. Narrow the agent to its project (`mw agent narrow <name>`), or have
     somebody who opens as much set the fleet up.
+- An agent named with `@` in the first moments of a new factory is asked. Up to
+  now what was said just as the agents were started could be heard by nobody.
+- Where a card cannot be told why an agent named on it was not asked, that is
+  said with the reason in Agent requests. Up to now nobody was told.
 - **Security.** What a pipeline's older rounds wrote is told to the same people
   as when they were new: those who read the table and may hear what set the
   round off. Up to now, a round packed into the archive could be told to

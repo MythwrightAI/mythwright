@@ -107,7 +107,8 @@ impl Agents {
         };
         let spoke = read["replies"].as_array().into_iter().flatten().filter_map(|reply| reply["by"].as_str());
         let spoke: Vec<&str> = spoke.collect();
-        let unshown = self.unshown_on(&id, &slots, (&named, &writer), &spoke).await;
+        let history = Default::default();
+        let unshown = self.unshown_on((&id, &history), &slots, (&named, &writer), &spoke).await;
         slots.retain(|slot| !unshown.contains(&slot.name));
         let mut targets: Vec<&Slot> =
             slots.iter().filter(up).filter(|slot| named.contains(&slot.name)).collect();

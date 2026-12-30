@@ -909,11 +909,26 @@ impl Agents {
     }
 
     /// Starts listening for channel messages, and picks up any turns left
-    /// unfinished by the last conductor.
+    /// unfinished by the last conductor. Whatever is said once this has
+    /// returned is heard, however late the listener itself begins.
     pub fn start(&self) {
         let agents = self.clone();
+        // Taken here and not by the listener: where no place is kept yet, what was said before it came to look was
+        // heard by nobody (card 1948).
+        let now = self.inner.journal.now();
         self.spawn(async move {
             let journal = agents.inner.journal.clone();
+            // Where to listen from is written down before anything else is done, so that messages posted while the
+            // conductor is down are still answered however early the last one stopped. A place in each journal: what
+            // is said in a project's channel is that project's, and kept where its events are. A number alone, which
+            // a program from before kept, is a place in the factory's own.
+            let cursor = match journal.kv_get("agents", "cursor").await {
+                Ok(Some(cursor)) => journal::Places::from_kept(&cursor).unwrap_or_default(),
+                _ => {
+                    let _ = journal.kv_set("agents", "cursor", &now.kept()).await;
+                    now
+                }
+            };
             // How this daemon was started may be what an agent's place in a kept channel rested on: its walls, its
             // environment.
             agents.settle_kept().await;
@@ -944,18 +959,6 @@ impl Agents {
             for slot in leaving {
                 agents.gone_if_done(&slot).await;
             }
-            // Where to listen from is written down before listening starts, so that messages posted while the
-            // conductor is down are still answered however early the last one stopped. A place in each journal: what
-            // is said in a project's channel is that project's, and kept where its events are. A number alone, which
-            // a program from before kept, is a place in the factory's own.
-            let cursor = match journal.kv_get("agents", "cursor").await {
-                Ok(Some(cursor)) => journal::Places::from_kept(&cursor).unwrap_or_default(),
-                _ => {
-                    let now = journal.now();
-                    let _ = journal.kv_set("agents", "cursor", &now.kept()).await;
-                    now
-                }
-            };
             // And what is said in a topic, which asks an agent it names (`crate::topical`).
             // And that a project's root agent has gone, which its channel is told of (`crate::vacated`).
             let topics = "channel.message,record.commented,agent.root.ended";

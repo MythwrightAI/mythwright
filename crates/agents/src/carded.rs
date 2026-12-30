@@ -319,6 +319,7 @@ impl Agents {
         }
         let reply_to = format!("{id}#{}", event.seq);
         let mut prompt: Option<Map<String, Value>> = None;
+        let began = self.inner.journal.now_ms();
         for name in &came.asked {
             // Heard a second time (after a restart), it starts no second turn.
             if self.has_turn_for(name, &reply_to).await {
@@ -332,14 +333,15 @@ impl Agents {
                 continue;
             }
             let agent = self.holding_now(slot).await;
-            if let Some(why) = self.not_asked(&card.project, (slot, &agent), &asker).await {
+            if let Some(mut why) = self.not_asked(&card.project, (slot, &agent), &asker).await {
                 let note = format!("{name} was not asked: {why}");
                 // Once on a card for the same asker and the same reason, however often they write there.
                 let once = format!("{}: {note}", asker.actor());
                 let records = &self.inner.studio.records;
                 if !matches!(records.once_at(&id, &once).await, Ok(Some(_))) {
                     let saying = Saying { parent: Some(under), once: Some(&once), ..Saying::plain(&note) };
-                    let _ = records.say_on(&id, saying, &Principal::system(), None).await;
+                    let noted = records.say_on(&id, saying, &Principal::system(), None).await;
+                    why = self.why_said(name, began, &why, noted);
                 }
                 self.say_not_asked(&saying, slot, &why).await;
                 continue;
@@ -360,7 +362,8 @@ impl Agents {
                 Ok(words) => words,
                 Err(why) => {
                     let note = format!("{name} was not asked: {why}");
-                    let _ = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
+                    let noted = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
+                    let why = self.why_said(name, began, &why, noted);
                     self.say_not_asked(&saying, slot, &why).await;
                     continue;
                 }
@@ -386,8 +389,9 @@ impl Agents {
             };
             if let Err(refused) = self.enqueue_named(request, &saying).await {
                 let note = format!("{name} was not asked: {}", refused.message);
-                let _ = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
-                self.say_not_asked(&saying, slot, &refused.message).await;
+                let noted = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
+                let why = self.why_said(name, began, &refused.message, noted);
+                self.say_not_asked(&saying, slot, &why).await;
             }
         }
     }
@@ -399,9 +403,21 @@ impl Agents {
         let itself = said.iter().filter(|one| !one.through);
         let speakers: Vec<String> = itself.map(|one| one.by.clone()).collect();
         let speakers: Vec<&str> = speakers.iter().map(String::as_str).collect();
+        // Read once for them all, where one of them needs it.
+        let history = Default::default();
         for one in said {
-            one.unshown = self.unshown_on(card, slots, (&one.names(), &one.writer), &speakers).await;
+            let (names, writer) = (one.names(), one.writer.as_str());
+            one.unshown = self.unshown_on((card, &history), slots, (&names, writer), &speakers).await;
         }
+    }
+
+    /// Why `slot` was not asked, as `agent.named` says it: `why`, and where the note of it could not be `said` on the
+    /// card, that too, since nobody reads it there (card 1948). Counted as an answer that could not be said is.
+    fn why_said<T>(&self, slot: &str, began: i64, why: &str, said: kernel::Result<T>) -> String {
+        let Err(unsaid) = said else { return why.to_string() };
+        self.counted(slot, began, false);
+        let (why, unsaid) = (why.trim_end_matches('.'), unsaid.message.trim_end_matches('.').to_string());
+        format!("{why}. The card does not say so, since that could not be written on it: {unsaid}")
     }
 
     /// Whoever an actor is now, where it is anybody.
