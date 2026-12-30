@@ -1457,6 +1457,7 @@ session. So whoever could have a command run could be the owner.
   (card 1973). An agent on `git: commit` writes its worktree's `HEAD`, and the
   folder of the branch that named was shown to the next turn to change. With `..`
   in the name, or a link among the branches, that was any folder of the person's.
+  With `ref: refs/heads/main` it was every branch, the project's own among them.
   - The branch's name comes from the factory: from `.git/lanes/<item>`, else from
     the settings, else `lane/<item>`. No program behind a wall may write any of the
     three, but one that works with no wall may.
@@ -1469,6 +1470,9 @@ session. So whoever could have a command run could be the owner.
   - **A branch with no folder in its name is a limit.** A template may call one
     `card-12`. Its folder is `refs/heads`, so its agent can move every branch of the
     project. Have a template name a folder: `card/12`.
+  - **Other cards' branches are a limit too.** The folder shown is `refs/heads/lane`,
+    where every card's branch is. An agent on `commit` can move those, and a review
+    by agents doesn't name the commit it looked at. mythwright-1978 has it.
   - Something else put in a place between the look and the wall has the wall not
     made. The factory's own git that only reads has no wall and goes by the path:
     a link put in the place of a worktree's `.git` after the look is still

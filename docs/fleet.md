@@ -112,7 +112,8 @@ What some of those cells mean in full:
   that key says what it may do there.
 - **`git`.** `off`: the repository is not there. `read`: it reads it, and
   what it changes is committed for it. `commit`: it commits its own work,
-  in a card's worktree, on the card's branch and not the project's.
+  in a card's worktree, on the card's branch and not the project's; it can
+  move other cards' branches too, which are in the same folder.
   `write`: everything. Its settings and hooks are never the agent's to change.
 
 A role with a count, and one agent with a program and a model of its own,

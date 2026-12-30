@@ -230,6 +230,10 @@ next release's notes when that is made.
     in a card's worktree. An agent on `git: write` could put one there.
   - The factory now says which branch a card is on, and not the worktree. An agent
     can also finish a rebase that it began in an earlier turn.
+  - **What stays open on `git: commit`:** all cards' branches are in one folder, so
+    such an agent can still move another card's. An agent on `git: read` moves none.
+    Pass a card with `--seen <commit>`, and only the commit you looked at goes in. A
+    review by agents names no commit yet.
   - **If you keep `.git/objects` behind a link, agents on `git: commit` no longer
     commit in that project's worktrees.** They read the repository, and their
     brief says why. Mount the folder there instead (`mount --bind`).
