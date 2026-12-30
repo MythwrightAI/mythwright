@@ -63,6 +63,27 @@ next release's notes when that is made.
     can write your own settings. So can one that may change the folder they are
     in, where the file is not there yet, and it is then handed what it wrote:
     make the file first.
+- **Security: a command you name with no folder is the program you have, and not
+  one the agent put there.** An agent on `edit` that may run `rg` could put a
+  program of that name in a folder of the `PATH` that it can write in. Now the
+  factory looks once, as the turn begins, and `mw measure` starts that file or
+  nothing (`mw help commands`).
+  - Behind a wall the file is held, and the agent's own shell finds the same one.
+  - **A tool an agent installed in its own home is no longer found by its bare
+    name.** Its `PATH` behind a wall has only folders that it can put nothing
+    in. Name the tool with its path: `--command /home/you/.local/bin/tool`.
+  - **A program that is a link to a folder the agent is not shown** does not run,
+    as before, and now says why. List that folder with `--reads`. Where the link
+    leads into a folder the agent may change, as `~/.local/bin/tool` to a
+    project's build, it no longer runs by its bare name for an agent on `read`
+    or `edit`.
+  - A program that is installed again in the middle of a turn goes with the next
+    turn.
+  - An agent on `full` keeps its `PATH`, and so does one with no wall.
+  - **What stays open.** An agent with no wall can write the program itself. What
+    a named program starts, it finds by its own rules. An agent may set a `PATH`
+    for a command it has its own program run, and what that program's rules make
+    of it is not known. A whole path is the surest name.
 
 - **Security.** A live page, a project's site and the code of a project's
   document are handed only to those who open the project. Anybody else, an

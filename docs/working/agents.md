@@ -896,6 +896,29 @@ origin (`Origin::built_there`). On `edit` only a command the slot names can star
 one, as `cargo test` does here with a daemon of its own. The turn's own
 CLI is told by the file it is, so a link to it stays held.
 
+A command named with no folder is settled once, by the daemon, as the turn
+begins (`crates/agents/src/bare.rs`, called by `turn_client`). `Origin::bare`
+keeps the `PATH`, and for each name the path it was found at with that file's
+device and number. `measure` starts that path, never the file a link leads to:
+`cargo` is a link to a program that goes by the name it is called by.
+
+- Behind a wall the `PATH` is made first (`Shown::path_held`): the folders alone
+  that are shown to be read, each held and said by where it is shown.
+  `Behind::finds` keeps the whole one, by which the agent's own program is found.
+- Each program is then held (`Shown::hold_named`, in `wall/asitis.rs`). To hold a
+  place is to hold every folder on the way to it, in the agent's home and at the
+  wall's own top. The top is a folder of the holder's that the program may write
+  in: with `/home` renamed there, another could be made in its place.
+- A link that leads to what is not shown has an empty file laid where it leads,
+  since the agent could make one there. The next folder of the `PATH` is looked
+  in then, as a shell would.
+- No start is refused by any of it. A name whose program cannot be held is kept
+  with the reason, and is left out of the commands its own program may run.
+- One begun by a daemon from before has no `bare`, and goes as it did.
+- Played by the CLI suite's `allowedrun/barely.rs`, the agents suite's `bare.rs`
+  and the hosting suite's `heldinown.rs`. The guide says what stays open
+  (`mw help commands`).
+
 With walls off the supplied CLI runs from a slot-specific directory. On Linux
 it also checks ancestor processes for the original directory when PATH changes.
 An unwalled program has the owner’s filesystem access. Only the wall protects

@@ -92,6 +92,49 @@ pub fn found(name: &str, path: Option<&OsStr>, pathext: Option<&str>) -> Option<
     file(name, &folders, &endings(pathext))
 }
 
+/// Each file that `name`, a program said with no folder, comes to along
+/// `folders`, in their order: the first is what a shell starts. `at` says what
+/// is started of a place, where that is anything ([`runs_at`]).
+///
+/// A folder that is not written from the top is passed over, and one that is
+/// nothing with it: what is there is another thing in every folder that a
+/// command is run in.
+pub fn along(name: &str, folders: &[PathBuf], at: &dyn Fn(&Path) -> Option<PathBuf>) -> Vec<PathBuf> {
+    if name.is_empty() || Path::new(name).components().count() > 1 {
+        return Vec::new();
+    }
+    folders.iter().filter(|folder| folder.is_absolute()).filter_map(|folder| at(&folder.join(name))).collect()
+}
+
+/// The file that is started of `place`, a program's name in a folder: that very
+/// one, where it is a file that somebody may run.
+#[cfg(unix)]
+pub fn runs_at(place: &Path) -> Option<PathBuf> {
+    use std::os::unix::fs::PermissionsExt;
+    let is = place.metadata().ok()?;
+    (is.is_file() && is.permissions().mode() & 0o111 != 0).then(|| place.to_path_buf())
+}
+
+/// The same where a program's name has an ending.
+#[cfg(not(unix))]
+pub fn runs_at(place: &Path) -> Option<PathBuf> {
+    file(place.to_str()?, &[], &endings(std::env::var("PATHEXT").ok().as_deref()))
+}
+
+/// Which file is at `path`, links followed, by more than its name: the device it
+/// is on and its number there. Nothing where there is none.
+#[cfg(unix)]
+pub fn which_file(path: &Path) -> Option<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    path.metadata().ok().map(|is| (is.dev(), is.ino()))
+}
+
+/// The same where the system says no such number: one there is as any other.
+#[cfg(not(unix))]
+pub fn which_file(path: &Path) -> Option<(u64, u64)> {
+    path.is_file().then_some((0, 0))
+}
+
 /// What to start for the program `name`: on Windows the file it comes to
 /// along `path` (the path the program is to be started with; this
 /// process's own where that says none), and the name itself where no

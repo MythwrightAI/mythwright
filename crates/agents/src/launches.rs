@@ -5,6 +5,7 @@
 //! ([`Origin::built_there`]): only a command the slot names starts one.
 //! An agent on `full` has no origin, and the client everybody has.
 
+use crate::bare::Bare;
 use crate::{Agents, Slot};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -28,6 +29,10 @@ pub struct Origin {
     /// no project. One begun by a daemon from before does not say.
     #[serde(default)]
     home: Option<PathBuf>,
+    /// What the bare names of its commands are. One begun by a daemon from
+    /// before does not say, and its commands go as they are written.
+    #[serde(default)]
+    pub bare: Option<Bare>,
 }
 
 impl Origin {
@@ -90,22 +95,38 @@ impl Agents {
         self.extension(&slot.adapter).is_some_and(|package| package.commands().held)
     }
 
+    /// The CLI for one turn of `slot`, and the commands its program may run
+    /// unasked: all that the slot names, but for one whose program somebody
+    /// could put another in the place of ([`Bare::can_run`]).
     pub(crate) fn turn_client(
         &self,
         slot: &Slot,
         workdir: &Path,
         env: &mut BTreeMap<String, String>,
-        behind: Option<&mut crate::walled::Behind>,
-    ) -> std::io::Result<PathBuf> {
+        mut behind: Option<&mut crate::walled::Behind>,
+    ) -> std::io::Result<(PathBuf, Vec<String>)> {
         let client = self.client();
         // On `full` it may start anything, a stopped factory too, which could answer nobody that asks first.
         if slot.permission_mode == "full" || !self.holds_commands(slot) {
-            return Ok(client);
+            return Ok((client, slot.commands.clone()));
         }
         let token = self.token_path(&slot.name);
         let dir = self.inner.config.home.join(".turns").join(&slot.name).join(BIN);
         fs::create_dir_all(&dir)?;
         let source = self.inner.config.program.as_ref().unwrap_or(&client);
+        let given = match behind {
+            Some(_) => client.clone(),
+            None => stands_alone(&dir, source, &client)?,
+        };
+        if behind.is_none() {
+            #[cfg(target_os = "linux")]
+            env.insert(brand::env_var("TURN_BIN"), dir.to_string_lossy().into_owned());
+            let separator = if cfg!(windows) { ';' } else { ':' };
+            let path = env.entry("PATH".into()).or_default();
+            *path = format!("{}{separator}{path}", dir.display());
+        }
+        let bare = bare_names(slot, env, behind.as_deref_mut());
+        let commands = slot.commands.iter().filter(|command| bare.can_run(command)).cloned().collect();
         // Each is said by where it is: that is where a wall shows it, and a link on the way to it is not there.
         let whole = |path: &Path| kernel::whole::whole(path).unwrap_or_else(|_| path.to_path_buf());
         let origin = Origin {
@@ -122,33 +143,56 @@ impl Agents {
             program: whole(source),
             work: whole(workdir),
             home: slot.project.is_none().then(|| whole(workdir).join("home")),
+            bare: Some(bare),
         };
         let file = dir.join("origin");
         fs::write(dir.join("next"), serde_json::to_vec(&origin)?)?;
         fs::rename(dir.join("next"), &file)?;
         if let Some(wall) = behind {
             wall.shown.read_at(&file, Path::new(MARK));
-            return Ok(client);
         }
-        // A symlink would resolve back to the person's executable.
-        let target = dir.join(client.file_name().unwrap());
-        let staging = dir.join("new");
-        if staging.try_exists()? {
-            fs::remove_file(&staging)?;
-        }
-        if fs::hard_link(source, &staging).is_err() {
-            fs::copy(source, &staging)?;
-        }
-        fs::rename(&staging, &target)?;
-        // rename leaves both names when they already name the same inode.
-        let _ = fs::remove_file(staging);
-        #[cfg(target_os = "linux")]
-        env.insert(brand::env_var("TURN_BIN"), dir.to_string_lossy().into_owned());
-        let separator = if cfg!(windows) { ';' } else { ':' };
-        let path = env.entry("PATH".into()).or_default();
-        *path = format!("{}{separator}{path}", dir.display());
-        Ok(target)
+        Ok((given, commands))
     }
+}
+
+/// The CLI in a directory of its own, `dir`, for a turn with no wall.
+fn stands_alone(dir: &Path, source: &Path, client: &Path) -> std::io::Result<PathBuf> {
+    // A symlink would resolve back to the person's executable.
+    let target = dir.join(client.file_name().unwrap());
+    let staging = dir.join("new");
+    if staging.try_exists()? {
+        fs::remove_file(&staging)?;
+    }
+    if fs::hard_link(source, &staging).is_err() {
+        fs::copy(source, &staging)?;
+    }
+    fs::rename(&staging, &target)?;
+    // rename leaves both names when they already name the same inode.
+    let _ = fs::remove_file(staging);
+    Ok(target)
+}
+
+/// What the bare names of `slot`'s commands are, along the `PATH` in `env`.
+/// Behind a wall that is made one of the folders alone in which the agent can
+/// put nothing, and each program found is held there.
+fn bare_names(
+    slot: &Slot,
+    env: &mut BTreeMap<String, String>,
+    behind: Option<&mut crate::walled::Behind>,
+) -> Bare {
+    let path = env.entry("PATH".into()).or_default();
+    let named = extensions::commands::handed(&slot.permission_mode, &slot.commands);
+    let Some(behind) = behind else {
+        let relative = std::env::split_paths(path).filter(|folder| !folder.is_absolute()).collect();
+        return Bare::found(named, path.clone(), relative, &mut |_| Ok(()));
+    };
+    behind.finds = Some(path.clone());
+    let told = behind.shown.path_held(path);
+    // A folder that no `PATH` can say was left out, so this joins them. Were it not to, or were none left, it is
+    // the system's: with an empty `PATH` a program is looked for where it is run.
+    let joined = std::env::join_paths(&told.folders).ok().and_then(|path| path.into_string().ok());
+    *path = joined.filter(|path| !path.is_empty()).unwrap_or_else(|| "/usr/bin".into());
+    Bare::found(named, path.clone(), told.left_out, &mut |file| behind.shown.hold_named(file))
 }
 
 /// Whether these are two files, by the files and not by their names: a link

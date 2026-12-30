@@ -401,6 +401,9 @@ pub struct Behind {
     /// is pointed at ([`Needs::folder`]). A program from before showed that
     /// one whole, so what a turn it began keeps is there and not here.
     pub in_place: bool,
+    /// The `PATH` its program itself is found along, where that is not the one
+    /// it is told: folders were left out of that for the sake of what it runs.
+    pub finds: Option<String>,
     /// Why its program is not to be started behind this wall after all, where
     /// something in the way of planning it could not be put right.
     pub cannot: Option<String>,
@@ -418,6 +421,20 @@ type Readying = dyn Fn(&Shown) -> std::result::Result<(), String> + Send + Sync;
 pub struct Readies(pub Arc<Readying>);
 
 impl Behind {
+    /// What `program` is started as behind this wall, told `path`: its name, or
+    /// the file it was found as where another or none has that name along `path`.
+    pub fn starts(&self, program: &str, path: &str) -> OsString {
+        let first = |path: &str| {
+            let folders: Vec<PathBuf> = std::env::split_paths(path).collect();
+            let files = hosting::named::along(program, &folders, &hosting::named::runs_at);
+            files.into_iter().next().map(|file| kernel::whole::whole(&file).unwrap_or(file))
+        };
+        match self.finds.as_deref().and_then(first) {
+            Some(file) if first(path).as_ref() != Some(&file) => file.into(),
+            _ => program.into(),
+        }
+    }
+
     /// What to start in place of the program so that it runs behind this wall,
     /// which shows `shown`: said last, with the home readied and everything
     /// that is shown looked up once more. The sentence says why not.

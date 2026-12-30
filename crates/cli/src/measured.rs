@@ -28,8 +28,13 @@ pub async fn measure(args: &Args) -> ExitCode {
         );
         return ExitCode::from(2);
     };
-    let restricted = match crate::launch::check("measure", Some(&command)).await {
-        Ok(agent) => agent,
+    let checked = crate::launch::check("measure", Some(&command)).await;
+    let checked = checked.and_then(|origin| {
+        let found = crate::launch::found(origin.as_ref(), &command[0])?;
+        Ok((origin.is_some(), found))
+    });
+    let (restricted, found) = match checked {
+        Ok(checked) => checked,
         Err(why) => {
             eprintln!("error: {why}");
             return ExitCode::FAILURE;
@@ -47,7 +52,7 @@ pub async fn measure(args: &Args) -> ExitCode {
     let load = measured::load();
     let (run, at) = (command.clone(), dir.clone());
     let counts = kind == "test";
-    let ran = match tokio::task::spawn_blocking(move || measured::run(&run, &at, counts)).await {
+    let ran = match tokio::task::spawn_blocking(move || measured::run(&run, &found, &at, counts)).await {
         Ok(Ok(ran)) => ran,
         Ok(Err(err)) => {
             eprintln!("error: `{}` could not be started: {err}", command[0]);

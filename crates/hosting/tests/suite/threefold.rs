@@ -506,6 +506,9 @@ const GIVES_NONE: &[&str] = &[
     "starting_in",
     // Of what is given already: that it stays as it is.
     "hold_as_it_is",
+    "path_held",
+    // And where that cannot be, a file that is nothing in its place: as `shut`.
+    "hold_named",
 ];
 
 /// Has `shown` told by the way of that name, of the test's folder `dir`.
@@ -533,6 +536,8 @@ fn told_by(way: &str, shown: &mut Shown, dir: &Path) {
         "offline" => shown.offline(),
         "starting_in" => {}
         "hold_as_it_is" => shown.hold_as_it_is(Path::new("/usr/bin/env")).unwrap(),
+        "path_held" => assert_eq!(shown.path_held("/usr/bin").folders, [Path::new("/usr/bin")]),
+        "hold_named" => assert!(shown.hold_named(&folder.join("file")).unwrap_err().shut),
         other => panic!("{other} is told nowhere here"),
     }
 }
@@ -566,7 +571,8 @@ fn every_folder_that_something_is_laid_in_is_put_together_apart_however_it_is_gi
             let name = line.split("fn ").nth(1).and_then(|rest| rest.split('(').next());
             // What the others are made of.
             said.extend(
-                name.filter(|name| !["give", "share", "say", "lays"].contains(name)).map(str::to_string),
+                name.filter(|name| !["give", "share", "say", "lays", "holds"].contains(name))
+                    .map(str::to_string),
             );
         }
         if text.contains("pub fn offline(&mut self)") {

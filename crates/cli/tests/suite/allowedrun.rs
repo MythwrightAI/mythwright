@@ -5,6 +5,9 @@
 
 use crate::Rig;
 
+#[cfg(target_os = "linux")]
+mod barely;
+
 /// A package written here, for a product there is not, whose program can be
 /// held to a list: its `args` read `turn.commands`.
 fn holder(rig: &Rig) -> String {

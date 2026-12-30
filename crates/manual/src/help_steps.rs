@@ -85,6 +85,29 @@ on the card for any command the slot refuses. The commands of `{cli}` that
 start a server or write files here without asking the factory
 (`{cli} site`, `{cli} store`, `{cli} docs` and the like) take `full`.
 
+A command named with no folder (`rg`, `cargo test`) is the program that was
+first on the `PATH` as the turn began. `{cli} measure` starts that file, with
+that `PATH`, or it starts nothing and says why. Where it was installed again
+meanwhile, it goes with the next turn. A whole path is the surest name.
+
+Behind a wall the agent can put no other program in its place. Its `PATH`
+there has only folders that it can put nothing in. A folder is left out where
+it is not written from the top, is not on this machine, is not shown to the
+agent, or is the agent's to change. So a tool the agent installed in its own
+home, in `~/.local/bin` say, is not found by its bare name: `{cli} measure`
+says so, and the agent's own shell says `not found`. Name it with its path.
+
+A program in a folder of the `PATH` may be a link to a place the agent is not
+shown, as `npm` often is. It does not run then. Let the agent read the folder
+it leads to (`--reads`). Where it leads to a file the agent may change, name
+that file with its path if you mean it.
+
+Some of this stays open. With no wall an agent may write what you may, the
+program itself too. What a named program starts itself, it finds by its own
+rules. An agent may also set a `PATH`, or another variable, for a command it
+has its own program run, or in the files its shell reads as it starts. Whether
+that program then still lets a named command pass is not known.
+
 A few more write what they answer to a file or a folder here, where they are
 told one: `{cli} attachment --out`, `{cli} page preview --out`,
 `{cli} telemetry captured --out`, and `{cli} design versions --out` with
