@@ -73,7 +73,10 @@ next release's notes when that is made.
     name.** Its `PATH` behind a wall has only folders that it can put nothing
     in. Name the tool with its path: `--command /home/you/.local/bin/tool`.
   - **A program that is a link to a folder the agent is not shown** does not run,
-    as before, and now says why. List that folder with `--reads`.
+    as before, and now says why. List that folder with `--reads`. Where the link
+    leads into a folder the agent may change, as `~/.local/bin/tool` to a
+    project's build, it no longer runs by its bare name for an agent on `read`
+    or `edit`.
   - A program that is installed again in the middle of a turn goes with the next
     turn.
   - An agent on `full` keeps its `PATH`, and so does one with no wall.

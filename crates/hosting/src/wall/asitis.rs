@@ -133,13 +133,18 @@ impl Shown {
     /// them on this device, and can put nothing: each held, and said by where it
     /// is shown, since a link on the way to it is not there. Every other is left
     /// out: one that is not written from the top, that is not there, that this
-    /// wall does not show or shows to be changed. To be asked once everything is
-    /// given.
+    /// wall does not show or shows to be changed, or that no path can say where
+    /// it is shown. To be asked once everything is given.
     pub fn path_held(&mut self, path: &str) -> PathHeld {
         let mut told = PathHeld::default();
         for folder in std::env::split_paths(path) {
             let there = real(&folder);
-            let held = match folder.is_absolute() && there.is_dir() {
+            // `/bin` is a link the system has, and the wall shows it.
+            let systems = SYSTEM.iter().any(|system| folder.starts_with(system));
+            let as_written = there == folder
+                || (systems && links_to(&folder).is_ok_and(|(_, somebodys)| somebodys.is_empty()));
+            let said = if as_written { &folder } else { &there };
+            let held = match folder.is_absolute() && there.is_dir() && can_be_said(said) {
                 true => self.as_it_is(&there).ok(),
                 false => None,
             };
@@ -148,11 +153,7 @@ impl Shown {
                 continue;
             };
             self.holds(held);
-            // `/bin` is a link the system has, and the wall shows it.
-            let systems = SYSTEM.iter().any(|system| folder.starts_with(system));
-            let as_written = there == folder
-                || (systems && links_to(&folder).is_ok_and(|(_, somebodys)| somebodys.is_empty()));
-            told.folders.push(if as_written { folder } else { there });
+            told.folders.push(said.clone());
         }
         told
     }
@@ -216,6 +217,14 @@ impl Shown {
         let around = at.ancestors().skip(1).filter(|folder| folder.parent().is_some());
         around.filter(|at| !given(at) && !systems(at) && !made(at)).map(Path::to_path_buf).collect()
     }
+}
+
+/// Whether `folder` can be one of a path of folders, and is that folder there:
+/// not where its name holds the sign that stands between two (`:`), which would
+/// part it or spoil the whole path, nor where it is no text, which a path is
+/// handed on as.
+fn can_be_said(folder: &Path) -> bool {
+    std::env::join_paths([folder]).is_ok_and(|path| path.to_str().is_some())
 }
 
 /// Whether a file can be laid at `place`, seen in `within`, a home that is `own`

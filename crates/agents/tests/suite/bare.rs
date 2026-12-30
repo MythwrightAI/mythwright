@@ -77,6 +77,23 @@ fn a_name_is_started_only_while_the_file_at_its_path_is_the_one_that_was_there_a
     }
 }
 
+/// With an empty `PATH` a shell looks where it is run, which is where the agent works.
+#[tokio::test]
+async fn a_link_on_the_path_to_a_folder_that_no_path_can_say_leaves_a_held_turn_the_rest_of_it() {
+    let Some(walled) = crate::ceiling::held().await else { return };
+    // The factory's own folder is the first on every turn's.
+    let bin = walled.rig.dir.join("bin");
+    let odd = walled.rig.dir.join("a:b");
+    std::fs::create_dir_all(&bin).unwrap();
+    std::fs::rename(&bin, &odd).unwrap();
+    std::os::unix::fs::symlink(&odd, &bin).unwrap();
+    let turn = walled.does("builder", "echo \"on $PATH\"", None).await;
+    assert_eq!(turn.status, "done", "{:?}", turn.error);
+    let path = turn.reply.lines().find_map(|line| line.trim().strip_prefix("on ")).unwrap_or_default();
+    let folders: Vec<&str> = path.split(':').collect();
+    assert!(folders.contains(&"/usr/bin") && folders.iter().all(|one| one.starts_with('/')), "{turn:?}");
+}
+
 #[test]
 fn each_name_is_the_first_program_along_the_path_that_is_held_and_no_turn_is_stopped_by_one() {
     let top = programs(&["one/tool", "two/tool", "two/hung", "one/hung", "one/led", "two/led", "one/mine"]);

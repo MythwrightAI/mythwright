@@ -19,7 +19,7 @@ use crate::walls::Walled;
 const SHOWN: &str = "/.factory-turn";
 
 /// `builder` on `edit`, on a program that is handed its slot's commands.
-async fn held() -> Option<Walled> {
+pub(crate) async fn held() -> Option<Walled> {
     let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");

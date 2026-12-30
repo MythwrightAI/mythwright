@@ -213,6 +213,28 @@ fn a_program_is_told_the_folders_of_a_path_that_it_can_put_nothing_in_each_by_wh
     std::fs::remove_dir_all(&tools.dir).unwrap();
 }
 
+/// A folder is said by where a link to it leads, and that may be what no path of folders can say: one with the sign in
+/// its name that stands between two, or one that is no text.
+#[test]
+fn a_link_to_a_folder_that_no_path_can_say_costs_that_folder_and_no_other() {
+    use std::os::unix::ffi::OsStrExt;
+    let tools = Tools::new("path-odd");
+    let of = |name: &str| tools.dir.join(name);
+    let no_text = tools.dir.join(std::ffi::OsStr::from_bytes(b"odd\xff"));
+    for (folder, link) in [(of("a:b"), of("parted")), (no_text, of("unsaid"))] {
+        program(&folder.join("tool"), "#!/bin/sh\n");
+        symlink(&folder, &link).unwrap();
+        let mut shown = tools.shown();
+        shown.read(&folder);
+        let asked = [of("home/deep/bin"), link.clone(), of("far/deep/bin"), "/usr/bin".into()];
+        let told = shown.path_held(std::env::join_paths(&asked).unwrap().to_str().unwrap());
+        assert_eq!(told.left_out, [link]);
+        assert_eq!(told.folders, [of("home/deep/bin"), of("far/deep/bin"), "/usr/bin".into()]);
+        assert!(std::env::join_paths(&told.folders).unwrap().to_str().is_some());
+    }
+    std::fs::remove_dir_all(&tools.dir).unwrap();
+}
+
 #[test]
 fn a_program_can_put_none_of_its_own_under_a_name_that_is_looked_for_along_the_path_it_is_told() {
     let Some(walls) = held() else { return };

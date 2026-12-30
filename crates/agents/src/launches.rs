@@ -187,13 +187,11 @@ fn bare_names(
         return Bare::found(named, path.clone(), relative, &mut |_| Ok(()));
     };
     behind.finds = Some(path.clone());
-    let mut told = behind.shown.path_held(path);
-    if told.folders.is_empty() {
-        // With no folder on it at all a program is looked for where it is run.
-        told.folders.push("/usr/bin".into());
-    }
-    // Each came out of such a list, and holds no separator.
-    *path = std::env::join_paths(&told.folders).unwrap_or_default().to_string_lossy().into_owned();
+    let told = behind.shown.path_held(path);
+    // A folder that no `PATH` can say was left out, so this joins them. Were it not to, or were none left, it is
+    // the system's: with an empty `PATH` a program is looked for where it is run.
+    let joined = std::env::join_paths(&told.folders).ok().and_then(|path| path.into_string().ok());
+    *path = joined.filter(|path| !path.is_empty()).unwrap_or_else(|| "/usr/bin".into());
     Bare::found(named, path.clone(), told.left_out, &mut |file| behind.shown.hold_named(file))
 }
 
