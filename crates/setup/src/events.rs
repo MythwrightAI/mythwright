@@ -31,6 +31,16 @@ pub fn events() -> Vec<EventSpec> {
         .field("file", String, "the project's file")
         .field("says", String, "the sentence said where the project reports"),
         EventSpec::new(
+            "project.fleet_left",
+            "A fleet an upgrade left on older stages was not arranged again: whoever holds it lacks what that takes, and it goes on as it was, or its arranging failed. Said at each start it is so; its channel is told once for each reason.",
+        )
+        .field("project", String, "the project")
+        .field("fleet", String, "the fleet, by its instance's id: what somebody applies again to arrange it")
+        .field("why", String, "why, in a sentence: what its holder lacks, or how its arranging failed")
+        .field("moved", List, "the stages moved to this version before it failed, or moving once what they have in hand is done, by title")
+        .field("left", List, "the older stages that were not, by title; both are empty where nothing was applied")
+        .field("says", String, "the sentence said where the project reports, with what to do"),
+        EventSpec::new(
             "project.begin.step",
             "One of a new project's first steps was done, as somebody asked at a door or a process asked: a project begun from a brief, its interview started, its team proposed or applied, its workspace set up, or its building started.",
         )
@@ -55,6 +65,7 @@ pub fn events() -> Vec<EventSpec> {
             ("project.setup.saved", "projects:read"),
             ("project.setup.removed", "projects:read"),
             ("project.text_retired", "projects:read"),
+            ("project.fleet_left", "projects:read"),
             ("project.begin.step", "projects:read"),
             ("agent.slot.set_again", "agents:read"),
         ],

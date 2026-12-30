@@ -12,7 +12,7 @@
 use deciding::setups::{FLEET, FLEET_SHIPS};
 use journal::Journal;
 use kernel::Source;
-use runner::{Engine, ProcessFilter};
+use runner::{Engine, ProcessFilter, ProcessInfo};
 use serde_json::json;
 use studio::{Place, Studio};
 
@@ -92,7 +92,7 @@ async fn say(engine: &Engine, studio: &Studio, journal: &Journal, project: &str,
             Ok(())
         })
         .await;
-    // Said where the project's fleet reports, by leave of whoever applied it, as they are now.
+    // Said where the project's fleet reports.
     let live = ProcessFilter {
         live_only: true,
         project: Some(project.to_string()),
@@ -102,11 +102,22 @@ async fn say(engine: &Engine, studio: &Studio, journal: &Journal, project: &str,
     };
     let fleet = engine.processes(live).await.ok().and_then(|found| found.into_iter().next());
     if let (Ok(_), Some(fleet)) = (wrote, fleet) {
-        let channel = fleet.params.get("channel").and_then(|one| one.as_str()).filter(|one| !one.is_empty());
-        let channel = channel.unwrap_or(project).trim_start_matches('#').to_string();
-        if let Ok(reader) = studio.channels.may_find(&channel, &engine.holder_now(&fleet)).await {
-            let place = Place { about: Some(project), ..Place::default() };
-            let _ = studio.channels.post_speaker(&reader, &channel, &body, place).await;
-        }
+        reported(engine, studio, project, &fleet, &body).await;
+    }
+}
+
+/// Says `body` where `fleet` of `project` reports, by leave of whoever applied it, as they are now.
+pub(crate) async fn reported(
+    engine: &Engine,
+    studio: &Studio,
+    project: &str,
+    fleet: &ProcessInfo,
+    body: &str,
+) {
+    let channel = fleet.params.get("channel").and_then(|one| one.as_str()).filter(|one| !one.is_empty());
+    let channel = channel.unwrap_or(project).trim_start_matches('#').to_string();
+    if let Ok(reader) = studio.channels.may_find(&channel, &engine.holder_now(fleet)).await {
+        let place = Place { about: Some(project), ..Place::default() };
+        let _ = studio.channels.post_speaker(&reader, &channel, body, place).await;
     }
 }

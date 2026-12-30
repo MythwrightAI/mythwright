@@ -75,6 +75,7 @@ pub const KEYED: &[(&str, Key)] = &[
     ("features.carried", Key::Then("/")),
     ("otlp.redacted", Key::Then("/")),
     ("project.texts.retired", Key::Then("/")),
+    ("project.fleets.left", Key::Then("/")),
     (studio::roomed::RENAMED, Key::Then("/")),
     (studio::retired::RETIRED, Key::Then("/")),
     (studio::defaults::NAMESPACE, Key::Then("/")),

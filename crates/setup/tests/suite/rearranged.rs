@@ -1,46 +1,47 @@
-//! A fleet arranged again as the daemon starts (`setup::followed`), played with the fleet, the arrangement, the roles,
+//! Fleets arranged again as the daemon starts (`setup::rearranged`), played with the fleet, the arrangement, the roles,
 //! the pools, the stages and the agents that ship, and their real actions. Its agents' program is never started.
 
 use std::collections::BTreeMap;
+use std::future::Future;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use agents::Agents;
-use behaviour::{Among, Behaviour, Failed, Hears, Meta};
-use journal::{Db, Journal, Logs};
-use kernel::{ManualClock, Principal};
-use runner::{Apply, Engine, ProcessFilter, ProcessInfo, Registry, RunStatus};
+use behaviour::{ActionSpec, Among, Behaviour, Behaviours, Failed, Hears, Meta};
+use journal::{Db, EventQuery, Journal, Logs};
+use kernel::{BoxFut, Event, Fields, ManualClock, Principal};
+use runner::{
+    Action, ActionCx, ActionError, ActionResult, Apply, Engine, Hold, How, ProcessFilter, ProcessInfo,
+    Registry, RunStatus, Stands,
+};
 use serde_json::{Value, json};
 use studio::{CredentialKind, Studio};
+use tokio::sync::watch;
 
 use crate::plan::Planned;
 
-/// The key a fleet is held by, and so where its arranging fails.
-#[derive(Clone, Copy, Debug)]
-enum Fails {
-    /// It holds all that arranging takes, and may say no event: refused the last, that the fleet is arranged.
-    AtItsEnd,
-    /// It may begin each part by its name, but for the stage that reviews: refused that, after the one that works.
-    BetweenItsStages,
-}
-
-impl Fails {
-    fn scopes(self) -> Vec<String> {
-        let areas = ["agents", "board", "channels", "fleet", "projects", "records", "shell", "search"];
-        let more: &[&str] = match self {
-            Fails::AtItsEnd => &["blueprints"],
-            Fails::BetweenItsStages => &[
-                "blueprints:read",
-                "run:std/arrangement",
-                "run:std/role",
-                "run:std/agent",
-                "run:std/pool",
-                "run:std/working",
-            ],
-        };
-        areas.iter().chain(more).map(|scope| scope.to_string()).collect()
-    }
-}
+/// What each key that holds too little may do beside [`AREAS`], and what it is told it lacks.
+const TOO_LITTLE: [(&str, &[&str], &[&str]); 3] = [
+    // All that arranging takes, but no event: refused the last, that the fleet is arranged.
+    ("no event", &["agents", "blueprints"], &["emit:fleet.arranged"]),
+    // Each part by its name, but for the stage that reviews: refused that, after the one that works.
+    (
+        "one stage",
+        &[
+            "agents",
+            "blueprints:read",
+            "run:std/arrangement",
+            "run:std/role",
+            "run:std/agent",
+            "run:std/pool",
+            "run:std/working",
+        ],
+        &["emit:fleet.arranged", "run:std/reviewing"],
+    ),
+    ("no agents", &["agents:read", "blueprints", "emit"], &["agents:write"]),
+];
+const AREAS: [&str; 7] = ["board", "channels", "fleet", "projects", "records", "shell", "search"];
 
 /// What a fleet is attached to it by, which this suite has no text of: it stands, and does nothing.
 struct Attached(Meta);
@@ -70,6 +71,58 @@ fn attached() -> Arc<Planned> {
     Arc::new(planned)
 }
 
+/// What there is to begin, where `gone` is none of it any more: what runs already goes on.
+struct Without {
+    all: Among,
+    gone: Option<&'static str>,
+}
+
+impl Behaviours for Without {
+    fn find(&self, name: &str, version: Option<&str>) -> Result<Arc<dyn Behaviour>, String> {
+        match version.is_none() && self.gone == Some(name) {
+            true => Err(format!("`{name}` cannot be read")),
+            false => self.all.find(name, version),
+        }
+    }
+
+    fn ships(&self, name: &str, version: &str) -> bool {
+        self.all.ships(name, version)
+    }
+}
+
+/// What every arranging passes (`agent.outside`, once it has read its rows and before it changes anything): held shut,
+/// it says which projects' have come; and it refuses one it is told to.
+#[derive(Default)]
+struct Gate {
+    shut: watch::Sender<bool>,
+    came: watch::Sender<Vec<String>>,
+    refuses: Mutex<Option<String>>,
+}
+
+struct Gated {
+    real: Arc<dyn Action>,
+    gate: Arc<Gate>,
+}
+
+impl Action for Gated {
+    fn spec(&self) -> &ActionSpec {
+        self.real.spec()
+    }
+
+    fn run(&self, cx: ActionCx, args: Fields) -> BoxFut<'static, ActionResult> {
+        let (real, gate) = (self.real.clone(), self.gate.clone());
+        Box::pin(async move {
+            let project = args["project"].as_str().unwrap_or_default().to_string();
+            if gate.refuses.lock().unwrap().as_deref() == Some(&project) {
+                return Err(ActionError::new("the list of agents outside is away"));
+            }
+            gate.came.send_modify(|came| came.push(project));
+            gate.shut.subscribe().wait_for(|shut| !shut).await.unwrap();
+            real.run(cx, args).await
+        })
+    }
+}
+
 struct Rig {
     engine: Engine,
     agents: Agents,
@@ -77,11 +130,16 @@ struct Rig {
     studio: Studio,
     dir: PathBuf,
     owner: Principal,
-    /// The key a fleet begun by an app is held by.
-    small: Principal,
+    gate: Arc<Gate>,
 }
 
-async fn build(journal: &Journal, studio: &Studio, dir: &std::path::Path) -> (Engine, Agents) {
+async fn build(
+    journal: &Journal,
+    studio: &Studio,
+    dir: &std::path::Path,
+    gate: &Arc<Gate>,
+    gone: Option<&'static str>,
+) -> (Engine, Agents) {
     let logs = Logs::new(dir.join("logs"));
     let hosting = hosting::Hosting::new(journal.clone(), logs.clone(), dir.join("run")).await.unwrap();
     let config = agents::Config {
@@ -104,15 +162,18 @@ async fn build(journal: &Journal, studio: &Studio, dir: &std::path::Path) -> (En
     acting::register(&mut registry, studio);
     agents.register(&mut registry);
     blocks::register(&mut registry);
+    let real = registry.get("agent.outside").unwrap();
+    registry.add(Gated { real, gate: gate.clone() });
     registry.emits(behaviours::events::events());
     let engine = Engine::new(journal.clone(), logs, registry).await.unwrap();
-    engine.set_behaviours(Arc::new(Among(vec![attached(), Arc::new(behaviours::shipped())])));
+    let all = Among(vec![attached(), Arc::new(behaviours::shipped())]);
+    engine.set_behaviours(Arc::new(Without { all, gone }));
     studio.attach(&engine);
     agents.attach(&engine);
     (engine, agents)
 }
 
-async fn rig(fails: Fails) -> Rig {
+async fn rig() -> Rig {
     let journal = Journal::memory(Arc::new(ManualClock::new())).await.unwrap();
     journal.keeps_projects_in_memory().await.unwrap();
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(kernel::id::secret());
@@ -126,17 +187,31 @@ async fn rig(fails: Fails) -> Rig {
         actor: Arc::new(move |actor| opener.opens_of_actor(actor)),
         process: Arc::new(|_| None),
     });
-    let people = &studio.identity;
-    let owner = people.register("owner@example.org", "Owner", "correct horse", None, true).await.unwrap();
-    let scopes = Some(fails.scopes());
-    let key = people.issue(CredentialKind::Key, &owner.account.id, "cf", scopes).await.unwrap();
-    let small = people.authenticate(&key).await.unwrap();
+    let owner =
+        studio.identity.register("owner@example.org", "Owner", "correct horse", None, true).await.unwrap();
     let owner = Principal { scopes: vec!["*".into()], held_back: Vec::new(), ..owner.account.principal() };
-    let (engine, agents) = build(&journal, &studio, &dir).await;
-    Rig { engine, agents, journal, studio, dir, owner, small }
+    let gate = Arc::new(Gate::default());
+    let (engine, agents) = build(&journal, &studio, &dir, &gate, None).await;
+    Rig { engine, agents, journal, studio, dir, owner, gate }
+}
+
+/// `work`, which is to come to its end: one that never does fails here, and not by never ending.
+async fn soon<T>(what: &str, work: impl Future<Output = T>) -> T {
+    match tokio::time::timeout(Duration::from_secs(30), work).await {
+        Ok(done) => done,
+        Err(_) => panic!("waited too long for {what}"),
+    }
 }
 
 impl Rig {
+    /// A key called `cf` holding [`AREAS`] and `more`.
+    async fn key(&self, more: &[&str]) -> Principal {
+        let scopes = AREAS.iter().chain(more).map(|scope| scope.to_string()).collect();
+        let (people, owner) = (&self.studio.identity, &self.owner.id);
+        let key = people.issue(CredentialKind::Key, owner, "cf", Some(scopes)).await.unwrap();
+        people.authenticate(&key).await.unwrap()
+    }
+
     /// A project with a board and a fleet of one worker and one reviewer, begun by its owner: its arrangement.
     async fn fleet(&self, name: &str) -> String {
         self.studio.projects.create(name, None, &self.owner).await.unwrap();
@@ -156,11 +231,19 @@ impl Rig {
         let run = self.engine.wait_run(applied.run.as_ref().unwrap()).await.unwrap();
         assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
         self.settled(&project).await;
-        self.all(&project).await.into_iter().find(|one| one.key == "arrangement").unwrap().id
+        self.arrangement(&project).await.id
+    }
+
+    async fn arrangement(&self, project: &str) -> ProcessInfo {
+        self.all(project).await.into_iter().find(|one| one.key == "arrangement").unwrap()
     }
 
     /// Stops as a daemon does, does `edits` to the rows of the instances, and starts again on what is there.
     async fn started_again(&mut self, edits: &[String]) {
+        self.started_without(edits, None).await;
+    }
+
+    async fn started_without(&mut self, edits: &[String], gone: Option<&'static str>) {
         self.engine.halt();
         self.agents.halt();
         self.engine.halted().await;
@@ -172,8 +255,9 @@ impl Rig {
                 .await
                 .unwrap();
         }
-        (self.engine, self.agents) = build(&self.journal, &self.studio, &self.dir).await;
+        (self.engine, self.agents) = build(&self.journal, &self.studio, &self.dir, &self.gate, gone).await;
         self.engine.resume().await.unwrap();
+        self.engine.finish_holds().await;
     }
 
     async fn all(&self, project: &str) -> Vec<ProcessInfo> {
@@ -192,10 +276,18 @@ impl Rig {
         all.into_iter().map(|one| (one.key, format!("{} {}", one.behaviour, one.status.as_str()))).collect()
     }
 
-    /// What a daemon's start does with its fleets, waited for whole.
-    async fn taken_up(&self, project: &str) {
-        setup::followed::take_up(&self.engine, &self.agents, &self.journal, &self.studio).await;
-        self.settled(project).await;
+    /// What a daemon's start does with its fleets and its slots.
+    async fn start(&self) {
+        setup::rearranged::take_up(&self.engine, &self.journal, &self.studio).await;
+        setup::followed::take_up(&self.engine, &self.agents, &self.journal).await;
+    }
+
+    /// The same, and what it began in each of `projects` waited for.
+    async fn taken_up(&self, projects: &[&str]) {
+        soon("the start", self.start()).await;
+        for project in projects {
+            self.settled(project).await;
+        }
     }
 
     /// Waits for every run there is of `project`: a stage is begun, and carried over, in a run of its own, which the
@@ -203,15 +295,33 @@ impl Rig {
     async fn settled(&self, project: &str) {
         for one in self.all(project).await {
             for run in self.engine.runs(&one.id, 50).await.unwrap() {
-                self.engine.wait_run(&run.id).await.unwrap();
+                soon("a run", self.engine.wait_run(&run.id)).await.unwrap();
             }
         }
     }
 
-    /// Why each arranging of the fleet failed, the latest first.
-    async fn failed(&self, arrangement: &str) -> Vec<String> {
-        let runs = self.engine.runs(arrangement, 50).await.unwrap();
-        runs.into_iter().filter(|run| run.status == RunStatus::Failed).filter_map(|run| run.error).collect()
+    /// How each run of the arrangement ended.
+    async fn runs(&self, arrangement: &str) -> Vec<RunStatus> {
+        self.engine.runs(arrangement, 50).await.unwrap().into_iter().map(|run| run.status).collect()
+    }
+
+    /// Every time a fleet of `project` was said to be left as it was.
+    async fn left(&self, project: &str) -> Vec<Event> {
+        let mut said = Vec::new();
+        for journal in self.journal.every() {
+            let query = EventQuery { topics: "project.fleet_left".into(), limit: 100, ..Default::default() };
+            said.extend(journal.read(query).await.unwrap());
+        }
+        said.retain(|event| event.data["project"] == project);
+        said
+    }
+
+    /// What was said in the channel of `project` of its fleet left so.
+    async fn told(&self, project: &str) -> Vec<String> {
+        let channels = &self.studio.channels;
+        let reader = channels.may_read(project, &self.owner).await.unwrap();
+        let said = channels.messages(&reader, project, None, 100).await.unwrap();
+        said.into_iter().map(|one| one.body).filter(|body| body.contains("arranged again")).collect()
     }
 
     async fn end(self) {
@@ -244,45 +354,187 @@ fn held_by(who: &Principal) -> String {
 
 #[tokio::test]
 async fn a_fleet_on_older_stages_is_arranged_again_as_the_daemon_starts() {
-    let mut rig = rig(Fails::AtItsEnd).await;
-    // Held by its owner, who may do all of it.
+    let mut rig = rig().await;
     let arrangement = rig.fleet("Shop").await;
     let now = rig.stands("shop").await;
     rig.started_again(&older()).await;
     assert_ne!(rig.stands("shop").await, now);
-    rig.taken_up("shop").await;
-    assert_eq!(rig.failed(&arrangement).await, Vec::<String>::new());
+    rig.taken_up(&["shop"]).await;
     assert_eq!(rig.stands("shop").await, now);
+    assert_eq!(rig.runs(&arrangement).await, [RunStatus::Ok, RunStatus::Ok]);
+    // Nothing is said of one that was, and the next start leaves it.
+    rig.started_again(&[]).await;
+    rig.taken_up(&["shop"]).await;
+    assert_eq!(rig.runs(&arrangement).await.len(), 2);
+    assert_eq!((rig.left("shop").await.len(), rig.told("shop").await), (0, Vec::new()));
     rig.end().await;
 }
 
-/// What card 1841 is to rest on, and what is not so yet: what a failed update's steps carried over stays carried over
-/// (`Engine::give_back`).
 #[tokio::test]
-async fn a_fleet_whose_arranging_fails_goes_on_as_what_it_ran() {
-    let mut moved = Vec::new();
-    for fails in [Fails::AtItsEnd, Fails::BetweenItsStages] {
-        let mut rig = rig(fails).await;
+async fn every_fleet_of_an_upgrade_is_applied_before_the_first_has_ended() {
+    let mut rig = rig().await;
+    let projects = ["one", "two", "three"];
+    for name in ["One", "Two", "Three"] {
+        rig.fleet(name).await;
+    }
+    let now = rig.stands("three").await;
+    rig.started_again(&older()).await;
+    rig.gate.came.send_replace(Vec::new());
+    rig.gate.shut.send_replace(true);
+    let started = rig.taken_up(&projects);
+    let all_came = async {
+        // None gets by the gate until each has come to it.
+        let mut came = rig.gate.came.subscribe();
+        soon("all three to be arranged at once", came.wait_for(|came| came.len() == 3)).await.unwrap();
+        rig.gate.shut.send_replace(false);
+    };
+    tokio::join!(started, all_came);
+    assert_eq!(rig.stands("three").await, now);
+    rig.end().await;
+}
+
+#[tokio::test]
+async fn a_fleet_whose_holder_may_not_do_all_that_arranging_takes_is_left_whole_and_says_what_to_do() {
+    for (called, holds, lacks) in TOO_LITTLE {
+        let mut rig = rig().await;
         let arrangement = rig.fleet("Shop").await;
+        let now = rig.stands("shop").await;
         let mut edits = older();
-        edits.push(held_by(&rig.small));
+        edits.push(held_by(&rig.key(holds).await));
         rig.started_again(&edits).await;
         let before = rig.stands("shop").await;
-        rig.taken_up("shop").await;
-        let (now, failed) = (rig.stands("shop").await, rig.failed(&arrangement).await);
-        assert_eq!(failed.len(), 1, "{fails:?}: its arranging was to fail once: {failed:?}");
-        for (key, was) in &before {
-            let is = now.get(key).map_or("gone", String::as_str);
-            if is != was {
-                moved.push(format!("{fails:?}: {key} was {was}, is {is}"));
-            }
-        }
-        // Whether the next start tries it again.
+        let fleet = rig.arrangement("shop").await.parent.unwrap();
+
+        rig.taken_up(&["shop"]).await;
+        assert_eq!(rig.stands("shop").await, before, "{called}: something of it changed");
+        assert_eq!(rig.runs(&arrangement).await, [RunStatus::Ok], "{called}: it was applied");
+        let told = rig.told("shop").await;
+        assert_eq!(told.len(), 1, "{called}: {told:?}");
+        let lacking = lacks.iter().map(|one| format!("`{one}`")).collect::<Vec<_>>().join(", ");
+        assert!(
+            told[0].contains(&format!("cf, who does not hold all that takes ({lacking})")),
+            "{}",
+            told[0]
+        );
+        let apply = format!("`{} apply --process {fleet} --force`", brand::CLI);
+        assert!(told[0].contains(&apply), "{}", told[0]);
+        let left = rig.left("shop").await;
+        assert_eq!(left.len(), 1, "{called}: {left:?}");
+        assert_eq!((&left[0].data["fleet"], &left[0].data["says"]), (&json!(fleet), &json!(told[0])));
+
+        // The next start asks again and says so again, as an event; its channel has been told.
         rig.started_again(&[]).await;
-        rig.taken_up("shop").await;
-        let tried = rig.failed(&arrangement).await.len();
-        println!("{fails:?}: failed {tried} times in two starts, first with: {}", failed[0]);
+        rig.taken_up(&["shop"]).await;
+        assert_eq!(rig.stands("shop").await, before, "{called}: something of it changed at the second start");
+        assert_eq!((rig.left("shop").await.len(), rig.told("shop").await.len()), (2, 1), "{called}");
+
+        // What it says to do does it, and nothing more is said of it then.
+        let again = rig.engine.apply_again_by_caller(&fleet, rig.owner.clone(), (true, false), Fields::new());
+        let run = again.await.unwrap().run.unwrap();
+        assert_eq!(rig.engine.wait_run(&run).await.unwrap().status, RunStatus::Ok);
+        rig.settled("shop").await;
+        assert_eq!(rig.stands("shop").await, now, "{called}: applied again as it says, it is not arranged");
+        rig.started_again(&[]).await;
+        rig.taken_up(&["shop"]).await;
+        assert_eq!((rig.left("shop").await.len(), rig.told("shop").await.len()), (2, 1), "{called}");
+        let kept = rig.journal.kv_list(setup::rearranged::NAMESPACE).await.unwrap();
+        assert!(kept.is_empty(), "{called}: said again if a later upgrade leaves it: {kept:?}");
         rig.end().await;
     }
-    assert!(moved.is_empty(), "its arranging failed, and yet:\n{}", moved.join("\n"));
+}
+
+#[tokio::test]
+async fn a_fleet_whose_arranging_fails_half_way_says_which_stages_were_moved_and_which_were_not() {
+    let mut rig = rig().await;
+    rig.fleet("Shop").await;
+    let titles = |rig: &Vec<ProcessInfo>, of: &str| -> Value {
+        let stage = rig.iter().find(|one| one.key.starts_with(of)).unwrap();
+        stage.params["row"]["title"].clone()
+    };
+    let all = rig.all("shop").await;
+    let (working, reviewing) = (titles(&all, "working-"), titles(&all, "reviewing-"));
+    rig.started_without(&older(), Some("std/reviewing")).await;
+    rig.taken_up(&["shop"]).await;
+    let runs = rig.stands("shop").await;
+    let on = |version: &str| runs.values().any(|one| one.starts_with(version));
+    assert!(on("std/working@27 ") && on("std/reviewing@23 "), "{runs:?}");
+    let left = rig.left("shop").await;
+    assert_eq!(left.len(), 1, "{left:?}");
+    assert_eq!((&left[0].data["moved"], &left[0].data["left"]), (&json!([working]), &json!([reviewing])));
+    let told = rig.told("shop").await;
+    assert_eq!(told.len(), 1, "{told:?}");
+    for says in [
+        "that failed: ".to_string(),
+        "`std/reviewing` cannot be read".to_string(),
+        format!("what they have in hand is done: `{}`.", working.as_str().unwrap()),
+        format!("Stages not moved: `{}`.", reviewing.as_str().unwrap()),
+    ] {
+        assert!(told[0].contains(&says), "{says}: {}", told[0]);
+    }
+    assert!(!told[0].contains("goes on as it was"), "{}", told[0]);
+    rig.end().await;
+}
+
+#[tokio::test]
+async fn one_fleet_that_cannot_be_arranged_keeps_none_of_the_others_from_it() {
+    let mut rig = rig().await;
+    for name in ["One", "Two", "Three"] {
+        rig.fleet(name).await;
+    }
+    let mut now = BTreeMap::new();
+    for project in ["one", "three"] {
+        now.insert(project, rig.stands(project).await);
+    }
+    rig.started_again(&older()).await;
+    let before = rig.stands("two").await;
+    *rig.gate.refuses.lock().unwrap() = Some("two".into());
+    rig.taken_up(&["one", "two", "three"]).await;
+    for (project, now) in now {
+        assert_eq!(rig.stands(project).await, now);
+        assert!(rig.left(project).await.is_empty() && rig.told(project).await.is_empty());
+    }
+    assert_eq!(rig.stands("two").await, before);
+    let told = rig.told("two").await;
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert!(told[0].contains("the list of agents outside is away"), "{}", told[0]);
+    assert!(told[0].contains("what they have in hand is done: none."), "{}", told[0]);
+    rig.end().await;
+}
+
+#[tokio::test]
+async fn a_fleet_whose_projects_work_is_stopped_is_arranged_once_as_the_work_goes_on() {
+    let mut rig = rig().await;
+    let arrangement = rig.fleet("Shop").await;
+    let now = rig.stands("shop").await;
+    let hold = || Hold {
+        stands: Stands::Holding,
+        how: How::Terminate,
+        since: 0,
+        by: rig.owner.actor(),
+        by_name: "Owner".into(),
+        through: None,
+        until: None,
+        keeps_services: false,
+    };
+    let stopped = hold();
+    rig.engine.hold("shop", stopped.clone()).await.unwrap();
+    soon("the stop", rig.engine.until_held("shop", |stands| stands == Some(Stands::Held))).await;
+    rig.started_again(&older()).await;
+    let before = rig.stands("shop").await;
+    rig.taken_up(&[]).await;
+    assert_eq!(rig.stands("shop").await, before);
+    assert_eq!((rig.left("shop").await.len(), rig.told("shop").await.len()), (0, 0));
+
+    let by = (rig.owner.actor(), "Owner");
+    for _ in 0..2 {
+        rig.engine.start_again("shop", (&by.0, by.1)).await.unwrap();
+        soon("the work to go on", rig.engine.until_held("shop", |stands| stands.is_none())).await;
+        rig.settled("shop").await;
+        assert_eq!(rig.stands("shop").await, now);
+        assert_eq!(rig.runs(&arrangement).await, [RunStatus::Ok, RunStatus::Ok]);
+        // Stopped and started again, it is left as it is.
+        rig.engine.hold("shop", stopped.clone()).await.unwrap();
+        soon("the stop", rig.engine.until_held("shop", |stands| stands == Some(Stands::Held))).await;
+    }
+    rig.end().await;
 }

@@ -25,6 +25,7 @@ pub mod grown;
 pub mod kinds;
 pub mod loaded;
 pub mod owed;
+pub mod rearranged;
 pub mod released;
 pub mod retired;
 pub mod setups;

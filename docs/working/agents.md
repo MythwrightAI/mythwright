@@ -1636,7 +1636,7 @@ external agent is in a kept channel as a person is.
   words are `Ada gave you shop-12`, or where a blueprint's step gave it the
   card's history words (`shop-12: assigned it to walls · by the rule for
   Ready`). A follower of its own, started before anything resumes
-  (`Agents::follow_given`, from `take_up` in `crates/api/src/lib.rs`), hears
+  (`Agents::follow_given`, from `take_up` in `crates/api/src/takeup.rs`), hears
   `board.item.updated` with `assignee` among what changed in every journal
   and asks whether the assignee is an external agent of the keeper's set in
   memory (`Hand::outside`); only one it names is read, to see that it is in.

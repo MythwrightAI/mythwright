@@ -396,7 +396,8 @@ From the top of the repository:
   stand-in agents work behind walls and a card's round is mid-way; it
   fails unless every turn is taken up and every agent's `mw` answers
   throughout. A few minutes; Linux only. Run it after changing how the
-  program is installed, started or shown behind a wall.
+  program is installed, started or shown behind a wall. `--from PROGRAM`
+  begins with an older build, as an upgrade does.
 - `cargo xtask timings`: the slowest tests. `cargo xtask build-times`:
   measure the build and add a line to `docs/build-history.csv`.
 - `cargo xtask left`: list processes of this checkout that nobody waits for.
