@@ -219,21 +219,30 @@ fn of_databases(rig: &Rig, ending: &str) -> Vec<PathBuf> {
 }
 
 /// What is still there of a start on the factory's folder: each file of the folder this process has open (Linux says
-/// which), each database's log, which the last to have the database open takes away, whoever has the folder, and what
-/// says where it is served.
+/// which), each database's log, which the last to have the database open takes away, and what says where it is served.
+/// Whether somebody has the folder is asked apart ([`folder_given_back`]).
 fn still_there(rig: &Rig) -> Vec<String> {
     let data = &rig.config.data_dir;
     let open = std::fs::read_dir("/proc/self/fd").into_iter().flatten().flatten();
     let open = open.filter_map(|fd| std::fs::read_link(fd.path()).ok()).filter(|file| file.starts_with(data));
     let mut there: Vec<String> =
         open.chain(of_databases(rig, "-wal")).map(|file| file.display().to_string()).collect();
-    if api::folder::is_held(data) {
-        there.push("the folder is held".to_string());
-    }
     if data.join(api::folder::SERVING).exists() {
         there.push("it says where it is served".to_string());
     }
     there
+}
+
+/// Waits until nobody has the folder. A lock outlives its holder for an instant in any program that was being started
+/// as it was let go of, and the tests beside this one, in the same process, start many: so it is waited for, as a
+/// daemon that starts waits for it.
+async fn folder_given_back(rig: &Rig) {
+    soon("the folder to be given back", async {
+        while api::folder::is_held(&rig.config.data_dir) {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
 }
 
 /// The error of a start on the rig's folder that fails once it has taken up what it was doing.
@@ -260,6 +269,7 @@ async fn a_start_that_failed_late_has_put_everything_away_when_it_gives_its_erro
     let why = failed_late(&rig).await;
     // Looked at before anything is waited for: it is put away as the error is given, and not a moment after.
     assert_eq!(still_there(&rig), Vec::<String>::new(), "what is left of a start that gave its error");
+    folder_given_back(&rig).await;
     // The error is the step's own, word for word, with its kind.
     assert_eq!((why.kind, why.message.as_str()), (ErrorKind::Internal, LATE));
 
@@ -316,6 +326,7 @@ async fn a_start_dropped_half_way_leaves_every_file_free() {
         }
     })
     .await;
+    folder_given_back(&rig).await;
     rig.start().await;
 }
 
@@ -344,6 +355,7 @@ async fn a_start_that_fails_before_there_is_a_runner_leaves_every_file_free_and_
         }
         let ended = in_time("the start to end", Node::start(rig.config.clone())).await;
         assert_eq!(still_there(&rig), Vec::<String>::new(), "left of a start with no {}", at.display());
+        folder_given_back(&rig).await;
         let Err(why) = ended else { panic!("a node started with no {}", at.display()) };
         assert!(why.kind == kind && why.message.starts_with(&says), "{why:?}, and not {kind:?}: {says}");
         if replaced {

@@ -38,7 +38,7 @@ impl Drop for Rig {
         ended_with(&self.dir);
         let _ = std::fs::remove_dir_all(&self.dir);
         // A node that is put away without being stopped gives back what
-        // it held as it is let go of (`Drop for Node`): the suite starts
+        // it held as it is let go of (`Drop for Begun`): the suite starts
         // hundreds.
         if let Some(node) = &self.node {
             held(node);

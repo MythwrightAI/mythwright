@@ -1568,8 +1568,8 @@ external agent is in a kept channel as a person is.
   drops where nothing may wait): `kv` `agent.connected`/`<name>` and
   `agent.slot.connected` or `agent.slot.away` (both in `journal::HERE`); the
   away write writes nothing where the slot is gone or not external. A stop in
-  order (`Agents::away_as_it_stops`, right after serving stops in
-  `Node::stop_telling`) sends one write of every agent still counted through
+  order, or a start that fails (`Agents::away_as_it_stops`, right after
+  serving stops in `Begun::put_away`), sends one write of every agent still counted through
   the same queue, after what was queued, with `stopping: true`, before
   `system.stopped`, one within its grace as having left when it closed; from
   then on nothing opens or closes. A crash leaves
