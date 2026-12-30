@@ -157,7 +157,10 @@ next release's notes when that is made.
   taken away, and the card says so.
   - **If you keep `.git/objects`, or another folder of `.git`, behind a link,**
     cards of that project now stop with what to do: mount the folder there
-    instead (`mount --bind`). They stop too where `.git` itself is a link.
+    instead (`mount --bind`). They stop too where `.git` itself is a link, or is a
+    file that names one. Put the folder itself in its place, and then run
+    `git worktree repair` in the project, so that the cards' worktrees find it. For
+    such a file, the step says the line it is to have.
   - A git filter or merge driver of yours that writes outside the project may fail
     as the factory commits or merges. The step says what to set: keep its store in
     the repository.

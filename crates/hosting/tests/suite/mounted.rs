@@ -199,16 +199,20 @@ fn what_a_program_at_work_can_bring_about_never_has_git_go_on_without_its_wall()
 fn where_a_link_is_still_in_the_place_that_was_to_be_shown_it_is_named_and_nobody_is_told_to_ask_again() {
     let Some(walls) = system() else { return };
     let dir = scratch("mounted-led");
-    // A repository's folder kept elsewhere, and the `.git` file names a link to it.
+    // A repository's folder kept elsewhere, and what the `.git` file names becomes a link to it once the wall is
+    // planned. Asked again, that is said with no wall planned (`written::linked`), to the same end.
     std::fs::create_dir_all(dir.join("kept")).unwrap();
     let shop = dir.join("parted");
-    git(&dir, &["init", "--quiet", "-b", "main", "--separate-git-dir", "kept/real", "parted"]);
+    git(&dir, &["init", "--quiet", "-b", "main", "--separate-git-dir", "kept/led", "parted"]);
     git(&shop, &["commit", "--quiet", "--allow-empty", "-m", "Begin"]);
     let (real, link) = (dir.join("kept/real"), dir.join("kept/led"));
+    let mut planned = readied(&walls, &shop, COMMIT);
+    std::fs::rename(&link, &real).unwrap();
     symlink(&real, &link).unwrap();
-    std::fs::write(shop.join(".git"), format!("gitdir: {}\n", link.display())).unwrap();
-    for nth in ["first", "second"] {
-        let why = refused(&walls, &shop);
+    let met = never_asked(&walls, &shop, &planned.git.output().unwrap()).unwrap();
+    assert!(met.starts_with("git was not asked, and nothing was changed: "), "{met}");
+    let again = ready(&walls, &shop, &shop, kernel::git::git(&shop), COMMIT, false).err().unwrap();
+    for (nth, why) in [("first", met), ("second", again)] {
         assert!(why.contains(&format!("`{}` is a link", link.display())), "the {nth}: {why}");
         assert!(why.contains("has to be the folder itself") && why.contains("`.git` file"), "{why}");
         assert!(!why.to_lowercase().contains("ask again") && !why.contains(RACED), "the {nth}: {why}");

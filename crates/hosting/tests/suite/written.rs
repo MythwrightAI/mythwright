@@ -1,7 +1,8 @@
 //! What the daemon's git may write (`hosting::written`): with a link put back
 //! right after the look, which is the moment a program at work has; with a place
 //! the wall lays swapped before it is made; wherever a project's repository is;
-//! and which git is behind a wall and which is not.
+//! which git is behind a wall and which is not; and a repository come to by a
+//! link (`linked`).
 #![cfg(unix)]
 
 use std::os::unix::fs::symlink;
@@ -12,6 +13,8 @@ use hosting::Walls;
 use hosting::written::{Ready, never_asked, ready};
 
 use crate::walls::{program, scratch};
+
+mod linked;
 
 /// Git as the daemon asks it, told `asked`, as somebody who commits.
 fn told(dir: &Path, asked: &[&str]) -> Command {

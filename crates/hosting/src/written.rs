@@ -75,7 +75,7 @@ pub fn ready(
     if !git::writes(asked) {
         return Ok(Ready { git, held: false, taken: Vec::new(), unheld: None });
     }
-    let there = Written::of(project, dir)?;
+    let there = Written::of(project, dir, true)?;
     let alone = git::reaches_out(asked) || (signs && git::makes_commits(asked));
     let holds = match walls {
         Walls::Held(_) if !alone => Some(can(walls)),
@@ -101,7 +101,7 @@ pub fn ready(
 /// of a link.
 pub fn has_its_index(project: &Path, dir: &Path) -> Result<(), String> {
     // Where git is led elsewhere, only what writes is refused for it (`ready`).
-    let Ok(Some(there)) = Written::of(project, dir) else { return Ok(()) };
+    let Ok(Some(there)) = Written::of(project, dir, false) else { return Ok(()) };
     let index = there.own.join("index");
     if !index.is_symlink() {
         return Ok(());
@@ -269,6 +269,7 @@ const A_PERSONS: &[(&str, bool)] = &[
     ("logs/refs/heads", true),
     ("logs/refs/remotes", true),
     ("rr-cache", true),
+    (PARTS, true),
     ("packed-refs", false),
     ("shallow", false),
 ];
@@ -281,6 +282,70 @@ fn placed<'a>(project: &Path, dir: &'a Path) -> Option<(PathBuf, &'a Path)> {
         return None;
     }
     Some((whole::whole(project).ok()?, within))
+}
+
+/// `at` by its own name, in the folder it is in as that is, whole.
+fn named(at: &Path) -> Option<PathBuf> {
+    Some(whole::whole(at.parent()?).ok()?.join(at.file_name()?))
+}
+
+/// Where the folder `found`, by which git goes in `top`, reads as a worktree's
+/// part: the repository's own folder, by its own name, and the part's. In
+/// `modules` are repositories, of which one can be called so.
+fn part_of<'a>(top: &Path, found: &'a Path) -> Option<(PathBuf, &'a OsStr)> {
+    let of = found.parent().filter(|list| found != top && list.ends_with(PARTS)).and_then(Path::parent)?;
+    Some((named(of).filter(|_| !of.ends_with("modules"))?, found.file_name()?))
+}
+
+/// What is said where `.git` in `top` is a link, with what puts right the
+/// worktrees that were made meanwhile: git writes in each where the link led.
+fn is_a_link(top: &Path) -> String {
+    let at = top.join(".git");
+    let (wanted, then) = match at.is_file() {
+        true => ("file", String::new()),
+        false => (
+            "folder",
+            format!(
+                ". A worktree, such as a card's, may still name the place it was in: once the folder is back, run \
+                 `git worktree repair` in `{}`, which puts that right in each",
+                top.display()
+            ),
+        ),
+    };
+    format!(
+        "`{}` is a link, and has to be the folder of the repository, or the file in which git says where that is: the \
+         daemon's git would write wherever it leads. Put the {wanted} itself in its place{then}",
+        at.display()
+    )
+}
+
+/// Why nothing is to be written by a git asked in `dir`, a whole path, where
+/// it comes to the repository by a link: `.git` is one, or it is a file that
+/// names one. A link in the place of a worktree's part is looked at later
+/// ([`Look::parts`]).
+fn come_to_by_no_link(dir: &Path) -> Result<(), String> {
+    let Some((top, found)) = asked_in(dir) else { return Ok(()) };
+    if top.join(".git").is_symlink() {
+        return Err(is_a_link(&top));
+    }
+    let part = part_of(&top, &found);
+    let named = part.as_ref().map(|(common, _)| common.clone()).or_else(|| named(&found));
+    let Some(link) = named.filter(|named| named.is_symlink()) else { return Ok(()) };
+    // Git takes such a file for right, so `git worktree repair` leaves it as it is.
+    let say = whole::whole(&link).map_or_else(
+        |_| "name that folder".to_string(),
+        |real| {
+            let real = part.map_or_else(|| real.clone(), |(_, name)| real.join(PARTS).join(name));
+            format!("say `gitdir: {}`", real.display())
+        },
+    );
+    // As it is said where the wall met one that was put there since (`unmade::by_a_link`).
+    Err(format!(
+        "`{}` is a link, and has to be the folder itself where a `.git` file names it as the repository's: the daemon's \
+         git would write wherever it leads. Have the file that names it, `{}`, {say}",
+        link.display(),
+        top.join(".git").display()
+    ))
 }
 
 /// Where git asked in a folder writes. All of it is whole paths.
@@ -303,32 +368,35 @@ impl Written {
     /// A worktree, its part and the repository are given by their own names, and
     /// not by where those lead: a link in the place of one, there as this looks,
     /// would else be taken for the place itself, and shown to be written.
-    fn of(project: &Path, dir: &Path) -> Result<Option<Written>, String> {
+    ///
+    /// What `writes` is refused where the project comes to its repository by a
+    /// link, wherever git is asked: a worktree's own `.git` is a file, which may
+    /// name where that leads and say nothing of it. What reads goes on there.
+    fn of(project: &Path, dir: &Path, writes: bool) -> Result<Option<Written>, String> {
         let placed = placed(project, dir);
         let whole = |at: &Path| whole::whole(at).ok();
-        let named = |at: &Path| Some(whole(at.parent()?)?.join(at.file_name()?));
+        if writes && let Some(project) = whole(project) {
+            come_to_by_no_link(&project)?;
+        }
         let Some(dir) = placed.as_ref().map(|(project, within)| project.join(within)).or_else(|| whole(dir))
         else {
             return Ok(None);
         };
+        if writes {
+            come_to_by_no_link(&dir)?;
+        }
         let Some((top, found)) = asked_in(&dir) else { return Ok(None) };
         let its_own = top.join(".git");
         if found == its_own && found.is_symlink() {
-            return Err(format!(
-                "`{}` is a link, and has to be the folder of the repository, or the file in which git says where that \
-                 is: the daemon's git would write wherever it leads. Put the folder itself in its place",
-                found.display()
-            ));
+            return Err(is_a_link(&top));
         }
         // Gone by what is written there alone, which only git writes, and by nothing that may be another the next
-        // moment. In `modules` are repositories, of which one can be called so.
-        let of = found.parent().filter(|list| found != top && list.ends_with(PARTS)).and_then(Path::parent);
-        let (own, common) =
-            match (of.filter(|of| !of.ends_with("modules")).and_then(named), found.file_name()) {
-                (Some(common), Some(name)) => (Some(common.join(PARTS).join(name)), Some(common)),
-                _ if found == its_own || !found.join(COMMON).exists() => (named(&found), named(&found)),
-                _ => (named(&found), common_of(&dir)),
-            };
+        // moment.
+        let (own, common) = match (part_of(&top, &found), named(&found)) {
+            (Some((common, name)), _) => (Some(common.join(PARTS).join(name)), Some(common)),
+            (_, own) if found == its_own || !found.join(COMMON).exists() => (own.clone(), own),
+            (_, own) => (own, common_of(&dir)),
+        };
         let (Some(own), Some(common)) = (own, common) else { return Ok(None) };
         let projects = placed.as_ref().map(|(project, _)| common_of(project));
         let its = projects.is_none_or(|own| own.is_some_and(|own| whole::same(&own, &common)));
@@ -374,6 +442,7 @@ impl Written {
         for (name, is_folder) in A_PERSONS {
             look.is_no_link(Path::new(name), *is_folder)?;
         }
+        look.parts(asked)?;
         look.objects()?;
         KEPT_UP.iter().try_for_each(|name| look.away(Path::new(name)))?;
         let part = self.own.strip_prefix(&self.common).unwrap_or(Path::new(""));
@@ -404,6 +473,26 @@ impl Written {
         let branch = |word: &str| PathBuf::from(word.strip_prefix("refs/heads/").unwrap_or(word));
         let down = |branch: &PathBuf| branch.components().all(|part| matches!(part, Component::Normal(_)));
         on.into_iter().chain(named).map(branch).filter(down).collect()
+    }
+
+    /// Whether git, doing what is `asked`, may write in the part `name` of
+    /// another worktree than the one it is asked in, or empty it: what goes over
+    /// the whole list does, and of the rest what names that worktree, which is
+    /// the one its part says it is of.
+    fn reaches(&self, name: &OsStr, asked: &[&str]) -> bool {
+        if !git::lists(asked) {
+            return false;
+        }
+        if ["prune", "repair", "maintenance"].iter().any(|all| asked.contains(all)) {
+            return true;
+        }
+        // Read as a plain file and no more: what is behind the link may be anything.
+        let part = self.common.join(PARTS).join(name);
+        let says = Folder::at(&part).and_then(|part| part.read(OsStr::new("gitdir"), 1 << 16));
+        let Ok(Some(says)) = says else { return false };
+        let says = part.join(String::from_utf8_lossy(&says).trim_end());
+        let Some(its) = says.parent().and_then(named) else { return false };
+        asked.iter().any(|word| named(&self.dir.join(word)).is_some_and(|at| at == its))
     }
 
     /// `at` as it is said to a person: from the project's top, where the
@@ -449,6 +538,27 @@ impl Look<'_> {
             }
             _ => Ok(()),
         }
+    }
+
+    /// Whether each worktree's part that git writes in, or takes away, as it
+    /// does what is `asked` is a folder and no link to one: that of the worktree
+    /// it is asked in, and those it reaches by the list ([`Written::reaches`]).
+    fn parts(&self, asked: &[&str]) -> Result<(), String> {
+        let own = self.there.own.strip_prefix(self.there.common.join(PARTS)).ok().map(Path::as_os_str);
+        let Some((folder, names)) = self.within(Path::new(PARTS)) else { return Ok(()) };
+        let led = names.iter().find(|name| {
+            matches!(folder.is(name), Ok(Is::Link))
+                && (own == Some(name.as_os_str()) || self.there.reaches(name, asked))
+        });
+        let Some(name) = led else { return Ok(()) };
+        // A disk is mounted for all of them, and not for one that goes with its worktree.
+        Err(format!(
+            "`{}` is a link, and has to be the folder in which git keeps what is that worktree's: the daemon's git would \
+             write wherever it leads, or empty it. Put the folder itself in its place. Where that is gone, keep what you \
+             want of the worktree somewhere else and take both away, the worktree and this link: the factory makes a \
+             card's worktree again, on its branch",
+            self.said(&Path::new(PARTS).join(name))
+        ))
     }
 
     /// Takes `name` away, where it is a link.

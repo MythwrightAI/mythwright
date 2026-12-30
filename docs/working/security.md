@@ -1475,8 +1475,24 @@ session. So whoever could have a command run could be the owner.
     disk, mount it there (`mount --bind`) and do not link it. A repository kept
     elsewhere as a whole (`--separate-git-dir`) is no way round: a program behind
     its wall is not shown it, and cannot commit.
+  - `.git/worktrees` is looked at the same way, and so is the part in it that git
+    would write in or take away: that of the worktree it is asked in, or that a
+    `worktree` command names, and every part for a `prune` and for git's upkeep.
+    Git empties the folder such a link leads to as it takes the part away.
+    - A disk is not mounted for one part. Its folder is put back in its place.
+      Where that is gone, the worktree and the link are both taken away, and the
+      factory makes a card's worktree again on its branch.
   - A project whose `.git` itself is a link is read as ever, and nothing is written
-    there: the step says to put the folder itself in its place.
+    there, wherever git is asked (card 1957). A worktree's own `.git` is a file that
+    may name where the link leads, so the project's is looked at too.
+    - The step says to put the folder itself in its place, and then to run
+      `git worktree repair` in the project: a worktree made meanwhile still names
+      the old place. While the link is there, that command refuses.
+  - A `.git` file that names a link to the repository's folder is refused too, in
+    the project and in its worktrees. The step says the line the file is to have.
+    `git worktree repair` does not help there: git takes such a file for right.
+    - A project that is itself a worktree of another repository, and whose file
+      names the folder itself, goes on where that repository's `.git` is a link.
   - **Three things have the look alone**, and no wall:
     - a fetch, a pull or a push, since your ssh and what keeps your passwords
       write in your home;
