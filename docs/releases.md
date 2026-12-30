@@ -169,6 +169,12 @@ next release's notes when that is made.
   project's own copy of a shipped blueprint that takes such a number from a
   row. Load that version in the project that uses it: `mw blueprint load
   <name> <file> --project <project>`. What is running already goes on.
+  - **What stops in your factory** is said by `mw blueprint list --stopped`:
+    each blueprint, process, row and setting, with that command for each.
+    The factory's owner alone may read it, and their inbox says once, at the
+    first start, that there is such a list.
+  - It finds what is written out. A name that a blueprint puts together as it
+    runs is not on it, and stops all the same.
 - **Security: an agent behind its wall can no longer change the settings of
   your own program.** Such settings can name commands, which your program then
   ran with no wall. It was open for agents signed in as whoever runs the

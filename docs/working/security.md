@@ -1965,6 +1965,17 @@ An id does not say whose something in the Trash is where two projects have had i
   project's own copy of a shipped blueprint takes the number from a row.
   Load that version in the project that uses it. The refusal says only
   that there is no such blueprint, never this.
+- **What that stops is listed for the owner alone** (card 1918, `api`'s
+  `stopped`, `mw blueprint list --stopped`). `Conducting::owners` refuses
+  everybody else before anything is looked at, an elevated member, one who
+  holds `admin` and a key of the owner's among them. Its words do not say
+  whether there is anything on it.
+- The line in the inbox (`update.left`) names nothing on the list, since a
+  kind's `whom` may give it to somebody else. No event says any of it.
+- The list asks `Engine::refused_to` of each name it finds, which is what
+  the step itself is asked. An action that newly begins a blueprint by a
+  name goes in `modules::begins::BEGINS`; a cell that one more shipped
+  blueprint begins goes in `conducting::stopped::takes`.
 - What such a step asked for before and is under way goes on
   (`Engine::in_hand`): a step a stop cut short is let on to that very
   child, and begins nothing.

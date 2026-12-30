@@ -624,6 +624,7 @@ dependencies = [
  "received",
  "runner",
  "runs",
+ "serde",
  "serde_json",
  "settings",
  "studio",

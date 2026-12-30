@@ -57,6 +57,17 @@ struct Named {
     name: String,
 }
 
+/// A version of another project's that a step of a loaded text is refused ([`Engine::refused_to`]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Refused {
+    /// The name as it is written, with its version or alone.
+    pub named: String,
+    /// The version it finds (`name@version`).
+    pub version: String,
+    /// The setting it is handed in, where the step does not begin it itself.
+    pub setting: Option<String>,
+}
+
 /// How many of an instance's runs, and of the texts it was given, are looked through for the text a step is of.
 const LOOKED_THROUGH: usize = 200;
 
@@ -542,6 +553,58 @@ impl Engine {
             now.retain(|named| !before.contains(named));
         }
         now
+    }
+
+    /// What a step of a text somebody loaded, of an instance in `own`, is
+    /// refused where it begins `name` in `project` and hands it `params`:
+    /// each version kept that is another project's, as
+    /// [`Engine::may_begin_for`] and the apply itself ask it (the name's
+    /// own, or else those handed over). For a list of what will stop, made
+    /// before anything runs: nothing is begun or refused by it.
+    ///
+    /// It is asked as for a step that runs as somebody who opens `own`. What
+    /// nobody has is not another project's, and is left out. So is that what
+    /// is under way already may go on.
+    pub fn refused_to(
+        &self,
+        own: Option<&str>,
+        (name, project): (&str, Option<&str>),
+        params: &Fields,
+    ) -> Vec<Refused> {
+        match self.refused_as(own, (name, project)) {
+            Some(refused) => vec![refused],
+            None => self.refused_in(own, (name, project), params),
+        }
+    }
+
+    /// The version `name` finds in `project`, where it is hidden from a step
+    /// of `own`. A name alone is asked in another project only, as a step's is.
+    fn refused_as(&self, own: Option<&str>, (name, project): (&str, Option<&str>)) -> Option<Refused> {
+        if own == project && behaviour::split(name).is_none() {
+            return None;
+        }
+        let source = self.behaviour_source_in(name, project)?;
+        let version = source.strip_prefix(behaviour::SOURCE).unwrap_or(&source).to_string();
+        let hidden = self.hides(&source, &Principal::system().opening_alone(own));
+        hidden.then(|| Refused { named: name.to_string(), version, setting: None })
+    }
+
+    /// The same of what `params` hand to `name` alone: what an event hands
+    /// a pipeline, whose name a row said ([`Engine::may_hand_said`]).
+    pub fn refused_in(
+        &self,
+        own: Option<&str>,
+        (name, project): (&str, Option<&str>),
+        params: &Fields,
+    ) -> Vec<Refused> {
+        let Some(source) = self.behaviour_source_in(name, project) else { return Vec::new() };
+        let mut handed = Vec::new();
+        self.named_in((&source, project), params, own != project, &mut handed);
+        let refused = handed.into_iter().filter_map(|Named { setting, name, .. }| {
+            let refused = self.refused_as(own, (&name, project))?;
+            Some(Refused { setting: Some(setting), ..refused })
+        });
+        refused.collect()
     }
 
     /// Each version named in `params`, handed to the blueprint `source`

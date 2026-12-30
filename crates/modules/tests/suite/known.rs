@@ -181,3 +181,27 @@ async fn what_the_factory_keeps_or_ran_is_there_for_everybody() {
     kept.make_current_in(Some("yard"), "review", "2", &grace).await.unwrap();
     assert_eq!(kept.own_of("yard", "review").as_deref(), Some("2"));
 }
+
+#[tokio::test]
+async fn the_factory_itself_is_told_what_each_project_runs_of_its_own_and_whose_a_version_is() {
+    let (_, kept) = keeper().await;
+    let (ada, grace) = (Principal::system(), opening("grace", &["yard"]));
+    assert!(!kept.any());
+    load(&kept, &review("1", "good"), &ada, None).await;
+    load(&kept, &review("2", "fine"), &ada, Some("shop")).await;
+    load(&kept, &review("3", "well"), &ada, Some("shop")).await;
+    load(&kept, &review("2", "fine"), &grace, Some("yard")).await;
+    let in_use = kept.in_use().into_iter().map(|(project, row)| (project, row.version));
+    let own = |project: &str, version: &str| (Some(project.to_string()), version.to_string());
+    let runs = [(None, "1".to_string()), own("shop", "3"), own("yard", "2")];
+    assert_eq!(in_use.collect::<Vec<_>>(), runs);
+    assert!(kept.any());
+    // The one it was first loaded for before those that run it or ran it; the factory is no project.
+    assert_eq!(kept.whose("review", "2"), ["shop", "yard"]);
+    assert_eq!(kept.whose("review", "3"), ["shop"]);
+    for nobodys in ["1", "9"] {
+        assert_eq!(kept.whose("review", nobodys), [""; 0]);
+    }
+    assert_eq!(kept.row("review", "3").unwrap().source, review("3", "well"));
+    assert!(kept.row("review", "9").is_none());
+}

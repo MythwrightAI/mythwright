@@ -155,6 +155,7 @@ pub const OWN: &[&str] = &[
     "blueprint.refused",
     "agents.waiting",
     "fleet.mended",
+    "update.left",
 ];
 /// What changing the kinds takes, and a project's choices.
 pub const KINDS: &str = "admin";
@@ -351,6 +352,7 @@ pub fn shipped() -> Vec<NoticeKind> {
         said_alone("blueprint.refused", "A project’s own blueprint could not be loaded"),
         said_alone("agents.waiting", "Agents answering each other wait for a person"),
         said_alone("fleet.mended", "A fleet that lost a part of its own was set up again"),
+        said_alone("update.left", "An update left something for the factory’s owner to look at"),
         ships("named", "Somebody names you in a channel", "", "", "", "", false),
         ships(REPLIED, "Somebody replies to what you said", "", "", "", "", false),
         chosen_only(ships("followed", "A page you follow changes", "", "", "", "", false)),

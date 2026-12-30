@@ -433,6 +433,24 @@ text under a version that is kept is refused. What is already running
 keeps the version it began with; what begins after a load uses the new
 one. Nothing is restarted.
 
+**Which version is found.** A blueprint somebody loaded finds what its own
+project has, what the factory keeps and what ships. Another project's
+version is refused as one there is none of, whoever it runs as. Load that
+version in the project that uses it: `mw blueprint load <name> <file>
+--project <project>`.
+
+- **What stops for that** is listed by `mw blueprint list --stopped`, as it
+  is now: each blueprint, process, row and setting that names such a
+  version, with whose the version is and the command that puts it right.
+- **Only the factory's owner** reads it, signed in as themselves. Their inbox
+  says once, after an update, that there is such a list. Turn that off with
+  `mw inbox off update.left`.
+- **It finds what is written out.** A name put together as a blueprint runs
+  (`"recipe@" + version`) is not on it. A blueprint that cannot be read, as a
+  WebAssembly module, is named as one not looked through.
+- A line that says **may begin** is a name written where nothing says what
+  is done with it.
+
 **Saved in a project's folder.** Where a project's files are followed
 (`mw settings follow <project>`, as for its settings files), a blueprint
 saved there loads with no command:

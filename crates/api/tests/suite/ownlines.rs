@@ -33,13 +33,16 @@ enum Switch {
 }
 use Switch::{Kinds, Theirs};
 
+/// Where the conductors' crate tells the owner every line of its own.
+const OWNERS: &str = "crates/conducting/src/owners.rs";
+
 /// Each file with places that put a line in a box (its path from the top
 /// of the repository), how many, and what switches them.
 const TELLS: &[(&str, usize, Switch)] = &[
     ("crates/conducting/src/answer.rs", 2, Kinds(&["memory.ended", "conductor.failed"])),
     ("crates/conducting/src/told.rs", 1, Kinds(&["process.failed"])),
-    ("crates/conducting/src/deleting.rs", 1, Kinds(&["runs.deleting", "runs.deleted"])),
-    ("crates/conducting/src/kept.rs", 1, Kinds(&["runs.packed"])),
+    // Of runs deleted and packed, and of what an update left the owner (card 1918): one place for each file's lines.
+    (OWNERS, 1, Kinds(&["runs.deleting", "runs.deleted", "runs.packed", "update.left"])),
     ("crates/shaped/src/settled.rs", 1, Kinds(&["parts.waiting"])),
     ("crates/shaped/src/followed.rs", 1, Kinds(&["parts.refused"])),
     ("crates/shaped/src/offered.rs", 1, Kinds(&["workspace.offered"])),
@@ -246,6 +249,28 @@ fn found() -> BTreeMap<String, (usize, String)> {
     found
 }
 
+/// The kind each line handed to `Conducting::tell_owner` says, in every file that hands it one.
+fn owners_kinds() -> BTreeSet<String> {
+    let mut rust = Vec::new();
+    files(&top().join("crates/conducting/src"), &mut rust);
+    let mut kinds = BTreeSet::new();
+    for path in rust {
+        let text = std::fs::read_to_string(&path).unwrap();
+        let calls = text.matches(".tell_owner(").count();
+        let lines: Vec<&str> = text
+            .match_indices("Line {")
+            .filter(|(at, _)| calls > 0 && !text[..*at].ends_with("struct "))
+            .map(|(at, _)| &text[at..])
+            .collect();
+        assert_eq!(calls, lines.len(), "{}: each line told to the owner is written out", as_listed(&path));
+        for line in lines {
+            let kind = line.split_once("kind: \"").and_then(|(_, kind)| kind.split_once('"'));
+            kinds.insert(kind.unwrap_or_else(|| panic!("{} says no kind", as_listed(&path))).0.to_string());
+        }
+    }
+    kinds
+}
+
 #[test]
 fn every_line_the_factory_tells_by_itself_is_of_a_kind_of_notice_that_can_be_turned_off() {
     let found = found();
@@ -302,12 +327,10 @@ fn every_line_the_factory_tells_by_itself_is_of_a_kind_of_notice_that_can_be_tur
                     })
                     .collect();
                 let mut expected: Vec<_> = kinds.iter().map(|kind| format!("\"{kind}\".into(),")).collect();
-                if *path == "crates/conducting/src/deleting.rs" {
-                    // Both notices pass their kind through the same helper.
-                    let calls: Vec<_> =
-                        text.split(".tell_owner(").skip(1).map(|call| call.split('"').nth(1)).collect();
-                    assert_eq!(calls, kinds.iter().copied().map(Some).collect::<Vec<_>>(), "{path}");
-                    expected = vec!["kind.into(),".into()];
+                if *path == OWNERS {
+                    // The one place the conductors tell the owner: each line handed to it says its kind.
+                    assert_eq!(owners_kinds(), kinds.iter().map(|kind| kind.to_string()).collect(), "{path}");
+                    expected = vec!["line.kind.into(),".into()];
                 }
                 if kinds.is_empty() || !fields.iter().copied().eq(expected.iter().map(|s| Some(s.as_str()))) {
                     wrong.push(format!(

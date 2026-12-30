@@ -2,6 +2,8 @@
 //! file, listed, shown with its versions, one made current, and one asked
 //! once with a view from a file.
 
+use std::io::IsTerminal;
+
 use reqwest::Method;
 use serde_json::{Value, json};
 
@@ -105,9 +107,69 @@ fn project_lines(found: &Value, project: &str) -> String {
     }
 }
 
+/// The words of a list, with a comma between.
+fn several(words: &Value) -> String {
+    list(words).iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ")
+}
+
+/// What names another project's version and is refused it: what it is and
+/// where, whose the version is, and the command that puts it right.
+fn stopped_lines(found: &Value) -> String {
+    let mut said: Vec<String> = Vec::new();
+    for one in list(&found["lines"]) {
+        let (id, at) = (text(one, "id"), text(one, "at"));
+        let place = match one["project"].as_str() {
+            Some(project) => format!("in {project}"),
+            None => format!("the factory's, in {}", several(&one["stops_in"])),
+        };
+        let what = match (text(one, "what"), at) {
+            ("process", at) => format!("the process {id} ({at})"),
+            ("row", at) => format!("the row {id} ({at})"),
+            ("setting", at) => format!("the setting `{at}` of the process {id}"),
+            (_, "") => format!("the blueprint {id}"),
+            (_, at) => format!("the setting `{at}` of the blueprint {id}"),
+        };
+        let names = if one["may"] == json!(true) { "may begin" } else { "names" };
+        let (named, version) = (text(one, "names"), text(one, "version"));
+        let finds = if named == version { String::new() } else { format!(" (it finds {version})") };
+        let whose = match several(&one["whose"]) {
+            none if none.is_empty() => String::new(),
+            whose => format!(", which is of {whose}"),
+        };
+        said.push(format!("{place}: {what} {names} {named}{finds}{whose}\n    {}", text(one, "load")));
+        if let Some(prints) = one["text"].as_str() {
+            said.push(format!("    its text: {prints}"));
+        }
+    }
+    if said.is_empty() {
+        said.push("nothing written out here names another project's version".to_string());
+    }
+    let unread = list(&found["unread"]);
+    if !unread.is_empty() {
+        said.push("\nnot read, and so not looked through:".to_string());
+        for one in unread {
+            let place = one["project"].as_str().unwrap_or("the factory's");
+            said.push(format!("  {} ({place}): {}", text(one, "id"), text(one, "why")));
+        }
+    }
+    said.push(format!("\n{}", text(found, "note")));
+    said.join("\n")
+}
+
 pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
     let cli = brand::CLI;
     match args.word(1) {
+        None | Some("list") if args.has("stopped") => {
+            if crate::shown::project_of(args).is_some() {
+                return Err(format!(
+                    "`--stopped` is of the whole factory, a line of it for each project: `{cli} blueprint list \
+                     --stopped`"
+                ));
+            }
+            let found = client.get("/api/updates/blueprints").await?;
+            show(client, &found, || stopped_lines(&found));
+            Ok(())
+        }
         None | Some("list") => {
             if let Some(project) = crate::shown::project_of(args) {
                 let found = client.get(&format!("/api/projects/{}/blueprints", encode(&project))).await?;
@@ -169,16 +231,20 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
                 let found = client
                     .get(&format!("/api/blueprints/{}/source{}", named(name), for_project(args)))
                     .await?;
-                show(client, &found, || {
-                    let text = text(&found, "source").to_string();
-                    match found["says"].as_str() {
-                        Some(says) => {
-                            eprintln!("{says}.");
-                            text
-                        }
-                        None => text,
-                    }
-                });
+                if client.json {
+                    show(client, &found, String::new);
+                    return Ok(());
+                }
+                if let Some(says) = found["says"].as_str() {
+                    eprintln!("{says}.");
+                }
+                // As it is kept, with no line's end of ours: a version is one text, and what is saved of this in a
+                // file is loaded as that version again only where not a letter differs.
+                let source = crate::shown::plain(text(&found, "source"));
+                print!("{source}");
+                if !source.ends_with('\n') && std::io::stdout().is_terminal() {
+                    println!();
+                }
                 return Ok(());
             }
             let found = client.get(&format!("/api/blueprints/{}{}", named(name), for_project(args))).await?;

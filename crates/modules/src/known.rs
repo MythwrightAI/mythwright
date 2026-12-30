@@ -117,6 +117,49 @@ impl Kept {
         Ok(shown.collect())
     }
 
+    /// Each version that is run now, by the project that runs it of its own,
+    /// or by the factory (none), in order: for the factory itself, which
+    /// looks through them for what will stop.
+    pub fn in_use(&self) -> Vec<(Option<String>, Version)> {
+        let rows = self.rows.lock().expect("behaviours lock");
+        let own = rows.own.iter().map(|((project, name), version)| (Some(project.clone()), name, version));
+        let factorys = rows.current.iter().map(|(name, version)| (None, name, version));
+        let mut found: Vec<(Option<String>, Version)> = own
+            .chain(factorys)
+            .filter_map(|(project, name, version)| {
+                Some((project, rows.versions.get(&key(name, version))?.clone()))
+            })
+            .collect();
+        found.sort_by(|(a, one), (b, other)| (a, &one.name).cmp(&(b, &other.name)));
+        found
+    }
+
+    /// Whether somebody loaded anything at all.
+    pub fn any(&self) -> bool {
+        !self.rows.lock().expect("behaviours lock").versions.is_empty()
+    }
+
+    /// `version` of `name` as it is kept, for the factory itself.
+    pub fn row(&self, name: &str, version: &str) -> Option<Version> {
+        self.rows.lock().expect("behaviours lock").versions.get(&key(name, version)).cloned()
+    }
+
+    /// The projects `version` of `name` is there for, for the factory
+    /// itself: the one it was first loaded for, then those that run it or ran it.
+    pub fn whose(&self, name: &str, version: &str) -> Vec<String> {
+        let rows = self.rows.lock().expect("behaviours lock");
+        let Some(row) = rows.versions.get(&key(name, version)) else { return Vec::new() };
+        let mut others: Vec<&str> = rows.running(row).chain(row.ran.iter().map(String::as_str)).collect();
+        others.sort();
+        let mut whose: Vec<String> = row.project.iter().cloned().collect();
+        for one in others {
+            if one != FACTORY && !whose.iter().any(|had| had == one) {
+                whose.push(one.to_string());
+            }
+        }
+        whose
+    }
+
     /// What is kept and what ships, found as a run finds it, but for the
     /// versions that are not there for `who`.
     pub fn found_by(self: &Arc<Self>, who: &Principal) -> Among {

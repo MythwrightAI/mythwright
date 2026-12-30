@@ -15,7 +15,7 @@
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use kernel::{BoxFut, Principal, Result};
+use kernel::{BoxFut, Result};
 use runner::{ActionCx, ActionError, ActionResult, Registry};
 use runs::archive::deleted::{self, WAIT_DAYS};
 use serde_json::{Value, json};
@@ -24,6 +24,7 @@ use typed::runs_kept::Deleted;
 use crate::Conducting;
 use crate::actions::failed;
 use crate::kept::{KEY, WITHIN, size};
+use crate::owners::Line;
 
 /// Kept once a night's deleting of a place was told to the owner.
 const TOLD: &str = "runs.deleted.told";
@@ -203,7 +204,8 @@ impl Conducting {
             size(bytes),
             if places.is_empty() { "no project".to_string() } else { places.join(", ") },
         );
-        self.tell_owner(owner, says, ("runs.deleting", "deleting", "once runs-kept deleting from".into()))
+        let said_by = "once runs-kept deleting from".into();
+        self.tell_owner(owner, Line { says, kind: "runs.deleting", why: "deleting", about: KEY, said_by })
             .await
     }
 
@@ -227,30 +229,9 @@ impl Conducting {
             size(deleted.bytes),
             deleted.held,
         );
-        self.tell_owner(owner, says, ("runs.deleted", "deleted", format!("runs-kept deleted {key}"))).await?;
+        let said_by = format!("runs-kept deleted {key}");
+        self.tell_owner(owner, Line { says, kind: "runs.deleted", why: "deleted", about: KEY, said_by })
+            .await?;
         factory.kv_set(TOLD, &key, &json!({ "runs": deleted.runs })).await
-    }
-
-    /// Tells the owner a line of `kind`, the kind of notice that says whether it is told, and whom in their place.
-    async fn tell_owner(
-        &self,
-        owner: String,
-        says: String,
-        (kind, why, said_by): (&str, &str, String),
-    ) -> Result<()> {
-        let telling = talk::telling::Telling {
-            to: vec![owner],
-            says,
-            why: why.into(),
-            about: KEY.into(),
-            place: String::new(),
-            said_by,
-            parts: Vec::new(),
-            agent: String::new(),
-            notice: None,
-            kind: kind.into(),
-        };
-        self.channels.tell(&Principal::system(), telling).await?;
-        Ok(())
     }
 }

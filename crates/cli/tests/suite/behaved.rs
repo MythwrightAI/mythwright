@@ -114,6 +114,46 @@ async fn the_terminal_makes_a_behaviour_that_ships_a_projects_own_says_which_run
     assert!(!listed.contains("std/lane-round  its own"), "{listed}");
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_terminal_lists_to_the_owner_what_names_another_projects_version_with_the_command_that_mends_it()
+{
+    let rig = Rig::signed_in().await;
+    let dir = scratch("blueprint-stopped");
+    for project in ["shop", "yard"] {
+        rig.run(&["project", "create", project]).await.ok();
+    }
+    let stopped = ["blueprint", "list", "--stopped"];
+    let none = rig.run(&stopped).await.ok();
+    assert!(none.starts_with("nothing written out here names another project's version"), "{none}");
+    assert!(none.contains("Only what is written out is found."), "{none}");
+
+    let recipe = "var meta = { name: \"recipe\", version: \"2\", ends: [\"on\"] };\n\
+                  function next(view) { return { end: \"on\" }; }\n";
+    let cook = "var meta = { name: \"cook\", version: \"1\", ends: [\"on\"] };\n\
+                function next(view) { return { do: [{ key: \"soup\", do: \"call\", with: { blueprint: \"recipe@2\" } }] }; }\n";
+    for (name, text, project) in [("recipe", recipe, "yard"), ("cook", cook, "shop")] {
+        let file = dir.join(format!("{name}.js"));
+        std::fs::write(&file, text).unwrap();
+        rig.run(&["blueprint", "load", name, file.to_str().unwrap(), "--project", project]).await.ok();
+    }
+    let listed = rig.run(&stopped).await.ok();
+    let (cli, lines) = (brand::CLI, listed.lines().collect::<Vec<_>>());
+    assert_eq!(lines[0], "in shop: the blueprint cook@1 names recipe@2, which is of yard", "{listed}");
+    assert_eq!(lines[1].trim(), format!("{cli} blueprint load recipe <file> --project shop"), "{listed}");
+    // Its text is had from the project whose it is, and loaded as the line says it is gone.
+    let prints = format!("its text: {cli} blueprint show recipe --source --project yard");
+    assert_eq!(lines[2].trim(), prints, "{listed}");
+    let text = rig.run(&["blueprint", "show", "recipe", "--source", "--project", "yard"]).await.ok();
+    let file = dir.join("yards.js");
+    std::fs::write(&file, text).unwrap();
+    rig.run(&["blueprint", "load", "recipe", file.to_str().unwrap(), "--project", "shop"]).await.ok();
+    assert_eq!(rig.run(&stopped).await.ok(), none);
+
+    let refused = rig.run(&["blueprint", "list", "--stopped", "--project", "shop"]).await;
+    assert_ne!(refused.code, 0);
+    assert!(refused.err.contains("is of the whole factory"), "{}", refused.err);
+}
+
 /// A behaviour that reads a words file of its own and says it as it ends.
 const READER: &str = r#"
 var meta = { name: "reader", words: ["ask.md"], ends: ["read"] };

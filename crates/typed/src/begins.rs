@@ -107,6 +107,11 @@ fn shape_of(value: &Value) -> Option<contract::Shape> {
     contract::read(value.as_str().unwrap_or_default()).ok().and_then(|read| read.shape)
 }
 
+/// Whether a row of `collection` may name one at all.
+pub fn names_some(collection: &Collection) -> bool {
+    !cells(collection).is_empty()
+}
+
 /// The cells of `collection` that name one.
 fn cells(collection: &Collection) -> Vec<&str> {
     let ships = CELLS.iter().find(|(table, _)| *table == collection.name).map_or(&[][..], |(_, cells)| cells);
