@@ -241,7 +241,11 @@ pub(crate) async fn begun(behaviour: &str) -> (Rig, String, std::sync::Arc<std::
     let current = Arc::new(Mutex::new(kernel::Opens::project("a")));
     let lookup = current.clone();
     rig.journal.opened_with(journal::Opened {
-        actor: Arc::new(move |_| lookup.lock().unwrap().clone()),
+        actor: Arc::new(move |_| {
+            let opens = lookup.lock().unwrap().clone();
+            crate::late::held();
+            opens
+        }),
         process: Arc::new(|_| None),
     });
     let mut request = rig.request(&source(behaviour), json!({}));

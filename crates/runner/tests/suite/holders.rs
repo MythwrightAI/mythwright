@@ -164,12 +164,15 @@ async fn a_recorded_holder_taken_off_the_project_begins_nothing_for_what_is_said
 #[tokio::test]
 async fn a_process_that_goes_quiet_a_second_time_says_so_a_second_time() {
     let (rig, id, current) = begun("test/holding").await;
+    // Both calls of a time are over before anything else is done, and not the first word of them only: the handler that
+    // takes them takes one thing at a time, and what it is told last says no project, so that it is heard.
     let quiet = async |mark: u64| {
         for _ in 0..2 {
             say(&rig, "memory.holding.calls", json!({ "project": "a" })).await;
         }
         rig.event("instance.unopened", |event| event.seq > mark && event.data["instance"] == id.as_str())
             .await;
+        told(&rig, &id, "calls", json!({})).await;
     };
     // What it is told of names its project, and then nothing of it.
     for data in [json!({ "project": "a", "count": 1 }), json!({ "count": 2 })] {
@@ -181,7 +184,9 @@ async fn a_process_that_goes_quiet_a_second_time_says_so_a_second_time() {
     }
     *current.lock().unwrap() = Opens::nothing();
     quiet(rig.mark()).await;
-    assert_eq!(rig.events("instance.unopened").await.len(), 3, "once each time");
+    let said = rig.events("instance.unopened").await;
+    let its = said.iter().filter(|event| event.data["instance"] == id.as_str()).count();
+    assert_eq!(its, 3, "once each time");
 }
 
 /// One that attaches another, stopped as it was written down and before
