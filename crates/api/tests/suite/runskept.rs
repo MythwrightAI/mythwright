@@ -104,9 +104,17 @@ pub(crate) async fn listening(rig: &Rig, clock: &ManualClock, project: &str, at:
     waited.await.unwrap_or_else(|_| panic!("{project}'s runs are not kept at {at}"));
 }
 
-/// What `project`'s next night after `mark` packed.
+/// What `project`'s next night after `mark` packed, once the run that packed it is over and went well. The packing is
+/// said while that run still has runs to delete and rows to let go, and it has no outputs before its end. Its end is
+/// looked for from what it said on, and by its own id: the run of the night before may end after `mark` too.
 async fn night(rig: &Rig, project: &str, mark: u64) -> Value {
-    rig.event("runs.kept", |event| event.seq > mark && event.data["project"] == project).await.data.clone()
+    let kept = rig.event("runs.kept", |event| event.seq > mark && event.data["project"] == project).await;
+    let run = kept.source.run.as_deref().expect("a night's packing says which run it is of");
+    let ended = rig
+        .event("run.finished", |event| event.seq > kept.seq && event.source.run.as_deref() == Some(run))
+        .await;
+    assert_eq!(ended.data["status"], "ok", "{}", ended.data);
+    kept.data.clone()
 }
 
 /// `project`'s runs that ended, each with when and whether it is packed.
