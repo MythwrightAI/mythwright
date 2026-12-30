@@ -278,6 +278,22 @@ impl Plan {
         self.handed().into_iter().map(|(_, from)| from).collect()
     }
 
+    /// Where on the device each place is that this wall lays nothing on, or an empty
+    /// folder, in something that it shows. Nothing there is handed, so whether a link
+    /// was put there since it was planned is to be asked. In a wall that shows the
+    /// whole device a place that is a link is the system's.
+    pub(super) fn covers(&self) -> Vec<PathBuf> {
+        let places = self.places();
+        let covered = places.seen.iter().filter_map(|nth| {
+            let layer = &self.layers[*nth];
+            let is_none = layer.from == Path::new(NOTHING) || matches!(layer.how, How::Empty { .. });
+            let around = &self.layers[places.around(*nth, &places.holding).filter(|_| is_none)?];
+            let within = layer.at.strip_prefix(&around.at).ok()?;
+            (around.at != Path::new("/")).then(|| around.from.join(within))
+        });
+        covered.collect()
+    }
+
     fn handed(&self) -> Vec<(How, &Path)> {
         let mark = self.mark.iter().map(|folder| (How::Change, folder.as_path()));
         let laid = self.places().seen.into_iter().map(|nth| &self.layers[nth]);

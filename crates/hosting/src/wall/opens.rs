@@ -98,6 +98,13 @@ fn first(words: &[OsString]) -> Result<std::convert::Infallible, String> {
     let holder = plan[0].clone();
     let plan = Plan::read(plan)?;
 
+    // What is covered is opened by nobody, and a link there would have something else be.
+    for path in plan.covers() {
+        match crate::opened::by_no_link(&path) {
+            Err(err) if err.kind() == std::io::ErrorKind::Other => return Err(not_opened(&path, &err)),
+            _ => {}
+        }
+    }
     let paths = plan.opens();
     room_for(paths.len());
     let mut opened = Vec::new();

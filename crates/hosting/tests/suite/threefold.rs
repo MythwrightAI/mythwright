@@ -488,12 +488,14 @@ const GIVES: &[&str] = &[
     "program",
     // What a repository's own folder is given by, which is only within the crate: as `change`.
     "change_lane_git",
+    "change_within",
 ];
 const GIVES_NONE: &[&str] = &[
     "device",
     "hide",
     "hide_within",
     "shut",
+    "shut_within",
     "without_credentials",
     "marks",
     // One file at a place of the view's own, after everything else and right before the mark.
@@ -516,7 +518,7 @@ fn told_by(way: &str, shown: &mut Shown, dir: &Path) {
     let (folder, own, named) = (dir.join("folder"), dir.join("own"), Path::new("folder"));
     match way {
         "read" => shown.read(&folder),
-        "change" | "change_lane_git" => shown.change(&folder),
+        "change" | "change_lane_git" | "change_within" => shown.change(&folder),
         "put" => shown.put(&own, &folder),
         "put_in_place_of" => shown.put_in_place_of(&own, &folder),
         "share_in" => shown.share_in(dir, named),
@@ -528,7 +530,7 @@ fn told_by(way: &str, shown: &mut Shown, dir: &Path) {
         "device" => shown.device(Path::new("/dev/null")),
         "hide" | "private" => shown.hide(&folder),
         "hide_within" => shown.hide_within(dir, named),
-        "shut" => shown.shut(&dir.join("none")),
+        "shut" | "shut_within" => shown.shut(&dir.join("none")),
         "without_credentials" => shown.without_credentials(&folder),
         "marks" => std::mem::forget(shown.marks(&dir.join("marks")).unwrap()),
         "read_at" => shown.read_at(&folder.join("file"), Path::new("/.one")),
@@ -571,7 +573,7 @@ fn every_folder_that_something_is_laid_in_is_put_together_apart_however_it_is_gi
             let name = line.split("fn ").nth(1).and_then(|rest| rest.split('(').next());
             // What the others are made of.
             said.extend(
-                name.filter(|name| !["give", "share", "say", "lays", "holds"].contains(name))
+                name.filter(|name| !["give", "give_within", "share", "say", "lays", "holds"].contains(name))
                     .map(str::to_string),
             );
         }

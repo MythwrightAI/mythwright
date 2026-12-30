@@ -297,8 +297,17 @@ impl Shown {
         self.give(path, Access::Change);
     }
 
-    pub(crate) fn change_lane_git(&mut self, path: &Path) {
-        self.give(path, Access::LaneGit);
+    /// It may change `within` in the folder `own`: by that very name, whatever it
+    /// is now, as [`Shown::read_within`] shows what is only read. For what was
+    /// found to be the folder's own: a link put there since is not looked behind,
+    /// and nothing is started then.
+    pub(crate) fn change_within(&mut self, own: &Path, within: &Path) {
+        self.give_within(own, within, Access::Change);
+    }
+
+    /// The same of what a commit in a card's worktree writes in the repository.
+    pub(crate) fn change_lane_git(&mut self, own: &Path, within: &Path) {
+        self.give_within(own, within, Access::LaneGit);
     }
 
     /// A program that restricts writes to its workspace also needs these
@@ -311,8 +320,10 @@ impl Shown {
             .collect()
     }
 
-    pub(crate) fn private(&mut self, path: &Path) {
-        self.give(path, Access::Private);
+    /// In the place of the folder `within` in `own`, by that very name, is an
+    /// empty one of this command's own.
+    pub(crate) fn private(&mut self, own: &Path, within: &Path) {
+        self.give_within(own, within, Access::Private);
     }
 
     /// This is not shown, though it is in something that is. A folder
@@ -341,6 +352,14 @@ impl Shown {
                 access: Access::Read,
             });
         }
+    }
+
+    /// The same of the file `within` in the folder `own`, by that very name: for one
+    /// that was found not to be there, or to be a file. A link put there since is
+    /// not looked behind, and nothing is started then ([`opens`]).
+    pub(crate) fn shut_within(&mut self, own: &Path, within: &Path) {
+        let nothing = Some(PathBuf::from("/dev/null"));
+        self.given.push(Given { at: real(own).join(within), from: nothing, access: Access::Read });
     }
 
     /// The folder `own` is shown at `at`, to change: a home of the
@@ -543,9 +562,15 @@ impl Shown {
     /// behind, and is not opened as the wall is made: nothing is started then.
     /// Links on the way to `own` are followed, which no agent may change.
     pub fn read_within(&mut self, own: &Path, within: &Path) {
+        self.give_within(own, within, Access::Read);
+    }
+
+    /// Whether anything is there is all that is asked, and never what: that was
+    /// decided by whoever says it, and is held to as the wall is made.
+    fn give_within(&mut self, own: &Path, within: &Path, access: Access) {
         let at = real(own).join(within);
         if at.symlink_metadata().is_ok() {
-            self.given.push(Given { at, from: None, access: Access::Read });
+            self.given.push(Given { at, from: None, access });
         }
     }
 
@@ -604,7 +629,7 @@ impl Shown {
                 // A link is left: what it leads to is shown or not by where
                 // that is. So is one that was itself named.
                 let named = self.given.iter().any(|given| given.at == file);
-                if file.is_file() && !file.is_symlink() && !named {
+                if crate::repository::is_file(&file) && !named {
                     self.given.push(Given { at: file, from: None, access: Access::Hidden });
                 }
             }

@@ -95,7 +95,10 @@ impl Marked {
     /// that is there. That nothing was printed otherwise is for whoever read it
     /// to see to.
     pub fn refused(&self, code: Option<i32>, errors: &str) -> Option<Refused> {
-        let gone = |path: &Path| matches!(path.try_exists(), Ok(false));
+        // A link that leads nowhere is there: it was put in the place of what went.
+        let gone = |path: &Path| {
+            path.symlink_metadata().is_err_and(|err| err.kind() == std::io::ErrorKind::NotFound)
+        };
         if code != Some(1) || !self.folder.is_dir() || !gone(&self.folder.join(WHOLE)) {
             return None;
         }

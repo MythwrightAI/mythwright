@@ -1453,6 +1453,26 @@ session. So whoever could have a command run could be the owner.
       terminal of the project that runs in the worktree.
     - So run no service of a project you do not trust in a card's worktree, and
       keep its agents behind their walls.
+- **What one turn leaves in the repository does not say what the next is shown**
+  (card 1973). An agent on `git: commit` writes its worktree's `HEAD`, and the
+  folder of the branch that named was shown to the next turn to change. With `..`
+  in the name, or a link among the branches, that was any folder of the person's.
+  - The branch's name comes from the factory: from `.git/lanes/<item>`, else from
+    the settings, else `lane/<item>`. No program behind a wall may write any of the
+    three, but one that works with no wall may.
+  - That folder, its `logs`, `objects` and the worktree's own part are shown by
+    their own names. With a link anywhere on the way the repository is only read.
+    A person's link cannot be told from a program's, so theirs stops it too.
+  - A name in the settings that git would have to read, such as one in quotation
+    marks, is not guessed at. The repository is only read, and it is said how to
+    write the name.
+  - **A branch with no folder in its name is a limit.** A template may call one
+    `card-12`. Its folder is `refs/heads`, so its agent can move every branch of the
+    project. Have a template name a folder: `card/12`.
+  - Something else put in a place between the look and the wall has the wall not
+    made. The factory's own git that only reads has no wall and goes by the path:
+    a link put in the place of a worktree's `.git` after the look is still
+    followed by it, at that very moment.
 - **Behind its wall the daemon's git writes in no file outside the repository**
   (card 1894). Git keeps files of its own in `.git` and in each worktree's part of
   it, and follows a link there. Whatever may commit may write there too.
@@ -1530,6 +1550,8 @@ session. So whoever could have a command run could be the owner.
       Where a holder says it in words not known here, nothing is kept.
   - **With the look alone, what still runs at that moment is a limit.** It can put
     a link back between the look and git, and have git write in a file outside.
+    So it is of a folder in `objects` or `refs`: a link that was seen there is
+    refused, and one put there after the look is not seen.
     - A card's own agent cannot once its turn is over: its program is ended
       first, with all it started.
     - **Two that are behind a wall of their own still can**: an agent with

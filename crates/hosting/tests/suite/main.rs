@@ -12,6 +12,7 @@ mod heldinown;
 mod kept;
 mod later;
 mod led;
+mod lookedonce;
 mod memory;
 #[cfg(unix)]
 mod mounted;
@@ -31,6 +32,7 @@ mod services;
 mod settled;
 mod shares;
 mod shell;
+mod shownnext;
 mod spawned;
 mod standin;
 mod tested;

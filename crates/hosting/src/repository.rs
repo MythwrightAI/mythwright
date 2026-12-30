@@ -40,6 +40,16 @@ use kernel::{Error, whole};
 
 use crate::Shown;
 
+mod commits;
+mod seen;
+mod worktrees;
+
+use seen::{A_PATH, Seen, said_in};
+pub use seen::{is_file, is_folder};
+use worktrees::build_in;
+pub(crate) use worktrees::show_worktrees;
+pub use worktrees::{behind_a_link, show_apart, show_whole};
+
 /// How much of its project's repository an agent's program may change.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Git {
@@ -100,11 +110,11 @@ enum Leads {
     Elsewhere(PathBuf),
 }
 
-/// Where git is led in `worktree`, for the repository whose own folder,
-/// whole, is `common`; everywhere is elsewhere, where there is none.
-fn leads(worktree: &Path, common: Option<&Path>) -> Leads {
-    let says = worktree.join(".git");
-    let Some(to) = is_file(&says).then(|| led_by(&says)).flatten() else { return Leads::Nowhere };
+/// Where git is led in `worktree`, whose `.git` file said `said`, for the
+/// repository whose own folder, whole, is `common`; everywhere is elsewhere,
+/// where there is none.
+fn leads(worktree: &Path, said: &[u8], common: Option<&Path>) -> Leads {
+    let Some(to) = led_to(worktree, said) else { return Leads::Nowhere };
     let of = to.parent().filter(|list| list.ends_with(PARTS)).and_then(Path::parent);
     let of = of.and_then(|of| whole::whole(of).ok());
     match (common, to.file_name()) {
@@ -115,11 +125,10 @@ fn leads(worktree: &Path, common: Option<&Path>) -> Leads {
     }
 }
 
-/// The folder that the file `says` leads git to, read as git reads it: all
-/// that is after its first word, but for the end of the line.
-fn led_by(says: &Path) -> Option<PathBuf> {
-    let said = std::fs::read(says).ok()?;
-    Some(says.parent()?.join(path_in(said.strip_prefix(b"gitdir: ")?)))
+/// The folder that a file of `folder` leads git to by what it `said`, read as
+/// git reads it: all that is after its first word, but for the end of the line.
+fn led_to(folder: &Path, said: &[u8]) -> Option<PathBuf> {
+    Some(folder.join(path_in(said.strip_prefix(b"gitdir: ")?)))
 }
 
 /// The path that a file of git's says, whatever bytes are in it.
@@ -137,7 +146,7 @@ pub(crate) fn asked_in(dir: &Path) -> Option<(PathBuf, PathBuf)> {
     dir.ancestors().find_map(|top| {
         let own = top.join(".git");
         if own.is_file() {
-            return led_by(&own).map(|own| (top.to_path_buf(), own));
+            return led_to(top, &std::fs::read(&own).ok()?).map(|own| (top.to_path_buf(), own));
         }
         // One with no files beside it is its own folder.
         let is_all = |at: &Path| kernel::git::is_one(at) && at.join("objects").is_dir();
@@ -162,7 +171,8 @@ pub(crate) fn common_of(project: &Path) -> Option<PathBuf> {
 /// The worktree's own part of the repository, from what its `.git` file
 /// says, where that is one of this repository's and a folder of its own.
 fn own_part(lane: &Path, repository: &Path) -> Option<PathBuf> {
-    match leads(lane, whole::whole(repository).ok().as_deref()) {
+    let said = said_in(lane, ".git", A_PATH).ok()?.ok()?;
+    match leads(lane, &said, whole::whole(repository).ok().as_deref()) {
         Leads::Part(part) if part.parent().is_some_and(is_folder) && is_folder(&part) => Some(part),
         _ => None,
     }
@@ -233,19 +243,21 @@ pub(crate) const COMMON: &str = "commondir";
 /// The folder of a repository's own that has a part for each worktree.
 pub(crate) const PARTS: &str = "worktrees";
 
-/// What git would run or go by, in a repository's own folder: shown as it
-/// is, whatever else there may be changed. Asked once [`holds`] said that
-/// it can be.
+/// What git would run or go by, in the own folder of `project`'s repository:
+/// shown as it is, whatever else there may be changed. Asked once [`holds`] said
+/// that it can be, and each by its own name: a link put there since that look
+/// is not followed.
 ///
 /// The settings are one file, and what is laid on it goes when a git
 /// outside puts another in its place, as every git that writes them does.
 /// So nothing the daemon asks of git writes them (`places`); and a person's
 /// own `git config` opens them to a program that is running until it ends.
-fn as_it_is(shown: &mut Shown, repository: &Path) {
+fn as_it_is(shown: &mut Shown, project: &Path) {
+    let repository = Path::new(".git");
     for run in ["config", COMMON].iter().chain(&FOLDERS) {
-        shown.read(&repository.join(run));
+        shown.read_within(project, &repository.join(run));
     }
-    shown.shut(&repository.join("config.worktree"));
+    shown.shut_within(project, &repository.join("config.worktree"));
 }
 
 /// Has everything git goes by be there in a repository's own folder, since a
@@ -260,32 +272,46 @@ fn holds(repository: &Path) -> Result<PathBuf, Unheld> {
     let _ = std::fs::OpenOptions::new().write(true).create_new(true).open(&config);
     let folders = FOLDERS.iter().try_for_each(|folder| {
         let at = repository.join(folder);
-        a_folder(&at).map_err(|_| in_the_way(&format!(".git/{folder}"), &at, "folder"))
+        a_folder(&at).map_err(|(is, _)| in_the_way(&format!(".git/{folder}"), is, "folder"))
     });
-    let held = folders
-        .and_then(|()| its_own_file(repository, ".git", "config"))
-        .and_then(|()| none_or_its_own(repository, ".git", "config.worktree"))
-        .and_then(|()| leads_nowhere(repository));
+    let held = folders.and_then(|()| {
+        let settings = settings_of(repository)?;
+        none_or_its_own(repository, ".git", "config.worktree")?;
+        leads_nowhere(repository, &settings)
+    });
     held.map(|()| parts).map_err(|why| Unheld { only: Only::Repository, why })
+}
+
+/// All that is read of a repository's settings: they are judged by what they say
+/// anywhere.
+const SETTINGS: usize = usize::MAX;
+
+/// What the settings of a repository say, from the file of its own they are; why
+/// they cannot be gone by, where there is another thing in its place.
+fn settings_of(repository: &Path) -> Result<String, String> {
+    match said_in(repository, "config", SETTINGS) {
+        Ok(Ok(said)) => Ok(String::from_utf8_lossy(&said).into_owned()),
+        Ok(Err(is)) => Err(in_the_way(".git/config", is, "file")),
+        Err(err) => Err(format!(
+            "the repository's settings (`.git/config`) could not be read: {err}. Let whoever runs the factory read \
+             that file"
+        )),
+    }
 }
 
 /// Has a repository's own folder say that its settings, branches and
 /// objects are in it (`.` in [`COMMON`]), so that no program can say that
 /// they are elsewhere: every git asked in the project goes by that file
 /// where it is there, a person's too, which is not told as the daemon's is
-/// (`kernel::git::own`). An empty one stops git, so it is made whole.
-fn leads_nowhere(repository: &Path) -> Result<(), String> {
+/// (`kernel::git::own`). An empty one stops git, so it is made whole. `settings`
+/// is what those of the repository say.
+fn leads_nowhere(repository: &Path, settings: &str) -> Result<(), String> {
     let at = repository.join(COMMON);
-    let settings = std::fs::read(repository.join("config")).map_err(|err| {
-        format!(
-            "the repository's settings (`.git/config`) could not be read: {err}. Let whoever runs the factory read \
-             that file"
-        )
-    })?;
-    if !is_there(&at) {
+    let says = || said_in(repository, COMMON, A_PATH);
+    let mut said = says();
+    if matches!(said, Ok(Err(Seen::Nothing))) {
         // Git passes over these two settings where that file is there.
-        let settings = String::from_utf8_lossy(&settings);
-        if sets_worktree(&settings) {
+        if sets_worktree(settings) {
             return Err(
                 "the repository's settings say that its files are elsewhere (`core.worktree`), and git \
                         does not go by that once a wall holds where the repository is. Take it out \
@@ -293,7 +319,7 @@ fn leads_nowhere(repository: &Path) -> Result<(), String> {
                     .into(),
             );
         }
-        if sets_bare(&settings) {
+        if sets_bare(settings) {
             return Err(
                 "the repository's settings say that it has no files beside it (`core.bare`), and git does not go by \
                  that once a wall holds where the repository is: every file would look deleted. Its worktrees are \
@@ -304,10 +330,11 @@ fn leads_nowhere(repository: &Path) -> Result<(), String> {
         }
         whole_at_once(repository, &at, ".\n")
             .map_err(|err| format!("`.git/{COMMON}` could not be made: {err}"))?;
+        said = says();
     }
-    its_own_file(repository, ".git", COMMON)?;
-    match std::fs::read_to_string(&at) {
-        Ok(said) if said.trim_end() == "." => Ok(()),
+    match said {
+        Ok(Ok(said)) if said.trim_ascii_end() == b"." => Ok(()),
+        Ok(Err(is)) => Err(in_the_way(&format!(".git/{COMMON}"), is, "file")),
         _ => Err(format!(
             "`.git/{COMMON}` leads git to the settings of another repository. Take that file away, unless you put \
              it there yourself"
@@ -371,14 +398,14 @@ pub fn names_of(repository: &Path) -> Option<PathBuf> {
     a_folder(&names).is_ok().then_some(names)
 }
 
-/// The same as [`as_it_is`], of one worktree's part: where the rest of the
-/// repository is, and its own settings. Asked once [`part_holds`] said that
+/// The same as [`as_it_is`], of `own`, one worktree's part, said from the top of
+/// `project`: where the rest of the repository is, and its own settings. Asked once [`part_holds`] said that
 /// they can be held.
-fn part_as_it_is(shown: &mut Shown, own: &Path) {
+fn part_as_it_is(shown: &mut Shown, project: &Path, own: &Path) {
     for says in [COMMON, "gitdir"] {
-        shown.read(&own.join(says));
+        shown.read_within(project, &own.join(says));
     }
-    shown.shut(&own.join("config.worktree"));
+    shown.shut_within(project, &own.join("config.worktree"));
 }
 
 /// Whether what git goes by in one worktree's part can be held; what is in
@@ -397,39 +424,16 @@ const KEPT: &str = ".kept";
 const STAYS: &str = "This is no worktree. It keeps the folder it is in there when the last worktree goes, so that what \
                      is shown of that folder behind a wall stays shown as it is.\n";
 
-/// Whether `path` is a folder, and not a link to one: whoever may change
-/// what is around a link says where it leads.
-pub fn is_folder(path: &Path) -> bool {
-    std::fs::symlink_metadata(path).is_ok_and(|there| there.is_dir())
-}
-
-/// The same of a file.
-pub fn is_file(path: &Path) -> bool {
-    std::fs::symlink_metadata(path).is_ok_and(|there| there.is_file())
-}
-
-/// Whether anything is at `path`, a link that leads nowhere too.
-fn is_there(path: &Path) -> bool {
-    std::fs::symlink_metadata(path).is_ok()
-}
-
-/// What is said where `path`, called `name`, is to be a `wanted` of its own and is not one.
-fn in_the_way(name: &str, path: &Path, wanted: &str) -> String {
-    match is_a(path) {
-        Some(is) => {
-            format!(
-                "`{name}` is {is}, and has to be a {wanted} of its own. Put the {wanted} itself in its place"
-            )
-        }
-        None => format!("`{name}` is not there, and could not be made"),
+/// What is said where `name` is to be a `wanted` of its own, and was seen to be
+/// what it `is`: told, and never looked at again.
+fn in_the_way(name: &str, is: Seen, wanted: &str) -> String {
+    match is {
+        Seen::Nothing => format!("`{name}` is not there, and could not be made"),
+        is => format!(
+            "`{name}` is {}, and has to be a {wanted} of its own. Put the {wanted} itself in its place",
+            is.word()
+        ),
     }
-}
-
-/// What is at `path`, in a word; nothing, where nothing is.
-fn is_a(path: &Path) -> Option<&'static str> {
-    let there = std::fs::symlink_metadata(path).ok()?;
-    let is = [(there.is_symlink(), "a link"), (there.is_dir(), "a folder"), (there.is_file(), "a file")];
-    Some(is.into_iter().find(|(is, _)| *is).map_or("something else", |(_, word)| word))
 }
 
 /// What a person does about a place the factory made, to have it anew: git
@@ -438,12 +442,17 @@ const ANEW: &str = "and the factory makes the folder (`git worktree prune` in th
                     lists it)";
 
 fn its_own_file(folder: &Path, called: &str, name: &str) -> Result<(), String> {
-    let at = folder.join(name);
-    if is_file(&at) { Ok(()) } else { Err(in_the_way(&format!("{called}/{name}"), &at, "file")) }
+    match Seen::at(&folder.join(name)) {
+        Seen::File => Ok(()),
+        is => Err(in_the_way(&format!("{called}/{name}"), is, "file")),
+    }
 }
 
 fn none_or_its_own(folder: &Path, called: &str, name: &str) -> Result<(), String> {
-    if is_there(&folder.join(name)) { its_own_file(folder, called, name) } else { Ok(()) }
+    match Seen::at(&folder.join(name)) {
+        Seen::Nothing | Seen::File => Ok(()),
+        is => Err(in_the_way(&format!("{called}/{name}"), is, "file")),
+    }
 }
 
 /// Whether nothing the daemon's git goes by in `project` is behind a link
@@ -464,16 +473,23 @@ fn none_leads_within(project: &Path) -> Result<(), String> {
     ["remotes", "branches", "info"].iter().for_each(|name| all_in(&repository.join(name), &mut asked));
     of_modules(&repository.join("modules"), &mut asked);
     if let Some((at, wanted)) = asked.iter().find(|(at, _)| leads_within(at, project)) {
-        return Err(in_the_way(&from_the_top(project, at), at, wanted));
+        return Err(in_the_way(&from_the_top(project, at), Seen::Link, wanted));
     }
     inside(&repository.join(NAMES)).try_for_each(|name| no_link(project, &name, "file"))?;
     let common = whole::whole(&repository).unwrap_or(repository);
     inside(&common.join(PARTS)).try_for_each(|part| its_part(project, &part, &common))?;
     let worktrees = [LANES, BUILDS].into_iter().flat_map(|all| inside(&project.join(all)));
     for worktree in worktrees.filter(|worktree| is_folder(worktree)) {
-        no_link(project, &worktree.join(".git"), "file")?;
+        let said = match said_in(&worktree, ".git", A_PATH) {
+            Ok(Ok(said)) => said,
+            Ok(Err(Seen::Link)) => {
+                let says = from_the_top(project, &worktree.join(".git"));
+                return Err(in_the_way(&says, Seen::Link, "file"));
+            }
+            _ => continue,
+        };
         // One led out of the project is what was here before the project was moved, and nothing of a program's.
-        if let Leads::Elsewhere(to) = leads(&worktree, Some(&common))
+        if let Leads::Elsewhere(to) = leads(&worktree, &said, Some(&common))
             && is_within(&to, project)
         {
             return Err(led_elsewhere(&from_the_top(project, &worktree), &to));
@@ -514,14 +530,16 @@ fn its_part(project: &Path, part: &Path, common: &Path) -> Result<(), String> {
     let list = common.join(PARTS);
     no_link(project, &list, "folder")?;
     no_link(project, part, "folder")?;
-    [COMMON, "gitdir", "config.worktree"]
-        .iter()
-        .try_for_each(|says| no_link(project, &part.join(says), "file"))?;
-    let leads = match std::fs::read(part.join(COMMON)) {
-        Ok(said) if said.is_empty() => return Ok(()),
-        Ok(said) => whole::whole(&part.join(path_in(&said))).is_ok_and(|to| whole::same(&to, common)),
+    let said = said_in(part, COMMON, A_PATH);
+    if let Ok(Err(is @ Seen::Link)) = said {
+        return Err(in_the_way(&from_the_top(project, &part.join(COMMON)), is, "file"));
+    }
+    ["gitdir", "config.worktree"].iter().try_for_each(|says| no_link(project, &part.join(says), "file"))?;
+    let leads = match said {
+        Ok(Ok(said)) if said.is_empty() => return Ok(()),
+        Ok(Ok(said)) => whole::whole(&part.join(path_in(&said))).is_ok_and(|to| whole::same(&to, common)),
         // With none it is a repository by itself, where it has what one has.
-        Err(_) => !is_there(&part.join("objects")),
+        _ => Seen::at(&part.join("objects")) == Seen::Nothing,
     };
     if leads {
         return Ok(());
@@ -533,7 +551,10 @@ fn its_part(project: &Path, part: &Path, common: &Path) -> Result<(), String> {
 }
 
 fn no_link(project: &Path, at: &Path, wanted: &str) -> Result<(), String> {
-    if at.is_symlink() { Err(in_the_way(&from_the_top(project, at), at, wanted)) } else { Ok(()) }
+    match Seen::at(at) {
+        is @ Seen::Link => Err(in_the_way(&from_the_top(project, at), is, wanted)),
+        _ => Ok(()),
+    }
 }
 
 /// What is said of the worktree `place`, whose `.git` file leads git `to` what is not this repository's.
@@ -567,7 +588,8 @@ fn leads_within(at: &Path, project: &Path) -> bool {
         let all = whole::whole(project).unwrap_or_else(|_| project.to_path_buf());
         whole::whole(path).map_or(true, |path| whole::within(&path, &all))
     };
-    folder.join(to).parent().is_none_or(is_in) || is_in(at)
+    let to = folder.join(to);
+    to.parent().is_none_or(is_in) || is_in(&to)
 }
 
 /// Whether `path` is in `project`, or would be: by the nearest folder above
@@ -586,36 +608,48 @@ fn parts_of(repository: &Path) -> Result<PathBuf, String> {
     let parts = repository.join(PARTS);
     let kept = parts.join(KEPT);
     let locked = kept.join("locked");
-    let there = || is_folder(&parts) && is_folder(&kept) && is_file(&locked);
+    let looks = || [&parts, &kept, &locked].map(|at| Seen::at(at));
+    let its_own = [Seen::Folder, Seen::Folder, Seen::File];
+    let mut are = looks();
     // A git that is taking the folder away just now, or what is unfinished
     // in it, may do so between the two: then they are made again.
-    let make = || a_folder(&parts).and_then(|()| stays(&kept, "locked", STAYS));
-    if (0..8).any(|_| there() || (make().is_ok() && there())) {
-        return Ok(parts);
+    for _ in 0..8 {
+        if are == its_own {
+            break;
+        }
+        if a_folder(&parts).is_ok() {
+            let _ = stays(&kept, "locked", STAYS);
+        }
+        are = looks();
     }
     let name = ".git/worktrees";
-    Err(match (is_folder(&parts), is_folder(&kept)) {
-        (false, _) => in_the_way(name, &parts, "folder"),
-        (_, false) => in_the_way(&format!("{name}/{KEPT}"), &kept, "folder"),
-        // What the factory wrote there it writes again.
-        _ => format!(
+    match are {
+        are if are == its_own => Ok(parts),
+        [Seen::Folder, Seen::Folder, is] => Err(format!(
+            // What the factory wrote there it writes again.
             "{}, or take it away and the factory makes it",
-            in_the_way(&format!("{name}/{KEPT}/locked"), &locked, "file")
-        ),
-    })
+            in_the_way(&format!("{name}/{KEPT}/locked"), is, "file")
+        )),
+        [Seen::Folder, is, _] => Err(in_the_way(&format!("{name}/{KEPT}"), is, "folder")),
+        [is, ..] => Err(in_the_way(name, is, "folder")),
+    }
 }
 
-/// Makes the folder `at`, where it is not there: an error, where something
-/// else is, a link to a folder too.
-fn a_folder(at: &Path) -> std::io::Result<()> {
-    std::fs::create_dir(at).or_else(|err| if is_folder(at) { Ok(()) } else { Err(err) })
+/// Makes the folder `at`, where it is not there: what is, with the system's word
+/// for why none could be made, where that is something else, a link to a folder
+/// too.
+fn a_folder(at: &Path) -> Result<(), (Seen, std::io::Error)> {
+    std::fs::create_dir(at).or_else(|err| match Seen::at(at) {
+        Seen::Folder => Ok(()),
+        is => Err((is, err)),
+    })
 }
 
 /// Makes `folder` with the file `name` in it saying `says`. The daemon
 /// writes it with no wall, so a link somebody left there is not followed.
 fn stays(folder: &Path, name: &str, says: &str) -> std::io::Result<()> {
     use std::io::Write;
-    a_folder(folder)?;
+    a_folder(folder).map_err(|(_, err)| err)?;
     let new = std::fs::OpenOptions::new().write(true).create_new(true).open(folder.join(name));
     match new {
         Ok(mut file) => file.write_all(says.as_bytes()),
@@ -644,18 +678,20 @@ fn apart(project: &Path, name: &str) -> Result<PathBuf, String> {
     let folder = project.join(name);
     // Without its list the folder is held all the same.
     let _ = stays(&folder, ".gitignore", "*\n");
-    if is_folder(&folder) { Ok(folder) } else { Err(in_the_way(name, &folder, "folder")) }
+    match Seen::at(&folder) {
+        Seen::Folder => Ok(folder),
+        is => Err(in_the_way(name, is, "folder")),
+    }
 }
 
 /// Whether `name` in `project`, a folder that worktrees are made in, is not
 /// there or is a folder of the project's own; what is in the way, where it
 /// is a link or a file. It makes nothing, and looks at nothing behind a link.
 pub fn is_apart(project: &Path, name: &str) -> Result<(), String> {
-    let at = project.join(name);
     // One look: at a second, one that somebody made just now would be in the way.
-    let is = match is_a(&at) {
-        None | Some("a folder") => return Ok(()),
-        Some(is) => is,
+    let is = match Seen::at(&project.join(name)) {
+        Seen::Nothing | Seen::Folder => return Ok(()),
+        is => is.word(),
     };
     Err(format!(
         "`{name}` in the project is {is}, and has to be a folder of the project's own: worktrees are made in it, and \
@@ -670,24 +706,35 @@ pub fn is_apart(project: &Path, name: &str) -> Result<(), String> {
 /// project belongs to ([`common_of`]), and what git goes by in that part is
 /// that repository's. What is in the way, where not. Where there is no such
 /// file, or that part is gone, git says so itself and nothing is refused.
+///
+/// The folder is looked at once and so is that file, which may come and go as
+/// this asks: the factory makes a card's worktree and takes it away.
 pub fn is_a_worktree(project: &Path, place: &str) -> Result<(), String> {
     let at = project.join(place);
-    if let Some(is) = is_a(&at).filter(|_| !is_folder(&at)) {
-        return Err(format!(
-            "`{place}` is {is}, and has to be a folder of its own. Take away what is there, {ANEW}"
-        ));
+    match Seen::at(&at) {
+        Seen::Nothing | Seen::Folder => {}
+        is => {
+            return Err(format!(
+                "`{place}` is {}, and has to be a folder of its own. Take away what is there, {ANEW}",
+                is.word()
+            ));
+        }
     }
-    let says = at.join(".git");
-    if !is_there(&says) || is_file(&says) {
-        // Of its part too, by which git goes as soon as it is asked there.
-        let common = common_of(project);
-        return match (leads(&at, common.as_deref()), &common) {
-            (Leads::Part(part), Some(common)) => its_part(project, &part, common),
-            (Leads::Elsewhere(to), _) => Err(led_elsewhere(place, &to)),
-            _ => Ok(()),
-        };
-    }
-    let is = if says.is_symlink() { "a link" } else { "no file" };
+    let is = match said_in(&at, ".git", A_PATH) {
+        Ok(Ok(said)) => {
+            // Of its part too, by which git goes as soon as it is asked there.
+            let common = common_of(project);
+            return match (leads(&at, &said, common.as_deref()), &common) {
+                (Leads::Part(part), Some(common)) => its_part(project, &part, common),
+                (Leads::Elsewhere(to), _) => Err(led_elsewhere(place, &to)),
+                _ => Ok(()),
+            };
+        }
+        // One that cannot be read is git's to speak of too.
+        Ok(Err(Seen::Nothing)) | Err(_) => return Ok(()),
+        Ok(Err(Seen::Link)) => "a link",
+        Ok(Err(_)) => "no file",
+    };
     Err(format!(
         "`{place}/.git` is {is}, and has to be the file in which git says whose worktree that is. Take it away, and \
          have git write it again (`git worktree repair` in the project)"
@@ -706,100 +753,16 @@ pub fn may_be_asked(dir: &Path) -> Result<(), String> {
     }
 }
 
-/// The folders in `project` that worktrees are made in, where a wall can hold
-/// them and what says which repository the project is; what is in the way,
-/// where one is a link.
-fn apart_in(project: &Path) -> Result<[PathBuf; 2], Unheld> {
-    let repository = project.join(".git");
-    let found = if repository.is_symlink() {
-        Err(in_the_way(".git", &repository, "folder"))
-    } else {
-        lanes_of(project).and_then(|lanes| Ok([lanes, builds_of(project)?]))
-    };
-    found.map_err(|why| Unheld { only: Only::Project, why })
-}
-
-/// Shows `project`, a repository, to an agent's program that works in all of
-/// it and may change it: but for the folders cards are worked in, the first
-/// of them too, which may be made as it works, and those that what is built
-/// is checked out in. Where they cannot be held the project is only read,
-/// nothing behind a link is looked at, and it says why.
-pub fn show_whole(shown: &mut Shown, project: &Path) -> Option<Unheld> {
-    match apart_in(project) {
-        Ok(folders) => {
-            shown.change(project);
-            folders.iter().for_each(|folder| shown.read(folder));
-            None
-        }
-        Err(unheld) => {
-            shown.read(project);
-            Some(unheld)
-        }
-    }
-}
-
-/// Shows the folders of `project` that worktrees are made in to a program
-/// that only reads them, or to one of a project with no repository: each
-/// that is a folder of the project's own, and nothing of where a link leads.
-pub fn show_apart(shown: &mut Shown, project: &Path) {
-    let folders = [LANES, BUILDS].map(|name| project.join(name));
-    folders.iter().filter(|folder| is_folder(folder)).for_each(|folder| shown.read(folder));
-}
-
-/// Why `folder`, which a program was given to work in, is only read by it:
-/// it is behind a link in the place of a folder of `project` that worktrees
-/// are made in.
-pub fn behind_a_link(project: &Path, folder: &Path) -> Option<Unheld> {
-    [LANES, BUILDS].into_iter().find_map(|name| {
-        let why = is_apart(project, name).err()?;
-        let led = whole::whole(&project.join(name)).ok()?;
-        whole::within(folder, &led).then_some(Unheld { only: Only::Place, why })
-    })
-}
-
-/// Shows the lanes of `project`, a repository, to a command, which may change
-/// all of the project: each that is there is its to change, but for the file
-/// that says where its repository is. One made later is in the folder that is
-/// only read, that file with it. The checkouts of what is built are shown the
-/// same way; one that works in such a checkout is given that one and reads
-/// the others, any of which may be made anew just as it starts.
-pub(crate) fn show_worktrees(shown: &mut Shown, project: &Path) -> Result<(), Unheld> {
-    let [lanes, builds] = apart_in(project)?;
-    show_those_in(shown, &lanes, |_| true);
-    let own = build_in(shown, &builds);
-    let its = |build: &Path| own.as_deref().is_none_or(|own| whole::whole(build).is_ok_and(|at| at == own));
-    show_those_in(shown, &builds, its);
-    Ok(())
-}
-
-/// The checkout in `builds` that the program works in, or in a folder of.
-fn build_in(shown: &Shown, builds: &Path) -> Option<PathBuf> {
-    let builds = is_folder(builds).then(|| whole::whole(builds).ok())??;
-    shown.work().ancestors().find(|dir| dir.parent() == Some(&*builds)).map(Path::to_path_buf)
-}
-
-/// Shows the worktrees in the folder `all`, which is only read; each that is
-/// there and is `its` is given back on top of it, but for the file that says
-/// where its repository is. One with no such file yet is being made: the
-/// file, once there, would be the program's to change. So would one that is a
-/// link.
-fn show_those_in(shown: &mut Shown, all: &Path, its: impl Fn(&Path) -> bool) {
-    shown.read(all);
-    for worktree in std::fs::read_dir(all).into_iter().flatten().flatten().map(|entry| entry.path()) {
-        let says = worktree.join(".git");
-        if is_folder(&worktree) && is_file(&says) && its(&worktree) {
-            shown.change(&worktree);
-            shown.read(&says);
-        }
-    }
-}
-
 /// Whether `project` has no repository of its own: nothing is in its place,
 /// or a folder with none in it, as is left where a wall showed that there is
 /// none. A link there is somebody's, and is asked about by [`show`].
 pub fn has_none(project: &Path) -> bool {
     let at = project.join(".git");
-    std::fs::symlink_metadata(&at).map_or(true, |there| there.is_dir() && !kernel::git::is_one(&at))
+    match Seen::at(&at) {
+        Seen::Nothing => true,
+        Seen::Folder => !kernel::git::is_one(&at),
+        _ => false,
+    }
 }
 
 /// Shows `project` to a program that may change it, which has no repository,
@@ -808,13 +771,12 @@ pub fn has_none(project: &Path) -> bool {
 /// it cannot be made, all of the project is only there to read, and why is
 /// answered.
 pub(crate) fn show_none(shown: &mut Shown, project: &Path) -> Option<Unheld> {
-    let at = project.join(".git");
-    match a_folder(&at) {
+    match a_folder(&project.join(".git")) {
         Ok(()) => {
-            shown.hide(&at);
+            shown.hide_within(project, Path::new(".git"));
             None
         }
-        Err(err) => {
+        Err((_, err)) => {
             shown.read(project);
             Some(Unheld { only: Only::Project, why: format!("`.git` could not be made there: {err}") })
         }
@@ -826,39 +788,45 @@ pub(crate) fn show_none(shown: &mut Shown, project: &Path) -> Option<Unheld> {
 /// there is no repository nothing is shown, and whoever asks sees to it that
 /// none is made ([`has_none`]). Answers what of it is only read against that
 /// word, and why.
+///
+/// Each place is looked at once, and what was found there is shown by its own
+/// name, from the project down: a link put there since has the wall not made
+/// (`crate::wall::opens`), and is never shown for what it leads to.
 pub fn show(shown: &mut Shown, git: Git, project: &Path, lane: Option<&Path>) -> Option<Unheld> {
-    let repository = project.join(".git");
+    let its = Path::new(".git");
+    let repository = project.join(its);
+    let is = Seen::at(&repository);
     // Nothing is looked at, or made, behind a link in the place of all of it.
-    if repository.is_symlink() {
+    if is == Seen::Link {
         shown.read(project);
         lane.iter().for_each(|lane| shown.read(lane));
         if git == Git::Off && repository.exists() {
             shown.hide(&repository);
         }
-        return Some(Unheld { only: Only::Project, why: in_the_way(".git", &repository, "folder") });
+        return Some(Unheld { only: Only::Project, why: in_the_way(".git", is, "folder") });
     }
     let mut unheld = None;
     // What says where a worktree's repository is cannot be put another way.
     if let Some(lane) = lane {
-        let says = lane.join(".git");
-        if is_there(&says) && !is_file(&says) {
-            shown.read(lane);
-            let why = in_the_way(".git", &says, "file");
-            unheld = Some(Unheld { only: Only::Place, why: format!("there, {why}") });
-        } else {
-            shown.read(&says);
+        match Seen::at(&lane.join(its)) {
+            Seen::Nothing | Seen::File => shown.read_within(lane, its),
+            is => {
+                shown.read(lane);
+                let why = in_the_way(".git", is, "file");
+                unheld = Some(Unheld { only: Only::Place, why: format!("there, {why}") });
+            }
         }
     }
     // One that is itself a part of another's is left to be read.
-    if !repository.is_dir() {
-        shown.read(&repository);
+    if is != Seen::Folder {
+        shown.read_within(project, its);
         return unheld;
     }
     // A folder of that name with no repository in it, as is left where a
     // wall showed that there is none, says the same to the next: one of the
     // program's own making is not to be made there.
     if !kernel::git::is_one(&repository) {
-        shown.hide(&repository);
+        shown.hide_within(project, its);
         return unheld;
     }
     // Whatever the word: what a link leads to is the program's to write where the project is.
@@ -875,38 +843,21 @@ pub fn show(shown: &mut Shown, git: Git, project: &Path, lane: Option<&Path>) ->
         unheld = held.err().map(|why| Unheld { only: Only::Repository, why });
     }
     let git = if unheld.is_some() { git.min(Git::Read) } else { git };
-    match (git, lane.is_some(), own) {
-        (Git::Off, _, _) => shown.hide(&repository),
-        (Git::Read, _, _) | (Git::Commit, true, None) => shown.read(&repository),
-        (Git::Commit, _, Some(own)) => {
-            shown.read(&repository);
-            shown.change_lane_git(&repository.join("objects"));
-            shown.change_lane_git(&own);
-            part_as_it_is(shown, &own);
-            // The branch it is on, with those named beside it: a ref is
-            // written by a file beside it being given its name.
-            let head = std::fs::read_to_string(own.join("HEAD")).unwrap_or_default();
-            let beside = head.trim().strip_prefix("ref: ").and_then(|branch| Path::new(branch).parent());
-            if let Some(beside) = beside.filter(|beside| beside.starts_with("refs/heads")) {
-                shown.change_lane_git(&repository.join(beside));
-                shown.change_lane_git(&repository.join("logs").join(beside));
+    match (git, lane.zip(own)) {
+        (Git::Off, _) => shown.hide_within(project, its),
+        (Git::Read, _) => shown.read_within(project, its),
+        (Git::Commit, None) if lane.is_some() => shown.read_within(project, its),
+        (Git::Commit, Some((lane, own))) => {
+            if let Err(why) = commits::show(shown, project, lane, &own) {
+                shown.read_within(project, its);
+                unheld = Some(Unheld { only: Only::Repository, why });
             }
         }
-        (Git::Commit | Git::Write, _, _) => match holds(&repository) {
-            Ok(parts) => {
-                shown.change(&repository);
-                as_it_is(shown, &repository);
-                if git == Git::Write {
-                    show_parts(shown, project, &parts);
-                    return unheld;
-                }
-                for kept in ["worktrees", "refs/tags", "refs/remotes", "packed-refs", "info"] {
-                    shown.read(&repository.join(kept));
-                }
-            }
+        (Git::Commit | Git::Write, _) => match shows_all(shown, git, project) {
+            Ok(()) => {}
             // Where what git goes by cannot be held, all of it is only read.
             Err(why) => {
-                shown.read(&repository);
+                shown.read_within(project, its);
                 unheld = Some(why);
             }
         },
@@ -914,37 +865,64 @@ pub fn show(shown: &mut Shown, git: Git, project: &Path, lane: Option<&Path>) ->
     unheld
 }
 
-/// Shows `parts`, the folder of the worktrees' parts of `project`'s
-/// repository, to a program that may write all of that.
-fn show_parts(shown: &mut Shown, project: &Path, parts: &Path) {
+/// What of a repository's own folder an agent that commits in the project itself
+/// is only shown to read, besides what git goes by: all that is no branch.
+const NO_BRANCHES: [&str; 5] = [PARTS, "refs/tags", "refs/remotes", "packed-refs", "info"];
+
+/// Shows the repository of `project` to a program that may change it: all of it,
+/// or its branches alone. Nothing is shown, and it is said why, where what is not
+/// its to change cannot be held.
+fn shows_all(shown: &mut Shown, git: Git, project: &Path) -> Result<(), Unheld> {
+    let its = Path::new(".git");
+    holds(&project.join(its))?;
+    let kept = NO_BRANCHES.map(|kept| its.join(kept));
+    if git == Git::Commit {
+        // Where one is not there yet the program can put a link in its place, for the next to be shown.
+        commits::by_no_link(project, &kept).map_err(|why| Unheld { only: Only::Repository, why })?;
+    }
+    shown.change_within(project, its);
+    as_it_is(shown, project);
+    match git {
+        Git::Write => show_parts(shown, project),
+        _ => kept.iter().for_each(|kept| shown.read_within(project, kept)),
+    }
+    Ok(())
+}
+
+/// Shows the folder of the worktrees' parts of `project`'s repository, to a
+/// program that may write all of that.
+fn show_parts(shown: &mut Shown, project: &Path) {
     // A sibling build can be removed and replaced between planning
     // the wall and starting bwrap. Even a complete pair of files
     // seen here need not exist then. Give a build its own entry
     // alone, including when it runs from a subfolder.
     let build = build_in(shown, &project.join(BUILDS));
     let own = build.and_then(|build| own_part(&build, &project.join(".git")));
+    let parts = Path::new(".git").join(PARTS);
     if let Some(own) = own.filter(|own| part_holds(own).is_ok()) {
-        shown.private(parts);
-        shown.change(&own);
-        return part_as_it_is(shown, &own);
+        let own = parts.join(own.file_name().unwrap_or_default());
+        shown.private(project, &parts);
+        shown.change_within(project, &own);
+        return part_as_it_is(shown, project, &own);
     }
     // The folder itself is only read, so that the part of a
     // worktree made while the program runs is too, and each part
     // that is there now is given back on top of it.
-    shown.read(parts);
-    let there = std::fs::read_dir(parts).into_iter().flatten().flatten().map(|part| part.path());
-    for part in there.filter(|part| is_folder(part) && !part.ends_with(KEPT)) {
+    shown.read_within(project, &parts);
+    let there = inside(&project.join(&parts)).filter(|part| is_folder(part) && !part.ends_with(KEPT));
+    for at in there {
+        let part = parts.join(at.file_name().unwrap_or_default());
         // One that is half made, or half taken away, is only read,
         // whole. Nothing else here would refuse the start once it
         // is gone, and its settings alone, shut, would have the
         // wall's holder make its folder again, with an empty file
         // in it and nothing that says whose it is. So is one with a
         // link in the place of what git goes by.
-        if part_holds(&part).is_ok() {
-            shown.change(&part);
-            part_as_it_is(shown, &part);
+        if part_holds(&at).is_ok() {
+            shown.change_within(project, &part);
+            part_as_it_is(shown, project, &part);
         } else {
-            shown.read(&part);
+            shown.read_within(project, &part);
         }
     }
 }

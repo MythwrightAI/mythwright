@@ -936,6 +936,12 @@ the origin against changes by programs running as the owner.
     is called when it has a name of its own.
   - Where a repository's settings are is told to the daemon's git
     (`GIT_COMMON_DIR`, `kernel::git::own`), not read from its folder.
+  - **On `commit` in a card's worktree the branch comes from the factory**
+    (`repository/commits.rs`). It is the name in `.git/lanes/<item>`, else the one
+    in the settings (`lane.<item>.branch`), else `lane/<item>`. The worktree's
+    `HEAD` is the agent's to write, and is never asked. In a rebase it names none.
+  - A worktree outside `.lanes` has no such name, and its repository is only read.
+    A build in `.builds` is on no branch, and is given none.
 - That holds for a worktree made while the program runs too. A wall says what
   is so of a folder as it is planned, so the folder is held and not each file
   in it: `.git/worktrees` is only read, and each worktree's part that is there
@@ -966,6 +972,14 @@ the origin against changes by programs running as the owner.
   program may change, and whoever may change that says where it leads. So files
   and folders are asked for with `symlink_metadata`, and what is around a link
   is only read (`repository::Unheld`: what is only read, and why).
+  - **Look once, and show by its own name.** A program at work can put a link there
+    between two looks, or between the look and the wall. So one answer
+    (`repository/seen.rs`, `Seen::at`) decides, and the sentence is made from it.
+    What a file says is read by no link (`said_in`), and never by its path again.
+  - What was found to be the project's own is then given by `read_within`,
+    `change_within`, `shut_within` or `hide_within`. With a link put there since,
+    the wall is not made and it is said which. `read`, `change` and `shut` follow
+    links, and are for the person's own folders.
   - All of the project, where `.lanes`, `.builds` or `.git` is a link, a
     worktree's `.git`, `commondir`, `gitdir` or `config.worktree` is one, or
     something else in `.git` leads into the project (`none_leads_within`).
@@ -975,6 +989,9 @@ the origin against changes by programs running as the owner.
     and in the place of a submodule's `config`, none that leads into the project.
   - The repository alone, where the list of worktrees cannot be held, or
     `hooks`, `config` or another of the names above is a link out of the project.
+    For one on `commit`, also where `objects`, the branch's folder, its `logs` or
+    the worktree's part is behind a link. In the project itself: `refs/tags`,
+    `refs/remotes`, `packed-refs` and `info`.
   - Hooks kept behind a link into the project are a person's to have there, as
     with `core.hooksPath`: what they say is any program's to write that may
     change the project. The daemon's git runs none.

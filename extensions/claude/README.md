@@ -81,16 +81,17 @@ the key. A turn handed a token or a folder has no such argument.
 **What was played**, with version 2.1.349 in December 2026:
 
 - A token signs in.
-- A key signs in, on `edit` and on `full`: on 30 December, with an empty
+- A key signs in, on `read`, `edit` and `full`: on 30 December, with an empty
   `CLAUDE_CONFIG_DIR`, a made-up key, no network and a stand-in for the provider,
   which was sent the key. Without the helper nothing was sent.
-- Another `apiKeyHelper` in the `settings.json` of that folder is not run: ours is.
+- Another `apiKeyHelper` is not run, and ours is:
+  - on `full`, in the `settings.json` of the agent's own folder, and in the
+    project's `.claude/settings.json` and `.claude/settings.local.json`;
+  - on `edit`, in the project's `.claude/settings.json`.
 - After the turn the key is in no file of that home.
 
 **What was not played:**
 
-- a key on `read`. It is started as on `edit`, but for its mode and what it may
-  run;
 - a `folder`, on any system. On macOS the program keeps its sign-in in the
   keychain, and whether a folder is a sign-in of its own there is not known;
 - a token beside an `apiKeyHelper` in that folder's `settings.json`;

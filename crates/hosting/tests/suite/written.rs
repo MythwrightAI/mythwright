@@ -424,5 +424,21 @@ fn what_reads_reaches_a_remote_or_is_signed_is_started_as_it_was_and_so_is_all_w
         let why = refused.err().expect("it was let be asked");
         assert!(why.starts_with("`.git/refs/heads/led` is a link") && why.contains("mount --bind"), "{why}");
         std::fs::remove_file(&led).unwrap();
+        // So is a folder of objects.
+        let objects = shop.join(".git/objects/ab");
+        let _ = std::fs::rename(&objects, dir.join("ab"));
+        symlink(dir.join("elsewhere"), &objects).unwrap();
+        let refused = ready(&walls, &shop, &shop, told(&shop, commit), commit, false);
+        let why = refused.err().expect("it was let be asked");
+        assert!(why.starts_with("`.git/objects/ab` is a link") && why.contains("mount --bind"), "{why}");
+        std::fs::remove_file(&objects).unwrap();
+        let _ = std::fs::rename(dir.join("ab"), &objects);
+        // A branch that is itself a link is let be, to a file and to nothing: git writes in its place.
+        for to in [shop.join(".git/HEAD"), dir.join("nothing")] {
+            symlink(to, &led).unwrap();
+            assert!(ready(&walls, &shop, &shop, told(&shop, commit), commit, false).is_ok());
+            assert!(led.is_symlink());
+            std::fs::remove_file(&led).unwrap();
+        }
     }
 }

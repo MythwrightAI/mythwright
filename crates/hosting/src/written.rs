@@ -523,22 +523,24 @@ impl Look<'_> {
 
     fn is_no_link(&self, name: &Path, is_folder: bool) -> Result<(), String> {
         match self.folder.look(name) {
-            Some((_, _, Is::Link)) => {
-                let (wanted, else_) = match is_folder {
-                    true => (
-                        "folder",
-                        "; to have it on another disk, mount a folder of that disk there (`mount --bind`)",
-                    ),
-                    false => ("file", ""),
-                };
-                Err(format!(
-                    "`{}` is a link, and has to be a {wanted} of the repository's own: the daemon's git would write \
-                     wherever it leads. Put the {wanted} itself in its place{else_}",
-                    self.said(name)
-                ))
-            }
+            Some((_, _, Is::Link)) => Err(self.a_link(name, is_folder)),
             _ => Ok(()),
         }
+    }
+
+    /// What is said where `name` was seen to be a link: told, and not looked at again.
+    fn a_link(&self, name: &Path, is_folder: bool) -> String {
+        let (wanted, or) = match is_folder {
+            true => {
+                ("folder", "; to have it on another disk, mount a folder of that disk there (`mount --bind`)")
+            }
+            false => ("file", ""),
+        };
+        format!(
+            "`{}` is a link, and has to be a {wanted} of the repository's own: the daemon's git would write wherever it \
+             leads. Put the {wanted} itself in its place{or}",
+            self.said(name)
+        )
     }
 
     /// Whether each worktree's part that git writes in, or takes away, as it
@@ -606,13 +608,15 @@ impl Look<'_> {
 
     /// Whether every folder of branches in the folder `name` is one, and no
     /// link to one: git puts a file beside a branch and gives it its name. A
-    /// branch that is itself a link it writes in its place.
+    /// branch that is itself a link it writes in its place: so of what was seen to
+    /// be a link it is asked whether it leads to a folder, and never whether it is
+    /// one still.
     fn no_folder_led(&self, name: &Path) -> Result<(), String> {
         let Some((folder, names)) = self.within(name) else { return Ok(()) };
         for one in names {
             let at = name.join(&one);
             match folder.is(&one) {
-                Ok(Is::Link) if self.there.common.join(&at).is_dir() => self.is_no_link(&at, true)?,
+                Ok(Is::Link) if self.there.common.join(&at).is_dir() => return Err(self.a_link(&at, true)),
                 Ok(Is::Folder) => self.no_folder_led(&at)?,
                 _ => {}
             }
@@ -625,7 +629,7 @@ impl Look<'_> {
         let Some((folder, names)) = self.within(Path::new("objects")) else { return Ok(()) };
         for one in names.iter().filter(|one| one.len() == 2) {
             if matches!(folder.is(one), Ok(Is::Link)) {
-                self.is_no_link(&Path::new("objects").join(one), true)?;
+                return Err(self.a_link(&Path::new("objects").join(one), true));
             }
         }
         Ok(())

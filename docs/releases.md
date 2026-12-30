@@ -216,6 +216,30 @@ next release's notes when that is made.
     such a repository is merged in a checkout beside it, and one that conflicts
     is left for you and not for its agent. `mw status` says where git is older.
     Everything else goes as before.
+- **Security: an agent on `git: commit` can no longer have its next turn shown a
+  folder of yours.** What it left in its worktree said which folder of branches
+  the next turn was shown. So it could name any folder of yours, to read and to
+  change, or the project's own branch and every other. 0.5.3 and earlier are open
+  to it.
+  - **Until you upgrade, put such agents on `git: read`:** `mw agent set <name>
+    --git read`. An agent of a fleet has it in its row: `mw record set
+    <project>-agents-<n> git=read`. That closes it in 0.5.3 too, and what they
+    change is then committed for them. An agent on `git: off` was never open to
+    it.
+  - A link in the place of `.git/objects` did the same for every agent on `commit`
+    in a card's worktree. An agent on `git: write` could put one there.
+  - The factory now says which branch a card is on, and not the worktree. An agent
+    can also finish a rebase that it began in an earlier turn.
+  - **If you keep `.git/objects` behind a link, agents on `git: commit` no longer
+    commit in that project's worktrees.** They read the repository, and their
+    brief says why. Mount the folder there instead (`mount --bind`).
+  - An agent that commits in the project's own folder only reads the repository
+    where `refs/tags`, `refs/remotes`, `packed-refs` or `info` in `.git` is a link.
+    So does one that works in a worktree the factory did not make.
+- **Security: a link put in the place of a file of `.git` just as an agent starts
+  is no longer followed.** A program at work in the project could have the next
+  one shown a file of yours, if it was quick enough. Such a start now fails, and
+  says which link is in the way.
 - **Security: an agent that may commit, or a project's command, can no longer
   have the factory's git write over a file of yours outside the project.** As it
   commits and merges, that git may now change only the project's repository and
