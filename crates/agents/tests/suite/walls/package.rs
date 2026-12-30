@@ -34,7 +34,8 @@ fn a_package_says_what_its_program_needs_behind_a_wall_and_is_told_what_is_wrong
     let said = wrong("    keeps: .standin\n");
     assert!(said.contains("agent.wall.keeps") && said.contains("must be a list"), "{said}");
     let said = wrong("    shows: [\".standin\"]\n");
-    assert!(said.contains("has no `shows`; there are: beside, keeps, signin, reads, instructions"), "{said}");
+    let there = "beside, keeps, signin, reads, its_own, empties, empty, instructions";
+    assert!(said.contains(&format!("has no `shows`; there are: {there}")), "{said}");
 
     // Which of what it keeps is its sign-in: one of them, or within one.
     let told = format!("{plain}  wall:\n    keeps: [\".standin\", \".standin.json\"]\n");

@@ -555,7 +555,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `DELETE /api/agents/{name}` | `agents:write` | Stops an agent now, or once its work is done (`idle=true`); `within`. |
 | `GET /api/agents/{name}/remove` | person, `agents:write`, `admin` | What removing an agent would take. Changes nothing. |
 | `POST /api/agents/{name}/remove` | person, `agents:write`, `admin` | Removes an agent for good. |
-| `POST /api/agents/{name}/try` | `agents:write` | Starts the agent's program and asks it which models it offers, nothing more. |
+| `POST /api/agents/{name}/try` | `agents:write` | Starts the agent's program and asks it which models it offers, nothing more. `left_out` names the keys of the person's settings that an agent on `read` or `edit` is not handed. |
 | `GET /api/agents/{name}/turns` | `agents:read`, `channels:read` | The last fifty turns of an agent, or of one taken away, that the caller may see: each only where they open the project it was asked for, or read the channel where it is of no project. |
 | `POST /api/turns/{id}/stop` | `agents:read`, and `agents:write` or having asked it | Calls off one turn, its agent and its queue kept: one in hand is stopped where it is and ends saying who called it off, one waiting is ended where it waits (card 715). One the caller may not see, as the list of turns says, is answered as an id nobody has. |
 | `GET /api/agents/requests/kept` | `agents:read` | How many days the factory keeps its Agent requests (`days`, and the `most` that may be said); the rows are the table `@/agent-requests` (card 1245). |

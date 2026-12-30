@@ -44,6 +44,10 @@ what somebody wrote in it meanwhile is joined to them and said so.
 `revisions` says what it said before, oldest first, each by whom and when;
 `linked` says the pages whose words link to it.
 
+`preview` shows a Markdown file as a page of a library would show it: the
+HTML is printed, or written to a file here with `--out`. Where an agent held
+to its commands may write one: `{cli} help commands`.
+
 `bookmark` says what the page at an address said of itself, as the factory
 kept it; given the page it is pasted into, it is chosen there as a bookmark
 and fetched once. `article` reads, as plain words, the article of a page

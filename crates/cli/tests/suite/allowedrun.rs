@@ -374,6 +374,237 @@ async fn play_full(walled: bool) {
     drop(after);
 }
 
+/// Every command that writes a file where whoever calls it says, each as it is typed without that, with the flag that
+/// says where and whether it names a folder; and a project they have an answer of.
+#[cfg(unix)]
+async fn that_write(daemon: &crate::daemon::Daemon) -> Vec<(Vec<String>, &'static str, bool)> {
+    daemon.run(&["project", "create", "shop", "--with", "design"]).await.ok();
+    let site = r#"{ "title": "Shop", "pages": [{ "route": "/", "screen": "sign-in", "title": "Shop" }] }"#;
+    std::fs::write(daemon.dir.join("data/projects/shop/design/site.json"), site).unwrap();
+    daemon.run(&["design", "name", "shop", "First", "look"]).await.ok();
+    daemon.run(&["telemetry", "on", "shop"]).await.ok();
+    daemon.run(&["board", "add", "shop", "Count the till"]).await.ok();
+    let (log, page) = (daemon.file("tests.log", "12 passed\n"), daemon.file("plan.md", "# The plan\n"));
+    let attached = daemon.run(&["record", "attach", "shop-1", &log]).await.ok();
+    let id = attached.trim().rsplit(' ').next().unwrap();
+    let said = |line: &[&str]| line.iter().map(|word| word.to_string()).collect::<Vec<_>>();
+    vec![
+        (said(&["attachment", id]), "--out", false),
+        (said(&["page", "preview", &page]), "--out", false),
+        (said(&["telemetry", "captured", "shop", "--signal", "spans"]), "--out", false),
+        (said(&["design", "versions", "shop", "First", "look"]), "--out", true),
+        (said(&["design", "publish", "shop"]), "--to", true),
+    ]
+}
+
+/// The client that `tester`, held on `mode` in the project `shop`, was given for a turn, asking as the owner: what it
+/// may write is what is asked here, and not what it may read.
+#[cfg(unix)]
+async fn held_client(daemon: &crate::daemon::Daemon, mode: &str) -> std::path::PathBuf {
+    let says = ["--permission", mode, "--project", "shop"];
+    begun(daemon, &["swallow", "say", "{\"text\":\"finished\"}"], &says).await;
+    assert_eq!(answered(daemon).await["reply"], "finished");
+    daemon.dir.join("data/slots/.turns/tester/.turn-bin").join(brand::CLI)
+}
+
+#[cfg(unix)]
+async fn runs(daemon: &crate::daemon::Daemon, cli: &std::path::Path, args: &[&str]) -> std::process::Output {
+    let mut started = tokio::process::Command::new(cli);
+    started
+        .args(args)
+        .current_dir(daemon.dir.join("data/projects/shop"))
+        .env_clear()
+        .env("HOME", &daemon.dir)
+        .env("XDG_CONFIG_HOME", daemon.dir.join("config"))
+        .env(brand::env_var("URL"), &daemon.url)
+        .stdin(std::process::Stdio::null());
+    crate::soon(&args.join(" "), started.kill_on_drop(true).output()).await.unwrap()
+}
+
+/// Every file under `folder`, with what is in it.
+#[cfg(unix)]
+fn there(folder: &std::path::Path) -> std::collections::BTreeMap<std::path::PathBuf, Vec<u8>> {
+    let mut found = std::collections::BTreeMap::new();
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        match entry.file_type().unwrap() {
+            kind if kind.is_dir() => found.extend(there(&entry.path())),
+            kind if kind.is_file() => {
+                found.insert(entry.path(), std::fs::read(entry.path()).unwrap());
+            }
+            _ => {}
+        }
+    }
+    found
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_agent_on_read_has_no_command_write_a_file_and_each_prints_its_answer_all_the_same() {
+    let daemon = crate::daemon::Daemon::start_told("serve", None, None, &["--walls", "off"]).await;
+    let commands = that_write(&daemon).await;
+    let cli = held_client(&daemon, "read").await;
+    for (line, flag, _) in &commands {
+        let bare: Vec<&str> = line.iter().map(String::as_str).collect();
+        for out in [daemon.dir.join("data/projects/shop/out"), daemon.dir.join("data/slots/tester/home/out")]
+        {
+            let refused = runs(&daemon, &cli, &[&bare[..], &[flag, out.to_str().unwrap()]].concat()).await;
+            let err = String::from_utf8_lossy(&refused.stderr);
+            assert!(!refused.status.success() && !out.exists(), "{line:?}: {refused:?}");
+            assert!(
+                err.contains("your slot is on `read`") && err.contains(&format!("`{flag}` out")),
+                "{err}"
+            );
+        }
+        let printed = runs(&daemon, &cli, &bare).await;
+        assert!(printed.status.success(), "{line:?}: {printed:?}");
+        let said = String::from_utf8_lossy(&printed.stdout);
+        let part = match line[0].as_str() {
+            "attachment" => "12 passed",
+            "page" => "The plan",
+            "telemetry" => "",
+            _ => "`shop`'s",
+        };
+        assert!(said.contains(part), "{line:?}: {said}");
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_agent_on_edit_has_a_command_write_a_file_in_the_folder_it_works_in_and_nowhere_else() {
+    let daemon = crate::daemon::Daemon::start_told("serve", None, None, &["--walls", "off"]).await;
+    let commands = that_write(&daemon).await;
+    let cli = held_client(&daemon, "edit").await;
+    let (work, home) = (daemon.dir.join("data/projects/shop"), daemon.dir.join("data/slots/tester/home"));
+    let outside = daemon.dir.join("outside");
+    for folder in [&outside, &home, &work.join(".hidden")] {
+        std::fs::create_dir_all(folder).unwrap();
+        std::fs::write(folder.join("out"), "as it was").unwrap();
+    }
+    std::os::unix::fs::symlink(&outside, work.join("leads")).unwrap();
+    std::os::unix::fs::symlink(outside.join("out"), work.join("linked")).unwrap();
+    std::os::unix::fs::symlink("nowhere/at-all", work.join("dangling")).unwrap();
+    let at = |path: std::path::PathBuf| path.to_str().unwrap().to_string();
+    let not = [
+        (at(home.join("out")), "only in the folder you work in"),
+        (at(outside.join("out")), "only in the folder you work in"),
+        (at(outside.join("new")), "only in the folder you work in"),
+        ("../beside".to_string(), "only in the folder you work in"),
+        ("leads/out".to_string(), "only in the folder you work in"),
+        ("leads/new/deeper".to_string(), "only in the folder you work in"),
+        (".hidden/out".to_string(), "`.hidden` begins with a dot"),
+        ("within/.claims/out".to_string(), "`.claims` begins with a dot"),
+        ("dangling/out".to_string(), "cannot be made out"),
+    ];
+    let before = there(&daemon.dir.join("data/projects"));
+    let kept = (there(&outside), there(&home));
+    for (nth, (line, flag, folder)) in commands.iter().enumerate() {
+        let bare: Vec<&str> = line.iter().map(String::as_str).collect();
+        // A name of a file's own is a folder's with it; a link in its place is a way to where it leads.
+        let own = match folder {
+            true => [(".out", "begins with a dot"), ("linked", "cannot be made out")],
+            false => [(".out", "begins with a dot"), ("linked", "a link in its place")],
+        };
+        let own = own.map(|(out, why)| (out.to_string(), why));
+        for (out, why) in not.iter().chain(&own) {
+            let refused = runs(&daemon, &cli, &[&bare[..], &[flag, out]].concat()).await;
+            let err = String::from_utf8_lossy(&refused.stderr);
+            assert!(!refused.status.success(), "{line:?} to {out}: {refused:?}");
+            let linked = out == "linked" && err.contains("only in the folder you work in");
+            assert!(
+                err.contains("was not written") && (err.contains(why) || linked),
+                "{line:?} to {out}: {err}"
+            );
+            assert!(err.contains("Name one in the folder you work in"), "{line:?} to {out}: {err}");
+        }
+        assert_eq!((there(&outside), there(&home)), kept, "{line:?}");
+        assert_eq!(there(&daemon.dir.join("data/projects")), before, "{line:?}");
+
+        // In its work, by a name from there and by the whole path, over what is there too.
+        let (named, whole) = (format!("out-{nth}"), at(work.join(format!("whole-{nth}"))));
+        for out in [&named, &named, &whole] {
+            let wrote = runs(&daemon, &cli, &[&bare[..], &[flag, out]].concat()).await;
+            assert!(wrote.status.success(), "{line:?} to {out}: {wrote:?}");
+            let out = work.join(out);
+            assert_eq!((out.is_dir(), out.is_file()), (*folder, !folder), "{line:?}");
+            assert!(!folder || !there(&out).is_empty(), "{line:?}");
+        }
+        for out in [work.join(&named), work.join(&whole)] {
+            let _ = std::fs::remove_dir_all(&out).or_else(|_| std::fs::remove_file(&out));
+        }
+        assert_eq!(there(&daemon.dir.join("data/projects")), before, "{line:?} left something more");
+    }
+}
+
+/// One of no project works in the folder that its home is in.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_agent_of_no_project_on_edit_has_a_command_write_a_file_in_its_own_folder_and_not_in_its_home() {
+    let daemon = crate::daemon::Daemon::start_told("serve", None, None, &["--walls", "off"]).await;
+    daemon.run(&["project", "create", "--bare", "shop"]).await.ok();
+    let page = daemon.file("plan.md", "# The plan\n");
+    begun(&daemon, &["swallow", "say", "{\"text\":\"finished\"}"], &["--permission", "edit"]).await;
+    assert_eq!(answered(&daemon).await["reply"], "finished");
+    let own = daemon.dir.join("data/slots/tester");
+    let cli = daemon.dir.join("data/slots/.turns/tester/.turn-bin").join(brand::CLI);
+    let (inside, mine) = (own.join("home/new"), own.join("mine"));
+    std::fs::create_dir_all(own.join("home")).unwrap();
+    let refused = runs(&daemon, &cli, &["page", "preview", &page, "--out", inside.to_str().unwrap()]).await;
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("in your own home"), "{refused:?}");
+    assert!(!refused.status.success() && !inside.exists(), "{refused:?}");
+    let wrote = runs(&daemon, &cli, &["page", "preview", &page, "--out", mine.to_str().unwrap()]).await;
+    assert!(wrote.status.success() && mine.is_file(), "{wrote:?}");
+}
+
+/// What `tester`, on `mode` in the project `shop`, has the client it is given write by itself, in its turn, at each of
+/// `outs`.
+#[cfg(unix)]
+async fn has_written(daemon: &crate::daemon::Daemon, mode: &str, outs: &[&std::path::Path]) {
+    daemon.run(&["project", "create", "--bare", "shop"]).await.ok();
+    let page = daemon.dir.join("data/projects/shop/plan.md");
+    std::fs::write(&page, "# The plan\n").unwrap();
+    let mut words = vec!["swallow"];
+    for out in outs {
+        std::fs::create_dir_all(out.parent().unwrap()).unwrap();
+        words.extend(["run", "(", "${ turn.cli_path }", "page", "preview", page.to_str().unwrap()]);
+        words.extend(["--out", out.to_str().unwrap(), ")"]);
+    }
+    words.extend(["say", "{\"text\":\"finished\"}"]);
+    // To show a page takes a key that may read projects.
+    begun(daemon, &words, &["--permission", mode, "--project", "shop", "--scope", "projects"]).await;
+    assert_eq!(answered(daemon).await["reply"], "finished");
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_agent_on_full_and_a_person_have_a_command_write_a_file_wherever_they_say() {
+    let daemon = crate::daemon::Daemon::start_told("serve", None, None, &["--walls", "off"]).await;
+    let anywhere =
+        [daemon.dir.join("outside/.hidden/out"), daemon.dir.join("data/slots/tester/home/.settings")];
+    has_written(&daemon, "full", &[&anywhere[0], &anywhere[1]]).await;
+    for out in &anywhere {
+        assert!(std::fs::read_to_string(out).unwrap().contains("The plan"), "{}", out.display());
+        std::fs::remove_file(out).unwrap();
+        let page = daemon.dir.join("data/projects/shop/plan.md");
+        let line = ["page", "preview", page.to_str().unwrap(), "--out", out.to_str().unwrap()];
+        daemon.run(&line).await.ok();
+        assert!(out.is_file(), "{}", out.display());
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn behind_a_wall_an_agent_on_edit_has_a_command_write_a_file_in_its_work_and_not_in_its_home() {
+    if let Err(why) = crate::system_walls().can() {
+        println!("skipped: this system holds no wall ({why})");
+        return;
+    }
+    let daemon = crate::daemon::Daemon::start_told("serve", None, None, &[]).await;
+    let (work, home) = (daemon.dir.join("data/projects/shop"), daemon.dir.join("data/slots/tester/home"));
+    let outs = [work.join("out"), home.join("out"), daemon.dir.join("out"), work.join("notes/.kept/out")];
+    has_written(&daemon, "edit", &[&outs[0], &outs[1], &outs[2], &outs[3]]).await;
+    assert_eq!(outs.map(|out| out.exists()), [true, false, false, false]);
+}
+
 #[cfg(unix)]
 async fn play_launches(walled: bool, held: bool) {
     use crate::{STANDIN, daemon::Daemon, soon};

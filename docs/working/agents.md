@@ -642,6 +642,27 @@ A fleet already under one environment cannot name another.
   each shipped package lists what it names under both in its
   `examples/shown.json`, which the extensions suite asks for and holds it to,
   so a new package is looked at.
+- **An agent on `read` or `edit` writes nothing its own program goes by**
+  (`crates/agents/src/goesby.rs`). Its program reads settings in its home and in
+  its project as it starts, and it writes in both.
+  - Its package has the program read none of them (`agent.args`), and says under
+    `agent.held` what is handed over instead: the project's guides, and named
+    keys of the person's settings (`extensions::goesby`). A key not listed is
+    never handed over, and is named without its value.
+  - The keys go in a file made for each start, in
+    `<data>/slots/.laid/<agent>/settings/`. `Settings` takes it away as it is
+    dropped, `settings_gone` as a turn that went on ends, and `settings_swept`
+    as the daemon opens.
+  - A command among the keys is held by `Shown::hold_as_it_is`. The agent is not
+    started where it could put another in its place.
+  - The project's guides are read by the daemon, which has no wall
+    (`guides.rs`): each from the top of the place, held open, by no link.
+  - What stands in its home at the names its program would read is the person's,
+    or an empty one (`lays_empties`). For a program with no such argument that
+    is all that holds it. In a folder of the person's given under `changes`
+    none is laid, for the holder would leave it there.
+  - A try goes by the same (`tried.rs`, `models.ask.held`). Played by the agents
+    suite's `goesby.rs`, `guided.rs` and `heldhome.rs`.
 - A turn holds a use of its project's folder from before it begins until
   it ends (`projects::using`, in `Agents::run`), so a move of the folder is
   refused while it works there and a turn begun during a move waits for
@@ -655,7 +676,8 @@ A fleet already under one environment cannot name another.
   prompt (`Agents::briefed`). Elsewhere the preamble precedes the prompt. New
   things an agent is told go into `preamble`. It is written by no link the agent
   put in its home (`security.md`, *Other rules*; the agents suite's
-  `briefed/bylink.rs`).
+  `briefed/bylink.rs`). An agent on `read` or `edit` whose package says `held`
+  has no such file: the preamble goes whole as `turn.system`, every turn.
 - Part of it is what its slot allows, in words (`crates/agents/src/allowed.rs`):
   its scopes by area (`kernel::principal::areas`), what its program may do on
   the device (wall, how many extra places but never which, the web), what it
@@ -741,6 +763,7 @@ A fleet already under one environment cannot name another.
 | `brief/git/{on,unbranched}.md` | where it works as git has it, after that word, where the repository is shown (`told::head`) | `branch` `tip`; `tip` |
 | `brief/written.md` | the head of the standing-instructions file, after the fixed beginning the factory finds its own by | none |
 | `brief/handed.md` | the one line handed where the brief was written to that file | `name` `product` |
+| `brief/guides.md`, `brief/guides/{file,left}.md` | what its project keeps for whoever works in it, after the brief, for one held to `read` or `edit` whose program reads none of it (`guides.rs`) | `guides` `left`; `path` `text`; `left` |
 | `working.md` | the list requested of an outside seat | `cli` `after` `turn` |
 | `steps.md` | asking it to list its steps (`Slot::steps`) | none |
 | `brief/allowed.md` | what its slot lets it do (`allowed.rs`) | `held` `nothing` `groups` `device` `mode` `web` `signin` `cli` |
@@ -844,6 +867,18 @@ A command that asks no daemon is in one of the two. The CLI suite's
 `documented.rs` reads `main` and fails for one that is in neither. `--help`
 starts nothing and is not checked. `up` and `serve` have no such help: they
 start with that flag too, and are checked.
+
+A command that asks the daemon and writes its answer where the caller says
+(`--out`, `--to`) goes by way of `commanded::written`, asked before anything is
+fetched or written. It asks `Origin::here`: one on `read` writes nothing, and one
+on `edit` only in the folder its turn works in. The way there is followed link by
+link, and no name on it begins with a dot. The file is then written within that
+folder held open (`hosting::opened`).
+
+The CLI suite's `writes.rs` reads the sources of `cli` and `commanded` for each
+place that writes a file. It fails for one that is neither by that way nor listed
+there with why. `login`, `register` and `agent join` are listed: they write a
+sign-in where the caller's settings are (mythwright-1967).
 
 A refusal by the slot says to ask a person. A factory that does not answer may
 only be starting again, so then the agent is told to try again in a moment.

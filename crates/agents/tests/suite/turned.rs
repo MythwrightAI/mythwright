@@ -106,6 +106,7 @@ async fn a_home_shut_under_a_program_at_work_there_is_opened_for_another_start_o
     // With a link in the place of what is laid there, and with nothing there.
     for link in [true, false] {
         let Some(walled) = starts_by_writing(NOW).await else { return };
+        walled.on_full("builder").await;
         let home = own(&walled);
         let shuts = match link {
             true => "ln -s /nowhere .standin; chmod 555 .; cd - > /dev/null",

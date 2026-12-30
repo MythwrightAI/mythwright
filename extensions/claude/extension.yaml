@@ -34,6 +34,22 @@ agent:
   args:
     - ["--print", "--output-format", "stream-json", "--verbose"]
     - ["--append-system-prompt", "${ turn.system }"]
+    # Held to `read` or `edit` it goes by nothing the agent may have written.
+    # As it starts it reads settings in its home and in the project it works
+    # in, whose hooks it runs and whose rules let a command pass, and it
+    # starts the servers named there; the agent writes in both. So it is told
+    # to read neither (an empty list of sources) and to start no server but
+    # those it is handed, of which there are none. Each says enough by itself;
+    # both are said, so that nothing hangs on one word of another's program.
+    # Played with 2.1.349 on 2026-12-29, with a hook, a skill, a `CLAUDE.md`
+    # and a server in the home and in the project: with the first none of them
+    # was read, run or started, and with the second alone no server.
+    #
+    # What it is to have all the same is handed to it (`held`, below).
+    - when: ${ turn.permission != "full" }
+      args: ["--setting-sources=", "--strict-mcp-config"]
+    - when: ${ turn.settings != null }
+      args: ["--settings", "${ turn.settings }"]
     - when: ${ turn.permission == "read" }
       args: ["--permission-mode", "plan"]
     - when: ${ turn.permission == "edit" }
@@ -246,18 +262,60 @@ agent:
   # `.claude`, and the agent is told everything ahead of what it is asked,
   # as before. Written from the program's documentation (2026-11-22); it
   # has not been tried with the program.
+  #
+  # That is so for an agent on `full`. One held to `read` or `edit` has its
+  # program read no such file (`args`, above): it is told all of it ahead of
+  # what it is asked, whichever home it is in.
+  #
+  # Where the person has no settings, or theirs are not shown to the agent, an
+  # agent held to `read` or `edit` finds an empty one there (`empty`), which it
+  # cannot change: a second bolt, beside the arguments.
   wall:
     # Rule delimiters, glob syntax and the escape character.
     rule_excludes: ',()[]{}*?\'
     keeps: [".claude", ".claude.json"]
     signin: [".claude/.credentials.json"]
     reads: [".claude/settings.json"]
+    empty: { ".claude/settings.json": "{}" }
     instructions: ".claude/CLAUDE.md"
+
+  # What an agent held to `read` or `edit` is handed of what its program is
+  # started not to read. The project's own guides are told to it as text. Of
+  # the settings of whoever runs the daemon only these keys go along, in a file
+  # the factory writes for each turn (`--settings`), and only for an agent that
+  # signs in as them: how they sign in, what they never let the program do, and
+  # the model they use, where the agent's slot names none. No hook, no server,
+  # no rule that lets something pass. `apiKeyHelper` is a command the program
+  # runs, and goes along only where the agent can put no other in its place.
+  held:
+    guides: ["CLAUDE.md", ".claude/CLAUDE.md"]
+    settings:
+      from: ".claude/settings.json"
+      keys:
+        - { key: env.ANTHROPIC_API_KEY, is: secret }
+        - { key: env.ANTHROPIC_AUTH_TOKEN, is: secret }
+        - { key: env.ANTHROPIC_BASE_URL, is: text }
+        - { key: env.CLAUDE_CODE_OAUTH_TOKEN, is: secret }
+        - { key: env.CLAUDE_CODE_USE_BEDROCK, is: text }
+        - { key: env.CLAUDE_CODE_USE_VERTEX, is: text }
+        - { key: env.AWS_REGION, is: text }
+        - { key: env.AWS_BEARER_TOKEN_BEDROCK, is: secret }
+        - { key: env.CLOUD_ML_REGION, is: text }
+        - { key: env.ANTHROPIC_VERTEX_PROJECT_ID, is: text }
+        - { key: apiKeyHelper, is: command }
+        - { key: permissions.deny, is: texts }
+        - { key: model, is: model }
 
   # The same list its own model picker shows, for the account it is signed
   # in with. Asking sends it no prompt.
   models:
     ask:
+      # Tried for an agent held to `read` or `edit`, it goes by what a turn of
+      # that agent does and by no more.
+      held:
+        - ["--setting-sources=", "--strict-mcp-config"]
+        - when: ${ turn.settings != null }
+          args: ["--settings", "${ turn.settings }"]
       args: ["--print", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--no-session-persistence"]
       send:
         - { type: control_request, request_id: models, request: { subtype: initialize } }

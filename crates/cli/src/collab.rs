@@ -416,9 +416,23 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                     (true, None) => "behind its wall",
                     (false, _) => "with no wall",
                 };
+                // By name alone: what your own settings of that program say, and this agent does not go by.
+                let left: Vec<String> = list(&tried["left_out"])
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(|key| format!("`{key}`"))
+                    .collect();
+                let left = match left.is_empty() {
+                    true => String::new(),
+                    false => format!(
+                        "\nOf the settings of whoever runs the daemon, {name} is not handed {} (`{} help commands`).",
+                        left.join(", "),
+                        brand::CLI
+                    ),
+                };
                 match tried["ok"] == true {
                     true => format!(
-                        "`{program}` started {wall} and answered: it offers {} models. No prompt was sent.",
+                        "`{program}` started {wall} and answered: it offers {} models. No prompt was sent.{left}",
                         tried["models"]
                     ),
                     false => format!(

@@ -150,6 +150,9 @@ const CONVERSATION: &str = "builder/lane:shop-1";
 /// and `sibling`, pointed there too, can do in it. `was` is what a program
 /// from before kept of a conversation held there.
 async fn only_its_sign_in_reaches(walled: &Walled, folder: &Path, was: serde_json::Value) {
+    for name in ["builder", "sibling"] {
+        walled.on_full(name).await;
+    }
     let (signin, settings) = (folder.join("credentials"), folder.join("settings"));
     std::fs::write(&signin, "the sign-in\n").unwrap();
     std::fs::write(folder.join("unnamed"), THEIRS).unwrap();
@@ -358,6 +361,7 @@ async fn behind_a_real_wall_a_program_reads_the_persons_settings_from_every_home
     let signin = walled.home.join(".standin/credentials");
     std::fs::write(&settings, THEIRS).unwrap();
     let channel = kept(&walled, "Pay review").await;
+    walled.on_full("builder").await;
     // Each home has an older settings file of its own from before.
     let slot = walled.rig.dir.join("slots/builder");
     let homes =
@@ -448,6 +452,7 @@ async fn settings_that_are_a_link_are_shown_at_the_name_the_program_reads_and_re
     let (walls, told) = stand_in();
     let walled = Walled::holding(walls).await;
     walled.package_says(TOLD_APART).await;
+    walled.on_full("builder").await;
     let name = walled.home.join(".standin/settings");
     let target = walled.home.join("dotfiles/settings");
     std::fs::create_dir_all(target.parent().unwrap()).unwrap();
@@ -495,6 +500,7 @@ async fn a_link_that_an_agent_could_put_another_in_place_of_ends_the_turn_with_a
 async fn a_folder_named_to_the_daemon_or_handed_from_the_factory_is_the_agents_own_with_the_sign_in_in_it() {
     let (walls, told) = stand_in();
     let walled = Walled::holding(walls).await;
+    walled.on_full("builder").await;
     let rig = &walled.rig;
     // A variable every test is started with, which the package is made to
     // name; what stands for a sign-in and settings there are files of this

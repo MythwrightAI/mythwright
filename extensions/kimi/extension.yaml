@@ -99,6 +99,11 @@ agent:
       - ".kimi-code/config.toml"
       - ".kimi-code/device_id"
       - ".kimi-code/region"
+    # An id and a word, which name nothing to run: an agent that is shown
+    # none of the person's keeps its own, where an empty one could stop it.
+    its_own:
+      - ".kimi-code/device_id"
+      - ".kimi-code/region"
 
   # The models it is set up with, under the names it knows them by. It
   # prints them as one value over many lines. Which of them it uses when

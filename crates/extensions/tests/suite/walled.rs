@@ -108,6 +108,12 @@ fn no_package_here_has_its_programs_settings_shown_to_be_changed_as_its_sign_in(
         let listed: serde_json::Value = serde_json::from_str(&listed).unwrap();
         assert_eq!(serde_json::json!(package.wall.signin), listed["signin"], "what {name} may change");
         assert_eq!(serde_json::json!(package.wall.reads), listed["reads"], "what {name} may only read");
+        // And what is always empty for one held to its commands, a folder with a slash after it.
+        let empties = package.wall.empties.iter();
+        let empties: Vec<String> =
+            empties.map(|one| format!("{}{}", one.path, if one.folder { "/" } else { "" })).collect();
+        let listed_empties = listed.get("empties").cloned().unwrap_or(serde_json::json!([]));
+        assert_eq!(serde_json::json!(empties), listed_empties, "what is always empty for {name}");
         for shown in &package.wall.signin {
             let file = shown.rsplit('/').next().unwrap();
             assert!(

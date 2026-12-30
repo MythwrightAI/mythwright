@@ -62,7 +62,9 @@ mod filed;
 pub mod forgotten;
 mod found;
 mod given;
+mod goesby;
 mod grace;
+mod guides;
 mod heard;
 pub mod holding;
 mod installed;
@@ -111,6 +113,7 @@ mod turns;
 pub mod unheard;
 mod vacated;
 pub mod walled;
+mod worksin;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
@@ -312,6 +315,8 @@ impl Agents {
         for name in outlive.await? {
             outliving.is(&name, true);
         }
+        let with_settings: Vec<(String, String)> =
+            left.iter().map(|(turn, slot, _)| (turn.clone(), slot.clone())).collect();
         let queues = kernel::queues::Held::default();
         let said = journal.db().call(|connection| {
             let mut statement = connection.prepare(
@@ -409,6 +414,7 @@ impl Agents {
                 articles: OnceLock::new(),
             }),
         };
+        agents.settings_swept(&with_settings);
         // The studio is itself kept by Agents. Look up the package on
         // each write so installing or replacing it takes effect at once.
         let weak = Arc::downgrade(&agents.inner);

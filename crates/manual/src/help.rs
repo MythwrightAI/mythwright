@@ -438,7 +438,8 @@ table keeps one, `attachments` lists them, `detach` takes one away, and
 `{cli} attachment <id>` writes one out (`--out <file>`, else standard
 output), for whoever may read the record; the same reads what is attached
 to a message, for whoever may read the channel. An agent working a card
-is told what is attached to it, by name and size, with that command.
+is told what is attached to it, by name and size, with that command. Where
+an agent held to its commands may write the file: `{cli} help commands`.
 
 On a UTF-8 log, give the result in one short line and mark the evidence.
 Count from 1. A range includes both ends. The uploader or anyone who may

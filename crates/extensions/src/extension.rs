@@ -72,6 +72,9 @@ pub struct Env {
 
 /// How to ask the program for its models.
 struct Ask {
+    /// What comes before the rest where it is asked as an agent held to
+    /// `read` or `edit` would start it.
+    held: Vec<Args>,
     args: Vec<Value>,
     /// Written to its standard input, one JSON value a line.
     send: Vec<Value>,
@@ -162,6 +165,9 @@ pub struct Extension {
     pub signin: Option<Handing>,
     /// What its program needs behind a wall, besides what any does.
     pub wall: crate::walled::Needs,
+    /// What the program of an agent held to `read` or `edit` is handed of what it reads by itself for any
+    /// other ([`crate::goesby`]).
+    pub held: Option<crate::goesby::Held>,
     /// When a turn that failed is tried once more ([`crate::retried`]).
     pub retry: Option<crate::retried::Retry>,
 }
@@ -187,6 +193,7 @@ struct Agent {
     commands: Option<crate::commands::Held>,
     signin: Option<Handing>,
     wall: crate::walled::Needs,
+    held: Option<crate::goesby::Held>,
     retry: Option<crate::retried::Retry>,
 }
 
@@ -301,6 +308,7 @@ impl Extension {
             commands: None,
             signin: None,
             wall: Default::default(),
+            held: None,
             retry: None,
         });
         Ok(Extension {
@@ -329,6 +337,7 @@ impl Extension {
             commands: agent.commands,
             signin: agent.signin,
             wall: agent.wall,
+            held: agent.held,
             retry: agent.retry,
         })
     }
@@ -347,6 +356,7 @@ impl Extension {
             "modes",
             "signin",
             "wall",
+            "held",
             "retry",
         ];
         let agent = check.fields("agent", agent, &known)?;
@@ -404,6 +414,10 @@ impl Extension {
             None | Some(Value::Null) => Default::default(),
             Some(wall) => crate::walled::Needs::read(check, wall),
         };
+        let held = agent
+            .get("held")
+            .filter(|held| !held.is_null())
+            .and_then(|held| crate::goesby::Held::read(check, held, &wall));
 
         // When to try a turn once more.
         let retry = agent
@@ -431,6 +445,7 @@ impl Extension {
             commands,
             signin,
             wall,
+            held,
             retry,
         })
     }
@@ -472,8 +487,9 @@ impl Extension {
             return Models::Unknown;
         };
         if let Some(ask) = map.get("ask") {
-            let known =
-                ["args", "send", "answer", "list", "id", "label", "note", "hidden", "default", "usual"];
+            let known = [
+                "held", "args", "send", "answer", "list", "id", "label", "note", "hidden", "default", "usual",
+            ];
             let Some(ask) = check.fields("agent.models.ask", ask, &known) else { return Models::Unknown };
             let at = |name: &str| format!("agent.models.ask.{name}");
             let answer = check.cond(&at("answer"), ask.get("answer"));
@@ -501,6 +517,7 @@ impl Extension {
             };
             return Models::Asked(Box::new(Ask {
                 usual,
+                held: check.args(&at("held"), ask.get("held")),
                 args: check.list(&at("args"), ask.get("args")),
                 send: check.list(&at("send"), ask.get("send")),
                 answer,
@@ -588,6 +605,16 @@ impl Extension {
     /// Whether its program can be asked something that is no prompt.
     pub fn answers_unprompted(&self) -> bool {
         matches!(self.models, Models::Asked(_))
+    }
+
+    /// What it is asked with ahead of the rest where it is started as an
+    /// agent on `permission` starts it, which is `read` or `edit`, with the
+    /// file of settings it is handed: what holds a turn of that agent to
+    /// what it goes by holds this start of its program too.
+    pub fn asked_held(&self, permission: &str, settings: Option<&std::path::Path>) -> Vec<String> {
+        let Models::Asked(ask) = &self.models else { return Vec::new() };
+        let settings = settings.map(|at| at.to_string_lossy());
+        crate::started::args_for(&ask.held, &json!({ "permission": permission, "settings": settings }))
     }
 
     /// The same asked of the program as `command` starts it: as a slot's

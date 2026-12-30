@@ -28,6 +28,10 @@ pub const GIT_ON: Prompt = prompt!("brief/git/on.md", takes: ["branch", "tip"], 
 pub const GIT_UNBRANCHED: Prompt = prompt!("brief/git/unbranched.md", takes: ["tip"], needs: []);
 pub const WRITTEN: Prompt = prompt!("brief/written.md", takes: [], needs: []);
 pub const HANDED: Prompt = prompt!("brief/handed.md", takes: ["name", "product"], needs: []);
+// What the project it works in keeps for whoever works there, where the factory tells it (`guides`).
+pub const GUIDES: Prompt = prompt!("brief/guides.md", takes: ["guides", "left"], needs: []);
+pub const GUIDE: Prompt = prompt!("brief/guides/file.md", takes: ["path", "text"], needs: []);
+pub const GUIDES_LEFT: Prompt = prompt!("brief/guides/left.md", takes: ["left"], needs: []);
 pub const STEPS: Prompt = prompt!("steps.md", takes: [], needs: []);
 pub const ALLOWED: Prompt = prompt!("brief/allowed.md",
     takes: ["held", "nothing", "groups", "device", "mode", "web", "signin", "cli"], needs: []);
@@ -119,6 +123,9 @@ pub const PROMPTS: &[Prompt] = &[
     GIT_UNBRANCHED,
     WRITTEN,
     HANDED,
+    GUIDES,
+    GUIDE,
+    GUIDES_LEFT,
     STEPS,
     ALLOWED,
     NOTHING,

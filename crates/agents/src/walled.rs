@@ -31,7 +31,9 @@
 //!   place, and has no home of its own (`crate::kept::Theirs`);
 //! - its program's settings, to read, where its package names them
 //!   (`agent.wall.reads`): the person's own starts of the program go by the
-//!   same files with no wall, and such a file can name commands to run;
+//!   same files with no wall, and such a file can name commands to run. For one
+//!   held to `read` or `edit` an empty one is laid where the person has none,
+//!   or where theirs is not shown (`crate::goesby`);
 //! - and what its slot adds, to read (`reads`) and to change (`changes`).
 //!
 //! What a table of its project keeps private (`reads`, `studio::closed`)
@@ -163,9 +165,7 @@ impl Agents {
             return None;
         }
         let config = &self.inner.config;
-        // Where a system has no `HOME`, it says the same another way.
-        let said = || std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from);
-        let home = config.user_home.clone().or_else(said).filter(|home| home.is_absolute());
+        let home = self.persons_home();
         let mut shown = Shown::starting_in(workdir);
         shown.never(&config.data);
         shown.path(env.get("PATH").map(String::as_str).unwrap_or_default());
@@ -175,7 +175,7 @@ impl Agents {
         // For a turn of a kept channel, the one that is that channel's.
         let own = self.home_for(&slot.name, kept);
         // Why it is not to be started after all, where something is so.
-        let cannot = self.home_made(&slot.name, kept).err();
+        let mut cannot = self.home_made(&slot.name, kept).err();
         if let Some(home) = &home {
             shown.never(home);
             shown.put(&own, home);
@@ -303,15 +303,21 @@ impl Agents {
         // its package leaves its sign-in untold from the rest.
         let own_home = theirs.is_none() || needs.folder().is_some() || kept.is_some();
         let mut inherits = Vec::new();
-        // Whether a folder its program is pointed at is one of its own.
+        // Whether a folder its program is pointed at is one of its own, and each that is.
         let mut in_place = false;
+        let mut pointed: Vec<PathBuf> = Vec::new();
         match handed {
             Some(handed) => {
                 for folder in &handed.folders {
                     // One that is not its own is every such agent's.
                     match *folder == own {
                         true => shown.change(folder),
-                        false => in_place |= pointed_at(&mut shown, &needs, &own, folder),
+                        false => {
+                            if pointed_at(&mut shown, &needs, &own, folder) {
+                                in_place = true;
+                                pointed.push(folder.clone());
+                            }
+                        }
                     }
                 }
             }
@@ -347,8 +353,12 @@ impl Agents {
                 let named = inherits.iter().filter_map(std::env::var_os).filter(|_| kept.is_none());
                 for folder in named {
                     let folder = PathBuf::from(folder);
-                    if folder.is_absolute() && folder.is_dir() {
-                        in_place |= pointed_at(&mut shown, &needs, &own, &folder);
+                    if folder.is_absolute()
+                        && folder.is_dir()
+                        && pointed_at(&mut shown, &needs, &own, &folder)
+                    {
+                        in_place = true;
+                        pointed.push(folder);
                     }
                 }
             }
@@ -364,12 +374,27 @@ impl Agents {
         };
         let (reads, changes) = (added(&slot.reads), added(&slot.changes));
 
+        // One held to its commands goes by nothing it wrote itself: what is only
+        // read is held there whether or not there is any, in its own home too.
+        // Not in a folder of the person's that it is shown to change: an empty
+        // one laid there would be left in theirs.
+        if crate::goesby::is_held(slot) {
+            let whole = needs.keeps.iter().filter(|_| handed.is_none() && !own_home);
+            let whole = whole.filter_map(|kept| kernel::whole::whole(&home.as_ref()?.join(kept)).ok());
+            let theirs: Vec<PathBuf> = whole.chain(changes.iter().cloned()).collect();
+            let at = (home.as_deref(), own.as_path());
+            let laid = self.lays_empties(&mut shown, &needs, at, handed, (&pointed, &theirs));
+            cannot = cannot.or(laid.err());
+        }
+
         // The file it reads as its standing instructions, where that is
         // its home's own for this turn and nothing of anybody else's is
         // shown over it: never in what is shown from the home of whoever
         // runs the daemon, which is theirs, nor where its program is told
-        // a folder to read in place of its home.
-        let instructions = needs.instructions.as_ref().filter(|_| home.is_some()).and_then(|file| {
+        // a folder to read in place of its home. Nor one whose program is
+        // started to read no file of its home's: that is told its brief whole.
+        let reads_it = home.is_some() && self.held_package(slot).is_none();
+        let instructions = needs.instructions.as_ref().filter(|_| reads_it).and_then(|file| {
             let file = Path::new(file);
             let from_theirs = match handed {
                 Some(handed) => handed.moves_its_folder(),

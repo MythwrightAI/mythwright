@@ -127,6 +127,7 @@ async fn trying_an_agent_straight_after_its_package_is_updated_finds_its_program
 #[tokio::test]
 async fn once_the_person_takes_a_file_of_theirs_away_the_agent_can_make_its_own() {
     let Some(walled) = starts_by_writing(NOW).await else { return };
+    walled.on_full("builder").await;
     let theirs = walled.home.join(".standin");
     for file in ["settings", "credentials"] {
         let name = format!("$HOME/.standin/{file}");
@@ -151,6 +152,7 @@ async fn once_the_person_takes_a_file_of_theirs_away_the_agent_can_make_its_own(
 async fn nothing_is_taken_from_a_home_where_a_program_of_the_agent_is_at_work_taken_up_or_not() {
     for taken_up in [false, true] {
         let Some(mut walled) = starts_by_writing(BEFORE).await else { return };
+        walled.on_full("builder").await;
         std::fs::write(walled.home.join(".standin/second"), "another sign-in\n").unwrap();
         let outlives = SlotSpec { name: "builder".into(), outlives: Some(true), ..SlotSpec::default() };
         walled.rig.agents.ensure(outlives, &ada()).await.unwrap();
@@ -224,6 +226,7 @@ async fn one_that_something_is_laid_on_again_is_left() {
 #[tokio::test]
 async fn nothing_is_taken_by_way_of_a_link_the_agent_put_in_its_home() {
     let Some(walled) = starts_by_writing(NOW).await else { return };
+    walled.on_full("builder").await;
     let theirs = walled.home.join("elsewhere");
     std::fs::create_dir_all(&theirs).unwrap();
     an_empty_one_only_read(&theirs.join("empty"));
@@ -246,6 +249,7 @@ async fn the_folder_shown_in_place_of_one_named_to_the_daemon_is_cleared_as_a_ho
         "cleared::the_folder_shown_in_place_of_one_named_to_the_daemon_is_cleared_as_a_home_is";
     let Some(folder) = named_to_the_daemon(NAME) else { return };
     let Some(walled) = starts_by_writing(BEFORE).await else { return };
+    walled.on_full("builder").await;
     for (file, holds) in [("id", THEIR_ID), ("credentials", "the sign-in\n"), ("settings", "theirs\n")] {
         std::fs::write(folder.join(file), holds).unwrap();
     }

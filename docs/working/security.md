@@ -2821,6 +2821,18 @@ An id does not say whose something in the Trash is where two projects have had i
   - A link on that way ends the turn. The wall covers what a link leads to,
     never the link, which an agent could replace. It could also make one
     itself, at a name that is not there yet, to be shown what it leads to.
+- **An agent on `read` or `edit` must not write what its own program goes by at
+  the next start**, or it gives itself more than its slot does. Its home and its
+  project both hold such files. How that is held is in `agents.md`, *Walls, homes
+  and what an agent is told*.
+  - In its home, what is only read is held as it is in a folder under `changes`
+    (`Shown::holds_in_its_own`): each folder on the way is bound over itself.
+  - A new package says how its program is held (`agent.held`, or
+    `agent.wall.empties`), or that agent can still do it.
+  - What `mw` writes at its word is held too (`commanded::written`): `mw` is
+    started unasked, and the program's own rules do not reach it.
+  - A named command that runs what the agent wrote (`cargo test`) can still do
+    whatever the wall allows. So can an agent with no wall (mythwright-1967).
 - To lay a file over an agent's own home, the wall's holder makes an empty one
   there that nobody may write (0444), and leaves it. Before a program is
   started, each one that nothing is laid on this time is taken away

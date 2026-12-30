@@ -202,6 +202,9 @@ pub struct Shown {
     /// Where those of them are that are read and never changed, whatever
     /// the folder they are in may be ([`Shown::ways_to_what_is_read`]).
     only_read: Vec<PathBuf>,
+    /// Whether those are held in a home of the program's own too
+    /// ([`Shown::holds_in_its_own`]).
+    held_in_its_own: bool,
     /// Where a home or a folder of the program's own is shown in place of
     /// another's ([`Shown::put`], [`Shown::put_in_place_of`]): what is in it
     /// is that program's to do with.
@@ -230,6 +233,13 @@ fn real(path: &Path) -> PathBuf {
         Some(if rest.as_os_str().is_empty() { whole } else { whole.join(rest) })
     });
     there.next().unwrap_or_else(|| path.to_path_buf())
+}
+
+/// Where `path` leads, said with no link in it, and each link on the way there
+/// that somebody of this device's may have made. An error where it leads to
+/// nothing.
+pub fn links_to(path: &Path) -> std::io::Result<(PathBuf, Vec<PathBuf>)> {
+    led::led(path).map(|led| (led.to, led.links))
 }
 
 impl Shown {
@@ -388,6 +398,56 @@ impl Shown {
         true
     }
 
+    /// `from`, a file or a folder of the factory's, is shown under the name
+    /// `relative` in `home`, to be read and never changed, whatever is there on
+    /// this device: what stands there in place of something a program goes by
+    /// and is not to have written itself. `home` is a home or a folder that the
+    /// program has one of its own in the place of, or one that is its own.
+    pub fn lay_to_read(&mut self, from: &Path, home: &Path, relative: &Path) {
+        let at = real(home).join(relative);
+        self.only_read.push(at.clone());
+        self.given.push(Given { at, from: Some(real(from)), access: Access::Read });
+    }
+
+    /// What is only read is held in a home of the program's own as it is
+    /// anywhere else: for a program that would go by what it put there.
+    pub fn holds_in_its_own(&mut self) {
+        self.held_in_its_own = true;
+    }
+
+    /// Sees to it that the file at `path` is, behind this wall, the very one
+    /// that is on this device, and that the program can put no other in its
+    /// place: a command that its own program will run. The sentence says why it
+    /// is not so. Links on the way are held to the same.
+    pub fn hold_as_it_is(&mut self, path: &Path) -> Result<(), String> {
+        let (to, links) = links_to(path).map_err(|_| "there is no such file".to_string())?;
+        let mut held = Vec::new();
+        for place in links.iter().chain([&to]) {
+            let holds = |given: &&Given| place.starts_with(&given.at);
+            let nearest = self.given.iter().filter(holds);
+            let nearest = nearest.max_by_key(|given| (given.at.components().count(), given.access));
+            let the_systems = SYSTEM.iter().map(Path::new).find(|system| place.starts_with(system));
+            match nearest {
+                Some(given) if given.access == Access::Read && given.from.is_none() => {
+                    // Each that it is in: a folder on the way to an outer one could be renamed too.
+                    let read = self.given.iter().filter(|given| given.access == Access::Read).filter(holds);
+                    held.extend(read.map(|given| given.at.clone()));
+                }
+                None if the_systems.is_some() => {}
+                Some(given) if matches!(given.access, Access::Change | Access::LaneGit) => {
+                    return Err(format!(
+                        "`{}` is in `{}`, which is the agent's to change",
+                        place.display(),
+                        given.at.display()
+                    ));
+                }
+                _ => return Err(format!("`{}` is not shown to the agent", place.display())),
+            }
+        }
+        self.only_read.extend(held);
+        Ok(())
+    }
+
     /// What holds an entry that is only read where the folder it is in is
     /// shown to be changed as it is on the device, one that was added for
     /// the program: each folder on the way to it, shown over itself. The
@@ -396,28 +456,14 @@ impl Shown {
     /// another could be made in its place with other settings in it. A
     /// link on the way cannot be held at all, since what is bound is what
     /// it leads to and the link itself could be replaced: that is refused,
-    /// in a sentence. In a home of the program's own none of it is needed:
-    /// what it puts in the entry's place there is its own.
+    /// in a sentence. In a home of the program's own none of it is needed,
+    /// where what it puts in the entry's place is nobody's harm; it is done
+    /// there too for one that is itself held to what it is given
+    /// ([`Shown::holds_in_its_own`]).
     fn ways_to_what_is_read(&self) -> Result<Vec<Given>, String> {
-        let mut ways = Vec::new();
-        for at in &self.only_read {
-            let holds = |given: &&Given| given.at != *at && at.starts_with(&given.at);
-            // The nearest, and of several there the stricter: what holds.
-            let nearest = self.given.iter().filter(holds);
-            let Some(nearest) = nearest.max_by_key(|given| (given.at.components().count(), given.access))
-            else {
-                continue;
-            };
-            let changed = matches!(nearest.access, Access::Change | Access::LaneGit);
-            // What was added at the very place of one of its own is over it.
-            if !changed || (nearest.from.is_some() && self.own.contains(&nearest.at)) {
-                continue;
-            }
-            let mut there = nearest.at.clone();
-            let mut here = nearest.from.clone().unwrap_or_else(|| nearest.at.clone());
-            for part in at.strip_prefix(&nearest.at).unwrap_or(at).components() {
-                there.push(part);
-                here.push(part);
+        let mut ways: Vec<Given> = Vec::new();
+        for (at, steps) in self.steps_to_what_is_read() {
+            for (there, here) in steps {
                 if here.is_symlink() {
                     return Err(format!(
                         "`{}` cannot be kept from being changed behind a wall: `{}` is a link, in a folder that \
@@ -427,12 +473,40 @@ impl Shown {
                         here.display()
                     ));
                 }
-                if there != *at {
-                    ways.push(Given { at: there.clone(), from: Some(here.clone()), access: Access::Change });
+                if there != *at && !ways.iter().any(|way| way.at == there) {
+                    ways.push(Given { at: there, from: Some(here), access: Access::Change });
                 }
             }
         }
         Ok(ways)
+    }
+
+    /// Each entry that is only read in a folder shown to be changed, with every
+    /// name on the way to it from there, its own the last: where it is behind
+    /// the wall, and where on this device.
+    fn steps_to_what_is_read(&self) -> Vec<(&PathBuf, Vec<(PathBuf, PathBuf)>)> {
+        let steps = |at: &PathBuf| -> Option<Vec<(PathBuf, PathBuf)>> {
+            let holds = |given: &&Given| given.at != *at && at.starts_with(&given.at);
+            // The nearest, and of several there the stricter: what holds.
+            let nearest = self.given.iter().filter(holds);
+            let nearest = nearest.max_by_key(|given| (given.at.components().count(), given.access))?;
+            let changed = matches!(nearest.access, Access::Change | Access::LaneGit);
+            // What was added at the very place of one of its own is over it.
+            let its_own = nearest.from.is_some() && self.own.contains(&nearest.at);
+            if !changed || (its_own && !self.held_in_its_own) {
+                return None;
+            }
+            let mut there = nearest.at.clone();
+            let mut here = nearest.from.clone().unwrap_or_else(|| nearest.at.clone());
+            let parts = at.strip_prefix(&nearest.at).unwrap_or(at).components();
+            let step = parts.map(|part| {
+                there.push(part);
+                here.push(part);
+                (there.clone(), here.clone())
+            });
+            Some(step.collect())
+        };
+        self.only_read.iter().filter_map(|at| Some((at, steps(at)?))).collect()
     }
 
     /// Why an entry of a home, or of a folder a program is pointed at, cannot

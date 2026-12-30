@@ -146,6 +146,7 @@ fn every_package_here_checks_and_reads_its_own_examples_as_it_says_it_should() {
             let mut turn = asked(permission, said("model"), said("session"), cli);
             turn.web = case["web"] == json!(true);
             turn.steps = case["steps"] == json!(true);
+            turn.settings = said("settings").map(PathBuf::from);
             let list = |key: &str| {
                 case[key]
                     .as_array()
@@ -216,6 +217,7 @@ pub(crate) fn asked(
         hosting: None,
         behind: None,
         permission_mode: permission.into(),
+        settings: None,
         cli: cli.map(Path::to_path_buf),
         web: false,
         steps: false,

@@ -164,6 +164,7 @@ mod waited;
 mod watched;
 mod whichgit;
 mod wrapped;
+mod writes;
 mod written;
 
 /// A port that is a test's own (`crates/hosting/standin/ports.rs`), for

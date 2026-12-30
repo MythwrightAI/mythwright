@@ -55,6 +55,10 @@ pub struct Turn {
     /// How much the agent may do on its own: `read`, `edit` or `full`. What
     /// that means to a particular agent's program is its package's business.
     pub permission_mode: String,
+    /// The file of settings an agent held to `read` or `edit` is handed, as
+    /// its program finds it: what goes along of the person's own
+    /// ([`crate::goesby`]). `None` where none is.
+    pub settings: Option<PathBuf>,
     /// The factory's own command as this slot's program finds it: the
     /// whole path of what is first on its `PATH` under the command's
     /// name. A package whose program asks leave for each command it runs

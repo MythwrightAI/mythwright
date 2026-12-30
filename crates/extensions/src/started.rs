@@ -5,9 +5,34 @@
 use serde_json::{Value, json};
 
 use crate::adapter::Turn;
-use crate::extension::{Extension, holds, scope};
+use crate::extension::{Args, Extension, holds, scope};
 use crate::reading::expr;
 use crate::reading::template;
+
+/// What `entries` come to for `turn`: those whose condition holds, in order.
+pub(crate) fn args_for(entries: &[Args], turn: &Value) -> Vec<String> {
+    let at = scope("turn", turn.clone());
+    let mut out = Vec::new();
+    for entry in entries.iter().filter(|entry| holds(&entry.when, &at)) {
+        let items = match &entry.each {
+            None => vec![None],
+            Some(each) => match each.render(&at) {
+                Ok(Value::Array(items)) => items.into_iter().map(Some).collect(),
+                _ => Vec::new(),
+            },
+        };
+        for item in items {
+            let mut at = at.clone();
+            if let Some(item) = item {
+                at.insert("item".into(), item);
+            }
+            for arg in &entry.args {
+                out.push(template::render(arg, &at).map(|value| expr::display(&value)).unwrap_or_default());
+            }
+        }
+    }
+    out
+}
 
 impl Extension {
     /// The arguments for one turn. An entry that says `each` is passed once
@@ -34,29 +59,7 @@ impl Extension {
                 }
             }
         }
-        let at = scope("turn", args);
-        let mut out = Vec::new();
-        for entry in self.args.iter().filter(|entry| holds(&entry.when, &at)) {
-            let items = match &entry.each {
-                None => vec![None],
-                Some(each) => match each.render(&at) {
-                    Ok(Value::Array(items)) => items.into_iter().map(Some).collect(),
-                    _ => Vec::new(),
-                },
-            };
-            for item in items {
-                let mut at = at.clone();
-                if let Some(item) = item {
-                    at.insert("item".into(), item);
-                }
-                for arg in &entry.args {
-                    out.push(
-                        template::render(arg, &at).map(|value| expr::display(&value)).unwrap_or_default(),
-                    );
-                }
-            }
-        }
-        out
+        args_for(&self.args, &args)
     }
 
     /// What its program is started with for `turn`, as the package says:
@@ -74,6 +77,9 @@ impl Extension {
             "session": turn.session,
             "model": turn.model,
             "permission": turn.permission_mode,
+            // The file of settings the factory made of the person's, where
+            // its package lists what goes along (`crate::goesby`).
+            "settings": turn.settings.as_ref().map(|at| at.to_string_lossy()),
             "workdir": turn.workdir.to_string_lossy(),
             "reads": turn.reads,
             "changes": turn.changes,

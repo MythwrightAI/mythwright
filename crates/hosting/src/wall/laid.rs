@@ -32,6 +32,24 @@ impl Shown {
         within.filter(|within| !within.as_os_str().is_empty()).map(Path::to_path_buf).collect()
     }
 
+    /// Each folder in `own` that is held where it is, since something that is
+    /// only read is in it ([`Shown::holds_in_its_own`]), from the top of that
+    /// home: to be there before the start as well.
+    pub fn held_in(&self, own: &Path) -> Vec<PathBuf> {
+        let own = real(own);
+        let mut held: Vec<PathBuf> = Vec::new();
+        for (at, steps) in self.steps_to_what_is_read() {
+            for (_, here) in steps.iter().filter(|(there, _)| there != at) {
+                if let Ok(within) = here.strip_prefix(&own)
+                    && !held.iter().any(|known| known == within)
+                {
+                    held.push(within.to_path_buf());
+                }
+            }
+        }
+        held
+    }
+
     /// Sees to it that no link is on the way to anything that is laid in `own`,
     /// a home that a program behind this wall is given and keeps from one start
     /// to the next, or shares with one before it: each is taken away, by its
