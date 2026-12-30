@@ -146,7 +146,7 @@ fn another(one: &Path, other: &Path) -> Option<bool> {
         Some(file(one)? != file(other)?)
     }
     #[cfg(not(unix))]
-    Some(fs::canonicalize(one).ok()? != fs::canonicalize(other).ok()?)
+    Some(kernel::whole::whole(one).ok()? != kernel::whole::whole(other).ok()?)
 }
 
 /// With walls disabled a changed PATH may select the ordinary binary.

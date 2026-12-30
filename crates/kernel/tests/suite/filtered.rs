@@ -65,7 +65,8 @@ fn a_filter_that_changes_what_goes_in_is_to_be_required_where_the_settings_do_no
 
 #[test]
 fn git_is_told_each_by_its_whole_name_and_one_with_an_equals_sign_another_way() {
-    let mut git = std::process::Command::new("git");
+    // Never started, only read: a name of its own, as a suite starts git in one place (`walled::` of the API).
+    let mut git = std::process::Command::new("git-never-started");
     require(&mut git, &["My.Large one".to_string(), "a=b".to_string()]);
     let args: Vec<&str> = git.get_args().map(|arg| arg.to_str().unwrap()).collect();
     assert_eq!(
