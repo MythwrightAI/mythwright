@@ -9,7 +9,8 @@
 //!
 //! Behind its wall an agent's program is shown:
 //!
-//! - the system, and the folders on the path, to read;
+//! - the system, and the folders on the path, to read. One held to its commands
+//!   is told a path of those alone that it can put nothing in (`crate::bare`);
 //! - where it works, to change: its project, or the folder of its own
 //!   there that a turn names (a card's worktree), with the rest of the
 //!   project to read. One held to `read` may change neither;
@@ -450,6 +451,8 @@ impl Agents {
             held_in,
             in_place,
             cannot,
+            // Said where its program is told another `PATH` than this one (`Agents::turn_client`).
+            finds: None,
             // Said once who is about to be at work there is (`Agents::enters`).
             readies: None,
         })

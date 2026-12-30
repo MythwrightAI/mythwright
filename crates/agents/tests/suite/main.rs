@@ -4,6 +4,7 @@ mod actions;
 mod apart;
 mod archived;
 mod attaching;
+mod bare;
 #[path = "../../../hosting/tests/suite/behind.rs"]
 pub mod behind;
 mod branches;

@@ -649,8 +649,8 @@ impl Agents {
                 &env,
                 (holds, turn.kept.as_deref(), &turn.hidden),
             );
-            let client = match self.turn_client(&slot, &workdir, &mut env, behind.as_mut()) {
-                Ok(client) => client,
+            let (client, commands) = match self.turn_client(&slot, &workdir, &mut env, behind.as_mut()) {
+                Ok(given) => given,
                 Err(err) => {
                     if let Some(drawn) = drawn {
                         self.give_back(drawn).await;
@@ -779,7 +779,7 @@ impl Agents {
                 cli: Some(client),
                 web: slot.web,
                 steps: slot.steps,
-                commands: slot.commands.clone(),
+                commands,
                 planned: crate::plans::telling(&self.keeps(turn), &slot, turn, unsaid.clone()),
                 cancel: cancel.clone(),
                 // Only the first try takes up what an earlier daemon started: one begun again on another sign-in is

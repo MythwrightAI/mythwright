@@ -203,6 +203,13 @@ impl Daemon {
         (child, lines)
     }
 
+    /// Starts the daemon again as [`Daemon::again`] does, finding the
+    /// programs it runs on `path`: one that says the folder it is in, say.
+    pub(crate) async fn again_on(&mut self, path: String) {
+        self.path = Some(path);
+        self.again().await;
+    }
+
     /// Stops the daemon as its owner's system would and starts it again
     /// where it was, on what it had.
     pub(crate) async fn again(&mut self) {

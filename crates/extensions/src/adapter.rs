@@ -269,7 +269,7 @@ pub fn started(program: &str, turn: &Start<'_>) -> Result<tokio::process::Comman
         Some(behind) => {
             let mut shown = behind.shown.clone();
             let path = turn.env.get("PATH").map(String::as_str).unwrap_or_default();
-            shown.program(program, path, &behind.beside);
+            shown.program(program, behind.finds.as_deref().unwrap_or(path), &behind.beside);
             let mut held = behind.held(&shown).map_err(|why| match behind.walls.can() {
                 Err(_) => format!(
                     "`{slot}` works behind a wall, and none can be held here: {why}. Nothing was started. To let \
@@ -284,7 +284,7 @@ pub fn started(program: &str, turn: &Start<'_>) -> Result<tokio::process::Comman
             })?;
             // The wrapper is outside the wall, and what holds the wall is
             // what it starts.
-            held.push(program.into());
+            held.push(behind.starts(program, path));
             let mut command = wrapped(&held)?;
             command.env_clear();
             let kept =
