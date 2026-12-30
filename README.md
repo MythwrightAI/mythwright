@@ -41,7 +41,8 @@ lists every known limit.
 - Rust 1.98.0 (`rustup` fetches what `rust-toolchain.toml` pins), a C
   compiler (`cc`), `git`, and about 4 GB of free memory while it builds.
 - On Linux, bubblewrap (`bwrap`), which holds the wall an agent's
-  program works behind.
+  program works behind. Ubuntu 24.04 needs a step of yours first
+  ([The wall, on Linux](docs/install.md#the-wall-on-linux)).
 - For real work on a card, a command-line agent of your own, signed in
   ([docs/extensions.md](docs/extensions.md)).
 

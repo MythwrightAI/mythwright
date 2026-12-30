@@ -155,7 +155,11 @@ package here is brought in as [docs/own-agent.md](docs/own-agent.md) says.
 An agent's program is started behind a wall, which on Linux is held by
 the system's bubblewrap (`/usr/bin/bwrap`): where it is not installed, an
 agent is not started until it is, or until that agent is told to work
-with no wall (`mw agent add <name> --no-wall`). Nothing holds a wall on
+with no wall (`mw agent add <name> --no-wall`). Where it is installed and
+the system will not let it work, as on Ubuntu 24.04, there is a step to take
+as root before anybody thinks of `--no-wall`: show the person
+[The wall, on Linux](docs/install.md#the-wall-on-linux) with what it gives
+away, and leave it to them to run. Nothing holds a wall on
 Windows or macOS: there the daemon is started with `mw up --walls off`,
 or each agent is told `--no-wall`. An agent with no wall sees the machine
 as the person does; say so to them before you choose it (`mw help wall`).
