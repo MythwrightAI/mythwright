@@ -4275,7 +4275,8 @@ Each row keeps who wrote it last (`written_by`), who is asked about at every rou
 (`Settings::rules`, `crates/settings/src/reminders.rs`). A row is used where it is one that ships,
 unchanged, or where its writer may still direct the watcher. Any other is held back.
 A rule also asks no agent that opens a project its writer does not. The same holds for whoever
-turned the watcher on, and for whoever wrote the prompt.
+turned the watcher on, and for whoever wrote the prompt. What such an agent owes is told to a
+person once, without naming the agent.
 
 An upgrade guards a table from before: its switch goes off, and rows changed before have no
 writer, so they are held. The owner's inbox says so once, names them and gives the command that
@@ -4291,6 +4292,22 @@ Each enabled work rule (`on`) names a column or `mention` in `find`. Set `ask` t
 a project role or an explicit `agent:name`. The prompt uses `work` for what is asked.
 The first ask waits `minutes` (60), the next waits `every` (15). After `asks` (two), the next
 round returns a stalled Doing card or tells `tell` once.
+
+A card is put back to Ready as often as its rule's `returns` says: once, as it ships. After that
+`tell` is told and the card stays where it is. With 0 it is never put back. The count is the card's,
+kept over its visits, and begins anew once a person moves the card by hand (a key counts as its maker).
+A card put back is begun again by a worker. That is a new piece of paid work, which the limit for
+a day does not count.
+
+An agent is asked only about what is the agent's to do. `activity.read` asks each card's path
+(`Agents::waits`) and gives the blueprint one word of it, `waits`, or nothing. A card that waits is
+not asked about or put back, and no time is counted: left for a person, waiting for an answer, a press
+or a place, behind another card, or of a project whose work is stopped. A card whose path cannot be
+asked is `unknown`, and counts as waiting. A mention waits while its agent's project is stopped.
+The hour begins with the first round that finds the wait over, so up to 15 minutes after it was.
+Otherwise it begins with the card's last edit (`Item::edited`). What the factory keeps on a card for
+itself, such as `taken`, is written too and is no edit.
+`turn.queue` and `board.return` ask the same again, and refuse a card that has come to wait since.
 
 The default recipient is the project's creator where that was a person, otherwise the factory owner.
 An outside agent receives its request in its inbox. If the assignee of a Doing card has no inbox

@@ -139,6 +139,7 @@ pub use external::{Invitation, Invite, Joined, Standing};
 pub use filed::{TURN_LOOKED_UP, TURN_WAITED};
 pub use heard::AskingIn;
 pub use installed::{Asked, Taken};
+pub use path::Boards;
 pub use picking::Candidate;
 pub use removed::{Brought, Removed};
 pub use signins::{NewSignIn, SignIn};

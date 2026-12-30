@@ -24,7 +24,7 @@ pub struct Moving<'a> {
     pub give: u64,
     pub did: Option<&'static str>,
     pub closing: Option<&'a Closing>,
-    /// Release the assignment only if the visit and assignee still match, under the same write.
+    /// Release the assignment only if the card is as it was seen, its visit and assignee with it, under the same write.
     pub release: Option<&'a Item>,
     /// The commit of its branch that whoever moves it looked at, where they named one, and where the branch is: it is
     /// moved only where they are the same, and the move says it.
@@ -191,7 +191,9 @@ impl Board {
             && (seen.id != id
                 || seen.status != from
                 || seen.moved != card.moved
-                || seen.assignee != card.assignee)
+                || seen.assignee != card.assignee
+                // Written since whoever releases it looked: handed back for a person, it keeps its visit and agent.
+                || seen.updated != record.updated)
         {
             return Err(Error::conflict(format!("{id} changed while it was being returned.")));
         }

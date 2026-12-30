@@ -30,9 +30,29 @@ Four actions also check the supervised instance:
 
 - `activity.read` reads board positions, active slots and workloads, turn and public naming
   metadata, owners, the clock, journal positions, application `reminders` and the watcher prompt.
+  It also asks each card's path, as the factory, whether the card waits for somebody else (below).
 - `turn.queue` queues a task for a named agent on a reminder thread.
 - `activity.append` adds a row only to the watcher's application `stalls` table.
 - `board.return` moves a matching Doing visit to Ready and releases its assignment atomically.
+
+A card may wait for somebody other than its agent, and only the card's path says so. The path rests on
+tables the watcher has no scope to read. The action therefore asks it as the factory, and hands on one word
+for each card: nothing, or what it waits for (`move`, `answer`, `press`, `own`, `stopped`, `cards`, `turn` and
+the like, `Waits::held`). For that word these are read, of each project with a card in a watched column:
+
+- its tables `stages` (the board's rules), `agents` (the team) and `actions` (what a column asks to be pressed);
+- the card's own row and history, the agents' turns on it, and the row of its kind;
+- the cards it waits on and those worked before it, of another project's board too;
+- the places of its column (`std/pool`), whether its agent was stopped, and whether the project's work is.
+
+No row, name, reason or text of these reaches the script, the prompt or an event. Where the path cannot
+be asked the word is `unknown`, and the card counts as waiting. While a card waits, nobody is asked about it,
+it is not put back, and no time is counted. Its hour begins with the first round that finds the wait over.
+`turn.queue` and `board.return` ask the same again as they act.
+
+A card is put back to Ready once, as its rule says (`returns`, 1 as it ships), and after that a person is
+told. It is counted for the card, and begins anew once a person moves the card by hand.
+What is owed by an agent the watcher may not ask is told to a person once, without naming the agent.
 
 There is no general record access and no scope to write boards, agents, records or settings.
 The actions refuse a queue or return without exactly one enabled switch in the current protected table.
@@ -44,8 +64,8 @@ The watcher never receives these scopes. Each field of the application project's
 takes them, including the switch, recipient, work, timing, fallback title and notice recipient.
 
 What a writer must hold is a fixed list as well (`kernel::principal::watcher_scopes`), and an agent that
-holds a scope outside it is never asked. `shell-in` is not on it. Once that scope exists, an agent given it
-is passed over until the list names it, which is a change of this decision.
+holds a scope outside it is never asked. `shell-in` is not on it. Once that scope exists, what an agent given
+it owes is told to a person until the list names it, which is a change of this decision.
 
 Each row keeps who wrote it last, and every read asks whether they may direct the watcher still.
 A row that ships, unchanged, needs no writer. Any other without such a writer is held back and not used,
@@ -73,6 +93,7 @@ and who is told. The factory provisions the tables separately.
 Because turns can cost money, the shipped watcher requires explicit opt-in through a
 `find=watcher` row. The factory owner receives a wake notice for each successful ask.
 That row's `asks`, where it says one, is the most it asks in a day. With none, there is no limit.
+A card put back is begun again by a worker, a new piece of paid work that this limit does not count.
 
 ## Reasons
 
@@ -83,6 +104,9 @@ would let a change to a reminder alter unrelated work.
 
 - Extending the conductor itself would give every conductor more authority.
 - Running as the owner would give the watcher access to secrets and attribute scheduled work to a person.
+- Giving the watcher `records:read` for the path would open every ordinary table of every project to it.
+- Judging a wait from the card's own row needs no more reading, and would be a second judgement beside the
+  path. It would miss a press, a place, a paused rule, a stopped agent and a review left for a person.
 - A check inside the active JavaScript alone would disappear when someone replaced that file.
 - Checking today's named slot alone would miss new agents, reassignment and later changes to permissions.
 
@@ -101,4 +125,5 @@ Changes to the grant still need the owner's decision.
 ## Where it lives
 
 `crates/api/src/moving.rs`, `crates/settings/src/reminders.rs`, `crates/studio/src/board/moving.rs`,
+`crates/agents/src/path.rs` (`Agents::waits`), `crates/deciding/src/path/waits.rs` (`Waits::held`),
 `behaviours/std/keep-moving.js`, `behaviours/std/keep-moving.toml` and the API suite's `moving.rs`.

@@ -131,6 +131,22 @@ async fn a_rule_from_before_the_guard_is_held_until_somebody_who_may_direct_the_
 }
 
 #[tokio::test]
+async fn a_rule_that_shipped_before_it_said_how_often_a_card_is_put_back_is_one_that_ships_still() {
+    let rig = Rig::from_before().await;
+    rig.set("doing", json!({"returns":null}), &narrow()).await.unwrap();
+    rig.upgrade().await.unwrap();
+    assert_eq!(
+        rig.used().await,
+        (["doing", "review", "mention", "ready"].map(String::from).to_vec(), vec![])
+    );
+    // Said otherwise than it ships, it is somebody's word.
+    let rig = Rig::from_before().await;
+    rig.set("doing", json!({"returns":9}), &narrow()).await.unwrap();
+    rig.upgrade().await.unwrap();
+    assert_eq!(rig.used().await.1, ["Doing"]);
+}
+
+#[tokio::test]
 async fn a_rule_goes_no_further_than_whoever_wrote_it_may() {
     let rig = Rig::from_before().await;
     rig.upgrade().await.unwrap();
@@ -188,6 +204,7 @@ async fn whoever_may_only_write_records_changes_no_cell_of_a_rule_and_applies_no
             ("doing", json!({"title":"Other"})),
             ("doing", json!({"tell":"user:other"})),
             ("doing", json!({"minutes":0})),
+            ("doing", json!({"returns":9})),
         ] {
             let refused = rig.set(find, said.clone(), &by).await.unwrap_err();
             assert_eq!(refused.kind, ErrorKind::Denied, "{said}: {refused}");

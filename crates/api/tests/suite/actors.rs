@@ -164,8 +164,9 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/channelled/src/conversed.rs", 2, PERSON_OR_AGENT),
     (
         "crates/api/src/moving.rs",
-        2,
-        "a conductor is neither a human project creator to notify nor an agent whose comment answers a name",
+        3,
+        "a conductor is neither a human project creator to notify, nor an agent whose comment answers a name, nor a \
+         person whose moving a card by hand has the watcher count anew",
     ),
     (
         "crates/api/src/granted.rs",

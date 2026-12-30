@@ -3,9 +3,9 @@
 //! Only metadata crosses into the script, never turn prompts or replies.
 use std::sync::{Arc, OnceLock};
 
-use agents::{Agents, TurnRequest};
+use agents::{Agents, Boards, TurnRequest};
 use behaviour::{ActionSpec, ValueType as T};
-use kernel::{BoxFut, Fields, Principal, Result};
+use kernel::{BoxFut, ErrorKind, Fields, Principal, Result};
 use runner::{ActionCx, ActionResult, Apply, Registry};
 use serde_json::{Value, json};
 use settings::Settings;
@@ -158,6 +158,19 @@ pub fn register(
                                 "What the reminder writer opens has changed since this round began.".into()
                             );
                         }
+                        // And whether it waits for somebody else: what is asked about is a card's, or said in a channel.
+                        let place = word(&args, "thread");
+                        let mut cards = read_then["cards"].as_array().into_iter().flatten();
+                        let waits = match cards.any(|card| card["id"] == place.as_str()) {
+                            true => {
+                                let card = studio.board.get(&place).await?;
+                                waits(&cx, &agents, &card, &mut Boards::default()).await.0
+                            }
+                            false => halted(&cx, slot.project.as_deref()).then_some(STOPPED),
+                        };
+                        if waits.is_some() {
+                            return Err(WAITS_NOW.into());
+                        }
                         let turn = agents
                             .enqueue(TurnRequest {
                                 slot: word(&args, "agent"),
@@ -204,6 +217,10 @@ async fn give_back(cx: &ActionCx, studio: &Studio, agents: &Agents, args: &Field
     if card.status != "doing" || card.assignee != Some(format!("agent:{slot}")) || args["moves"] != moves {
         return Err("The assigned visit to Doing has changed.".into());
     }
+    // Handed back since, it has kept its visit and its agent. One written after this is asked is refused by the move.
+    if waits(cx, agents, &card, &mut Boards::default()).await.0.is_some() {
+        return Err(WAITS_NOW.into());
+    }
     let through = studio::board::Through {
         behaviour: cx.behaviour().into(),
         source: cx.source(),
@@ -224,6 +241,34 @@ async fn give_back(cx: &ActionCx, studio: &Studio, agents: &Agents, args: &Field
         )
         .await?;
     Ok(json!({"status":moved.status}))
+}
+
+/// What is said of a card whose path cannot be asked: it counts as waiting, so nobody is asked and nothing is put back.
+const UNKNOWN: &str = "unknown";
+/// What the path says of a card whose project's work is stopped, said here of an agent of such a project.
+const STOPPED: &str = "stopped";
+const WAITS_NOW: &str = "It has come to wait for somebody else since this round began.";
+
+/// What keeps `card` from its agent, in one word (`Waits::held`), and
+/// whether it could be asked at all. The path is asked as the factory, since
+/// the watcher may read none of the tables it goes by: the word is all that
+/// is handed on, and never a row, a name, a reason or what was refused.
+async fn waits(
+    cx: &ActionCx,
+    agents: &Agents,
+    card: &studio::Item,
+    boards: &mut Boards,
+) -> (Option<&'static str>, bool) {
+    match agents.waits(card, boards, cx.engine()).await {
+        Ok(waits) => (waits.and_then(|waits| waits.held()), true),
+        Err(refused) => (Some(UNKNOWN), refused.kind != ErrorKind::Unavailable),
+    }
+}
+
+/// Whether the work of `project` is stopped, or being stopped.
+fn halted(cx: &ActionCx, project: Option<&str>) -> bool {
+    let hold = project.and_then(|project| cx.engine().hold_of(project));
+    hold.is_some_and(|hold| hold.stands != runner::Stands::GoingOn)
 }
 
 async fn read(
@@ -250,24 +295,41 @@ async fn read(
     }
     let (prompt, words_by) = words(studio, shaped, project).await?;
     let mut cards = Vec::new();
+    let (mut boards, mut asking) = (Boards::default(), true);
     for card in studio.board.all().await? {
         if rules.rows.iter().any(|row| row.get("find").and_then(Value::as_str) == Some(card.status.as_str()))
         {
             let moves = Moved::read(&card.moved).map_or(0, |m| m.count);
+            // Where histories cannot catch up each card would wait for it in turn: the rest are not asked this round.
+            let waiting = match asking {
+                true => {
+                    let (waiting, more) = waits(cx, agents, &card, &mut boards).await;
+                    asking = more;
+                    waiting
+                }
+                false => Some(UNKNOWN),
+            };
+            // Since it was last edited: what the factory keeps on a card for itself (`taken`, `waiting`) is written too,
+            // and is no sign that anybody acted.
             cards.push(json!({
                 "id": card.id, "status": card.status, "project": card.project,
-                "agent": card.assignee, "since": card.updated, "moves": moves
+                "agent": card.assignee, "since": card.edited, "moves": moves, "waits": waiting
             }));
         }
     }
     let all = agents.slots().await?;
     let busy = agents.in_hand(all.iter().map(|s| s.name.as_str())).await?;
     let mut slots = Vec::new();
-    for s in all.iter().filter(|s| s.active && !s.leaving && covered(studio, s)) {
+    for s in all.iter().filter(|s| s.active && !s.leaving) {
+        // One that holds more than a rule's writer had to is asked by none of them.
+        let not_for = match covered(studio, s) {
+            true => not_for(agents, s, &rules, &words_by).await,
+            false => (0..rules.rows.len()).collect(),
+        };
         slots.push(json!({
             "name": s.name, "project": s.project, "role": s.role,
             "outside": s.external(), "busy": busy.get(&s.name).copied().unwrap_or(0) > 0,
-            "not_for": not_for(agents, s, &rules, &words_by).await
+            "not_for": not_for, "stopped": halted(cx, s.project.as_deref())
         }));
     }
     let mut owners = Fields::new();
@@ -288,9 +350,9 @@ async fn read(
                 .read(journal::EventQuery {
                     after,
                     before: end + 1,
-                    topics:
-                        "agent.named,agent.turn.started,agent.turn.finished,channel.message,record.commented"
-                            .into(),
+                    topics: "agent.named,agent.turn.started,agent.turn.finished,channel.message,\
+                             record.commented,board.item.moved"
+                        .into(),
                     limit: 500,
                     ..Default::default()
                 })
@@ -318,6 +380,14 @@ async fn read(
                         }
                         json!({"topic":event.topic,"ts":event.ts,"author":d["by"],
                             "record":d["id"]})
+                    }
+                    // A card moved by hand, a key somebody made counted as them: no blueprint's step, and no agent.
+                    "board.item.moved" => {
+                        let by = d["by"].as_str().unwrap_or_default();
+                        if !d["through"].is_null() || !(by.starts_with("user:") || by.starts_with("key:")) {
+                            continue;
+                        }
+                        json!({"topic":event.topic,"ts":event.ts,"record":d["id"]})
                     }
                     "agent.named" => json!({"topic":event.topic,"ts":event.ts,"slot":d["slot"],
                         "turn":d["turn"],"project":d["project"],"place":d["place"],"at":d["at"]}),

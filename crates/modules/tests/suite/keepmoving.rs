@@ -86,6 +86,71 @@ fn a_limit_for_a_day_holds_over_every_round_of_it_and_is_said_once_and_the_next_
     assert_eq!(asked(&next), ["ann", "bob"]);
 }
 
+/// One card of ann's in Doing on its visit `moves`, last written at `since`, which waits for this.
+fn card(now: i64, (since, moves): (i64, u64), waits: Value) -> Value {
+    let mut data = data(now, json!({ "find": "watcher", "on": true }));
+    data["cards"] = json!([{ "id": "shop-ann", "status": "doing", "project": "shop", "agent": "agent:ann",
+        "moves": moves, "since": since, "waits": waits }]);
+    data
+}
+
+fn does(did: &[Decision]) -> Vec<&str> {
+    did.iter()
+        .filter(|one| one.with.get("why") != Some(&json!("wake")))
+        .map(|one| one.does.as_str())
+        .collect()
+}
+
+const QUARTER: i64 = HOUR / 4;
+
+#[test]
+fn a_card_handed_back_is_left_alone_however_long_and_its_hour_begins_as_somebody_sends_it_on() {
+    let mut kept = json!({});
+    // Asked once, its agent hands it back for a person.
+    assert_eq!(does(&round(&mut kept, &card(HOUR, (0, 1), Value::Null), "")), ["turn.queue"]);
+    for at in 5..40 {
+        let did = round(&mut kept, &card(at * QUARTER, (HOUR + 1, 1), json!("move")), "");
+        assert!(did.is_empty(), "{did:?}");
+    }
+    // Sent on with nothing written on it, as a stopped project's is: its hour is the round's that found it so.
+    for at in 40..44 {
+        let did = round(&mut kept, &card(at * QUARTER, (HOUR + 1, 1), Value::Null), "");
+        assert!(did.is_empty(), "{at}: {did:?}");
+    }
+    let did = round(&mut kept, &card(44 * QUARTER, (HOUR + 1, 1), Value::Null), "");
+    assert_eq!(does(&did), ["turn.queue"]);
+}
+
+#[test]
+fn a_card_that_stalls_again_is_put_back_once_and_then_a_person_is_told_until_one_moves_it() {
+    let mut kept = json!({});
+    let mut stalls = |from: i64, moves: u64, by_hand: bool| {
+        let mut did = Vec::new();
+        for at in 4..12 {
+            let mut data = card((from + at) * QUARTER, (from * QUARTER, moves), Value::Null);
+            if by_hand && at == 4 {
+                data["events"] = json!([{ "topic": "board.item.moved", "record": "shop-ann", "ts": 1 }]);
+            }
+            did.extend(does(&round(&mut kept, &data, "")).into_iter().map(str::to_string));
+        }
+        did
+    };
+    assert_eq!(stalls(0, 1, false), ["turn.queue", "turn.queue", "board.return"]);
+    assert_eq!(stalls(20, 3, false), ["turn.queue", "turn.queue", "inbox.tell"], "a visit of its own");
+    assert_eq!(
+        stalls(40, 5, true),
+        ["turn.queue", "turn.queue", "board.return"],
+        "moved by hand, it counts anew"
+    );
+}
+
+#[test]
+fn a_return_that_was_refused_is_none() {
+    let mut kept = json!({ "open": { "[\"Doing\",\"shop-ann\",1,\"agent:ann\"]": { "since": 0, "count": 2, "last": 0 } } });
+    assert_eq!(does(&round(&mut kept, &card(HOUR, (0, 1), Value::Null), "act-0")), ["board.return"]);
+    assert_eq!(kept["returned"], json!({}));
+}
+
 #[test]
 fn an_ask_that_was_refused_takes_nothing_of_the_days_limit() {
     let switch = json!({ "find": "watcher", "on": true, "asks": 2 });

@@ -6,25 +6,19 @@ use serde_json::{Value, json};
 use std::{sync::Arc, time::Duration};
 
 async fn factory() -> (Rig, ManualClock, String) {
+    let does = ["swallow", "append", "CHANGES.md", "changed", "say", "Done.", "say", "DECISION: done"];
+    factory_whose_worker(&does).await
+}
+
+async fn factory_whose_worker(does: &[&str]) -> (Rig, ManualClock, String) {
+    let writes = crate::standin::argv(does);
     let clock = ManualClock::new();
     let time = clock.clone();
     let mut rig = Rig::with("api-moving", move |config, _| {
         config.makes_owner = true;
         config.gives_workspace = true;
         config.clock = Some(Arc::new(time));
-        config.adapters.push((
-            "writer".into(),
-            crate::standin::argv(&[
-                "swallow",
-                "append",
-                "CHANGES.md",
-                "changed",
-                "say",
-                "Done.",
-                "say",
-                "DECISION: done",
-            ]),
-        ));
+        config.adapters.push(("writer".into(), writes));
         config
             .adapters
             .push(("critic".into(), crate::standin::argv(&["swallow", "say", "DECISION: approve"])));
@@ -36,22 +30,20 @@ async fn factory() -> (Rig, ManualClock, String) {
     (rig, clock, app)
 }
 
-async fn finished(rig: &Rig, after: u64) {
+/// Waits out the watcher's round after `after`, and its next timer: the round's run.
+async fn finished(rig: &Rig, after: u64) -> Value {
     let run =
         rig.event("run.finished", move |e| e.seq > after && e.data["blueprint"] == "std/keep-moving@4").await;
-    assert_eq!(
-        run.data["status"],
-        "ok",
-        "{}",
-        rig.read(&format!("/api/runs/{}", run.source.run.as_ref().unwrap())).await
-    );
+    let whole = rig.read(&format!("/api/runs/{}", run.source.run.as_ref().unwrap())).await;
+    assert_eq!(run.data["status"], "ok", "{whole}");
     rig.event("step.waiting", move |e| e.seq > after && e.source.step.as_deref() == Some("waited")).await;
+    whole
 }
 
-async fn tick(rig: &Rig, clock: &ManualClock) {
+async fn tick(rig: &Rig, clock: &ManualClock) -> Value {
     let mark = rig.mark();
     clock.advance(Duration::from_secs(900));
-    finished(rig, mark).await;
+    finished(rig, mark).await
 }
 
 async fn rows(rig: &Rig, app: &str, table: &str) -> Vec<Value> {
@@ -566,7 +558,9 @@ async fn a_new_factory_is_told_nothing_of_a_watcher_it_never_had() {
 async fn an_agent_is_asked_only_where_whoever_wrote_the_rule_opens_all_it_opens() {
     let (rig, clock, app) = factory().await;
     let card = unattended(&rig).await;
-    // Grace holds every right there is, and opens the application project alone.
+    // Grace holds every right there is, and opens the application project alone. Nobody is left opening less than an
+    // agent of theirs, so this one is kept to the shop first.
+    rig.send("/api/agents/stalled/narrow", json!({})).await;
     let grace = crate::kept::person(&rig, "Grace").await;
     let id = grace.actor.strip_prefix("user:").unwrap();
     for scope in kernel::principal::watcher_scopes() {
@@ -593,12 +587,254 @@ async fn an_agent_is_asked_only_where_whoever_wrote_the_rule_opens_all_it_opens(
         tick(&rig, &clock).await;
     }
     untouched(&rig, &card).await;
+    // It does not wait in silence: whoever made the shop is told, once, and not of whom.
+    let said = crate::tells::lines(&rig, &rig.token, "reminder").await;
+    let expected = format!("{card} waits for an agent that the watcher may not ask.");
+    assert_eq!(said, [(expected, 1)]);
+    let log = rows(&rig, &app, "stalls").await;
+    assert!(matches!(log.as_slice(), [one] if one["data"]["action"] == "told" && one["data"]["agent"] == ""));
     // The same words, once somebody who opens the shop stands for them.
     let mark = rig.mark();
     patch(&rig, &rule, json!({"fields":{"minutes":1}})).await;
     tick(&rig, &clock).await;
     rig.event("agent.turn.finished", move |e| e.seq > mark && e.data["slot"] == "stalled").await;
     assert!(fleets::given(&rig, "stalled").await.last().unwrap().contains("do as Grace says"));
+}
+
+/// What the factory itself writes on the card, as its stages do.
+async fn written(rig: &Rig, card: &str, cells: Value) {
+    let changes = studio::board::Changes::of(cells.as_object().unwrap().clone());
+    let board = &rig.node().app.studio.board;
+    board.update(card, changes, &kernel::Principal::system()).await.unwrap();
+}
+
+/// A round that has `stalled` asked, and the turn it is given waited out: only once that is over is it asked again.
+async fn asked(rig: &Rig, clock: &ManualClock) {
+    let mark = rig.mark();
+    tick(rig, clock).await;
+    rig.event("agent.turn.finished", move |e| e.seq > mark && e.data["slot"] == "stalled").await;
+}
+
+/// A card a fleet's worker took and handed back for a person, come to rest.
+async fn handed_back(rig: &Rig) -> String {
+    fleets::shop(rig, json!({"reviewers":0})).await;
+    let card = fleets::detailed(rig, "A shelf").await;
+    let (mark, id) = (rig.mark(), card.clone());
+    lanes::move_card(rig, &card, "ready", None).await;
+    rig.event("card.left", move |e| e.seq > mark && e.data["card"] == id.as_str()).await;
+    lanes::at_rest(rig, mark).await;
+    let path = rig.read(&format!("/api/board/items/{card}/path")).await;
+    assert_eq!(path["waits"], json!({"for":"person","to":"move","left":true}));
+    card
+}
+
+const BLOCKED: [&str; 5] = ["swallow", "say", "The frame is done.", "say", "DECISION: blocked"];
+
+#[tokio::test]
+async fn a_card_its_worker_handed_back_for_a_person_is_left_alone_for_hours() {
+    let (rig, clock, app) = factory_whose_worker(&BLOCKED).await;
+    enable(&rig, &app).await;
+    let card = handed_back(&rig).await;
+    clock.advance(Duration::from_secs(1));
+    for _ in 0..16 {
+        tick(&rig, &clock).await;
+    }
+    let log = rows(&rig, &app, "stalls").await;
+    assert!(log.is_empty(), "{log:?}");
+    let item = fleets::card(&rig, &card).await;
+    assert_eq!((&item["status"], &item["assignee"]), (&json!("doing"), &json!("agent:shop-worker-1")));
+    assert_eq!(fleets::given(&rig, "shop-worker-1").await.len(), 1, "the turn it handed the card back in");
+}
+
+#[tokio::test]
+async fn a_card_sent_on_is_its_agents_again_and_asked_about_an_hour_after() {
+    let (rig, clock, app) = factory_whose_worker(&BLOCKED).await;
+    enable(&rig, &app).await;
+    let card = handed_back(&rig).await;
+    clock.advance(Duration::from_secs(1));
+    for _ in 0..5 {
+        tick(&rig, &clock).await;
+    }
+    // What a person's word leaves on the card, with nothing begun of it: just what the watcher is there for.
+    written(&rig, &card, json!({"again":["answer","Go on."]})).await;
+    for _ in 0..4 {
+        tick(&rig, &clock).await;
+    }
+    assert!(rows(&rig, &app, "stalls").await.is_empty(), "its hour is not up");
+    assert_eq!(fleets::given(&rig, "shop-worker-1").await.len(), 1);
+    let mark = rig.mark();
+    tick(&rig, &clock).await;
+    rig.event("agent.turn.finished", move |e| e.seq > mark && e.data["slot"] == "shop-worker-1").await;
+    let log = rows(&rig, &app, "stalls").await;
+    assert!(
+        matches!(log.as_slice(), [one] if one["data"]["action"] == "asked" && one["data"]["place"] == card)
+    );
+}
+
+#[tokio::test]
+async fn a_card_that_stalls_twice_is_put_back_once_and_the_second_time_its_owner_is_told() {
+    let (rig, clock, app) = factory().await;
+    let card = unattended(&rig).await;
+    patch(&rig, &doing_rule(&rig, &app).await, json!({"fields":{"minutes":1}})).await;
+    enable(&rig, &app).await;
+    let actions = async |action: &str| {
+        let log = rows(&rig, &app, "stalls").await;
+        log.iter().filter(|row| row["data"]["action"] == action).count()
+    };
+    for stalls in 1..=2 {
+        for _ in 0..2 {
+            asked(&rig, &clock).await;
+            // What the factory keeps on the card for itself is no sign that its agent acted.
+            written(&rig, &card, json!({"plan":format!("Looked at {stalls}.")})).await;
+        }
+        assert_eq!(actions("asked").await, 2 * stalls);
+        let round = tick(&rig, &clock).await;
+        assert_eq!((actions("returned").await, actions("told").await), (1, stalls - 1), "{round}");
+        if stalls == 1 {
+            assert_eq!(fleets::card(&rig, &card).await["status"], "ready");
+            // Taken up again as a fleet does it, by no person: a visit of its own.
+            written(&rig, &card, json!({"assignee":"agent:stalled"})).await;
+            let board = &rig.node().app.studio.board;
+            board.move_to(&card, "doing", None, &kernel::Principal::system()).await.unwrap();
+        }
+    }
+    let item = fleets::card(&rig, &card).await;
+    assert_eq!((&item["status"], &item["assignee"]), (&json!("doing"), &json!("agent:stalled")));
+    let said = crate::tells::lines(&rig, &rig.token, "reminder").await;
+    assert!(
+        matches!(said.as_slice(), [(one, 1)] if one.contains(&card) && one.contains("put back to Ready before"))
+    );
+    // Moved by a person since, it may be put back again.
+    lanes::move_card(&rig, &card, "ready", None).await;
+    lanes::move_card(&rig, &card, "doing", None).await;
+    for _ in 0..2 {
+        asked(&rig, &clock).await;
+    }
+    tick(&rig, &clock).await;
+    assert_eq!((actions("returned").await, actions("told").await), (2, 1));
+}
+
+/// A round that is about to put a card back stands still between what it read and what it does, while the card is
+/// `handed` back for a person, or is not: how the return ended.
+async fn returned_after_a_pause(handed: bool) -> (Value, Value) {
+    let (mut rig, clock, app) = factory().await;
+    fleets::shop(&rig, json!({"reviewers":0})).await;
+    let agent = json!({"name":"stalled","adapter":"writer","project":"shop","template":"helper"});
+    rig.send("/api/agents", agent).await;
+    let card = fleets::detailed(&rig, "A shelf").await;
+    patch(&rig, &format!("/api/board/items/{card}"), json!({"assignee":"agent:stalled"})).await;
+    let (mark, id) = (rig.mark(), card.clone());
+    lanes::move_card(&rig, &card, "doing", None).await;
+    rig.event("board.item.updated", move |e| {
+        let changed =
+            e.data["changed"].as_array().is_some_and(|changed| changed.iter().any(|one| one == "taken"));
+        e.seq > mark && e.data["id"] == id.as_str() && changed
+    })
+    .await;
+    let rule = json!({"fields":{"minutes":0,"asks":0}});
+    patch(&rig, &doing_rule(&rig, &app).await, rule).await;
+    enable(&rig, &app).await;
+    let source = r#"
+var meta={name:"std/keep-moving",version:"paused",ends:["on"],
+  does:["activity.read","board.return"],holds:["board:read"]};
+function next(v) {
+  var ended={}, steps=[{key:"begin",do:"wait",with:{"for":"1m"}}];
+  (v.done||[]).forEach(function(d){ if (d.status!=="in hand") ended[d.key]=d; });
+  if (!ended.begin) return {do:steps};
+  steps.push({key:"read",do:"activity.read",with:{}});
+  if (!ended.read) return {do:steps};
+  steps.push({key:"pause",do:"wait",with:{"for":"1m"}});
+  if (!ended.pause) return {do:steps};
+  var card=ended.read.output.cards.filter(function(c){return c.status==="doing";})[0];
+  steps.push({key:"act-0",do:"board.return",must:false,with:{agent:"stalled",id:card.id,moves:card.moves}});
+  return ended["act-0"] ? {end:"on"} : {do:steps};
+}"#;
+    rig.send("/api/blueprints", json!({"source":source})).await;
+    let mark = rig.mark();
+    rig.restart().await;
+    let waits = async |step: &'static str| {
+        rig.event("step.waiting", move |e| e.seq > mark && e.source.step.as_deref() == Some(step)).await;
+    };
+    waits("begin").await;
+    // The fleet's from here, and only now: one it finds so as it starts is taken up again.
+    written(&rig, &card, json!({"taken":"ready"})).await;
+    clock.advance(Duration::from_secs(60));
+    waits("pause").await;
+    if handed {
+        written(&rig, &card, json!({"again":["left","The frame is done."]})).await;
+    }
+    clock.advance(Duration::from_secs(60));
+    let ended = rig
+        .event("run.finished", move |e| e.seq > mark && e.data["blueprint"] == "std/keep-moving@paused")
+        .await;
+    let run = rig.read(&format!("/api/runs/{}", ended.source.run.as_ref().unwrap())).await;
+    let act = run["steps"].as_array().unwrap().iter().find(|step| step["step"] == "act-0").cloned();
+    (act.unwrap_or_else(|| panic!("nothing was put back: {run}")), fleets::card(&rig, &card).await)
+}
+
+#[tokio::test]
+async fn a_card_handed_back_as_a_round_is_about_to_put_it_back_stays_where_it_is() {
+    let (act, card) = returned_after_a_pause(true).await;
+    assert!(act["error"].as_str().is_some_and(|why| why.contains("come to wait for somebody else")), "{act}");
+    assert_eq!((&card["status"], &card["assignee"]), (&json!("doing"), &json!("agent:stalled")));
+    // The same round puts back a card that was not.
+    let (act, _) = returned_after_a_pause(false).await;
+    assert_eq!(act["output"]["status"], "ready", "{act}");
+}
+
+#[tokio::test]
+async fn nothing_of_a_projects_rules_or_team_reaches_the_watcher_but_the_word_a_card_waits_for() {
+    let (rig, clock, app) = factory().await;
+    enable(&rig, &app).await;
+    fleets::shop(&rig, json!({"reviewers":0})).await;
+    let team = json!({"title":"nightowls","role":"nightowl","count":0,"adapter":"writer"});
+    fleets::add_row(&rig, "agents", team).await;
+    let rule = json!({"title":"Carpentry","column":"draft","does":"work","role":"nightowl","pass":"ready"});
+    fleets::add_row(&rig, "stages", rule).await;
+    let press = json!({"title":"Varnished","column":"ready","holds":true});
+    fleets::add_row(&rig, "actions", press).await;
+    let agent = json!({"name":"stalled","adapter":"writer","project":"shop","template":"helper"});
+    rig.send("/api/agents", agent).await;
+    // One card its column holds until that is pressed, and one that is owed and so asked about.
+    let held = fleets::detailed(&rig, "A shelf").await;
+    lanes::move_card(&rig, &held, "ready", None).await;
+    let owed = fleets::detailed(&rig, "A door").await;
+    patch(&rig, &format!("/api/board/items/{owed}"), json!({"assignee":"agent:stalled"})).await;
+    lanes::move_card(&rig, &owed, "doing", None).await;
+    patch(&rig, &doing_rule(&rig, &app).await, json!({"fields":{"minutes":0}})).await;
+    let before = rig.mark();
+    asked(&rig, &clock).await;
+    let round = tick(&rig, &clock).await;
+    let read = round["steps"].as_array().unwrap().iter().find(|step| step["step"] == "read").unwrap();
+    let cards = read["output"]["cards"].as_array().unwrap();
+    let waits = |id: &str| cards.iter().find(|card| card["id"] == id).unwrap()["waits"].clone();
+    assert_eq!((waits(&held), waits(&owed)), (json!("press"), Value::Null));
+    let all = rig.read("/api/processes?limit=0").await;
+    let watcher =
+        all["instances"].as_array().unwrap().iter().find(|one| one["key"] == "keep-moving").unwrap();
+    let kept = rig.read(&format!("/api/processes/{}", watcher["id"].as_str().unwrap())).await;
+    // Of what the round's run, its steps and its agent's turn said, everything after the rows were written.
+    let query = journal::EventQuery {
+        after: before,
+        topics: "run.*,step.*,agent.turn.queued,inbox.*,record.created".into(),
+        limit: 10_000,
+        ..Default::default()
+    };
+    let mine = |event: &&kernel::Event| event.source.instance.as_deref() == watcher["id"].as_str();
+    let events: Vec<String> =
+        rig.said(query).await.iter().filter(mine).map(|event| event.data.to_string()).collect();
+    let prompts = fleets::given(&rig, "stalled").await;
+    assert!(!prompts.is_empty() && !events.is_empty());
+    for (what, handed) in [
+        ("its round", round.to_string()),
+        ("what it keeps", kept.to_string()),
+        ("the prompts", prompts.join("\n")),
+        ("what was said", events.join("\n")),
+    ] {
+        for name in ["carpentry", "nightowl", "varnished"] {
+            assert!(!handed.to_lowercase().contains(name), "{what} says `{name}`: {handed}");
+        }
+    }
 }
 
 #[tokio::test]

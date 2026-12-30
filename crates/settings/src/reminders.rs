@@ -27,6 +27,8 @@ pub const SHIPPED: &str = include_str!("../../../behaviours/std/keep-moving.toml
 pub const WATCHER: &str = "watcher";
 /// Who the rules that ship are said by.
 const FACTORY: &str = "system";
+/// How often a rule has a card put back before a person is told.
+const RETURNS: &str = "returns";
 /// The blueprint that declares the table.
 const OWNER: &str = "std/keep-moving";
 
@@ -62,7 +64,7 @@ impl Settings {
     pub fn guarded_reminders(table: &Collection) -> bool {
         let scopes = kernel::principal::watcher_scopes();
         studio::watcher_rules(table)
-            && ["title", "find", "ask", "work", "minutes", "every", "asks", "tell", "on"]
+            && ["title", "find", "ask", "work", "minutes", "every", "asks", "returns", "tell", "on"]
                 .iter()
                 .all(|name| table.field(name).is_some_and(|field| scopes.iter().all(|s| field.takes.has(s))))
     }
@@ -81,7 +83,8 @@ impl Settings {
             "fields": {
                 "title":{"type":"text"}, "find":{"type":"text"}, "ask":{"type":"text"},
                 "work":{"type":"text"}, "minutes":{"type":"number"}, "every":{"type":"number"},
-                "asks":{"type":"number"}, "tell":{"type":"text"}, "on":{"type":"flag"}
+                "asks":{"type":"number"}, "returns":{"type":"number"}, "tell":{"type":"text"},
+                "on":{"type":"flag"}
             },
             "anew":true, "by_hand":true, "views":{"all":{"kind":"table"}}
         });
@@ -125,8 +128,13 @@ impl Settings {
         let (mut rules, mut found) = (Rules::default(), Vec::new());
         for row in tables.records(&table).await? {
             let said = cells(&table, &row);
-            // Each that ships stands for itself once: a second row like it is somebody's.
-            let by = match shipped.iter().position(|one| *one == said) {
+            // Each that ships stands for itself once: a second row like it is somebody's. One from version 1, which
+            // had no `returns`, says nothing of it and is read as it ships.
+            let ships = |one: &Map<String, Value>| {
+                let unsaid = one.iter().filter(|(name, _)| *name != RETURNS || said.contains_key(RETURNS));
+                unsaid.map(|(name, value)| (name.clone(), value.clone())).collect::<Map<_, _>>() == said
+            };
+            let by = match shipped.iter().position(ships) {
                 Some(at) => {
                     shipped.remove(at);
                     FACTORY.to_string()

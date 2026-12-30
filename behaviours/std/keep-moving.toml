@@ -6,6 +6,7 @@ work = "resume work on the card"
 minutes = 60
 every = 15
 asks = 2
+returns = 1
 tell = "owner"
 on = true
 
