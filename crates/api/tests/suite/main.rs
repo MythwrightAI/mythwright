@@ -583,6 +583,8 @@ mod unasked;
 mod unattached;
 mod unbranched;
 mod under;
+#[cfg(unix)]
+mod unfiltered;
 mod uninvited;
 mod unsaid;
 mod updated;

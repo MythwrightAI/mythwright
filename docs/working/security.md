@@ -1509,10 +1509,32 @@ session. So whoever could have a command run could be the owner.
   - Your own filters and merge drivers run behind that wall too. One that writes
     outside the repository, such as a store of large files kept in another folder,
     is refused with `Read-only file system`.
-    - A filter that is `required` fails the step. One that is not has git go on
-      without it, and commit the file as it is.
-    - Either way what to set instead is said after git's own words: in the step's
-      error, or in its log where git ended well. Keep its store in the repository.
+    - What to set instead is said after git's own words: in the step's error, or
+      in its log where git ended well. Keep its store in the repository.
+  - **A file that a filter was to change, and could not, is not committed as it
+    is**, whatever the filter failed for, with the wall and with the look alone.
+    Git by itself goes on there, and a secret the filter takes out would be in
+    the history (`kernel::git::filtered`, card 1956).
+    - Each git of the daemon's that takes files in is told that a filter is
+      `required`, where the settings do not say. It is so for a card's work, a
+      new project's first commit and the application project. What else takes
+      files in is named in `takes_in`.
+    - Git has to stop by itself. Looked at afterwards the file is in the index as
+      it is, and the next try commits it: git asks no filter of a file it takes
+      for unchanged.
+    - The step fails, and the card is left for a person and not given back to its
+      agent: one of the two ways on is to take the filter away. They are to mend
+      the filter, or to take it out of `.gitattributes`.
+    - Where the settings say `required = false`, git goes on without the filter,
+      and a wall's refusal is said in the step's log alone.
+    - A filter with a `smudge` and no `clean` is left alone. One run as a
+      `process` cannot be told from outside to work only on the way out, and
+      stops too: such a one needs `required = false`.
+    - **What an agent's own git took in is a limit.** Its filter runs behind the
+      agent's wall, and that git goes on without it. The daemon's git then finds
+      the file unchanged, and commits it as it is.
+    - A filter that `.gitattributes` names and no setting has is none to git, and
+      the file is committed as it is.
   - A merge in a project that was cloned in part fetches what it lacks behind the
     wall. Where your ssh has to write in your home for that, it fails: fetch the
     project first, or clone it whole.

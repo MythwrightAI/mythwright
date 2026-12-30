@@ -97,6 +97,7 @@ mod clashed;
 pub mod commit;
 mod exact;
 pub mod fetched;
+mod filtered;
 mod follows;
 mod forwarded;
 mod gathered;
@@ -315,7 +316,8 @@ impl Place {
     }
 
     /// The same for what is `asked`, kept out of the repositories inside
-    /// where it joins two histories (`inside`).
+    /// where it joins two histories (`inside`), and told that every filter has
+    /// to do its work where it takes files in (`filtered`).
     async fn git_for(
         &self,
         dir: &Path,
@@ -325,6 +327,9 @@ impl Place {
         let mut git = self.git_in(dir, address)?;
         if git::joins(asked) {
             self.kept_out(dir, &mut git, asked.contains(&"--ff-only")).await?;
+        }
+        if git::filtered::takes_in(asked) {
+            self.all_filtered(dir, &mut git).await?;
         }
         Ok(git)
     }
@@ -476,7 +481,8 @@ impl Place {
         };
         let (out, err) = (kept('o', &answered.stdout), kept('e', &answered.stderr));
         let said = Said { code: answered.status.code(), out, err };
-        Ok(if held { self.kept_within(&answered, said) } else { said })
+        let said = if held { self.kept_within(&answered, said) } else { said };
+        Ok(if git::filtered::takes_in(asked) { filtered::with_what_to_do(said) } else { said })
     }
 
     /// Where git keeps what it knows of the worktree at `place`, if git

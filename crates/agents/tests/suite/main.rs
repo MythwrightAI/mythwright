@@ -22,6 +22,8 @@ mod exact;
 mod extensions;
 mod external;
 mod filed;
+#[cfg(unix)]
+mod filtered;
 mod found;
 mod gitted;
 mod given;

@@ -143,9 +143,8 @@ next release's notes when that is made.
     cards of that project now stop with what to do: mount the folder there
     instead (`mount --bind`). They stop too where `.git` itself is a link.
   - A git filter or merge driver of yours that writes outside the project may fail
-    as the factory commits or merges, and a file that a filter was to change may
-    be committed as it is. The step says what to set: keep its store in the
-    repository.
+    as the factory commits or merges. The step says what to set: keep its store in
+    the repository.
   - **It does not hold for all that git does.** A fetch, a pull, a push and a
     commit that you have signed, one made by a merge too, are only looked at just
     before. So is everything on a system that cannot hold git's wall, which may
@@ -155,6 +154,18 @@ next release's notes when that is made.
     do not trust run meanwhile.
   - Each commit and merge the factory makes takes some 40 ms longer for each git
     that writes.
+- **This may stop cards of yours, on purpose:** the factory no longer commits a
+  file that a git filter of yours was to change and could not, such as one that
+  takes secrets out. Git by itself goes on there and commits the file as it is. A
+  filter that has long failed unnoticed stops a project's cards after the upgrade.
+  - The card stays in Doing for you, and names the filter and the file. There are
+    two ways on. Mend the filter, or take it out of `.gitattributes`: the file is
+    then committed as it is.
+  - A filter that your git settings give `required = false` goes on as before. One
+    run as a `process` that only changes files as they are checked out needs that
+    now.
+  - It holds for what the factory commits. An agent that uses git itself may still
+    take such a file in as it is.
 - **Security.** An agent of a project you do not open is a name nobody has
   when you name it with `@` in a channel, on a page or on a card. Up to now the
   factory brought it into the channel, or said why it was not asked, and so

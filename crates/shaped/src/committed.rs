@@ -10,6 +10,7 @@ use std::path::Path;
 use std::process::Stdio;
 
 use hosting::Walls;
+use kernel::git::filtered;
 
 /// Commits `paths` of the repository in `dir`, saying `message`; whether it did.
 pub(crate) fn commit(walls: &Walls, dir: &Path, paths: &[String], message: &str) -> bool {
@@ -42,14 +43,27 @@ pub(crate) fn commit(walls: &Walls, dir: &Path, paths: &[String], message: &str)
 
 /// Whether git did what `args` ask, held to the repository where that writes
 /// (`hosting::written`): whoever works in that project may have left a link
-/// there. Where one is in the way nothing is committed.
+/// there. Where one is in the way nothing is committed, and neither is a file
+/// that a filter of the person's was to change and could not
+/// (`kernel::git::filtered`).
 fn ran(walls: &Walls, dir: &Path, args: &[&str]) -> bool {
     let mut git = kernel::git::git(dir);
+    if filtered::takes_in(args) {
+        let Some(filters) = to_require(dir) else { return false };
+        filtered::require(&mut git, &filters);
+    }
     git.args(args);
     let signs = kernel::git::makes_commits(args) && signs(dir);
     let Ok(mut ready) = hosting::written::ready(walls, dir, dir, git, args, signs) else { return false };
     let quiet = ready.git.stdout(Stdio::null()).stderr(Stdio::null());
     quiet.status().is_ok_and(|status| status.success())
+}
+
+/// The filters git is to be told have to do their work; nothing where that cannot be told.
+fn to_require(dir: &Path) -> Option<Vec<String>> {
+    let said = kernel::git::git(dir).args(filtered::FILTERS).output().ok()?;
+    let words = |said: &[u8]| String::from_utf8_lossy(said).into_owned();
+    filtered::to_require(said.status.code(), &words(&said.stdout), &words(&said.stderr)).ok()
 }
 
 /// Whether whoever runs the daemon has their commits signed.

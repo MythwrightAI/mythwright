@@ -57,6 +57,9 @@
 //!   forward with each such repository named by itself (`places::inside`).
 //!   Nothing else here may ask `add` or `commit` of a whole worktree.
 //!
+//! - A file that a filter of the person's was to change is not taken in as it
+//!   is where that failed: git is told to stop there ([`filtered`]).
+//!
 //! Git does not wait at a lock another git holds: it refuses at once. What
 //! that looks like in git's words, how long such a lock is waited for and
 //! what is said when it is still there after that, are here too
@@ -72,6 +75,8 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
+
+pub mod filtered;
 
 /// Where each environment's detached checkout lives, relative to the project.
 pub const BUILDS: &str = ".builds";

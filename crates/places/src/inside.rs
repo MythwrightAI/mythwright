@@ -28,7 +28,7 @@ use kernel::git;
 use runner::ActionError;
 
 use super::merged::Merged;
-use super::{Place, styled};
+use super::{Place, filtered, styled};
 
 /// How git writes, in its list of files, that an entry is a repository's commit.
 const COMMIT: &str = "160000 ";
@@ -305,6 +305,10 @@ impl Place {
         }
         let moved = [&["update-index", "--add", "--remove", "--replace", "--"][..], &apart].concat();
         let moved = self.ask(&inside.top, &moved).await?;
+        // A file in the place of one of them is taken in here, and what its filter could not do is a person's to mend.
+        if filtered::unfiltered(&moved).is_some() {
+            return Err(ActionError::new(moved.why()));
+        }
         Ok(if moved.ok() { Ok(()) } else { Err(moved.words()) })
     }
 

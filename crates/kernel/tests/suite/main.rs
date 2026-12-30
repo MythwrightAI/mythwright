@@ -18,6 +18,7 @@ mod credential;
 mod decide;
 mod emoji;
 mod experiments;
+mod filtered;
 mod flags;
 mod following;
 mod gltf;
