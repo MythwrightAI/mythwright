@@ -606,6 +606,13 @@ const READS_WHAT_IT_TAKES: &[(&str, &str, usize, &str)] = &[
          back what no row could be held to",
     ),
     (
+        "crates/places/src/written.rs",
+        "takes: self.cx.about().takes,",
+        1,
+        "what says of a card that a link was taken away in its repository (`place.unlinked`, card 1894) taking what the \
+         event that set the step off took, as the step's own lines do: it hands nothing over itself",
+    ),
+    (
         "crates/journal/src/replied.rs",
         "Source { instance: self.instance.clone(), takes: self.takes.clone(), ..Source::default() };",
         1,
