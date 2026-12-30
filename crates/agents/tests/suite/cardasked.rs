@@ -26,7 +26,7 @@ enum Way {
 const WAYS: [Way; 3] = [Way::Named, Way::Replied, Way::WentOn];
 
 /// The words an agent is asked in on a card, as they ship.
-struct Shipped;
+pub(crate) struct Shipped;
 
 impl runner::words::Words for Shipped {
     fn shipped(&self, name: &str) -> Option<String> {
@@ -40,7 +40,7 @@ impl runner::words::Words for Shipped {
 }
 
 /// The factory of `namedinwords`, its agents holding only what reads a card, and one of no project.
-async fn yard() -> (Rig, Principal) {
+pub(crate) async fn yard() -> (Rig, Principal) {
     let (rig, hazel) = played().await;
     rig.engine.set_words(std::sync::Arc::new(Shipped));
     for (name, project) in [("helper", Some("shop")), ("digger", Some("yard")), ("assistant", None)] {
@@ -120,6 +120,14 @@ async fn an_agent_on_a_card_is_not_asked_by_somebody_who_opens_less_than_it_whic
         // Her words are on the card all the same.
         let hers = said(&rig, (Place::Card, &card)).await;
         assert!(hers.iter().any(|(_, by, _)| by == "user:hazel"), "{hers:?}");
+        if !wrong.is_empty() {
+            // What tells one cause from another: what the card has, each with its number, what came of the name, and
+            // how far was listened (card 1948).
+            let named = rig.events("agent.named").await.into_iter();
+            let named: Vec<_> = named.filter(|event| event.data["slot"] == "helper").collect();
+            let heard = rig.journal.kv_get("agents", "cursor").await.unwrap();
+            wrong.push(format!("the card has {hers:?}\nof helper: {named:?}\nheard as far as {heard:?}"));
+        }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

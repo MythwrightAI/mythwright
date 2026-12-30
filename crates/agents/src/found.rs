@@ -27,6 +27,8 @@ use std::sync::Arc;
 
 use journal::optional;
 use kernel::{Error, Event, Opens, Principal, Result};
+use studio::history::Line;
+use tokio::sync::OnceCell;
 
 use crate::{Agents, Slot};
 
@@ -71,10 +73,11 @@ impl Agents {
 
     /// [`Agents::unshown`] of words said on the record `id`, but for those whose names the writer reads there: each
     /// that did something with it or was rightly put on it (`crate::seenon`), and each of `spoke`, the actors of what
-    /// was said there, which its history may not have yet.
+    /// was said there. `history` is that record's, read here once it is needed ([`Agents::lines_of`]) and kept in it
+    /// for whoever asks of several of its comments.
     pub(crate) async fn unshown_on(
         &self,
-        id: &str,
+        (id, history): (&str, &OnceCell<Vec<Line>>),
         slots: &[Slot],
         (names, writer): (&[String], &str),
         spoke: &[&str],
@@ -83,16 +86,27 @@ impl Agents {
         if unshown.is_empty() {
             return unshown;
         }
-        let lines = self.inner.studio.collections.history(id).await.unwrap_or_default();
+        let lines = history.get_or_init(|| self.lines_of(id)).await;
         for slot in slots {
             if !unshown.contains(&slot.name) {
                 continue;
             }
-            if spoke.contains(&slot.principal().actor().as_str()) || self.is_on(slot, &lines).await {
+            if spoke.contains(&slot.principal().actor().as_str()) || self.is_on(slot, lines).await {
                 unshown.retain(|name| *name != slot.name);
             }
         }
         unshown
+    }
+
+    /// The history of the record `id` with all that has happened to it by now, which is waited for: its keeper writes
+    /// each line a moment after the event, and an agent given a card just before it was named there was taken for a
+    /// name nobody has, with nothing said of it (card 1948). Where the keeper cannot catch up, what is written.
+    async fn lines_of(&self, id: &str) -> Vec<Line> {
+        let studio = &self.inner.studio;
+        match studio.record_history(id).await {
+            Ok(lines) => lines,
+            Err(_) => studio.collections.history(id).await.unwrap_or_default(),
+        }
     }
 
     /// Who wrote the message `said`, as an actor: whoever said it, or, for one a behaviour's step said, whoever its

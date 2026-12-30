@@ -1922,7 +1922,8 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 - **That is said once** on a card for the same asker, agent and reason, not at
   each comment: the note keeps whom it was for (`Saying::once`), and is looked
   for among the project's last 500 comments (`Records::once_at`). `agent.named`
-  is said each time.
+  is said each time. Where the note cannot be written, its `why` says that too,
+  and `agent.card.answer` counts it as failed (`Agents::why_said`).
 - **As whom that is asked.** Whoever the comment's words are looked up as
   (`Comment::writer`): a key as its maker, a worker asking its card's lead and
   any other step as whoever the step runs as. A conductor on its own leave is
