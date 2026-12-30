@@ -80,6 +80,10 @@ impl Extension {
             // The file of settings the factory made of the person's, where
             // its package lists what goes along (`crate::goesby`).
             "settings": turn.settings.as_ref().map(|at| at.to_string_lossy()),
+            // Which kind of sign-in the factory handed it, for a program that
+            // is told in its arguments too how to take one: the kind alone,
+            // since arguments are there for the whole machine to read.
+            "signin": turn.signin.map(crate::handed::Kind::name),
             "workdir": turn.workdir.to_string_lossy(),
             "reads": turn.reads,
             "changes": turn.changes,

@@ -562,6 +562,7 @@ agents' rule ([`wall`](#wall-what-its-program-needs-behind-a-wall),
 | `turn.web` | `true` where the slot lets its program use the web unasked (`mw help web`), else `false`. |
 | `turn.steps` | `true` where the slot asks its agent to list its steps first (`mw help steps`), else `false`. |
 | `turn.settings` | The file of settings a held agent is handed ([`held`](#held-what-an-agent-on-read-or-edit-goes-by)), or `null`. |
+| `turn.signin` | The kind of sign-in the factory handed it ([`signin`](#signin-a-sign-in-the-factory-holds)): `key`, `token` or `folder`, or `null`. |
 | `turn.commands` | The commands the slot lets its program run unasked (`mw help commands`), on `edit` only. |
 | `turn.cli`, `turn.cli_path` | The factory's own command: its name, and its full path as the program finds it. |
 
@@ -578,6 +579,10 @@ More on some of these:
 - **`turn.steps`**: where a program keeps a list of tasks only when told
   to, the package turns that on for such a turn, with `args` or `env`. A
   package that says nothing leaves the program as it is.
+- **`turn.signin`**: for a program that takes what it was handed only when an
+  argument says so too. It is the kind alone. Which sign-in it is and what it
+  holds are in no expression, so an argument can name the variable and never
+  the value.
 - **`turn.commands`**: each is a program and its first words (`npm test`),
   checked to hold nothing that joins, redirects or expands commands. It is
   a list under `edit` and empty under any other mode, where it has no

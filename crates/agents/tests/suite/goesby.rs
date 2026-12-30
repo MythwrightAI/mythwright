@@ -51,7 +51,7 @@ mkdir -p "$kept" && echo said >> "$kept/$id"
 printf '{"session":"%s","text":"%s"}\n' "$id" "$said"
 "#;
 
-const MANIFEST: &str = r#"
+pub(crate) const MANIFEST: &str = r#"
 extension: standin
 title: Stand-in
 description: Not a real agent.
@@ -178,7 +178,7 @@ fn has(args: &[String], word: &str) -> bool {
 }
 
 /// What the person's settings say.
-fn theirs_say(walled: &Walled, settings: &Value) {
+pub(crate) fn theirs_say(walled: &Walled, settings: &Value) {
     std::fs::write(walled.home.join(".standin/settings.json"), settings.to_string()).unwrap();
 }
 
@@ -266,7 +266,7 @@ fn every_kind() -> Value {
 }
 
 /// Each file under `folder` that has `value` in it.
-fn holding(folder: &Path, value: &str) -> Vec<PathBuf> {
+pub(crate) fn holding(folder: &Path, value: &str) -> Vec<PathBuf> {
     let mut found = Vec::new();
     for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
         let (at, kind) = (entry.path(), entry.file_type().unwrap());
