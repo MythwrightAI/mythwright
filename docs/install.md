@@ -27,12 +27,13 @@ For Linux, the system it is tested on, download
 ```sh
 tar -xzf mythwright-*-linux-x86_64.tar.gz
 cd mythwright-*-linux-x86_64
-./mythwright                    # the window; or `./mw up &` and `./mw open` for a browser
+./mw up &                       # start the daemon and keep it running
+./mw status                     # what is running, and whether it serves a client
 ```
 
-The window needs WebKitGTK 4.1 from the system. In a package made with no
-client there is no window and nothing for a browser to open: `./mw up &`
-starts the daemon, and `./mw` does everything.
+`./mw` does everything. A package that carries the client opens it in a
+browser with `./mw open`, or in its window with `./mythwright`, which
+needs WebKitGTK 4.1 from the system.
 
 ## Windows
 
@@ -47,8 +48,9 @@ cd mythwright-<version>-windows-x86_64
 ```
 
 That copies the folder to `%LOCALAPPDATA%\Programs\mythwright` and puts
-`mw` on your own Path. Then, in any new PowerShell, `mw desktop` opens the
-window, and `mw up` and `mw open` start a factory and open it in a browser.
+`mw` on your own Path. Then, in any new PowerShell, `mw up` starts a
+factory. Where the package carries the client, `mw open` opens it in a
+browser and `mw desktop` in its window.
 
 - **Not signed**: Windows asks before it starts a program (**More info**,
   then **Run anyway**).
@@ -97,9 +99,10 @@ What the window needs on Windows:
 
 For a Mac with Apple silicon, download
 `mythwright-<version>-macos-aarch64.tar.gz`, unpack it and start it from
-Terminal (`./mw up &`, `./mw open`). None of the product has been run on
-macOS. Its programs are not signed or notarised (its `README.md` says how
-to let them run), the window is a plain program, and no wall is held.
+Terminal (`./mw up &`; `./mw open` where it carries the client). None of
+the product has been run on macOS. Its programs are not signed or
+notarised (its `README.md` says how to let them run), the window, where
+there is one, is a plain program, and no wall is held.
 
 ## From source
 
