@@ -79,6 +79,12 @@ and `-_./=:+@%`, with nothing that joins, redirects or expands commands
 (`;`, `&&`, `|`, `>`, `$(`, backticks, `*`); one that has any is refused,
 saying which, so that a command allowed cannot be widened into another.
 
+`{cli} measure` follows the same list. On `read` it runs nothing, and on
+`edit` the command after `--` must match a named command. Ask a person
+on the card for any command the slot refuses. The commands of `{cli}` that
+start a server or write files here without asking the factory
+(`{cli} site`, `{cli} store`, `{cli} docs` and the like) take `full`.
+
 A command that runs the project's own code runs whatever the agent wrote
 there, so naming one it may not yet run takes `shell`, as `full` does;
 taking one away takes nothing more. They are used only on `edit`: on

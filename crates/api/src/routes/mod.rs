@@ -124,6 +124,7 @@ pub fn router(app: App) -> Router {
         .route("/auth/logout", post(logout))
         .route("/auth/shows", get(shows))
         .route("/me", get(me))
+        .route("/me/launch", post(launch))
         .route("/events", get(events))
         .route("/events/recent", get(recent_events))
         .merge(examples::routes())
@@ -560,6 +561,23 @@ async fn logout(State(app): State<App>, request: axum::extract::Request) -> ApiR
     }
     let expired = kernel::cookie::kept(&app.place.cookie, "", 0, secure);
     Ok((StatusCode::OK, [(SET_COOKIE, expired)], Json(answer)).into_response())
+}
+
+/// Check a local launch as the authenticated agent. HTTP 403 is counted by
+/// the same middleware as every other refusal, without recording argv.
+async fn launch(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Json(argv): Json<Option<Vec<String>>>,
+) -> ApiResult<Json<Value>> {
+    if who.kind != kernel::PrincipalKind::Agent {
+        return Err(Error::denied("Only an agent can check its slot here.").into());
+    }
+    let slot = app.agents.slot(&who.id).await?;
+    if !app.agents.permits_launch(&slot, argv.as_deref()) {
+        return Err(Error::denied("The slot does not name that command. Ask a person on the card.").into());
+    }
+    Ok(Json(json!({"allowed": slot.name})))
 }
 
 async fn me(State(app): State<App>, parts: axum::http::request::Parts) -> ApiResult<Json<Value>> {

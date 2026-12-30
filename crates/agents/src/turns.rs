@@ -696,6 +696,15 @@ impl Agents {
                 &env,
                 (holds, turn.kept.as_deref(), &turn.hidden),
             );
+            let client = match self.turn_client(&slot, &workdir, &mut env, behind.as_mut()) {
+                Ok(client) => client,
+                Err(err) => {
+                    if let Some(drawn) = drawn {
+                        self.give_back(drawn).await;
+                    }
+                    return Err(format!("Could not prepare the agent command: {err}").into());
+                }
+            };
             let taken_up = outliving.as_ref().is_some_and(|kept| kept.taken_up);
             let _there = self.enters(&slot, turn.kept.as_deref(), &turn.id, behind.as_mut(), taken_up);
             let marked = self.mark_of(&slot, behind.as_mut(), taken_up);
@@ -789,7 +798,7 @@ impl Agents {
                 hosting: Some(self.inner.hosting.clone()),
                 behind,
                 permission_mode: slot.permission_mode.clone(),
-                cli: Some(self.client()),
+                cli: Some(client),
                 web: slot.web,
                 steps: slot.steps,
                 commands: slot.commands.clone(),

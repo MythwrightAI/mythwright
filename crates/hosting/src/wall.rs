@@ -195,6 +195,8 @@ pub struct Shown {
     /// The folder it is started in.
     work: PathBuf,
     given: Vec<Given>,
+    /// Required read-only mounts must survive filtering of optional paths.
+    required: Vec<(PathBuf, PathBuf)>,
     /// Those of them that are entries of a home, each held to where it leads.
     shared: Vec<Shared>,
     /// Where those of them are that are read and never changed, whatever
@@ -254,6 +256,24 @@ impl Shown {
         if path.starts_with("/dev") && path.exists() {
             self.given.push(Given { at: path.to_path_buf(), from: None, access: Access::Device });
         }
+    }
+
+    /// Show a required file read-only at a fixed path inside the wall. It is
+    /// kept by where it is, as the rest is: what lays it follows no link.
+    pub fn read_at(&mut self, from: &Path, at: &Path) {
+        self.required.push((real(from), at.into()));
+    }
+
+    /// Where a folder that may be changed holds the file at `from`, which a
+    /// program is only to read ([`Shown::read_at`]): by that folder it would
+    /// have a second name there, to write to. Nothing nearer is looked for:
+    /// what is laid over it there does not keep a folder on the way to it
+    /// from being renamed, and another made in its place for the next start.
+    fn changes_what_holds(&self, from: &Path) -> Option<&Path> {
+        let from = real(from);
+        let changed = |given: &&Given| matches!(given.access, Access::Change | Access::LaneGit);
+        let holds = |given: &&Given| from.starts_with(real(given.from.as_ref().unwrap_or(&given.at)));
+        self.given.iter().filter(changed).find(holds).map(|given| given.at.as_path())
     }
 
     /// It may read this folder or file. One that is not there is left out.
@@ -675,6 +695,21 @@ impl Walls {
                 }
             }
         }
+        for (from, at) in &shown.required {
+            if brand::config_override().is_some_and(|dir| real(from).starts_with(real(&dir))) {
+                return Err("A file required by the wall is inside the private settings folder.".into());
+            }
+            if let Some(changed) = shown.changes_what_holds(from) {
+                return Err(format!(
+                    "`{}` cannot be shown to be changed behind a wall: the factory keeps `{}` in it, which says what \
+                     the program may do and is only for it to read. Name a folder that does not hold it",
+                    changed.display(),
+                    from.display()
+                ));
+            }
+            args.extend(["--ro-bind".into(), from.into(), at.into()]);
+        }
+        // Nothing is laid after the mark: it says that everything before it was.
         args.extend(shown.mark.iter().flat_map(|folder| refused::told(folder)));
         args.extend(["--chdir".into(), shown.work.clone().into(), "--".into()]);
         Ok(args)

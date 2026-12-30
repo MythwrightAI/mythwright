@@ -41,6 +41,7 @@ How to read the tables:
 | `POST /api/auth/link` | none (the link's `once` is the credential) | Trades a sign-in link for a session; `page` asks for a cookie. |
 | `POST /api/signin/issued` | none (an issuer's signed `statement` is the credential, good once) | Signs in whoever a statement an issuer named here signed for this factory names: a session token, or a cookie with `page: true` (decision 0038). |
 | `GET /api/me` | signed in | Who is asking: principal (with `held_back`, what is held only once elevated), actor, account, whether they may invite, and `elevation` (until when this session is elevated, and how it was proved). |
+| `POST /api/me/launch` | agent | Checks a measured argument array or `null` for another local launcher. Returns the allowed slot name or refuses. |
 | `POST /api/me/elevate` | person's session (none, with a `code`) | Elevates the session: `password`; or, for the owner, `nonce` and `proof` of the data folder; or, from a terminal, the `code` a page shows with `nonce` and `proof`. `why` says what asked. |
 | `DELETE /api/me/elevate` | person's session | Ends the session's elevation: `ended`. |
 | `POST /api/me/elevate/asked` | the owner's session | A `code` for the page to show, which a terminal on this machine answers within two minutes (`mw elevate <code>`). |

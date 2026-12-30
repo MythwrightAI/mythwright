@@ -68,3 +68,32 @@ fn every_flag_read_for_a_value_takes_the_next_word() {
     }
     assert!(errors.is_empty(), "{}", errors.join("\n"));
 }
+
+#[test]
+fn what_is_done_here_with_no_daemon_asked_is_held_from_an_agent_and_its_help_is_not() {
+    let held = |said: &str| manual::held::held(&Args::parse(said.split(' ').map(String::from)).unwrap());
+    for (said, is) in [
+        ("site serve . --listen 0.0.0.0:80", Some("site")),
+        ("docs export pages", Some("docs")),
+        ("repack --look", Some("repack")),
+        ("mcp --as ada", Some("mcp")),
+        ("profile reset try", Some("profile reset")),
+        ("issuers sign --from key", Some("issuers sign")),
+        ("agent place status --app one", Some("agent place --app")),
+        ("resource x --open", Some("resource --open")),
+        ("open page x", Some("open")),
+        ("up --help", Some("up")),
+        // These ask the daemon, or print.
+        ("profile set name value", None),
+        ("issuer list", None),
+        ("agent join mw-invite", None),
+        ("resource x", None),
+        ("open --link", None),
+        ("site --help", None),
+        ("profiles", None),
+        ("measure x -- make", None),
+        ("board shop", None),
+    ] {
+        assert_eq!(held(said), is, "{said}");
+    }
+}

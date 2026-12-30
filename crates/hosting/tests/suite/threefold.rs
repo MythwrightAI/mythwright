@@ -495,6 +495,8 @@ const GIVES_NONE: &[&str] = &[
     "shut",
     "without_credentials",
     "marks",
+    // One file at a place of the view's own, after everything else and right before the mark.
+    "read_at",
     // Only within the crate too: an empty folder of the wall's own, as `hide`.
     "private",
     // Said of the whole wall, and nothing laid by it.
@@ -522,6 +524,7 @@ fn told_by(way: &str, shown: &mut Shown, dir: &Path) {
         "shut" => shown.shut(&dir.join("none")),
         "without_credentials" => shown.without_credentials(&folder),
         "marks" => std::mem::forget(shown.marks(&dir.join("marks")).unwrap()),
+        "read_at" => shown.read_at(&folder.join("file"), Path::new("/.one")),
         "never" => shown.never(&dir.join("elsewhere")),
         "offline" => shown.offline(),
         "starting_in" => {}

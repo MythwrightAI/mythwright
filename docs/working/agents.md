@@ -811,6 +811,57 @@ A fleet already under one environment cannot name another.
   agents suite's `extensions.rs`, the API suite's `unasked.rs`, the CLI
   suite's `allowedrun.rs` and the client's `agentcommands.mjs`.
 
+### Local programs started by the command line
+
+On `edit` and `read`, for packages that use `turn.commands`, the wall mounts
+the turn’s origin read-only at `/.factory-turn`. The file names the slot, its
+credential file, the daemon address and the original command grant. It contains
+no token. Its paths are the real ones, with no link on the way: a wall shows a
+file at its real place alone.
+
+Through `mw measure`, an agent on `edit` runs only the commands its slot names,
+and one on `read` runs none.
+
+An agent on `full` is held to nothing here (`Agents::turn_client`). It has the
+installed CLI, with no origin, no copy and no variable, so it starts a stopped
+factory as a person does.
+
+Before starting a local child, the CLI asks that daemon at `POST /api/me/launch`
+with the slot credential. The client destination, profile and proxy settings
+have no say. The original grant and the current slot must both permit the
+launch. The usual HTTP refusal counter records a denial without arguments.
+
+`extensions::commands::permits` compares argument words, including the program,
+without shell parsing. Only `measure` takes a child command directly. Programs
+whose package uses its own sandbox keep that sandbox’s rules.
+
+The commands of `mw` that start a server or a program, or write files here,
+without asking the factory (`mw site`, `mw store`, `mw docs` and the like) take
+`full`. They are `HELD` in `crates/manual/src/held.rs`; `FREE` beside it lists
+those that are anybody's, each with why.
+
+A command that asks no daemon is in one of the two. The CLI suite's
+`documented.rs` reads `main` and fails for one that is in neither. `--help`
+starts nothing and is not checked. `up` and `serve` have no such help: they
+start with that flag too, and are checked.
+
+A refusal by the slot says to ask a person. A factory that does not answer may
+only be starting again, so then the agent is told to try again in a moment.
+Nothing runs unconfirmed in either case.
+
+A wall that lets the program change a folder holding the origin is refused
+(`Shown::read_at`): by that folder the agent could rewrite its own grant.
+
+A build of the CLI made in the folder the agent works in is not held to the
+origin (`Origin::built_there`). On `edit` only a command the slot names can start
+one, as `cargo test` does here with a daemon of its own. The turn's own
+CLI is told by the file it is, so a link to it stays held.
+
+With walls off the supplied CLI runs from a slot-specific directory. On Linux
+it also checks ancestor processes for the original directory when PATH changes.
+An unwalled program has the owner’s filesystem access. Only the wall protects
+the origin against changes by programs running as the owner.
+
 ### Repositories and keys
 
 - Behind a wall a repository is shown as far as the slot's `git` says
