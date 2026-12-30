@@ -56,8 +56,10 @@ var meta = {
   // the instance comes up, so a factory from before reads it so (card 1092). 8: it requires `emit` of whoever applies
   // it, and holds `secrets:use`, a scope there is, in place of `secrets` (card 1570). 9: what comes due is said by the
   // factory (`std/pipeline-at` 4), it requires each topic it and its children say and not the whole of `emit`, and a
-  // row of the clock that runs nothing as it comes due is told whoever applied it (card 1573).
-  version: "10",
+  // row of the clock that runs nothing as it comes due is told whoever applied it (card 1573). 11: what somebody hands a
+  // pipeline as they ask for it is asked of them, by where the asking came from too, and a run is due only where this
+  // says so itself, never where a pipeline it runs does (card 1917).
+  version: "11",
   // A keeper: what a person acts on is the pipelines it runs, each a process of its own labelled `pipeline` (card 901).
   labels: ["keeper"],
   process_name: "Runs the pipelines of its triggers",
@@ -274,7 +276,10 @@ var meta = {
       name: "a run asks its place first",
       view: {
         about: { project: "shop", at_once: 2 },
-        heard: { topic: "pipeline.fired", data: { key: "gates", pipeline: "pipelines/gates", with: {} } },
+        instance: { id: "in_1" },
+        heard: {
+          topic: "pipeline.fired", source: { instance: "in_1" }, data: { key: "gates", pipeline: "pipelines/gates", with: {} },
+        },
       },
       answer: { do: [{ key: "place", do: "wait", with: {
         event: "pool.granted",
@@ -282,6 +287,35 @@ var meta = {
         where: "event.data.pool == 'shop/pipelines' && event.data.as == 'gates'",
         say: { topic: "pool.asked", pool: "shop/pipelines", as: "gates", about: "pipelines/gates" },
       } }] },
+    },
+    {
+      name: "a run a pipeline it runs says is due is passed by",
+      view: {
+        about: { project: "shop", at_once: 2 },
+        instance: { id: "in_1" },
+        heard: {
+          topic: "pipeline.fired", source: { instance: "in_7" }, data: { key: "gates", pipeline: "pipelines/gates", with: {} },
+        },
+      },
+      answer: { end: "done", said: {} },
+    },
+    {
+      name: "what somebody hands a pipeline by hand is looked at with who asked and where that came from",
+      view: {
+        about: { project: "shop", at_once: 2 },
+        heard: {
+          topic: "pipeline.asked", source: { actor: "user:ada", instance: "in_7", run: "run_7" },
+          data: { project: "shop", pipeline: "pipelines/gates", with: { note: "now" } },
+        },
+        done: [{ key: "rows", do: "rows.read", status: "ended", output: { rows: [] } }],
+      },
+      answer: { do: [
+        { key: "rows", do: "rows.read", with: { project: "shop", collection: "triggers" } },
+        { key: "fired", do: "triggers.fired", with: {
+          rows: [], on: "hand", pipeline: "pipelines/gates", with: { note: "now" }, by: "user:ada",
+          source: { actor: "user:ada", instance: "in_7", run: "run_7" },
+        } },
+      ] },
     },
   ],
 };
@@ -385,6 +419,9 @@ function next(view) {
     case "instance.finished":
       return waited(steps, project, data);
     case "pipeline.fired":
+      // Heard as its own are those of the pipelines it runs, which it started: a run is due only where it said so
+      // itself, once what fires was asked, or a pipeline could name what nobody was asked of (card 1917).
+      if ((heard.source || {}).instance !== (view.instance || {}).id) return ended();
       return go(steps, project, data);
     case "run.failed":
       return slipped(steps, project, heard);
@@ -514,6 +551,7 @@ function asked(steps, project, heard) {
   if (!rows) return steps.answer();
   var fired = steps.need("fired", "triggers.fired", {
     rows: rows.rows, on: "hand", pipeline: pipeline, with: data.with === undefined ? null : data.with, by: by,
+    source: heard.source || {},
   });
   if (!fired) return steps.answer();
   var may = null;

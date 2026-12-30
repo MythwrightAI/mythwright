@@ -17,7 +17,6 @@
 use std::path::{Path, PathBuf};
 
 use agents::{SlotSpec, TurnInfo, TurnRequest};
-use hosting::Walls;
 use serde_json::json;
 
 use crate::homes::{does, kept};
@@ -267,7 +266,7 @@ pub(crate) fn named_to_the_daemon(test: &str) -> Option<PathBuf> {
 #[tokio::test]
 async fn behind_a_real_wall_only_a_sign_in_reaches_a_folder_named_to_the_daemon() {
     const NAME: &str = "onlyread::behind_a_real_wall_only_a_sign_in_reaches_a_folder_named_to_the_daemon";
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;
@@ -286,7 +285,7 @@ async fn behind_a_real_wall_only_a_sign_in_reaches_a_folder_named_to_the_daemon(
 
 #[tokio::test]
 async fn behind_a_real_wall_only_a_sign_in_reaches_a_folder_the_factory_hands_out() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;
@@ -348,7 +347,7 @@ async fn a_turn_a_program_from_before_began_in_the_folder_itself_leaves_no_conve
 #[tokio::test]
 async fn behind_a_real_wall_a_program_reads_the_persons_settings_from_every_home_and_changes_only_its_sign_in()
  {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;
@@ -398,7 +397,7 @@ async fn behind_a_real_wall_a_program_reads_the_persons_settings_from_every_home
 
 #[tokio::test]
 async fn behind_a_real_wall_settings_in_a_folder_the_agent_was_given_to_change_are_only_read_there() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;

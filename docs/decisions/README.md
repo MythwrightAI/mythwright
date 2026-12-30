@@ -125,3 +125,4 @@ index lists every entry with its status and date.
 | [0056](0056-the-work-watcher-has-its-own-grant.md) | The work watcher has its own grant | superseded by [0058](0058-the-work-watcher-has-its-own-grant.md) | 2026-12-21 |
 | [0058](0058-the-work-watcher-has-its-own-grant.md) | The work watcher has its own grant | proposed | 2026-12-21 |
 | [0059](0059-signed-releases.md) | A release is one list signed offline with two algorithms | proposed | 2026-12-16 |
+| [0060](0060-a-part-that-ships-says-the-events-it-declares-of-its-own-project.md) | A part that ships says the events it declares, of its own project, where another that ships started it | accepted | 2026-12-29 |

@@ -49,6 +49,9 @@ pub fn list(value: &Value) -> &[Value] {
 pub fn ask(label: &str, secret: bool) -> Result<String, String> {
     eprint!("{label}: ");
     let _ = std::io::stderr().flush();
+    if secret && std::io::stdin().is_terminal() && agents::launches::Origin::here()?.is_some() {
+        return Err("An agent cannot prompt for a secret at a terminal.".into());
+    }
     let hide = secret && cfg!(unix) && std::io::stdin().is_terminal();
     if hide {
         let _ = std::process::Command::new("stty").arg("-echo").status();

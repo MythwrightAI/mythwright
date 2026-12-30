@@ -11,7 +11,6 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use hosting::Walls;
 use hosting::repository::has_none;
 use runner::{Apply, RunInfo};
 use serde_json::json;
@@ -27,7 +26,7 @@ const SAYS: &str = "The project has no repository, and a command of it cannot ma
 /// A factory whose project has no repository; nothing where no wall is held.
 async fn without() -> Option<Rig> {
     held()?;
-    Some(Rig::holding(Walls::system()).await)
+    Some(Rig::holding(crate::system_walls()).await)
 }
 
 /// How a command that is this script ended for the project: why it failed, where it did, and what its log says of it.
@@ -243,7 +242,7 @@ async fn a_project_that_is_a_worktree_or_a_submodule_of_another_is_one_with_a_re
     let other = Project::with(&[]);
     with_a_file(&other);
     for way in ["worktree", "submodule"] {
-        let rig = Rig::holding(Walls::system()).await;
+        let rig = Rig::holding(crate::system_walls()).await;
         // Its `.git` is a file, as git writes one, that leads to the other's.
         let part: PathBuf = match way {
             "worktree" => {

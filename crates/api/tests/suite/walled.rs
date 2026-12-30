@@ -20,7 +20,7 @@ use crate::lanes::{git, move_card, moved};
 #[tokio::test]
 async fn a_card_goes_through_a_fleet_whose_agents_work_behind_walls_and_none_of_them_reads_the_factorys_own()
 {
-    if let Err(why) = api::Walls::system().can() {
+    if let Err(why) = crate::system_walls().can() {
         println!("skipped: this system holds no wall ({why})");
         return;
     }

@@ -14,7 +14,6 @@ use std::io::Write;
 use std::time::Duration;
 
 use agents::TurnRequest;
-use hosting::Walls;
 
 use crate::soon;
 use crate::walls::Walled;
@@ -48,7 +47,7 @@ echo '{"text":"signed in"}'
 
 #[tokio::test]
 async fn a_sign_in_renewed_while_a_turn_runs_costs_that_turn_one_new_start_and_no_person() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;

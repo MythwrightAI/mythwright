@@ -1,10 +1,11 @@
 //! How git is asked, said once.
 //!
-//! The daemon asks git about a project's repository with no wall around
-//! it, and what is in a repository is somebody else's: an agent wrote the
-//! worktree, and whoever the project came from wrote its configuration. So
-//! there is one way of asking, and everything here that asks git starts
-//! from [`git`]:
+//! The daemon asks git about a project's repository as whoever runs the
+//! daemon, and with no wall around what only reads. What is in a repository
+//! is somebody else's: an agent wrote the worktree, and whoever the project
+//! came from wrote its configuration. So there is one way of asking, and
+//! everything here that asks git starts from [`git`]. What may write
+//! ([`writes`]) is then held to where it may (`hosting::written`).
 //!
 //! - Nothing of the repository's is run for it. A hook is a file in the
 //!   repository, or runs one; so is the program a repository may name to
@@ -56,6 +57,9 @@
 //!   forward with each such repository named by itself (`places::inside`).
 //!   Nothing else here may ask `add` or `commit` of a whole worktree.
 //!
+//! - A file that a filter of the person's was to change is not taken in as it
+//!   is where that failed: git is told to stop there ([`filtered`]).
+//!
 //! Git does not wait at a lock another git holds: it refuses at once. What
 //! that looks like in git's words, how long such a lock is waited for and
 //! what is said when it is still there after that, are here too
@@ -71,6 +75,8 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
+
+pub mod filtered;
 
 /// Where each environment's detached checkout lives, relative to the project.
 pub const BUILDS: &str = ".builds";
@@ -135,6 +141,86 @@ pub fn outside<'a>(asked: &[&'a str]) -> Vec<&'a str> {
     let mut held = asked.to_vec();
     if matches!(asked.first(), Some(&("status" | "diff"))) && !asked.contains(&OUTSIDE) {
         held.insert(1, OUTSIDE);
+    }
+    held
+}
+
+/// What the daemon asks of git that writes nothing in the repository. The
+/// rest is held to where it may write (`hosting::written`), so something new
+/// that is not said here is held too.
+const READS: &[&str] = &[
+    "cat-file",
+    "check-attr",
+    "check-ref-format",
+    "config",
+    "diff",
+    "for-each-ref",
+    "hash-object",
+    "log",
+    "ls-files",
+    "ls-remote",
+    "ls-tree",
+    "merge-base",
+    "remote",
+    "rev-list",
+    "rev-parse",
+    "show",
+    "show-ref",
+    "status",
+    "var",
+];
+
+/// `asked` from the word that says what it is: past the settings said for it
+/// alone (`-c name=value`).
+fn word_on<'a, 'b>(mut asked: &'b [&'a str]) -> &'b [&'a str] {
+    while let ["-c", _, rest @ ..] = asked {
+        asked = rest;
+    }
+    asked
+}
+
+/// Whether what is asked may write in the repository or its worktree. The
+/// daemon asks `config`, `remote` and `hash-object` only to read.
+pub fn writes(asked: &[&str]) -> bool {
+    match word_on(asked) {
+        [] | ["worktree", "list", ..] => false,
+        // With one name it says what that is; with two it is made so.
+        ["symbolic-ref", said @ ..] => said.iter().filter(|word| !word.starts_with('-')).count() > 1,
+        [word, ..] => !READS.contains(word),
+    }
+}
+
+/// Whether what is asked speaks to a remote, and so starts what reaches it
+/// as whoever runs the daemon: their ssh, their keeper of passwords.
+pub fn reaches_out(asked: &[&str]) -> bool {
+    matches!(word_on(asked), ["fetch" | "pull" | "push" | "ls-remote", ..])
+}
+
+/// Whether what is asked may make a commit, which the person's settings may
+/// have signed.
+pub fn makes_commits(asked: &[&str]) -> bool {
+    matches!(word_on(asked), ["commit" | "merge" | "rebase" | "revert" | "cherry-pick", ..])
+        && !asked.contains(&"--abort")
+}
+
+/// Whether what is asked writes the repository's list of worktrees.
+pub fn lists(asked: &[&str]) -> bool {
+    matches!(word_on(asked), ["worktree" | "maintenance", ..])
+}
+
+/// Has a fetch leave out the file it says in what it brought
+/// (`FETCH_HEAD`), which nothing here reads and which git writes where it is.
+pub const NO_FETCH_HEAD: &str = "--no-write-fetch-head";
+
+/// The first version of git that knows [`NO_FETCH_HEAD`].
+const KNOWS_NO_FETCH_HEAD: (u32, u32) = (2, 29);
+
+/// `asked`, with a fetch told to write no `FETCH_HEAD` where the git here
+/// knows that.
+pub fn leaving_no_fetch_head<'a>(asked: &[&'a str], version: Option<&Version>) -> Vec<&'a str> {
+    let mut held = asked.to_vec();
+    if asked.first() == Some(&"fetch") && version.is_some_and(|version| version.at >= KNOWS_NO_FETCH_HEAD) {
+        held.insert(1, NO_FETCH_HEAD);
     }
     held
 }

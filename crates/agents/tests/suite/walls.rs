@@ -28,19 +28,21 @@ fn executable(path: &Path, text: &str) {
     crate::program(path, text);
 }
 
-/// Something to hold walls with that writes down what it is told to show
-/// and starts the command as it is, and where it writes it.
+/// Something to hold walls with that writes down what it is told to show,
+/// leaves the mark of a wall that is whole, and starts the command as it is;
+/// and where it writes it.
 pub(crate) fn stand_in() -> (Walls, PathBuf) {
     let dir =
         PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("holder-{}", &kernel::id::secret()[..12]));
     let told = dir.join("told");
     let script = format!(
         "#!/bin/sh\nfor word in \"$@\"; do printf '%s\\n' \"$word\"; done > {told}.$$\nmv {told}.$$ {told}\n\
-         while [ \"$1\" != \"--\" ]; do shift; done\nshift\nexec \"$@\"\n",
+         while [ \"$1\" != \"--\" ]; do\n  [ \"$3\" = /.wall ] && mkdir \"$2/whole\"\n  shift\ndone\nshift\n\
+         exec \"$@\"\n",
         told = told.display()
     );
     executable(&dir.join("holder"), &script);
-    (Walls::Held(dir.join("holder")), told)
+    (Walls::Told(dir.join("holder")), told)
 }
 
 /// The agent's program: it writes down what it was started with, where it
@@ -564,7 +566,7 @@ async fn a_program_behind_a_wall_that_says_why_it_failed_is_said_so_alone_and_no
 
 #[tokio::test]
 async fn behind_a_real_wall_a_folder_to_read_cannot_be_written_and_its_credentials_are_hidden() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;
@@ -590,7 +592,7 @@ async fn behind_a_real_wall_a_folder_to_read_cannot_be_written_and_its_credentia
 
 #[tokio::test]
 async fn behind_a_real_wall_an_agent_acts_on_its_work_and_finds_nothing_of_the_factorys_or_the_persons() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;
@@ -699,7 +701,7 @@ async fn an_agents_program_is_tried_as_a_turn_would_start_it_without_being_given
 
 #[tokio::test]
 async fn a_program_that_lacks_something_behind_its_wall_says_so_when_tried_and_answers_once_it_is_shown_it() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;
@@ -850,7 +852,7 @@ async fn what_a_table_keeps_private_is_hidden_behind_the_wall_of_an_agent_that_d
 
 #[tokio::test]
 async fn behind_a_real_wall_an_agent_reads_nothing_of_what_a_table_of_its_project_keeps_from_it() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;

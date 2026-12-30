@@ -34,7 +34,13 @@ one is here: the file an agent is handed (`{env}`), or, on the factory's own
 machine, the one its data folder keeps (`{cli} help insights`); else as
 whoever this command line is, which takes `emit:<the topic>`.
 
-A factory that does not answer, or that refuses it, is said so once on the
+For an agent whose package uses the slot’s list, the factory must answer
+before the command starts, on `edit` and on `read`. On `read` nothing runs,
+and on `edit` only a named command runs, said with no commit and no branch.
+On `full` anything runs, as for a person. Ask a person on the card for
+a refused command. A program with its own sandbox keeps its own rules.
+
+For a person or script, a factory that does not answer is said so once on the
 standard error, and the command's own code is kept: a build is never failed
 for being measured."
         ),

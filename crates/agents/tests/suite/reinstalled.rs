@@ -14,7 +14,6 @@
 use std::path::{Path, PathBuf};
 
 use agents::{SlotSpec, TurnRequest};
-use hosting::Walls;
 
 use crate::walls::Walled;
 use crate::{ada, soon};
@@ -55,7 +54,7 @@ async fn asks(walled: &Walled, slot: &str) -> String {
 #[tokio::test]
 async fn installed_again_while_agents_work_behind_walls_every_agents_client_works_before_and_after_the_restart()
  {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;

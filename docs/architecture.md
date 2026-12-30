@@ -648,7 +648,10 @@ makes asking the only way.**
 An agent's program starts behind one unless its slot says otherwise
 (`Slot.wall`; `crates/agents/src/walled.rs`). On Linux the wall is held by
 bubblewrap's `bwrap` (`hosting::wall`). Nothing here is a sandbox of its own
-making: this says what to show, and the system shows it.
+making: this says what to show, and the system shows it. Three of them make a
+wall, one inside another, so that no program at work beside it can lead one to
+a file of the person's as it does (`hosting::wall::apart`;
+[security.md](working/security.md), *A wall is made by three holders*).
 
 | Shown | How | Why |
 |---|---|---|

@@ -21,7 +21,7 @@ async fn walled(label: &str, programs: &[(&str, Vec<String>)]) -> Rig {
     let programs: Vec<(String, Vec<String>)> =
         programs.iter().map(|(name, does)| (name.to_string(), does.clone())).collect();
     let rig = Rig::with(label, move |config, dir| {
-        config.walls = Some(api::Walls::Held(holder(dir)));
+        config.walls = Some(api::Walls::Told(holder(dir)));
         for (name, does) in &programs {
             let does: Vec<&str> = does.iter().map(String::as_str).collect();
             config.adapters.push((name.clone(), crate::standin::argv(&does)));
@@ -176,7 +176,7 @@ async fn a_blind_councils_seat_reads_no_other_seats_words_turns_or_events_while_
  {
     let mut at = None;
     let rig = Rig::with("api-blind-apart", |config, dir| {
-        config.walls = Some(api::Walls::Held(holder(dir)));
+        config.walls = Some(api::Walls::Told(holder(dir)));
         let file = |name: &str| dir.join(name).to_string_lossy().into_owned();
         let (began, hold) = (file("began-ann"), file("hold-ann"));
         let held = [
@@ -420,7 +420,7 @@ async fn an_open_councils_seat_reads_another_seats_answer_turn_and_events_while_
     // The spike P3 opened with, kept: what a seat reads today of another, which a blind council closes.
     let mut at = None;
     let rig = Rig::with("api-blind-open", |config, dir| {
-        config.walls = Some(api::Walls::Held(holder(dir)));
+        config.walls = Some(api::Walls::Told(holder(dir)));
         let file = |name: &str| dir.join(name).to_string_lossy().into_owned();
         let (began, hold) = (file("began-ann"), file("hold-ann"));
         let held = [

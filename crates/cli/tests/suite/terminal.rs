@@ -153,7 +153,7 @@ async fn walls_off_never_opens_another_persons_terminal() {
 #[cfg(target_os = "linux")]
 #[tokio::test]
 async fn a_members_terminal_sees_its_token_and_project_but_not_the_owners_home() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         eprintln!("No wall here: {why}");
         return;
@@ -172,7 +172,7 @@ async fn a_members_terminal_sees_its_token_and_project_but_not_the_owners_home()
 #[cfg(target_os = "linux")]
 #[tokio::test]
 async fn a_terminal_makes_no_repository_where_its_project_has_none_and_says_so_as_it_opens() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         eprintln!("No wall here: {why}");
         return;
@@ -326,7 +326,7 @@ async fn one_stream_carries_two_shells_and_the_command_lists_and_closes_them() {
 }
 
 async fn withdraw(member: bool) {
-    let walls = if member { Walls::system() } else { Walls::Open };
+    let walls = if member { crate::system_walls() } else { Walls::Open };
     if member && walls.can().is_err() {
         return;
     }

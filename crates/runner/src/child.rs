@@ -379,11 +379,13 @@ pub(crate) async fn start(
             None => false,
         }
     };
-    let (name, source, args) =
+    let (name, source, args, changed) =
         match cx.engine.way_for(&start, &cx.source(Some(&step.id)), &mut labels, said).await {
-            Some(way) => (way.behaviour, way.source, way.args),
-            None => (name, None, args),
+            Some(way) => (way.behaviour, way.source, way.args.clone(), way.args != args),
+            None => (name, None, args, false),
         };
+    // Whether what it is told is the word of what starts it, for what it then says itself.
+    cx.engine.mark_told((&cx.shape, &name), project.as_deref(), changed, &mut labels);
     sink.handed(Some((&name, &key)), &args);
     if step.key.is_some()
         && let Some(each) = &each
@@ -571,11 +573,12 @@ impl Engine {
                 whom: &holder,
             };
             let by = kernel::Source::process(&live.id);
-            let (behaviour, source, params) =
+            let (behaviour, source, params, changed) =
                 match self.way_for(&start, &by, &mut labels, async { false }).await {
-                    Some(way) => (way.behaviour, way.source, way.args),
-                    None => (attachment.behaviour.clone(), None, params),
+                    Some(way) => (way.behaviour, way.source, way.args.clone(), way.args != params),
+                    None => (attachment.behaviour.clone(), None, params, false),
                 };
+            self.mark_told((shape, &behaviour), meta.project.as_deref(), changed, &mut labels);
             // Asked by nobody: the text attached is one this instance may run.
             let attached = Apply {
                 supervisor: None,

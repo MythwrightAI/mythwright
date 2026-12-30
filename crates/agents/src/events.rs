@@ -205,7 +205,8 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("card", String, "the card the conversation is about, where it is one of a card's")
         .maybe("renewal", Bool, "whether the program failed to renew its sign-in")
         .maybe("gone", Bool, "whether `file` was taken away as the program was being started, which so never began")
-        .field("file", String, "the file named by the package, its shared sign-in for a renewal failure, or what was taken away")
+        .maybe("raced", Bool, "whether another program was changing something in a folder that is shown to it as its wall was made, so that the program never began")
+        .field("file", String, "the file named by the package, its shared sign-in for a renewal failure, what was taken away, or that it was a folder shown to it")
         .field("after_ms", Int, "how long it waits before it is tried again")
         .field("error", String, "what the try that failed said"),
         turn("agent.output", "Something an agent's program printed as it worked.")
@@ -293,9 +294,22 @@ pub fn events() -> Vec<EventSpec> {
             String,
             "what is wrong with it",
         ).field("package",String,"the package folder, or installation for a batch"),
+        // Said by `places`, whose actions are registered with the agents'.
+        EventSpec::new(
+            "place.unlinked",
+            "A link was where git keeps a file of its own, in the repository of a piece of work, and was taken away \
+             before git was asked to write there: git makes none, so a program that worked there had left it.",
+        )
+        .field("card", String, "the piece of work git was being asked for, a card's id where it is a card")
+        .maybe("project", String, "its project")
+        .field("at", String, "where each was, from the top of the project")
+        .field("count", Int, "how many"),
     ];
     // Who may be told of each: whoever may see the agents, what they run on
     // and what they sign in with (never the sign-in itself, which no event
-    // carries).
-    behaviour::events::heard(all, &[("agent", "agents:read"), ("package", "agents:read")])
+    // carries). What was found in a card's repository is the board's.
+    behaviour::events::heard(
+        all,
+        &[("agent", "agents:read"), ("package", "agents:read"), ("place", "board:read")],
+    )
 }

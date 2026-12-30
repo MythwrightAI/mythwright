@@ -387,14 +387,17 @@ pub struct Row {
 /// The cards of `rows` that wait on other cards, in the order given:
 /// those not in `done` that name cards to wait on and say they wait on
 /// them, which is what says somebody asked. With `by`, only those that
-/// name that card.
+/// name that card. With none, one that says it waits and names nobody any
+/// more is given too: what it waited on was emptied with nobody told, as a
+/// board that may not say its own events leaves it, and nothing else would
+/// look at it again.
 ///
 /// Where the board keeps nothing of what a card waits for (`keeps` is
 /// not so), no card can say it was asked: those that name `by` are all
 /// given, and with no `by` none is.
 pub fn held(rows: &[Row], done: &str, by: Option<&str>, keeps: bool) -> Vec<String> {
     rows.iter()
-        .filter(|row| row.kept.status != done && !row.kept.after.is_empty())
+        .filter(|row| row.kept.status != done)
         .filter(|row| by.is_none_or(|by| row.kept.after.iter().any(|id| id == by)))
         .filter(|row| match keeps {
             true => waits_on_others(&row.kept.waiting),

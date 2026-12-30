@@ -241,9 +241,26 @@ it which models it offers, sending no prompt: the quickest way to see
 whether a program has what it needs there, and what it says it lacks.
 
 A wall is held by a program of the system's (bubblewrap's `bwrap`, on
-Linux). Where there is none, or the system will not let it, an agent with a
-wall is not started, and says so; `{cli} status` says whether walls are held
-here. `{cli} up --walls off` starts a factory that holds none at all.
+Linux): by three of them, one inside another, so that no program at work can
+have one reach your files as it starts. It takes a bubblewrap that knows
+`--bind-fd` and a system that allows a wall within a wall. Where either is
+missing, or there is no `bwrap`, an agent with a wall is not started, and says
+which it is; `{cli} status` says whether walls are held here. It is tried once,
+as the factory starts: start it again after a change. `{cli} up --walls off`
+starts a factory that holds none at all.
+
+The daemon's own git, which commits and merges what agents did, writes behind
+a wall of another kind: it reads the whole device and may change only the
+repository. A system may hold an agent's wall and not that one, which `{cli}
+status` then says, with why. Git then only looks for links in the repository
+before it writes, as it always does where it speaks to a remote or signs a
+commit. That wall is tried as the factory starts, and again where git was
+refused it: a disk mounted meanwhile can be one that cannot be shown only to
+read. The commit that meets it fails once and names the disk, and git goes on
+without that wall. Unmount the disk and start the factory again to have it
+back. A program at work there just then, that may write in the repository,
+could have it write in a file outside: give `git: write` in the project's own
+folder only to an agent you would trust with that.
 
 Commands a blueprint runs are walled the same way, the owner's too: a
 `shell` step (a pipeline's, a fleet's `command`, `after` and `gates`, a

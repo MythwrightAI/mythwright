@@ -21,7 +21,7 @@ fn program(does: &[&str]) -> Vec<String> {
 async fn node(label: &str, walled: bool, programs: Vec<(&'static str, Vec<String>)>) -> Rig {
     let rig = Rig::with(label, move |config, dir| {
         if walled {
-            config.walls = Some(api::Walls::Held(holder(dir)));
+            config.walls = Some(api::Walls::Told(holder(dir)));
         }
         for (name, does) in &programs {
             let does: Vec<&str> = does.iter().map(String::as_str).collect();
@@ -238,7 +238,7 @@ async fn a_blind_seats_vote_carries_the_rooms_talk_as_it_stood_with_what_a_perso
     // room's talk never reached a seat voting in its own channel.
     let mut at = None;
     let rig = Rig::with("api-discussed-person", |config, dir| {
-        config.walls = Some(api::Walls::Held(holder(dir)));
+        config.walls = Some(api::Walls::Told(holder(dir)));
         let file = |name: &str| dir.join(name).to_string_lossy().into_owned();
         let (began, hold) = (file("began-ann"), file("hold-ann"));
         let ann = program(&[

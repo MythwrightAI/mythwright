@@ -492,14 +492,14 @@ fn the_cards_that_wait_on_others_are_those_not_finished_that_name_cards_and_say_
         // Names nothing, says nothing.
         row("shop-1", "doing", json!({})),
     ];
-    // Every one that says it waits on others.
-    assert_eq!(held(&rows, "done", None, true), ["shop-2", "shop-3"]);
+    // Every one that says it waits on others, and one that says so and names none any more: nobody told it so.
+    assert_eq!(held(&rows, "done", None, true), ["shop-2", "shop-3", "shop-7"]);
     // Those that wait on one card; on another; on one nobody names.
     assert_eq!(held(&rows, "done", Some("shop-1"), true), ["shop-2", "shop-3"]);
     assert_eq!(held(&rows, "done", Some("shop-2"), true), ["shop-3"]);
     assert_eq!(held(&rows, "done", Some("shop-9"), true), Vec::<String>::new());
     // A board whose last column is called something else: one "done" there is not finished.
-    assert_eq!(held(&rows, "shipped", None, true), ["shop-2", "shop-3", "shop-6"]);
+    assert_eq!(held(&rows, "shipped", None, true), ["shop-2", "shop-3", "shop-6", "shop-7"]);
     // A board that keeps nothing of what a card waits for: those that name
     // the card are all there are to go by, and with no card named, none.
     assert_eq!(held(&rows, "done", Some("shop-1"), false), ["shop-2", "shop-3", "shop-4", "shop-5"]);

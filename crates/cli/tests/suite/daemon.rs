@@ -728,7 +728,7 @@ async fn an_unwalled_agent_keeps_its_xdg_home_with_a_separate_settings_folder() 
 
 #[tokio::test]
 async fn a_wall_hides_the_settings_folder_even_when_the_agent_reads_its_parent() {
-    if let Err(why) = api::Walls::system().can() {
+    if let Err(why) = crate::system_walls().can() {
         eprintln!("{why}");
         return;
     }

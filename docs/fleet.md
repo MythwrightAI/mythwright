@@ -1997,6 +1997,30 @@ do, and last what passes by itself.
 The field is read as things are when it is asked for. Work started again
 changes it with nothing written on the card.
 
+### A card whose wait is over and that nobody takes
+
+A card is taken once the cards it waits on are done because the board says
+so. A project's own board says it whoever began the project, an app with a
+small key too. That is the board applied by its name, with no `--key`; a
+project has one.
+
+Any other board says only what whoever applied it may say (`emit`). With a
+small key it is silent: its waiting cards are not taken, and an answer on a
+card does not reach the agent that asked. So it is with a board applied
+under a `--key`, and with one that a blueprint of your own starts.
+
+Where such a board is the project's only one, apply the project's own with
+the settings the other has, and then stop the other. The cards stay:
+
+```sh
+mw processes --all                 # the other board, by its id
+mw apply std/board --project shop
+mw stop <id>
+```
+
+A setting of the board's `std/cards` changed with a small key silences the
+board too. The card then says so, with what mends it.
+
 ## External agents in a seat
 
 An agent you bring yourself, which the factory does not start (an external

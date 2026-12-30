@@ -185,6 +185,19 @@ use api::{Config, Node};
 
 pub const BINARY: &str = env!("CARGO_BIN_EXE_factory");
 
+/// Walls as the system's own program holds them, made for a factory inside
+/// this suite by the product's program. The one way this suite has of them.
+#[cfg(unix)]
+pub fn system_walls() -> api::Walls {
+    hosting::wall::opens::opened_by(std::path::Path::new(BINARY));
+    held_here::as_said(api::Walls::system())
+}
+
+/// Where the system's walls may not be passed over (`crates/hosting/standin/walls.rs`).
+#[cfg(unix)]
+#[path = "../../../hosting/standin/walls.rs"]
+mod held_here;
+
 /// The stand-in for a program that the tests here start
 /// (`crates/hosting/standin`): this crate's own copy, built with this
 /// suite. It is no part of what is installed or packaged, which take the

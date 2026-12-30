@@ -334,3 +334,25 @@ async fn a_program_edit_leaves_the_turn_in_hand_alone() {
     assert_eq!(started.lines().collect::<Vec<_>>(), ["as edit", "may run make"]);
     assert_eq!(worked(&rig, "After the change").await, ["as edit", "may run node --test"]);
 }
+
+#[tokio::test]
+async fn local_launches_follow_the_authenticated_slot_and_denials_are_counted() {
+    let rig = factory(json!({"permission":"edit","commands":["npm test"]})).await;
+    let token = std::fs::read_to_string(rig.dir.join("data/slots/shop-worker-1/token")).unwrap();
+    let check =
+        async |argv: Value| rig.call(Method::POST, "/api/me/launch", Some(token.trim()), Some(argv)).await.0;
+    assert_eq!(check(json!(["npm", "test", "--all"])).await, StatusCode::OK);
+    for denied in
+        [json!(["npm", "testing"]), json!(["npm test"]), json!(["sh", "-c", "npm test"]), Value::Null]
+    {
+        assert_eq!(check(denied).await, StatusCode::FORBIDDEN);
+    }
+    let events = rig.said(journal::EventQuery { topics: "agent.refused".into(), ..Default::default() }).await;
+    assert_eq!(events.iter().filter(|ev| ev.data["slot"] == "shop-worker-1").count(), 4);
+    for (permission, expected) in [("read", StatusCode::FORBIDDEN), ("full", StatusCode::OK)] {
+        change(&rig, "agents", "worker", json!({"permission":permission})).await;
+        assert_eq!(check(json!(["npm", "test"])).await, expected);
+    }
+    change(&rig, "agents", "worker", json!({"adapter":"loose","permission":"edit","commands":[]})).await;
+    assert_eq!(check(json!(["another"])).await, StatusCode::OK);
+}

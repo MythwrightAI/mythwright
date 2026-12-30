@@ -403,7 +403,8 @@ impl KeptProgram {
     /// The end of what it printed on standard error, as text.
     pub fn errors(&self, most: usize) -> String {
         let bytes = fs::read(self.files.path("err")).unwrap_or_default();
-        String::from_utf8_lossy(&bytes[bytes.len().saturating_sub(most)..]).into_owned()
+        let said = String::from_utf8_lossy(&bytes[bytes.len().saturating_sub(most)..]);
+        crate::wall::apart::plain(&said).into_owned()
     }
 
     /// Told when it prints more or ends; looked for as well, where the

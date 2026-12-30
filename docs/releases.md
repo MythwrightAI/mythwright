@@ -12,6 +12,22 @@ from those headings.
 What is on the line since 0.5.3 and in no release yet. It becomes the
 next release's notes when that is made.
 
+**Agents and what they may run.**
+
+- Through `mw measure`, an agent on `edit` runs only the commands its slot
+  names, and one on `read` runs none. An agent on `full` runs anything, as
+  before, and an agent program with a sandbox of its own keeps its own
+  rules. In 0.5.3 putting `mw measure` in front of a command let an agent
+  run anything. The commands of `mw` that start a server or write files
+  here without asking the factory (`mw site`, `mw store`, `mw docs` and
+  the like) now take `full` too.
+- An agent that may change a folder which holds the factory's own data is
+  no longer started, and its turn fails naming that folder. After the
+  upgrade, take the folder out of what the agent may change, or name a
+  narrower one that does not hold the factory's data, and ask it again.
+- A build that an agent on `edit` measures no longer says its commit and
+  branch.
+
 - **Security.** A live page, a project's site and the code of a project's
   document are handed only to those who open the project. Anybody else, an
   agent of another project among them, is answered as for a project that is
@@ -38,6 +54,12 @@ next release's notes when that is made.
     blueprint can still write another project's version into a row, or give it
     to an agent, and it is then begun from there. Until that is closed, load
     only blueprints whose writer you trust with every project you open.
+- **Security.** What somebody hands a pipeline as they run it by hand can no
+  longer have a blueprint of a project they do not open begun. A version
+  named there is asked of whoever asks, and one that is not there for them is
+  refused as one nobody has. What the pipeline's row says is as it was. A
+  pipeline also no longer has another run begun by saying itself that one is
+  due (`pipeline.fired`): ask for it, with `pipeline.asked`.
 - **This stops working, on purpose:** a blueprint loaded in one project that
   begins another project's version by its number (`recipe@2`), or that
   project's own by its name alone there, also where you open both. So does a
@@ -78,6 +100,40 @@ next release's notes when that is made.
     its own, nor get at what it is asked in a private channel it joins later.
   - An empty file that an agent's program made read-only in its own home is no
     longer taken away at its next start.
+- **Security: an agent can no longer have the factory write over your own
+  instructions file.** Before each turn the factory writes an agent's standing
+  instructions into the agent's own home. An agent could put a link there to
+  your program's folder in your home, and your file was then written over. Your
+  program read it at every start of yours.
+  - **If you ran agents on 0.5.3 or earlier, look at your own instructions
+    file**, such as `~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`. If it begins
+    with `<!-- Written by Mythwright before each turn of`, an agent did this.
+    What you had there is gone: put it back from a copy, or delete the file.
+    One that you had and that is no longer there may have gone the same way.
+  - An agent of no project could also have another of your files written over
+    with one line, and have the folder removed that another agent keeps for a
+    private channel. It could learn the branch and commit of a repository of
+    yours. None of these goes on.
+  - An agent of no project is no longer told which branch its own folder is on,
+    if it made a repository there. It can ask git itself.
+- **Security: an agent at work can no longer have a file of yours emptied as
+  another program starts.** The program that holds an agent's wall, bubblewrap,
+  follows a link as it sets the wall up, and runs as you. An agent that put one
+  in the way in that moment had it empty any file you may write, or make one.
+  0.5.3 and earlier are open to it.
+  - A command that a blueprint or a service runs could do it with no such luck.
+    A link it left in its own home had an empty file made in yours, as the next
+    command of the same person or key was started.
+  - **Agents may no longer start after the upgrade** if your bubblewrap does not
+    know `--bind-fd`: update the package `bubblewrap`. Ubuntu 22.04 and 24.04
+    have it with their security updates.
+  - **They no longer start either on a system that lets a program make one wall
+    and none within it.** The system has to be told to allow it
+    (`mw help wall`). `mw status` and the agent's turn say which of the two it is.
+  - A start takes longer: some 20 ms more, and about three times as long in a
+    project with many cards' worktrees.
+  - An agent that keeps changing a folder it shares can still keep others from
+    starting there. They are tried four times, and then say so.
 - **Security: a git repository inside a card's worktree can no longer have the
   factory run a command.** The settings of one that an agent made or cloned
   there, or of a submodule, were gone by when its card was committed, merged or
@@ -94,6 +150,45 @@ next release's notes when that is made.
     such a repository is merged in a checkout beside it, and one that conflicts
     is left for you and not for its agent. `mw status` says where git is older.
     Everything else goes as before.
+- **Security: an agent that may commit, or a project's command, can no longer
+  have the factory's git write over a file of yours outside the project.** As it
+  commits and merges, that git may now change only the project's repository and
+  the folder it works in. A link found where git keeps a file of its own is
+  taken away, and the card says so.
+  - **If you keep `.git/objects`, or another folder of `.git`, behind a link,**
+    cards of that project now stop with what to do: mount the folder there
+    instead (`mount --bind`). They stop too where `.git` itself is a link, or is a
+    file that names one. Put the folder itself in its place, and then run
+    `git worktree repair` in the project, so that the cards' worktrees find it. For
+    such a file, the step says the line it is to have.
+  - A git filter or merge driver of yours that writes outside the project may fail
+    as the factory commits or merges. The step says what to set: keep its store in
+    the repository.
+  - **It does not hold for all that git does.** A fetch, a pull, a push and a
+    commit that you have signed, one made by a merge too, are only looked at just
+    before. So is everything on a system that cannot hold git's wall, which may
+    still hold an agent's: `mw status` now says so, and why.
+  - **A disk mounted while the factory runs can take that wall away**, with a
+    newer bubblewrap (0.12.0 on). The commit or merge that meets it fails once
+    and names the disk. Ask again, and it goes on with that look alone. To have
+    the wall back, unmount the disk and start the factory again.
+  - There, an agent that may write in the project's own folder, or a command of
+    the project, could still do it if it runs just then. Let none of a project you
+    do not trust run meanwhile.
+  - Each commit and merge the factory makes takes some 40 ms longer for each git
+    that writes.
+- **This may stop cards of yours, on purpose:** the factory no longer commits a
+  file that a git filter of yours was to change and could not, such as one that
+  takes secrets out. Git by itself goes on there and commits the file as it is. A
+  filter that has long failed unnoticed stops a project's cards after the upgrade.
+  - The card stays in Doing for you, and names the filter and the file. There are
+    two ways on. Mend the filter, or take it out of `.gitattributes`: the file is
+    then committed as it is.
+  - A filter that your git settings give `required = false` goes on as before. One
+    run as a `process` that only changes files as they are checked out needs that
+    now.
+  - It holds for what the factory commits. An agent that uses git itself may still
+    take such a file in as it is.
 - **Security.** An agent of a project you do not open is a name nobody has
   when you name it with `@` in a channel, on a page or on a card. Up to now the
   factory brought it into the channel, or said why it was not asked, and so
@@ -144,6 +239,23 @@ next release's notes when that is made.
   - A step with no project, and one a hub sends of a project your device does
     not have, works in a home of its own, never where the factory was started.
   - Your own commands are held too, unless you said `wall = "off"`.
+- In a project that an app began from a brief with a small key, a card that
+  waits on another is taken once that one is done, and an answer on a card
+  reaches the agent that asked. Up to now the board's own part was not let say
+  so. Boards begun before go on by themselves after the upgrade, and the key
+  may say nothing more than before.
+  - Whoever may write on such a board can now set its agents to work this way,
+    as on any other board, and that costs turns.
+  - Cards left waiting on others that are done are taken after the upgrade by
+    themselves. One card may need a push: one in Ready that nobody takes,
+    though it says nothing of waiting and waits on no card. Move it out of
+    Ready and back.
+  - Only the project's own board speaks so: the one applied by its name, with no
+    `--key`. A board such a key began under another key, or through a blueprint
+    of its own, stays silent. Apply `std/board` to the project with the
+    settings the other has, and then stop the other.
+  - A key that changes a setting of the board's `std/cards` itself silences it
+    again. The card then says so, with what mends it.
 
 ## 0.5.3: toward headless, and processes a person guides
 

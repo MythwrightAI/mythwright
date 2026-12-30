@@ -135,3 +135,18 @@ impl crate::Extension {
         self.commands.clone().unwrap_or_else(|| Held::not(&self.title))
     }
 }
+
+/// A local launch through the CLI. Only measure has a child whose entire
+/// argv the caller supplies. A grant for a prefix cannot authorize a
+/// daemon, wrapper or other launcher with a second command language.
+pub fn permits(held: bool, mode: &str, commands: &[String], measured: Option<&[String]>) -> bool {
+    !held
+        || mode == "full"
+        || measured.is_some_and(|argv| {
+            handed(mode, commands).iter().any(|prefix| {
+                let mut actual = argv.iter();
+                !prefix.is_empty()
+                    && prefix.split(' ').all(|word| actual.next().is_some_and(|arg| arg == word))
+            })
+        })
+}

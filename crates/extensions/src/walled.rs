@@ -288,7 +288,7 @@ impl Behind {
         if let Some(Readies(readies)) = &self.readies {
             readies(shown)?;
         }
-        self.walls.behind(shown)
+        self.walls.held(shown)
     }
 }
 

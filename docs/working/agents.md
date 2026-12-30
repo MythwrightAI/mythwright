@@ -653,18 +653,20 @@ A fleet already under one environment cannot name another.
   (`agent.wall.instructions`), only where that file is in the agent's own home
   (`Behind::instructions`); the turn is then handed one line ahead of the
   prompt (`Agents::briefed`). Elsewhere the preamble precedes the prompt. New
-  things an agent is told go into `preamble`.
+  things an agent is told go into `preamble`. It is written by no link the agent
+  put in its home (`security.md`, *Other rules*; the agents suite's
+  `briefed/bylink.rs`).
 - Part of it is what its slot allows, in words (`crates/agents/src/allowed.rs`):
   its scopes by area (`kernel::principal::areas`), what its program may do on
   the device (wall, how many extra places but never which, the web), what it
   signs in with (kind and name, never a value), and that only others set its
   slot. Built from the slot each turn. A brief no turn owns any more is removed
   by the comment it begins with.
-- One shown its repository (behind a wall, `git` not `off`) is told the branch
-  its working folder has checked out, or that it has none, and the commit
-  (`told::head`, asked once a turn), beside who commits (the `git` word), so
-  that it does not ask git. Only where that folder is the top of a repository,
-  never one it sits inside. Played by the agents suite's `repositories.rs`.
+- One of a project, shown its repository (behind a wall, `git` not `off`), is
+  told the branch its working folder has checked out, or that it has none, and
+  the commit (`told::head`, asked once a turn), beside who commits (the `git`
+  word), so that it does not ask git. Only where that folder is the top of a
+  repository, never one it sits inside. Played by the agents suite's `repositories.rs`.
 - What an agent is refused is counted by where it came from
   (`agents::refusals`): `asked` (its program would have asked leave, as its
   package says it tells), `scopes` (the daemon answered its key 403, counted
@@ -809,6 +811,57 @@ A fleet already under one environment cannot name another.
   agents suite's `extensions.rs`, the API suite's `unasked.rs`, the CLI
   suite's `allowedrun.rs` and the client's `agentcommands.mjs`.
 
+### Local programs started by the command line
+
+On `edit` and `read`, for packages that use `turn.commands`, the wall mounts
+the turn’s origin read-only at `/.factory-turn`. The file names the slot, its
+credential file, the daemon address and the original command grant. It contains
+no token. Its paths are the real ones, with no link on the way: a wall shows a
+file at its real place alone.
+
+Through `mw measure`, an agent on `edit` runs only the commands its slot names,
+and one on `read` runs none.
+
+An agent on `full` is held to nothing here (`Agents::turn_client`). It has the
+installed CLI, with no origin, no copy and no variable, so it starts a stopped
+factory as a person does.
+
+Before starting a local child, the CLI asks that daemon at `POST /api/me/launch`
+with the slot credential. The client destination, profile and proxy settings
+have no say. The original grant and the current slot must both permit the
+launch. The usual HTTP refusal counter records a denial without arguments.
+
+`extensions::commands::permits` compares argument words, including the program,
+without shell parsing. Only `measure` takes a child command directly. Programs
+whose package uses its own sandbox keep that sandbox’s rules.
+
+The commands of `mw` that start a server or a program, or write files here,
+without asking the factory (`mw site`, `mw store`, `mw docs` and the like) take
+`full`. They are `HELD` in `crates/manual/src/held.rs`; `FREE` beside it lists
+those that are anybody's, each with why.
+
+A command that asks no daemon is in one of the two. The CLI suite's
+`documented.rs` reads `main` and fails for one that is in neither. `--help`
+starts nothing and is not checked. `up` and `serve` have no such help: they
+start with that flag too, and are checked.
+
+A refusal by the slot says to ask a person. A factory that does not answer may
+only be starting again, so then the agent is told to try again in a moment.
+Nothing runs unconfirmed in either case.
+
+A wall that lets the program change a folder holding the origin is refused
+(`Shown::read_at`): by that folder the agent could rewrite its own grant.
+
+A build of the CLI made in the folder the agent works in is not held to the
+origin (`Origin::built_there`). On `edit` only a command the slot names can start
+one, as `cargo test` does here with a daemon of its own. The turn's own
+CLI is told by the file it is, so a link to it stays held.
+
+With walls off the supplied CLI runs from a slot-specific directory. On Linux
+it also checks ancestor processes for the original directory when PATH changes.
+An unwalled program has the owner’s filesystem access. Only the wall protects
+the origin against changes by programs running as the owner.
+
 ### Repositories and keys
 
 - Behind a wall a repository is shown as far as the slot's `git` says
@@ -944,19 +997,25 @@ A fleet already under one environment cannot name another.
   agent's work needs is begun for it outside the wall and ended by that commit
   (`place.merge` with `bring`, `fleet.md`).
 - A wall names each worktree's files when it is planned and is held a moment
-  later. One taken away in between makes the holder refuse the start, before it
-  lays or runs anything. The start is then made again with a new plan, up to
-  three times (`hosting::wall::refused::AGAIN`) and with no wait.
+  later. One taken away in between is not there to be opened, and nothing is
+  laid or run. The start is then made again with a new plan, up to three times
+  (`hosting::wall::refused::AGAIN`) and with no wait. So is one whose wall was
+  not whole with nothing gone: another program was changing something in a
+  folder it shows (`Refused::Raced`).
   - It is done only where the program certainly never began. The last thing the
     holder lays is a mark, a folder in the daemon's `run/walls`
     (`Shown::marks`), so no mark means nothing was run.
-  - `Marked::refused` also asks that the holder's one line is all there is, and
-    that it names a path this plan showed and that is gone now.
+  - What went is what this plan showed and is not there now (`Marked::refused`).
+    The holder's words are not gone by: another version may say it otherwise.
   - An agent's turn says so as `agent.turn.again` with `gone` true, and `file`
-    names what went. A command of a blueprint says it in its step's log.
+    names what went; or with `raced` true. A command of a blueprint says it in
+    its step's log.
   - A service is planned anew at each start, so its own `restart` serves it. A
     service told `never`, a health check, a terminal and `mw agent try` still
-    fail with the holder's line.
+    fail with what was said, by this program (`wall: `) or by the holder.
+  - The names of the holders' private places are of one start and are said
+    nowhere: what reads what a program printed takes them out
+    (`wall::apart::plain`).
 - Never pass over a missing path instead (`--ro-bind-try`). What was to be held
   would then not be, and the program would start all the same. Shutting
   `config.worktree` has the holder make the folder it is in, which it can no
@@ -1022,6 +1081,26 @@ placed. A turn's brief says its limit (`brief/memory.md`).
   `place.take`, `place.follows`). A test fails on a shipped blueprint, or Rust
   outside `kernel::git`, that calls git another way. New git needs are an
   action over `kernel::git`.
+- **A git that may write is started through `hosting::written::ready`** (card
+  1894), as `Place::run_with` and `shaped::committed` do. It looks for links
+  where git keeps its files, and starts git behind a wall that lets it write only
+  in the repository and the folder it works in (`security.md`, *Behind its wall
+  the daemon's git writes in no file outside the repository*).
+  - It is told the project, and goes by the names of the worktree, its part and
+    the repository, never by where a link in the place of one leads. Whether
+    there is a wall for it at all is `written::can`.
+  - It looks at the project's `.git` wherever git is asked, before a wall is
+    planned: a link there is seen in no worktree's own file. What only reads is not
+    refused for it (`written::has_its_index`).
+  - What only reads is listed in `kernel::git` (`READS`). A new word that is not
+    there is taken to write.
+  - Behind that wall `.git/worktrees`, `.lanes` and `.builds` are only there to
+    read, but for a `worktree` or a `maintenance` (`git::lists`). `TMPDIR` is a
+    place that goes with it.
+  - Git behind the wall is started by its holder, so ending the holder is not
+    enough: the group is ended where nobody waits any more (`written::Ends`).
+  - The agents suite's `through.rs` leaves a link at each name git writes, and
+    plays each action of `places` over it.
 - What a blueprint does step by step is a Rust action; steps that only branch
   on a command's answer, or an expression that builds a command line, are a
   missing action.

@@ -12,6 +12,8 @@ mod kept;
 mod later;
 mod led;
 mod memory;
+#[cfg(unix)]
+mod mounted;
 mod named;
 mod onelink;
 mod opened;
@@ -31,12 +33,14 @@ mod shell;
 mod spawned;
 mod standin;
 mod tested;
+mod threefold;
 mod volumes;
 mod walls;
 mod watch;
 mod within;
 mod without;
 mod wrapped;
+mod written;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -53,6 +57,20 @@ use serde_json::Value;
 /// (`crates/hosting/standin`): built with this suite, and found by what
 /// cargo says of where.
 pub const STANDIN: &str = env!("CARGO_BIN_EXE_hosting-standin");
+
+/// Walls as the system's own program holds them, made by the stand-in in the
+/// place of the factory's program, which this one is not. The one way this
+/// suite has of them.
+#[cfg(unix)]
+pub fn system_walls() -> hosting::Walls {
+    hosting::wall::opens::opened_by(std::path::Path::new(STANDIN));
+    held_here::as_said(hosting::Walls::system())
+}
+
+/// Where the system's walls may not be passed over (`crates/hosting/standin/walls.rs`).
+#[cfg(unix)]
+#[path = "../../standin/walls.rs"]
+mod held_here;
 
 pub struct Rig {
     pub engine: Engine,

@@ -45,7 +45,7 @@ pub(crate) fn program(path: &Path, does: &str) {
 pub(crate) fn stand_in(dir: &Path) -> Walls {
     let holder = dir.join("holder");
     program(&holder, "#!/bin/sh\nwhile [ \"$1\" != \"--\" ]; do shift; done\nshift\nexec \"$@\"\n");
-    Walls::Held(holder)
+    Walls::Told(holder)
 }
 
 /// Where in what the holder is told `words` are, one after another.
@@ -449,6 +449,54 @@ fn the_program_that_is_run_is_shown_wherever_it_is_and_what_a_link_to_it_leads_t
 }
 
 #[test]
+fn a_file_a_program_is_only_to_read_is_laid_before_the_mark_and_never_where_a_changed_folder_holds_it() {
+    let dir = scratch("required");
+    let (work, file, at) = (dir.join("work"), dir.join("kept/of/one"), Path::new("/.one"));
+    put(&work.join("notes"), "its work");
+    put(&file, "what it may do");
+    let walls = stand_in(&dir);
+    let shows = |more: &dyn Fn(&mut Shown)| {
+        let mut shown = Shown::starting_in(&work);
+        shown.change(&work);
+        shown.read_at(&file, at);
+        more(&mut shown);
+        let marked = shown.marks(&dir.join("marks")).unwrap();
+        (walls.behind(&shown), marked)
+    };
+
+    // The mark is the last thing laid: with it there, so was the file.
+    let (args, _marked) = shows(&|shown| shown.read(&dir.join("kept")));
+    let args = args.unwrap();
+    let laid = place(&args, &[Path::new("--ro-bind"), &file, at]).expect("it is shown to be read");
+    let mark = place(&args, &[Path::new("--bind"), &dir.join("marks")]).expect("it leaves its mark");
+    let after = args[mark..].iter().filter(|word| *word == "--bind" || *word == "--ro-bind").count();
+    assert!(laid < mark && after == 1, "{args:?}");
+
+    // Said through a link, it is laid from where it is: what lays it follows none.
+    let link = dir.join("link");
+    std::os::unix::fs::symlink(dir.join("kept"), &link).unwrap();
+    let mut through = Shown::starting_in(&work);
+    through.read_at(&link.join("of/one"), at);
+    let args = walls.behind(&through).unwrap();
+    assert!(place(&args, &[Path::new("--ro-bind"), &file, at]).is_some(), "{args:?}");
+
+    // By a folder it may change it would have a second name there, to write to: the folder it is in, one
+    // around that, a link to one, and one shown in another's place.
+    for folder in [dir.join("kept/of"), dir.join("kept"), link] {
+        let why = shows(&|shown| shown.change(&folder)).0.unwrap_err();
+        assert!(
+            why.contains("cannot be shown to be changed") && why.contains(file.to_str().unwrap()),
+            "{why}"
+        );
+    }
+    let why = shows(&|shown| shown.put(&dir.join("kept"), &dir.join("home"))).0.unwrap_err();
+    assert!(
+        why.contains(&format!("`{}` cannot be shown to be changed", dir.join("home").display())),
+        "{why}"
+    );
+}
+
+#[test]
 fn a_wall_that_cannot_be_held_says_why_and_is_never_the_open_device_instead() {
     let dir = scratch("cannot");
     let shown = Shown::starting_in(&dir);
@@ -472,7 +520,7 @@ fn a_wall_that_cannot_be_held_says_why_and_is_never_the_open_device_instead() {
 
 /// Runs `script` behind a real wall showing `shown`, and gives what it printed.
 fn behind(walls: &Walls, shown: &Shown, home: &Path, script: &str) -> String {
-    let args = walls.behind(shown).unwrap();
+    let args = walls.held(shown).unwrap();
     let output = std::process::Command::new(&args[0])
         .args(&args[1..])
         .args(["/bin/sh", "-c", script])
@@ -486,7 +534,7 @@ fn behind(walls: &Walls, shown: &Shown, home: &Path, script: &str) -> String {
 
 #[test]
 fn behind_a_wall_a_program_reads_what_it_was_shown_changes_what_it_may_and_finds_nothing_else() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         // Said, and not counted as held: the tests above hold what is asked
         // of the system wherever they run; this one needs it to answer.
@@ -597,7 +645,7 @@ fn a_walled_build_starts_while_another_environment_is_checked_out_again() {
     assert!(told(&args, "--ro-bind", &parts.join("dev/commondir")).is_some());
     assert!(!args.iter().any(|word| Path::new(word).starts_with(parts.join("review"))));
 
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped real wall: {why}");
         std::fs::remove_dir_all(project).unwrap();

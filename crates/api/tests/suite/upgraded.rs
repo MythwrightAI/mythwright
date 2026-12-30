@@ -172,9 +172,9 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
     let expected: BTreeMap<String, usize> = [
         ("std/agent@3", 5),
         ("std/arrangement@24", 1),
-        ("std/board@28", 1),
-        ("std/cards@9", 1),
-        ("std/chain@4", 1),
+        ("std/board@29", 1),
+        ("std/cards@10", 1),
+        ("std/chain@5", 1),
         ("std/docs@3", 1),
         ("std/fleet@40", 1),
         ("std/lane-round@18", 2),
@@ -871,7 +871,7 @@ async fn a_council_left_on_the_version_before_blind_seats_asks_in_its_room_where
     // Card 1076, P3: walls held, `std/council` 8 left to its usual is blind; one applied under 7 and not since keeps no
     // `blind`, and its sessions ask in its room as 7's did. Taken onto 8, it is blind.
     let rig = Rig::with("api-upgraded-blind", |config, dir| {
-        config.walls = Some(api::Walls::Held(crate::kept_agents::holder(dir)));
+        config.walls = Some(api::Walls::Told(crate::kept_agents::holder(dir)));
         let approves = ["read", "say", "Fine.", "say", "DECISION: approve"];
         config.adapters.push(("ann".into(), crate::standin::argv(&approves)));
     })

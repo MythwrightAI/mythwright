@@ -52,6 +52,7 @@ page actions/build.start.md
 page actions/chain.decided.md
 page actions/chain.next.md
 page actions/chain.read.md
+page actions/chain.visit.md
 page actions/channel.answer.md
 page actions/channel.bring.md
 page actions/channel.ensure.md
@@ -401,6 +402,7 @@ page commands/work.md
 page commands/working.md
 page commands/workspace.md
 page events/after.again.md
+page events/after.asked.md
 page events/agent.active_for.set.md
 page events/agent.named.md
 page events/agent.output.md
@@ -651,6 +653,7 @@ page events/part.updated.md
 page events/part.vouched.md
 page events/part.waiting.md
 page events/pipeline.due.md
+page events/place.unlinked.md
 page events/poll.failed.md
 page events/pool.freed.md
 page events/pool.refused.md

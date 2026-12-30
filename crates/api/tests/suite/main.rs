@@ -129,6 +129,8 @@ mod carded;
 mod cardreleases;
 mod cardsclosed;
 mod cardsnamed;
+#[cfg(unix)]
+mod cardsraced;
 mod chained;
 mod channeltold;
 mod checked;
@@ -230,6 +232,7 @@ mod opening;
 mod outsideconnects;
 mod outsideplaces;
 mod ownbegun;
+mod ownhanded;
 mod ownhidden;
 mod ownstepped;
 mod ownwalled;
@@ -580,6 +583,8 @@ mod unasked;
 mod unattached;
 mod unbranched;
 mod under;
+#[cfg(unix)]
+mod unfiltered;
 mod uninvited;
 mod unsaid;
 mod updated;

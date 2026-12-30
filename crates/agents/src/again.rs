@@ -1,24 +1,23 @@
 //! Begin a turn's program again: once, after a moment, for a file or a
 //! sign-in its package names; and at once, up to [`refused::AGAIN`] times,
-//! where its wall refused the start for something that had been taken
-//! away, so that nothing was run. The reason is said on the turn and on
+//! where its wall was never whole, for something that had been taken away or
+//! was being changed just then, so that nothing was run. The reason is said on the turn and on
 //! its card.
 
-use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use extensions::retried::Cause;
-use hosting::wall::refused::{self, Marked};
+use hosting::wall::refused::{self, Marked, Refused};
 use kernel::Cancel;
 use serde_json::{Value, json};
 
 use crate::walled::Behind;
 use crate::{Agents, Failure, Reply, Slot, TurnInfo};
 
-/// What was taken away as a try's program was being started, where that is
-/// why it failed: the program never began ([`Marked::refused`]), and
-/// nothing came of it.
-pub(crate) fn lost(marked: Option<Marked>, outcome: &Result<Reply, Failure>) -> Option<PathBuf> {
+/// What was taken away or was being changed as a try's program was being
+/// started, where that is why it failed: the program never began
+/// ([`Marked::refused`]), and nothing came of it.
+pub(crate) fn lost(marked: Option<Marked>, outcome: &Result<Reply, Failure>) -> Option<Refused> {
     let failure = outcome.as_ref().err()?;
     if !failure.answer.is_empty() || *failure.reply != Reply::default() {
         return None;
@@ -35,13 +34,13 @@ impl Agents {
         shown.marks(&self.inner.hosting.wall_mark(&slot.name)).ok()
     }
 
-    /// Says that a start its wall refused for `lost` is made again, at
+    /// Says that a start whose wall was not whole for `lost` is made again, at
     /// once, and counts it in `begun`. The failure to leave the turn with,
     /// where it was made again as often as it may be, or was called off.
     pub(crate) async fn start_again(
         &self,
         turn: &TurnInfo,
-        lost: &Path,
+        lost: &Refused,
         begun: &mut usize,
         cancel: &Cancel,
     ) -> Result<(), Failure> {
@@ -54,8 +53,16 @@ impl Agents {
             return Err(why.into());
         }
         *begun += 1;
-        let lost = lost.display().to_string();
-        self.said_again(turn, json!({ "file": lost, "gone": true, "after_ms": 0, "error": why })).await;
+        // Existing boards keep their history template, which names the file.
+        let data = match lost {
+            Refused::Gone(lost) => {
+                json!({ "file": lost.display().to_string(), "gone": true, "after_ms": 0, "error": why })
+            }
+            Refused::Raced(_) => {
+                json!({ "file": "a folder that is shown to it", "raced": true, "after_ms": 0, "error": why })
+            }
+        };
+        self.said_again(turn, data).await;
         Ok(())
     }
 

@@ -342,15 +342,15 @@ async fn a_card_that_waits_on_another_is_still_begun_when_that_one_is_done_thoug
         let one = all["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == behaviour);
         one.unwrap()["id"].as_str().unwrap().to_string()
     };
-    rig.send(&format!("/api/processes/{}/stop", of("std/cards@9")), json!({})).await;
+    rig.send(&format!("/api/processes/{}/stop", of("std/cards@10")), json!({})).await;
     let now = rig.mark();
     let again =
-        rig.send(&format!("/api/processes/{}/apply", of("std/board@28")), json!({ "force": true })).await;
+        rig.send(&format!("/api/processes/{}/apply", of("std/board@29")), json!({ "force": true })).await;
     assert_eq!(again["changed"], true, "{again}");
     // It looks for itself, as it starts, at the cards that say they wait
     // on others, and asks each again.
     rig.event("run.finished", move |event| {
-        event.seq > now && event.data["blueprint"] == "std/cards@9" && event.data["flow"] == "on.due"
+        event.seq > now && event.data["blueprint"] == "std/cards@10" && event.data["flow"] == "on.due"
     })
     .await;
 

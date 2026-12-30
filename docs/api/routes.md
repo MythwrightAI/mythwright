@@ -41,6 +41,7 @@ How to read the tables:
 | `POST /api/auth/link` | none (the link's `once` is the credential) | Trades a sign-in link for a session; `page` asks for a cookie. |
 | `POST /api/signin/issued` | none (an issuer's signed `statement` is the credential, good once) | Signs in whoever a statement an issuer named here signed for this factory names: a session token, or a cookie with `page: true` (decision 0038). |
 | `GET /api/me` | signed in | Who is asking: principal (with `held_back`, what is held only once elevated), actor, account, whether they may invite, and `elevation` (until when this session is elevated, and how it was proved). |
+| `POST /api/me/launch` | agent | Checks a measured argument array or `null` for another local launcher. Returns the allowed slot name or refuses. |
 | `POST /api/me/elevate` | person's session (none, with a `code`) | Elevates the session: `password`; or, for the owner, `nonce` and `proof` of the data folder; or, from a terminal, the `code` a page shows with `nonce` and `proof`. `why` says what asked. |
 | `DELETE /api/me/elevate` | person's session | Ends the session's elevation: `ended`. |
 | `POST /api/me/elevate/asked` | the owner's session | A `code` for the page to show, which a terminal on this machine answers within two minutes (`mw elevate <code>`). |
@@ -757,7 +758,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 
 | Route | Scope | What it does |
 |---|---|---|
-| `GET /api/fleet` | `fleet:read` (instances `blueprints:read`, agents `agents:read`) | This device: instances, services, agents, devices, its hub, the place in events. |
+| `GET /api/fleet` | `fleet:read` (instances `blueprints:read`, agents `agents:read`) | This device: instances, services, agents, devices, its hub, the place in events. `device.walls`: whether walls are `held`, or `why` not, and in `git` the same of the daemon's own git. |
 | `GET /api/metrics` | `fleet:read` | Measurements: `name`, `since`, `by`, `step`, `labels`. |
 | `GET /api/system/views` | anybody signed in | As `GET /api/me/views`. |
 | `PUT /api/system/views` | `admin` | Whether the factory keeps who looks at what, from now on: `kept`. |

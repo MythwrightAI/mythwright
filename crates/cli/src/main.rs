@@ -47,6 +47,7 @@ mod installed;
 mod issuers;
 mod keymapped;
 mod kinded;
+mod launch;
 mod launched;
 mod measured;
 mod membered;
@@ -96,6 +97,9 @@ fn main() -> ExitCode {
     // not being text.
     let mut raw = std::env::args_os().skip(1);
     if raw.next().is_some_and(|word| word == hosting::wrapped::WRAPS) {
+        if let Err(why) = launch::internal(hosting::wrapped::WRAPS) {
+            return usage(&why);
+        }
         let words: Vec<std::ffi::OsString> = raw.collect();
         return ExitCode::from(hosting::wrapped::wraps(&words).clamp(0, 255) as u8);
     }
@@ -190,6 +194,12 @@ async fn act(args: &Args) -> ExitCode {
         println!("{}", manual::overview());
         return ExitCode::SUCCESS;
     };
+    // What is done here with no daemon asked is in one list or the other there, whether an agent may run it or not.
+    if let Some(held) = manual::held::held(args)
+        && let Err(why) = launch::check(held, None).await
+    {
+        return usage(&why);
+    }
     match command {
         "serve" => return serve::serve(args).await,
         "up" => return serve::up(args).await,
@@ -230,7 +240,7 @@ async fn act(args: &Args) -> ExitCode {
         // The window, started on its own, and a release checked and put in place: done here, of no daemon.
         "desktop" if !args.has("help") => return ended(args, launched::desktop(args)),
         "install" if !args.has("help") => return ended(args, installed::install(args)),
-        // A command run and measured: it runs and exits as it would alone, whether a daemon answers or not.
+        // Measure checks the child argv itself before looking up repository metadata.
         "measure" if !args.has("help") => return measured::measure(args).await,
         "help" => {
             return match args.word(1) {

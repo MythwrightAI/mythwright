@@ -228,6 +228,19 @@ the test program in `crates/hosting/standin`.
   `path`), so cargo builds it for that suite's tests
   (`CARGO_BIN_EXE_<name>`). It uses the standard library only; nothing in
   `src/` starts it and nothing that packages or installs copies it.
+- One word it answers is the factory's own, by the factory's code: `wraps`,
+  with which a wall is made (`hosting::wall::opens`). A test that holds a real
+  wall asks its suite's `crate::system_walls()`, which says so, and never
+  `Walls::system()` by itself: nothing would make its walls, and it would be
+  passed over. The hosting suite's `threefold.rs` looks for that.
+- **Where walls are held, say so: `MW_WALLS_HELD=1`.** A test of a real wall
+  prints a line and passes where the system holds none, and nobody reads that.
+  With the variable set, a suite that asks for the system's walls fails there,
+  and says why (`crates/hosting/standin/walls.rs`). It asks for both kinds: a
+  program's, and the one the daemon's git writes behind.
+- A test that only reads what a wall would show has `Walls::Told` with a program
+  of its own, which is started with the plan (`Walls::behind`) and makes the
+  mark's folder as the holder does.
 - A blueprint starts it with `cmd:` and each word in single quotes
   (`standin::cmd` in the hosting suite), since Windows paths are full of
   backslashes. Where a shell starts it (`run:`, a health check's `cmd:`)

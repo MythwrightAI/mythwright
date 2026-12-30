@@ -192,6 +192,10 @@ back is a new wait.
 wait is kept across a restart. The rung's time that comes for a card that
 moved does nothing.
 
+Timers started by `std/chain` version 3 keep their deadlines across an
+upgrade. When one expires, `chain.visit` uses the event number in its key
+to find the card's move count at that point in its history.
+
 **An emptied `tells` stays empty.** The chain adds no rung of its own: a
 project that emptied `tells` and has no chain tells nobody, as it chose.
 

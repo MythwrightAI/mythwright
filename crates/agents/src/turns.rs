@@ -678,7 +678,6 @@ impl Agents {
             };
             let held = drawn.as_ref().map(|drawn| drawn.name.clone());
             let mut env = self.environment(&slot);
-            let home_of_its_own = self.home_for(&slot.name, turn.kept.as_deref());
             let handed = match drawn.as_ref().map(|drawn| self.hand(drawn, &slot, turn.kept.as_deref())) {
                 Some(Ok(handed)) => Some(Arc::new(handed)),
                 Some(Err(why)) => {
@@ -697,6 +696,15 @@ impl Agents {
                 &env,
                 (holds, turn.kept.as_deref(), &turn.hidden),
             );
+            let client = match self.turn_client(&slot, &workdir, &mut env, behind.as_mut()) {
+                Ok(client) => client,
+                Err(err) => {
+                    if let Some(drawn) = drawn {
+                        self.give_back(drawn).await;
+                    }
+                    return Err(format!("Could not prepare the agent command: {err}").into());
+                }
+            };
             let taken_up = outliving.as_ref().is_some_and(|kept| kept.taken_up);
             let _there = self.enters(&slot, turn.kept.as_deref(), &turn.id, behind.as_mut(), taken_up);
             let marked = self.mark_of(&slot, behind.as_mut(), taken_up);
@@ -718,17 +726,20 @@ impl Agents {
             // What it is and how it stands, as its standing instructions where its home has the file its program
             // reads them from.
             // Where it works as git has it, for one shown its repository: what it would otherwise ask git.
-            // Not where something leads git elsewhere: it is asked with no wall.
+            // Not where something leads git elsewhere, nor in a folder that is the agent's own, where it may have
+            // git led anywhere: it is asked with no wall.
             let may = behind.as_ref().map(|behind| (behind.git, behind.unheld.as_ref()));
             let head = match may {
-                Some((git, None)) if git != crate::repository::Git::Off => crate::told::head(&workdir).await,
+                Some((git, None)) if git != crate::repository::Git::Off && slot.project.is_some() => {
+                    crate::told::head(&workdir).await
+                }
                 _ => None,
             };
             let brief =
                 self.preamble(&slot, turn.cwd.as_deref(), may, head.as_ref(), &holds_keys, &docs).await;
             let instructions = behind.as_ref().and_then(|behind| behind.instructions.clone());
             let briefing = crate::told::Briefing {
-                home: &home_of_its_own,
+                kept: turn.kept.as_deref(),
                 named: self.extension(&slot.adapter).and_then(|package| package.wall.instructions.clone()),
                 at: instructions.as_deref(),
             };
@@ -787,7 +798,7 @@ impl Agents {
                 hosting: Some(self.inner.hosting.clone()),
                 behind,
                 permission_mode: slot.permission_mode.clone(),
-                cli: Some(self.client()),
+                cli: Some(client),
                 web: slot.web,
                 steps: slot.steps,
                 commands: slot.commands.clone(),
