@@ -22,7 +22,7 @@ use folders::folder;
 use gateway::Gateway;
 use hosting::Hosting;
 use journal::{Db, Journal, Logs};
-use kernel::Source;
+use kernel::{Error, Source};
 use runner::Engine;
 use serde_json::json;
 use served::listening::let_go_of;
@@ -112,9 +112,11 @@ impl Begun {
         }
         // Every external agent still connected is said away, once, before
         // anything else of the stop: what serving dropped as it stopped is
-        // written first, and a stream that ends after writes nothing.
+        // written first, and a stream that ends after writes nothing. Not
+        // for ever: a start may have failed for a journal that no longer
+        // answers, and its error is given all the same.
         if let Some(agents) = &self.agents {
-            agents.away_as_it_stops().await;
+            let _ = tokio::time::timeout(PUT_AWAY, agents.away_as_it_stops()).await;
         }
         phases.mark("agents said away");
         // What git is in the middle of is let come to its end first, and
@@ -171,18 +173,24 @@ impl Begun {
         left
     }
 
-    /// Puts away what a start that failed had begun, and gives the folder
-    /// back last: once this is over, nothing of the start works or holds a
-    /// file. What could not be put away is said beside the error the start
-    /// ends with, which stays the one its step gave.
-    pub async fn failed(mut self) {
+    /// Puts away what a start that failed for `why` had begun, gives the
+    /// folder back last, and gives the error the start ends with: `why`, as
+    /// its step gave it. Once this is over nothing of the start works or
+    /// holds a file, but a database that was not free in time: the folder
+    /// is given back all the same, so nobody who starts next waits for it,
+    /// and the error says so after what the step said.
+    pub async fn failed(mut self, mut why: Error) -> Error {
         let left = self.put_away(PUT_AWAY, |said| eprintln!("{said}"), &Phases::begin()).await;
-        for left in left {
-            eprintln!(
-                "warning: the start failed, and ended before a database it had opened was put away, which \
-                 the next start waits for: {left}"
+        if !left.is_empty() {
+            why.message = format!(
+                "{}\nThis start is over, and something it opened is still open: until that is closed, a \
+                 start on the same data may find its database locked. If that happens, start again a \
+                 little later. Still open: {}",
+                why.message,
+                left.join("; ")
             );
         }
+        why
     }
 
     /// Ends what is run, watched and linked, without recording anything.

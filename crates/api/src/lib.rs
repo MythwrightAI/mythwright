@@ -105,10 +105,10 @@ impl Node {
         // stack of whatever awaits it (a test's thread starting a factory again) took it past its stack as
         // more was taken up at a start (cards 859, and train 132).
         let started = Box::pin(Self::started(config, &mut begun)).await;
-        if started.is_err() {
-            Box::pin(begun.failed()).await;
+        match started {
+            Ok(node) => Ok(node),
+            Err(why) => Err(Box::pin(begun.failed(why)).await),
         }
-        started
     }
 
     /// What [`Node::start`] does, boxed there. Whatever a step here begins is handed to `begun` the moment it is

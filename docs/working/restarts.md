@@ -350,7 +350,9 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
 
 - A start that fails puts away what it began before it gives its error, the
   folder's lock last, and a new step of a start that begins something hands
-  it to the guard (`Begun`, `crates/api/src/begun.rs`) as it is begun.
+  it to the guard (`Begun`, `crates/api/src/begun.rs`) as it is begun. A
+  database still open after `PUT_AWAY` is named in that error: the folder is
+  given back all the same, so the next start does not wait for it.
 - A start never fails for one instance. One that cannot be begun (what it
   attaches cannot be brought up, its first run cannot be written) is settled
   as failed (`runner::unbegun`). Anything new in `Engine::resume` that can
