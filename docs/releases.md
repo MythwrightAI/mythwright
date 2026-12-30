@@ -181,14 +181,23 @@ next release's notes when that is made.
   file that a git filter of yours was to change and could not, such as one that
   takes secrets out. Git by itself goes on there and commits the file as it is. A
   filter that has long failed unnoticed stops a project's cards after the upgrade.
+  - **Cards that change such a file also stop in a project whose filter was never
+    set up on this device.** `filter=lfs` in `.gitattributes` with no Git LFS
+    installed is one. To go on as before, run
+    `git config filter.<name>.required false` in the project, as with
+    `filter.lfs.required`.
   - The card stays in Doing for you, and names the filter and the file. There are
-    two ways on. Mend the filter, or take it out of `.gitattributes`: the file is
-    then committed as it is.
+    three ways on. Mend the filter or set it up; or take it out of
+    `.gitattributes`; or say with the command above that it may fail. After either
+    of the last two the file is committed as it is.
   - A filter that your git settings give `required = false` goes on as before. One
     run as a `process` that only changes files as they are checked out needs that
     now.
-  - It holds for what the factory commits. An agent that uses git itself may still
-    take such a file in as it is.
+  - It holds for what an agent put forward or committed with its own git too. Where
+    a commit of the card's branch has such a file as it is, the card names that
+    commit. Write it again, or begin the branch anew: the factory rewrites none.
+  - An older commit of the branch is not looked at where the file was changed again
+    after it.
 - **Security.** An agent of a project you do not open is a name nobody has
   when you name it with `@` in a channel, on a page or on a card. Up to now the
   factory brought it into the channel, or said why it was not asked, and so

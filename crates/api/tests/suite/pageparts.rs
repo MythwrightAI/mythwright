@@ -13,6 +13,7 @@ use api::Node;
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
+use crate::hiddenrows::names_id;
 use crate::{PATIENCE, Rig, in_time, soon};
 
 /// What the keeper keeps of `project`'s parts: each part's key, the id of its row.
@@ -167,10 +168,10 @@ async fn a_projects_parts_are_rows_called_by_their_kinds_that_hold_no_name_and_a
         "read by its id"
     );
     let searched = rig.read("/api/search?q=Environments").await.to_string();
-    assert!(!searched.contains(&kept["environments"]), "searched for nowhere: {searched}");
+    assert!(!names_id(&searched, &kept["environments"]), "searched for nowhere: {searched}");
     let space = rig.read("/api/workspaces").await["usual"].as_str().unwrap().to_string();
     let graph = rig.read(&format!("/api/workspaces/{space}/graph")).await.to_string();
-    assert!(!graph.contains(board.as_str()), "drawn in no graph: {graph}");
+    assert!(!names_id(&graph, board), "drawn in no graph: {graph}");
     // Told by no history, once what made them is written in it: the first page's own line.
     rig.event("collection.history", |event| event.data["record"] == first.as_str()).await;
     let history = rig.read("/api/history").await.to_string();
@@ -339,7 +340,8 @@ async fn the_keeper_keeps_the_rows_with_the_parts_and_a_rows_number_is_never_giv
     let customers = kept["table:customers"].clone();
     table(&rig, "shop", "customers", ", reads: private:shop").await;
     settled(&rig, "shop", |kept| !kept.contains_key("table:customers")).await;
-    assert!(rig.read("/api/trash").await.to_string().find(&customers).is_none(), "never through the Trash");
+    let trash = rig.read("/api/trash").await.to_string();
+    assert!(!names_id(&trash, &customers), "never through the Trash: {trash}");
     table(&rig, "shop", "customers", "").await;
     let again = settled(&rig, "shop", |kept| kept.contains_key("table:customers")).await;
     assert_ne!(again["table:customers"], customers);

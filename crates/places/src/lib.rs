@@ -317,7 +317,7 @@ impl Place {
 
     /// The same for what is `asked`, kept out of the repositories inside
     /// where it joins two histories (`inside`), and told that every filter has
-    /// to do its work where it takes files in (`filtered`).
+    /// to do its work where it asks them on the way in (`filtered`).
     async fn git_for(
         &self,
         dir: &Path,
@@ -325,10 +325,12 @@ impl Place {
         asked: &[&str],
     ) -> Result<std::process::Command, ActionError> {
         let mut git = self.git_in(dir, address)?;
-        if git::joins(asked) {
-            self.kept_out(dir, &mut git, asked.contains(&"--ff-only")).await?;
+        // Moving a branch on (`--ff-only`) joins nothing.
+        let (joins, only_on) = (git::joins(asked), asked.contains(&"--ff-only"));
+        if joins {
+            self.kept_out(dir, &mut git, only_on).await?;
         }
-        if git::filtered::takes_in(asked) {
+        if git::filtered::takes_in(asked) || (joins && !only_on && self.joins_through_filters(dir).await?) {
             self.all_filtered(dir, &mut git).await?;
         }
         Ok(git)
@@ -482,7 +484,7 @@ impl Place {
         let (out, err) = (kept('o', &answered.stdout), kept('e', &answered.stderr));
         let said = Said { code: answered.status.code(), out, err };
         let said = if held { self.kept_within(&answered, said) } else { said };
-        Ok(if git::filtered::takes_in(asked) { filtered::with_what_to_do(said) } else { said })
+        Ok(filtered::with_what_to_do(said))
     }
 
     /// Where git keeps what it knows of the worktree at `place`, if git

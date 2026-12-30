@@ -58,7 +58,8 @@
 //!   Nothing else here may ask `add` or `commit` of a whole worktree.
 //!
 //! - A file that a filter of the person's was to change is not taken in as it
-//!   is where that failed: git is told to stop there ([`filtered`]).
+//!   is where that failed: git is told to stop there, and a card's work is
+//!   asked about where another git took it in ([`filtered`]).
 //!
 //! Git does not wait at a lock another git holds: it refuses at once. What
 //! that looks like in git's words, how long such a lock is waited for and
@@ -148,6 +149,9 @@ pub fn outside<'a>(asked: &[&'a str]) -> Vec<&'a str> {
 /// What the daemon asks of git that writes nothing in the repository. The
 /// rest is held to where it may write (`hosting::written`), so something new
 /// that is not said here is held too.
+///
+/// `hash-object` is not among them, though it is asked for a file's id alone:
+/// it runs the person's filter over the file, and that writes where it likes.
 const READS: &[&str] = &[
     "cat-file",
     "check-attr",
@@ -155,7 +159,6 @@ const READS: &[&str] = &[
     "config",
     "diff",
     "for-each-ref",
-    "hash-object",
     "log",
     "ls-files",
     "ls-remote",
@@ -180,7 +183,7 @@ fn word_on<'a, 'b>(mut asked: &'b [&'a str]) -> &'b [&'a str] {
 }
 
 /// Whether what is asked may write in the repository or its worktree. The
-/// daemon asks `config`, `remote` and `hash-object` only to read.
+/// daemon asks `config` and `remote` only to read.
 pub fn writes(asked: &[&str]) -> bool {
     match word_on(asked) {
         [] | ["worktree", "list", ..] => false,

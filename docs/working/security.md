@@ -1562,18 +1562,43 @@ session. So whoever could have a command run could be the owner.
       it is, and the next try commits it: git asks no filter of a file it takes
       for unchanged.
     - The step fails, and the card is left for a person and not given back to its
-      agent: one of the two ways on is to take the filter away. They are to mend
-      the filter, or to take it out of `.gitattributes`.
+      agent, since which way on it is to be is theirs to say. There are three:
+      mend the filter, take it out of `.gitattributes`, or set
+      `required = false`.
     - Where the settings say `required = false`, git goes on without the filter,
       and a wall's refusal is said in the step's log alone.
     - A filter with a `smudge` and no `clean` is left alone. One run as a
       `process` cannot be told from outside to work only on the way out, and
       stops too: such a one needs `required = false`.
-    - **What an agent's own git took in is a limit.** Its filter runs behind the
-      agent's wall, and that git goes on without it. The daemon's git then finds
-      the file unchanged, and commits it as it is.
-    - A filter that `.gitattributes` names and no setting has is none to git, and
-      the file is committed as it is.
+  - **What an agent's own git took in is asked about before a card is kept**
+    (`Place::all_went_through` in `places`, card 1964). That git runs behind the
+    agent's wall and may have gone on without the filter; the daemon's then finds
+    the file unchanged.
+    - Each file the card changed that names a filter is worked out again
+      (`git hash-object`), also where nothing is left to commit. Where the filter
+      fails there, the card stops with the three ways above.
+    - A filter that encrypts comes out different each time. So a file counts as
+      unfiltered only where it is what git makes of it with that filter off.
+    - One that is only put forward is put forward again through its filter, and
+      the card goes on.
+    - One that a commit of the branch has as it is stops the card with the file,
+      the filter and the commit. The factory rewrites no commit: a person writes
+      that one again, or begins the branch anew.
+    - The branch's last commit is asked about by itself for that. Git looks again
+      into a file written in the same moment as its index, and may by then have
+      put it forward filtered over the commit that has it as it is.
+    - **A filter that `.gitattributes` names and the settings do not have stops
+      the card too.** Git by itself takes such a name for none. A new project's
+      first commit and the application project are not asked about it.
+    - A merge or a rebase puts each side through its filters again only where
+      `merge.renormalize` is on. The filters are required of it there alone,
+      since a required filter also stops git where its `smudge` fails. A rebase is
+      then made beside the card's worktree, as git cannot take back one that
+      stops midway.
+    - **What is left:** an older commit of the branch that has the file as it was,
+      where the file was changed again later. Only what the branch comes to is
+      asked about. A file left out of the worktree (a sparse checkout) is not
+      asked about either.
   - A merge in a project that was cloned in part fetches what it lacks behind the
     wall. Where your ssh has to write in your home for that, it fails: fetch the
     project first, or clone it whole.

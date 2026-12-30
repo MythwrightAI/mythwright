@@ -1,8 +1,9 @@
 //! A filter of the person's that was to change a file of a card, and failed:
 //! the card's work is not kept with that file as it is, at the first try or a
-//! later one, and what is said names both and the two ways on. With git behind
+//! later one, and what is said names both and the three ways on. With git behind
 //! a wall of its own, and with the look alone. The filters here are the tests'
-//! own, set in the tests' own repositories.
+//! own, set in the tests' own repositories. What another git took in is
+//! `wentthrough`'s.
 
 use std::path::{Path, PathBuf};
 
@@ -15,40 +16,46 @@ use crate::linked::tried;
 use crate::through::ways_to_hold;
 
 /// What takes a secret out of a file, as a person would have it.
-const TAKES_OUT: &str = "sed s/hunter2/gone/";
+pub(crate) const TAKES_OUT: &str = "sed s/hunter2/gone/";
 
 /// Fails, having read all it was handed, and says nothing.
-const FAILS: &str = "cat > /dev/null; exit 1";
+pub(crate) const FAILS: &str = "cat > /dev/null; exit 1";
 
 /// What the worker of these cards is kept by: as the fleet asks for it, which
 /// goes back to the agent with whatever is answered as `unkept`.
-fn keep() -> Value {
+pub(crate) fn keep() -> Value {
     json!({ "item": "shop-1", "dir": ".lanes/shop-1", "by": "worker", "unkept_ok": true })
 }
 
 /// A card at work in a shop with the filter `name`, which is for every `.env`.
-async fn begun(rig: &Rig, name: &str) -> (PathBuf, PathBuf) {
+pub(crate) async fn begun(rig: &Rig, name: &str) -> (PathBuf, PathBuf) {
     let dir = shop(rig).await;
     commit(&dir, ".gitattributes", &format!("*.env filter={name}\n"), "What is filtered");
     let (at, _) = worked(rig, &dir, "shop-1").await;
     (dir, at)
 }
 
-fn set(dir: &Path, name: &str, what: &str, value: &str) {
+pub(crate) fn set(dir: &Path, name: &str, what: &str, value: &str) {
     git(dir, &["config", &format!("filter.{name}.{what}"), value]);
 }
 
 /// The work at `at` is not kept, however often that is asked, and nothing of
 /// it is put forward: why, as the last try said it.
-async fn stopped(rig: &Rig, at: &Path, file: &str, filter: &str) -> String {
+pub(crate) async fn stopped(rig: &Rig, at: &Path, file: &str, filter: &str) -> String {
     let (tip, forward) = (git(at, &["rev-parse", "HEAD"]), git(at, &["ls-files", "--stage"]));
     let mut last = String::new();
     for nth in ["first", "second", "third"] {
         let step = tried(rig, "place.keep", keep(), async |_| {}).await;
         // An error, and not `unkept`: that is given to the agent again to put right.
         last = step.error.unwrap_or_else(|| panic!("the {nth} try: {}", step.output));
-        let ways = ["Nothing was committed", "Mend the filter", "take it out of `.gitattributes`"];
-        let named = [format!("`{file}`"), format!("`{filter}`")];
+        let ways = [
+            "Nothing was committed",
+            "There are three ways on",
+            "Mend the filter",
+            "take it out of `.gitattributes`",
+            "`git config filter.",
+        ];
+        let named = [format!("`{file}`"), format!("`{filter}`"), format!("filter.{filter}.required false`")];
         assert!(
             ways.iter().all(|way| last.contains(way)) && named.iter().all(|name| last.contains(name)),
             "{last}"
@@ -59,7 +66,7 @@ async fn stopped(rig: &Rig, at: &Path, file: &str, filter: &str) -> String {
     last
 }
 
-async fn kept(rig: &Rig) {
+pub(crate) async fn kept(rig: &Rig) {
     let step = tried(rig, "place.keep", keep(), async |_| {}).await;
     let output = json!(step.output);
     assert_eq!((step.error, &output["committed"], &output["unkept"]), (None, &json!(true), &json!("")));
@@ -169,14 +176,14 @@ async fn one_that_goes_on_as_a_process_stops_it_too_whether_it_says_that_it_fail
 }
 
 #[tokio::test]
-async fn one_that_changes_only_what_goes_out_and_a_project_with_none_go_as_before() {
+async fn one_that_changes_only_what_goes_out_goes_as_before() {
     for walls in ways_to_hold() {
         let rig = Rig::holding(walls).await;
         let (dir, at) = begun(&rig, "secrets").await;
-        // The line names a filter nobody set, then one that is for the way out alone.
-        for (nth, smudges) in [false, true].into_iter().enumerate() {
-            if smudges {
-                set(&dir, "secrets", "smudge", "cat");
+        set(&dir, "secrets", "smudge", "cat");
+        // Nothing is set for the way in, and then nothing in so many words.
+        for (nth, said) in [false, true].into_iter().enumerate() {
+            if said {
                 set(&dir, "secrets", "clean", "");
             }
             std::fs::write(at.join("one.env"), format!("as it is {nth}\n")).unwrap();
