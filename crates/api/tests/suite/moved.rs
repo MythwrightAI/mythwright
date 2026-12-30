@@ -164,6 +164,7 @@ async fn a_project_from_before_is_moved_to_a_journal_of_its_own_and_goes_on_from
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.stop().await;
     from_before(&data);
+    let begun = rig.mark();
     rig.start().await;
     // Something of the project from before, alive and at rest, which
     // has heard one thing; a project added by this program beside it;
@@ -180,6 +181,8 @@ async fn a_project_from_before_is_moved_to_a_journal_of_its_own_and_goes_on_from
     // It is asked of a factory that is stopped, and of no other.
     let running = api::moved::look(&data, None).expect_err("a factory that is running");
     assert!(running.message.contains("is running"), "{}", running.message);
+    // What the start began for the project's conductor is over too: a project is moved only at rest.
+    settled(&rig, "shop", begun, true).await;
     rig.stop().await;
     // What looks after it and what was decided of it are on its row, and go with it.
     let looked_after = |file: &Path| {
