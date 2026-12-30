@@ -46,8 +46,11 @@ next release's notes when that is made.
     `apiKeyHelper`. `mw agent try <name>` names the keys that stay behind.
   - **An agent may no longer start if you sign in by `apiKeyHelper`.** It has to
     be the whole path of one script that the agent may read and not change. Its
-    turn says what to do: list the script with `--reads`, or give the agent a key
-    the factory holds (`mw help signin`).
+    turn says what to do: list the script with `--reads`, or give the agent a
+    sign-in the factory holds (`mw help signin`).
+  - **Nor where an agent may write those settings**: they are a link into a folder
+    under its `--changes`, say, or in one that another agent may change. Keep the
+    file where no agent may change anything ([extensions.md](extensions.md), `held`).
   - A turn that is handed a key out of your settings does not outlive the daemon
     (`mw help outlives`).
   - `mw` writes a file for such an agent (`--out`, `--to`) only in the folder it
@@ -58,7 +61,8 @@ next release's notes when that is made.
   - **What stays open.** A command you name for an agent that runs what it wrote,
     such as `cargo test`, can do whatever the wall allows. An agent with no wall
     can write your own settings. So can one that may change the folder they are
-    in, where the file is not there yet: make it first.
+    in, where the file is not there yet, and it is then handed what it wrote:
+    make the file first.
 
 - **Security.** A live page, a project's site and the code of a project's
   document are handed only to those who open the project. Anybody else, an

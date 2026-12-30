@@ -655,6 +655,10 @@ A fleet already under one environment cannot name another.
     as the daemon opens.
   - A command among the keys is held by `Shown::hold_as_it_is`. The agent is not
     started where it could put another in its place.
+  - Nor is it started where the settings are come to in a place that an agent
+    writes in (`written_by_agents`): an agent's folder, a project, a folder some
+    slot has under `changes`. In its own `changes` the file itself, at its name in
+    the home, is let through: the wall holds that one.
   - The project's guides are read by the daemon, which has no wall
     (`guides.rs`): each from the top of the place, held open, by no link.
   - What stands in its home at the names its program would read is the person's,

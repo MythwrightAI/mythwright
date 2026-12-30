@@ -680,7 +680,7 @@ impl Agents {
             let whose = (drawn.is_some(), model.is_some());
             let goes = match taken_up {
                 true => Ok(crate::goesby::GoesBy::default()),
-                false => self.goes_by(&slot, &workdir, whose, behind.as_mut(), &turn.id),
+                false => self.goes_by(&slot, &workdir, whose, behind.as_mut(), &turn.id).await,
             };
             let mut goes = match goes {
                 Ok(goes) => goes,

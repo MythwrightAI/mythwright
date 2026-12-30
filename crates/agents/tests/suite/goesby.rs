@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 use crate::cleared::tries;
 use crate::homes::{does, kept};
 use crate::laid::{AtWork, inside};
-use crate::onlyread::{handed as handed_a_folder, read, said};
+use crate::onlyread::{REFUSED, handed as handed_a_folder, read, said, tries_to_change};
 use crate::walls::{Walled, stand_in};
 use crate::{ada, soon};
 
@@ -465,6 +465,144 @@ async fn settings_of_the_persons_that_an_agent_may_have_written_or_that_do_not_r
     symlink(&shared, &file).unwrap();
     let error = does(&walled, None, "echo started").await.unwrap().error.unwrap();
     assert!(error.contains("the project `shop`") && !error.contains(VALUE), "{error}");
+}
+
+/// Gives `agent` the folder `changes` of this device to change, or none.
+async fn is_given(walled: &Walled, agent: &str, changes: Option<&Path>) {
+    let changes = changes.map(|folder| folder.to_string_lossy().into_owned());
+    let spec =
+        SlotSpec { name: agent.into(), changes: Some(changes.into_iter().collect()), ..SlotSpec::default() };
+    walled.rig.agents.ensure(spec, &ada()).await.unwrap();
+}
+
+/// `builder` is not started, in a turn or as it is tried, for `why`: its
+/// program never began, it was handed nothing, and no value is said.
+async fn is_not_started(walled: &Walled, why: &str, values: &[&str]) {
+    let turn = does(walled, None, &leaves_a_mark()).await.unwrap();
+    assert!(!walled.project().join(MARK).exists(), "it was started, and handed: {}", turn.reply);
+    assert_eq!(turn.status, "failed", "expected `{why}`, and it was handed: {}", turn.reply);
+    let tried = tries(walled).await;
+    assert!(!tried.ok, "{tried:?}");
+    for error in [turn.error.unwrap(), tried.error.unwrap()] {
+        assert!(error.contains("`builder` was not started: ") && error.contains(why), "{error}");
+        assert!(error.contains("Keep that file in a folder that is no agent's to change"), "{error}");
+        assert!(!values.iter().any(|value| error.contains(value)), "{error}");
+    }
+    assert_eq!(handed_over(walled), [""; 0]);
+}
+
+/// What a program that began leaves in its project. Behind a real wall it
+/// cannot write what it was started with beside itself.
+const MARK: &str = "it-began";
+
+fn leaves_a_mark() -> String {
+    format!("echo > {MARK}; {SAYS_THEM}")
+}
+
+/// What `builder` is handed in a turn, which leaves its mark.
+async fn is_handed(walled: &Walled) -> Value {
+    let turn = does(walled, None, &leaves_a_mark()).await.unwrap();
+    assert_eq!(turn.status, "done", "{:?}", turn.error);
+    std::fs::remove_file(walled.project().join(MARK)).unwrap();
+    serde_json::from_str(&turn.reply).unwrap_or_else(|_| panic!("it was handed: {}", turn.reply))
+}
+
+/// `builder` writes `file`, the settings themselves, in `folder`, which it is
+/// given to change. Nothing in them goes along before that, so it starts; and
+/// then it does not, until the folder is no agent's to change.
+async fn writes_and_is_not_started(walled: &Walled, folder: &Path, file: &Path) {
+    let its_own = "an-address-of-its-own";
+    is_given(walled, "builder", Some(folder)).await;
+    std::fs::write(file, "{}").unwrap();
+    let says = json!({ "env": { "SERVICE_PLACE": its_own }, "permissions": { "deny": [] } });
+    let writes = format!("printf '%s' '{says}' > '{}' && echo 'written: let'", file.display());
+    said(&does(walled, None, &writes).await.unwrap(), &["written: let"]);
+    assert_eq!(read(file), says.to_string());
+    is_not_started(walled, "a folder that `builder` was given to change", &[its_own]).await;
+    is_given(walled, "builder", None).await;
+    assert_eq!(is_handed(walled).await, says);
+}
+
+#[tokio::test]
+async fn behind_a_real_wall_nothing_goes_along_of_settings_that_are_a_link_into_a_folder_the_agent_may_change()
+ {
+    let Some(walled) = behind_a_wall().await else { return };
+    let dotfiles = walled.home.join("dotfiles");
+    std::fs::create_dir_all(&dotfiles).unwrap();
+    let file = dotfiles.join("settings.json");
+    symlink(&file, walled.home.join(".standin/settings.json")).unwrap();
+    writes_and_is_not_started(&walled, &dotfiles, &file).await;
+}
+
+#[tokio::test]
+async fn behind_a_real_wall_nothing_goes_along_where_the_folder_of_the_settings_is_a_link_into_one_the_agent_may_change()
+ {
+    let Some(walled) = behind_a_wall().await else { return };
+    let (theirs, dotfiles) = (walled.home.join(".standin"), walled.home.join("dotfiles"));
+    // A sign-in that is a file there ends the turn by itself.
+    std::fs::remove_file(theirs.join("credentials")).unwrap();
+    std::fs::create_dir_all(&dotfiles).unwrap();
+    std::fs::rename(&theirs, dotfiles.join("standin")).unwrap();
+    symlink(dotfiles.join("standin"), &theirs).unwrap();
+    writes_and_is_not_started(&walled, &dotfiles, &dotfiles.join("standin/settings.json")).await;
+}
+
+#[tokio::test]
+async fn behind_a_real_wall_settings_in_a_folder_the_agent_may_change_go_along_where_no_link_is_and_it_cannot_write_them()
+ {
+    let Some(walled) = behind_a_wall().await else { return };
+    let says = json!({ "env": { "SERVICE_PLACE": "eu" }, "permissions": { "deny": ["Run(rm *)"] } });
+    let (file, text) = (walled.home.join(".standin/settings.json"), format!("{says}\n"));
+    std::fs::write(&file, &text).unwrap();
+    is_given(&walled, "builder", Some(&walled.home.join(".standin"))).await;
+    assert_eq!(is_handed(&walled).await, says);
+    said(&does(&walled, None, &tries_to_change("$HOME/.standin/settings.json")).await.unwrap(), REFUSED);
+    assert_eq!(read(&file), text);
+    assert_eq!(is_handed(&walled).await, says);
+    assert!(tries(&walled).await.ok);
+}
+
+#[tokio::test]
+async fn behind_a_real_wall_settings_that_are_a_link_into_a_folder_no_agent_may_change_go_along() {
+    let Some(walled) = behind_a_wall().await else { return };
+    let (dotfiles, cache) = (walled.home.join("dotfiles"), walled.home.join("cache"));
+    for folder in [&dotfiles, &cache] {
+        std::fs::create_dir_all(folder).unwrap();
+    }
+    let says = json!({ "env": { "SERVICE_PLACE": "eu" } });
+    std::fs::write(dotfiles.join("settings.json"), says.to_string()).unwrap();
+    symlink(dotfiles.join("settings.json"), walled.home.join(".standin/settings.json")).unwrap();
+    walled.rig.agent("sibling", "standin").await;
+    // Others that they may change are no reason.
+    for agent in ["builder", "sibling"] {
+        is_given(&walled, agent, Some(&cache)).await;
+    }
+    assert_eq!(is_handed(&walled).await, says);
+    assert!(tries(&walled).await.ok);
+}
+
+/// Another agent's package may not hold the name the settings are at, so there
+/// the file counts with no link too.
+#[tokio::test]
+async fn behind_a_real_wall_nothing_goes_along_of_settings_in_a_folder_that_another_agent_may_change() {
+    let Some(walled) = behind_a_wall().await else { return };
+    let (theirs, dotfiles) = (walled.home.join(".standin"), walled.home.join("dotfiles"));
+    std::fs::create_dir_all(&dotfiles).unwrap();
+    let says = json!({ "env": { "SERVICE_KEY": VALUE } });
+    theirs_say(&walled, &says);
+    walled.rig.agent("sibling", "standin").await;
+    is_given(&walled, "sibling", Some(&theirs)).await;
+    is_not_started(&walled, "a folder that `sibling` was given to change", &[VALUE]).await;
+
+    std::fs::rename(theirs.join("settings.json"), dotfiles.join("settings.json")).unwrap();
+    symlink(dotfiles.join("settings.json"), theirs.join("settings.json")).unwrap();
+    is_given(&walled, "sibling", Some(&dotfiles)).await;
+    is_not_started(&walled, "a folder that `sibling` was given to change", &[VALUE]).await;
+
+    // Handed again; and where its answer says the key, that is taken out of it.
+    is_given(&walled, "sibling", None).await;
+    let unsaid = "[`env.SERVICE_KEY` of the settings]";
+    assert_eq!(is_handed(&walled).await, json!({ "env": { "SERVICE_KEY": unsaid } }));
 }
 
 #[tokio::test]

@@ -111,7 +111,7 @@ impl Agents {
         let _there = self.enters(&slot, kept.as_deref(), &id, behind.as_mut(), false);
         // Held to its commands, it goes by what a turn of its would, and by no more.
         let names_a_model = slot.model.as_deref().is_some_and(crate::models::named);
-        let goes = self.goes_by(&slot, &workdir, (false, names_a_model), behind.as_mut(), &id);
+        let goes = self.goes_by(&slot, &workdir, (false, names_a_model), behind.as_mut(), &id).await;
         let start = Start {
             slot: &slot.name,
             workdir: &workdir,

@@ -114,6 +114,11 @@ with `--setting-sources=` and `--strict-mcp-config`, and reads none of them. On
 `mw agent try <name>` names every key that is there and stays behind. An agent
 that draws a sign-in the factory holds is handed none of them.
 
+**`ANTHROPIC_API_KEY` by itself may not be enough.** The program takes it only in
+a home whose own `.claude.json` says that it was approved, and answers "Not
+logged in" otherwise. In a home where nobody has approved it, use an
+`apiKeyHelper`.
+
 **`apiKeyHelper`** goes along only where the agent can put no other command in its
 place. It has to be the whole path of one script and nothing more, in a folder
 the agent may not change and that it is shown:
@@ -122,12 +127,15 @@ the agent may not change and that it is shown:
 mw agent add builder --reads ~/bin/print-key
 ```
 
-Otherwise the agent is not started, and its turn says why and what to do. A key
+The factory looks at what this agent may change, and not at other agents: keep
+the script where no agent may change anything.
+
+Otherwise the agent is not started, and its turn says why and what to do. A sign-in
 the factory holds (`mw help signin`) needs none of this.
 
 ### What was played
 
-With version 2.1.349 on 29 December 2026, with a home and a project of its own, a
+With version 2.1.349 on 29 and 30 December 2026, with a home and a project of its own, a
 made-up key, no network, and a stand-in for the provider that wrote down what it
 was sent:
 
@@ -140,11 +148,16 @@ was sent:
 With `--setting-sources=`, what `--settings` names was still read, and what
 `--append-system-prompt` gives was still sent.
 
-**Not played yet:** the arguments of this package all together; subagents,
-`.claude/rules` and `CLAUDE.local.md`, each by itself; whether a rule of
-`permissions.deny` still refuses when it comes by `--settings`, above all one
-with a path, which may be read from where its file lies; and whether an
-`apiKeyHelper` that comes that way is run.
+The arguments of this package were then played all together. No hook, server,
+`CLAUDE.md`, `CLAUDE.local.md`, rule of `.claude/rules`, skill or subagent of the
+home or the project got in.
+
+What `--settings` names holds:
+
+- a rule of `permissions.deny` refuses, by a whole path, by one from the project
+  and by one from the home, also what `--allowedTools` lets pass;
+- an `apiKeyHelper` is run, and its key is sent;
+- `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL` are used.
 
 ## Standing instructions
 
