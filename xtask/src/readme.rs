@@ -127,6 +127,10 @@ window does not start, it is one package:
 
 The daemon and the command need nothing beyond the system's C library.
 
+A fleet needs `git` to work cards. An agent's program is started behind a
+wall, which the system's bubblewrap holds (`/usr/bin/bwrap`): until that is
+installed, an agent that is to have a wall is not started, and says so.
+
 ## In the desktop's menu
 
 ```sh
@@ -138,7 +142,14 @@ Both are files under `~/.local/share` (`$XDG_DATA_HOME`). An entry names
 the program by where it is, so run it again after moving the folder.
 "#
     } else {
-        "## What it needs\n\nThe daemon and the command need nothing beyond the system's C library.\n"
+        r#"## What it needs
+
+The daemon and the command need nothing beyond the system's C library.
+
+A fleet needs `git` to work cards. An agent's program is started behind a
+wall, which the system's bubblewrap holds (`/usr/bin/bwrap`): until that is
+installed, an agent that is to have a wall is not started, and says so.
+"#
     };
     let out_of_the_menu = if *window {
         "./menu.sh remove                              # the menu entry, if you added one\n"

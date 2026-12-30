@@ -429,6 +429,12 @@ fn a_package_as_the_release_workflow_makes_it_passes_for_a_release_and_speaks_of
         linux.contains("The daemon and the command need nothing beyond the system's C library."),
         "{linux}"
     );
+    // And what a fleet and an agent behind a wall need beside it, with a window in the folder and with none.
+    for page in [linux, package::readme(&about(System::Linux))] {
+        for needed in ["A fleet needs `git`", "`/usr/bin/bwrap`"] {
+            assert!(page.contains(needed), "`{needed}` in\n{page}");
+        }
+    }
     let windows = package::readme(&released(System::Windows));
     assert!(windows.contains(".\\sm.exe status\n") && windows.contains("VCRUNTIME140.dll"), "{windows}");
 }
