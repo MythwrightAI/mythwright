@@ -4,7 +4,8 @@
 //! here when what it works out is worth asking of it directly: `changes`
 //! is given commits and histories a test would otherwise have to make with
 //! git, one for each thing it wanted to say; `package` is asked what a
-//! package is called and holds on systems this one is not; `menu` what
+//! package is called and holds on systems this one is not, and `readme`
+//! what the page in it says; `menu` what
 //! puts the product in a desktop's menu; `sha256` and `zip` are the sum
 //! beside a package and the one file of a package for Windows, each held
 //! to what its format's own notes say; `tools` what each program the
@@ -61,6 +62,7 @@ pub mod played;
 pub mod prose;
 pub mod rate;
 pub mod reached;
+pub mod readme;
 pub mod searched;
 pub mod sent;
 pub mod sha256;

@@ -423,6 +423,7 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
         built_on: &built_on,
         elsewhere,
         window,
+        client: dist.is_some(),
         nightly: nightly.is_some(),
         address: "http://127.0.0.1:7700",
     };
