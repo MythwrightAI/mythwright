@@ -41,6 +41,7 @@ mod help_storage;
 mod help_table;
 mod help_templates;
 mod help_trash;
+mod help_wall;
 mod help_who;
 mod lined;
 

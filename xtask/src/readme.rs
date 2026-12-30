@@ -128,7 +128,8 @@ running when the window is closed. Or without the window, in a terminal:
         "In a terminal, in this folder:\n".to_string()
     };
     let needs = if *window {
-        r#"## What the window needs
+        format!(
+            r#"## What the window needs
 
 The system's own web view, WebKitGTK 4.1. Most desktops have it; where the
 window does not start, it is one package:
@@ -144,6 +145,8 @@ The daemon and the command need nothing beyond the system's C library.
 A fleet needs `git` to work cards. An agent's program is started behind a
 wall, which the system's bubblewrap holds (`/usr/bin/bwrap`): until that is
 installed, an agent that is to have a wall is not started, and says so.
+Where it is installed and the system will not let it, `./{cli} help wall`
+has the step.
 
 ## In the desktop's menu
 
@@ -155,15 +158,20 @@ installed, an agent that is to have a wall is not started, and says so.
 Both are files under `~/.local/share` (`$XDG_DATA_HOME`). An entry names
 the program by where it is, so run it again after moving the folder.
 "#
+        )
     } else {
-        r#"## What it needs
+        format!(
+            r#"## What it needs
 
 The daemon and the command need nothing beyond the system's C library.
 
 A fleet needs `git` to work cards. An agent's program is started behind a
 wall, which the system's bubblewrap holds (`/usr/bin/bwrap`): until that is
 installed, an agent that is to have a wall is not started, and says so.
+Where it is installed and the system will not let it, `./{cli} help wall`
+has the step.
 "#
+        )
     };
     let out_of_the_menu = if *window {
         "./menu.sh remove                              # the menu entry, if you added one\n"

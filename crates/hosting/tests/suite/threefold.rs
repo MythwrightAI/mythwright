@@ -716,12 +716,12 @@ fn a_system_that_cannot_hold_this_wall_is_told_which_step_is_missing_and_nothing
         assert_eq!(walls.held(&shown).unwrap_err(), why);
         why
     };
+    let help = format!("`{} help wall`", brand::CLI);
     let none = refuses(
         "none",
         "echo 'bwrap: setting up uid map: Permission denied' >&2; exit 1",
-        &["the system would not let it", "setting up uid map: Permission denied"],
+        &["the system would not let it", "setting up uid map: Permission denied", &help],
     );
-    let help = format!("`{} help wall`", brand::CLI);
     let old = "case \" $* \" in *--version*) echo 'bubblewrap 0.4.0'; exit 0 ;; *bind-fd*) echo 'bwrap: Unknown \
                option --bind-fd' >&2; exit 1 ;; esac";
     let old = refuses("old", old, &["is too old", "bubblewrap 0.4.0", "update it", &help]);

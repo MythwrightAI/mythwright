@@ -37,6 +37,67 @@ cd mythwright-*-linux-x86_64
 browser with `./mw open`, or in its window with `./mythwright`, which
 needs WebKitGTK 4.1 from the system.
 
+## The wall, on Linux
+
+An agent's program works behind a wall, which the system's own bubblewrap
+holds (`/usr/bin/bwrap`, its package `bubblewrap`). `mw status` says whether
+walls are held here, and what is missing where they are not. `mw help wall`
+says all of this too.
+
+**Which bubblewrap.** Have the newest your system offers, with its security
+updates. `bwrap --version` says which is there.
+
+- CVE-2026-87766 lets a link lead bubblewrap out to the device while it
+  makes a wall, and version 0.12.0 mends that.
+- A distribution may mend an older number, so a low number alone is no
+  proof of the fault.
+- Where your system has no mended one yet, the three walls that hold a
+  program, one inside another, are what holds. They were played on 0.11.1,
+  which has the fault, with programs that put such links in the way as others
+  started: in 5,000 starts of each kind no file of the person's was emptied,
+  made or shown.
+
+**Where the system will not let it.** `mw status` then says that
+`/usr/bin/bwrap` is here and the system would not let it. Ubuntu 24.04 is so
+as it is installed, and the reason given is `setting up uid map: Permission
+denied`.
+
+That system lets a program make a namespace of its own only where an
+AppArmor profile allows it, and has none for `bwrap`. This writes one and
+loads it, as root:
+
+```sh
+sudo tee /etc/apparmor.d/bwrap > /dev/null <<'END'
+abi <abi/4.0>,
+include <tunables/global>
+profile bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+}
+END
+sudo apparmor_parser -r /etc/apparmor.d/bwrap
+```
+
+Then start the factory again (`mw down`, then `mw up`): it looks once, as it
+starts. `mw status` then says that walls are held here.
+
+**Know what it gives away before you do it.** Ubuntu's restriction is there
+to protect the system's kernel. With this profile any program on the machine
+may get such a namespace through `bwrap`, as on Ubuntu 22.04.
+
+That is yours to choose: the factory never does this step, and never asks
+for root. Switching the restriction off for the whole machine gives away
+more, and is not needed.
+
+**Where Ubuntu's own profile for `bwrap` is loaded,** `mw status` says that
+the system lets `bwrap` hold one wall and no wall within a wall. That profile
+allows one, and a program here is held by three. Unload it and keep it from
+being loaded again, then write and load the one above in its place:
+
+```sh
+sudo ln -sf /etc/apparmor.d/bwrap-userns-restrict /etc/apparmor.d/disable/
+sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict
+```
+
 ## Windows
 
 Download `mythwright-<version>-windows-x86_64.zip`, about 215 MB, in a
@@ -117,7 +178,7 @@ On any system (only Linux has been run), you need:
   wall an agent's program works behind (`mw help wall`): one that knows
   `--bind-fd` (0.10.0, or an older one with your system's security updates),
   on a system that allows a wall within a wall. `mw status` says which is
-  missing.
+  missing, and [The wall, on Linux](#the-wall-on-linux) what to do.
 - For a client, the client's repository beside this one
   (`../mythwright-client`), with Node and `npm ci` done there once, and
   what its README asks beside it. Without it, `mw` does everything and
