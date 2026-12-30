@@ -58,7 +58,8 @@ async fn attached(rig: &Rig, token: &str, path: &str, name: &str) -> String {
 /// An id like `id` that nobody has.
 fn nobodys(id: &str) -> String {
     let (kept, last) = id.split_at(id.len() - 1);
-    format!("{kept}{}", if last == "9" { "8" } else { "9" }) + "7"
+    // Longer than any a test comes to: one that makes a hundred pages has a 97th.
+    format!("{kept}{}", if last == "9" { "8" } else { "9" }) + "70707"
 }
 
 /// Grace is answered the same of `hidden` as of an id nobody has, at each path `at` makes of one.
