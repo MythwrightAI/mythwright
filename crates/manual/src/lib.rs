@@ -47,6 +47,7 @@ mod lined;
 pub mod args;
 pub mod commands;
 pub mod guides;
+pub mod held;
 pub mod offered;
 pub mod pages;
 pub mod printed;

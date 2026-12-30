@@ -194,17 +194,10 @@ async fn act(args: &Args) -> ExitCode {
         println!("{}", manual::overview());
         return ExitCode::SUCCESS;
     };
-    let starts = match command {
-        // Neither has a help of its own: with `--help` they start as without it.
-        "serve" | "up" => true,
-        // Any other prints its help and ends.
-        _ if args.has("help") => false,
-        "desktop" | "install" => true,
-        "open" => !args.has("link"),
-        "resource" | "resources" => args.has("open"),
-        _ => false,
-    };
-    if starts && let Err(why) = launch::check(command, None).await {
+    // What is done here with no daemon asked is in one list or the other there, whether an agent may run it or not.
+    if let Some(held) = manual::held::held(args)
+        && let Err(why) = launch::check(held, None).await
+    {
         return usage(&why);
     }
     match command {

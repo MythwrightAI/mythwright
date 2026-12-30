@@ -92,14 +92,21 @@ impl Agents {
         let dir = self.inner.config.home.join(".turns").join(&slot.name).join(BIN);
         fs::create_dir_all(&dir)?;
         let source = self.inner.config.program.as_ref().unwrap_or(&client);
+        // Each is said by where it is: that is where a wall shows it, and a link on the way to it is not there.
+        let whole = |path: &Path| kernel::whole::whole(path).unwrap_or_else(|_| path.to_path_buf());
         let origin = Origin {
             url: self.api_url().into(),
-            token,
+            // By its own name in its folder, as the wall shows it: the file may be in one the agent changes.
+            token: token
+                .parent()
+                .zip(token.file_name())
+                .map(|(at, name)| whole(at).join(name))
+                .unwrap_or(token),
             slot: slot.name.clone(),
             mode: slot.permission_mode.clone(),
             commands: slot.commands.clone(),
-            program: source.clone(),
-            work: kernel::whole::whole(workdir).unwrap_or_else(|_| workdir.to_path_buf()),
+            program: whole(source),
+            work: whole(workdir),
         };
         let file = dir.join("origin");
         fs::write(dir.join("next"), serde_json::to_vec(&origin)?)?;

@@ -258,9 +258,10 @@ impl Shown {
         }
     }
 
-    /// Show a required file read-only at a fixed path inside the wall.
+    /// Show a required file read-only at a fixed path inside the wall. It is
+    /// kept by where it is, as the rest is: what lays it follows no link.
     pub fn read_at(&mut self, from: &Path, at: &Path) {
-        self.required.push((from.into(), at.into()));
+        self.required.push((real(from), at.into()));
     }
 
     /// Where a folder that may be changed holds the file at `from`, which a

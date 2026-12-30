@@ -14,8 +14,13 @@ next release's notes when that is made.
 
 **Agents and what they may run.**
 
-- An agent runs through `mw measure` only what its slot names. In 0.5.3
-  putting `mw measure` in front of a command let it run anything.
+- Through `mw measure`, an agent on `edit` runs only the commands its slot
+  names, and one on `read` runs none. An agent on `full` runs anything, as
+  before, and an agent program with a sandbox of its own keeps its own
+  rules. In 0.5.3 putting `mw measure` in front of a command let an agent
+  run anything. The commands of `mw` that start a server or write files
+  here without asking the factory (`mw site`, `mw store`, `mw docs` and
+  the like) now take `full` too.
 - An agent that may change a folder which holds the factory's own data is
   no longer started, and its turn fails naming that folder. After the
   upgrade, take the folder out of what the agent may change, or name a

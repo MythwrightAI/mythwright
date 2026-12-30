@@ -144,12 +144,173 @@ fn package(daemon: &crate::daemon::Daemon, words: &[String], held: bool) -> Stri
     folder.to_str().unwrap().to_string()
 }
 
+/// Has `tester`, an agent held to its slot's commands and set up as `says`, asked something its program answers with
+/// `words`.
+#[cfg(unix)]
+async fn begun(daemon: &crate::daemon::Daemon, words: &[&str], says: &[&str]) {
+    let words: Vec<String> = words.iter().map(|word| word.to_string()).collect();
+    daemon.run(&["package", "add", &package(daemon, &words, true)]).await.ok();
+    daemon.run(&["channel", "create", "checks"]).await.ok();
+    let add = ["agent", "add", "tester", "--adapter", "holder", "--model", "basic", "--channel", "checks"];
+    daemon.run(&[&add[..], says].concat()).await.ok();
+    daemon.run(&["post", "checks", "@tester check"]).await.ok();
+}
+
+/// The one turn `tester` was asked for, once it has ended.
+#[cfg(unix)]
+async fn answered(daemon: &crate::daemon::Daemon) -> serde_json::Value {
+    crate::soon("tester to answer", async {
+        loop {
+            let said = daemon.run(&["agent", "turns", "tester", "--json"]).await.ok();
+            let turns: serde_json::Value = serde_json::from_str(&said).unwrap();
+            if matches!(turns["turns"][0]["status"].as_str(), Some("done" | "failed")) {
+                return turns["turns"][0].clone();
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+}
+
+/// `/home` may be a link, or the folder the factory keeps its data in: a wall shows a thing where it is, and what holds
+/// an agent and the credential it is asked about with are found there.
+#[cfg(target_os = "linux")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_agent_starts_and_is_measured_where_the_way_to_the_factorys_data_is_a_link() {
+    use crate::{STANDIN, daemon::Daemon};
+    if let Err(why) = crate::system_walls().can() {
+        println!("skipped: this system holds no wall ({why})");
+        return;
+    }
+    let dir = crate::scratch("linked");
+    std::fs::create_dir_all(dir.join("really")).unwrap();
+    std::os::unix::fs::symlink(dir.join("really"), dir.join("link")).unwrap();
+    let data = dir.join("link/data");
+    let daemon = Daemon::start_told("serve", None, None, &["--data", data.to_str().unwrap()]).await;
+    let own = dir.join("really/data/slots/tester");
+    let at = |name: &str| own.join(name).to_str().unwrap().to_string();
+    let (named, other, said) = (at("named"), at("other"), at("said"));
+    // The client is called by where it is: `PATH` and `turn.cli_path` go through the link, which the wall does not show.
+    let measures = |op: &str, file: &str| {
+        format!("'{}' measure x -- '{STANDIN}' {op} '{file}' ran >> '{said}' 2>&1", crate::BINARY)
+    };
+    let (one, two) = (measures("append", &named), measures("write", &other));
+    let words = ["swallow", "run", "(", "/bin/sh", "-c", &one, ")", "run", "(", "/bin/sh", "-c", &two, ")"];
+    let words = [&words[..], &["say", "{\"text\":\"finished\"}"]].concat();
+    let names = format!("{STANDIN} append");
+    begun(&daemon, &words, &["--permission", "edit", "--command", &names]).await;
+    let turn = answered(&daemon).await;
+    let said = std::fs::read_to_string(&said).unwrap_or_default();
+    assert_eq!(turn["reply"], "finished", "{turn}");
+    assert_eq!(std::fs::read_to_string(&named).unwrap_or_default(), "ran\n", "{said}");
+    // The factory was asked, and it is the slot that refuses the other.
+    assert!(!std::path::Path::new(&other).exists() && said.contains("slot does not name"), "{said}");
+    drop(daemon);
+    crate::ended_under(&dir);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_agent_that_measures_as_the_factory_is_started_again_is_told_to_try_again_and_then_it_runs() {
+    play_restart(false).await;
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_agent_behind_a_wall_that_measures_as_the_factory_is_started_again_is_told_to_try_again() {
+    if let Err(why) = crate::system_walls().can() {
+        println!("skipped: this system holds no wall ({why})");
+        return;
+    }
+    play_restart(true).await;
+}
+
+/// A held agent whose program goes on across a restart, and measures the same named command before the factory is back
+/// and after.
+#[cfg(unix)]
+async fn play_restart(walled: bool) {
+    use crate::{STANDIN, daemon::Daemon, standin::Hold};
+    let hold = Hold::new().await;
+    let mut daemon =
+        Daemon::start_told("serve", None, None, if walled { &[] } else { &["--walls", "off"] }).await;
+    let own = daemon.dir.join("data/slots/tester");
+    let at = |name: &str| own.join(name).to_str().unwrap().to_string();
+    let (ran, away, back) = (at("ran"), at("away"), at("back"));
+    let measures = |said: &str| format!("\"$0\" measure x -- '{STANDIN}' append '{ran}' ran > '{said}' 2>&1");
+    let (one, two) = (measures(&away), measures(&back));
+    let (address, cli) = (hold.address(), "${ turn.cli_path }");
+    let words = [
+        &["swallow", "held", &address, "begun", "run", "(", "/bin/sh", "-c", &one, cli, ")"][..],
+        &["held", &address, "refused", "run", "(", "/bin/sh", "-c", &two, cli, ")"],
+        &["held", &address, "over", "say", "{\"text\":\"finished\"}"],
+    ];
+    let names = format!("{STANDIN} append");
+    begun(&daemon, &words.concat(), &["--permission", "edit", "--command", &names, "--outlives"]).await;
+    let read = |file: &str| std::fs::read_to_string(file).unwrap_or_default();
+
+    let first = hold.came().await;
+    daemon.stop().await;
+    first.go().await;
+    let refused = hold.came().await;
+    assert_eq!(refused.who, "refused");
+    // Nothing ran unconfirmed, and it is not sent to a person, who has nothing to say to it.
+    let said = read(&away);
+    assert!(said.contains("not answering") && said.contains("try again in a moment"), "{said}");
+    assert!(!said.contains("Ask a person") && !said.contains("slot"), "{said}");
+    assert_eq!(read(&ran), "");
+
+    daemon.again().await;
+    refused.go().await;
+    let over = hold.came().await;
+    assert_eq!(over.who, "over");
+    assert_eq!(read(&ran), "ran\n", "{}", read(&back));
+    over.go().await;
+    assert_eq!(answered(&daemon).await["reply"], "finished");
+}
+
+/// What a blueprint hosts by this program's own command line is the daemon's to start, and is asked about by nobody.
+/// (A store hosted so is in `stores.rs`, git asking for a key of a step's in `keyed.rs`, and a person's
+/// `docs export` in `documented.rs`.)
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_site_a_blueprint_hosts_is_served_as_ever() {
+    use crate::{daemon::Daemon, soon};
+    let daemon = Daemon::start_told("serve", None, None, &["--walls", "off"]).await;
+    let pages = daemon.dir.join("pages");
+    std::fs::create_dir_all(&pages).unwrap();
+    std::fs::write(pages.join("index.html"), "<h1>Shop</h1>").unwrap();
+    let text = format!(
+        "blueprint: pages\npermissions: [fleet]\nsteps:\n  start:\n    do: service.start\n    with: {{ name: pages, \
+         restart: never, cli: [site, serve, '{}'] }}\n",
+        pages.display()
+    );
+    let file = daemon.file(&brand::text_file("pages"), &text);
+    let applied = daemon.run(&["apply", &file, "--json"]).await.ok();
+    let applied: serde_json::Value = serde_json::from_str(&applied).unwrap();
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    let said = daemon.run(&["services", "--json"]).await.ok();
+    let said: serde_json::Value = serde_json::from_str(&said).unwrap();
+    let url = format!("http://127.0.0.1:{}/", said["services"][0]["port"]);
+    let page = soon("the site to answer", async {
+        loop {
+            if let Ok(answer) = crate::client().get(&url).send().await {
+                return answer.text().await.unwrap();
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
+    assert_eq!(page, "<h1>Shop</h1>");
+    daemon.run(&["stop", applied["instance"].as_str().unwrap()]).await.ok();
+}
+
 /// `measure` says a commit and a branch by asking git, which is found along `PATH`. An agent held to its commands may
 /// have put another there by one of them that runs nothing it wrote (a copy), so for it git is not asked.
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn what_an_agent_put_on_the_path_as_git_is_not_started_by_what_it_measures() {
-    use crate::{daemon::Daemon, soon};
+    use crate::daemon::Daemon;
     use std::os::unix::fs::PermissionsExt;
     let bin = crate::scratch("planted");
     let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
@@ -164,23 +325,8 @@ async fn what_an_agent_put_on_the_path_as_git_is_not_started_by_what_it_measures
         &["run", "(", cli, "measure", "two", "--", "/bin/cp", &script, &other, ")"],
         &["say", "{\"text\":\"finished\"}"],
     ];
-    let words: Vec<String> = words.concat().into_iter().map(String::from).collect();
-    daemon.run(&["package", "add", &package(&daemon, &words, true)]).await.ok();
-    daemon.run(&["channel", "create", "checks"]).await.ok();
-    let add = ["agent", "add", "tester", "--adapter", "holder", "--model", "basic", "--channel", "checks"];
-    daemon.run(&[&add[..], &["--permission", "edit", "--command", "/bin/cp"]].concat()).await.ok();
-    daemon.run(&["post", "checks", "@tester check"]).await.ok();
-    soon("tester to answer", async {
-        loop {
-            let said = daemon.run(&["agent", "turns", "tester", "--json"]).await.ok();
-            let turns: serde_json::Value = serde_json::from_str(&said).unwrap();
-            if matches!(turns["turns"][0]["status"].as_str(), Some("done" | "failed")) {
-                break;
-            }
-            tokio::task::yield_now().await;
-        }
-    })
-    .await;
+    begun(&daemon, &words.concat(), &["--permission", "edit", "--command", "/bin/cp"]).await;
+    answered(&daemon).await;
     // Both copies were made, the second with the first in git's place.
     assert!(std::path::Path::new(&git).exists() && std::path::Path::new(&other).exists());
     assert!(!std::path::Path::new(&hit).exists(), "it ran what it had put in git's place");
@@ -206,13 +352,8 @@ async fn play_full(walled: bool) {
         &["run", "(", "/bin/sh", "-c", &starts, cli, ")"],
         &["held", &address, "after", "say", "{\"text\":\"finished\"}"],
     ];
-    let words: Vec<String> = words.concat().into_iter().map(String::from).collect();
-    daemon.run(&["package", "add", &package(&daemon, &words, true)]).await.ok();
-    daemon.run(&["channel", "create", "checks"]).await.ok();
-    let add = ["agent", "add", "tester", "--adapter", "holder", "--model", "basic", "--channel", "checks"];
     let full = ["--permission", "full", "--command", "make lint", "--outlives"];
-    daemon.run(&[&add[..], &full].concat()).await.ok();
-    daemon.run(&["post", "checks", "@tester check"]).await.ok();
+    begun(&daemon, &words.concat(), &full).await;
     let before = hold.came().await;
     assert_eq!(before.who, "before");
     daemon.stop().await;
@@ -324,7 +465,11 @@ async fn play_launches(walled: bool, held: bool) {
             daemon.stop().await;
             return;
         }
-        if mode != "edit" {
+        if mode == "full" {
+            continue;
+        }
+        play_done_here(&cli, &daemon.dir).await;
+        if mode == "read" {
             continue;
         }
         daemon.run(&["project", "create", "--bare", "Shop"]).await.ok();
@@ -344,15 +489,6 @@ async fn play_launches(walled: bool, held: bool) {
         for args in [
             vec!["--url", "http://127.0.0.1:1", "measure", "x", "--", STANDIN, "write", file, "bad"],
             vec!["--profile", "elsewhere", "measure", "x", "--", "sh", "-c", "exit 0"],
-            vec!["up", "--data", file, "--listen", "invalid"],
-            vec!["serve", "--data", file, "--listen", "invalid"],
-            // These two print no help of their own: asked for it, they start.
-            vec!["up", "--help", "--data", file, "--listen", "invalid"],
-            vec!["serve", "--help", "--data", file, "--listen", "invalid"],
-            vec!["install", file],
-            vec!["desktop"],
-            vec!["open"],
-            vec!["resource", "x", "--open"],
             vec![hosting::wrapped::WRAPS],
         ] {
             let output = tokio::process::Command::new(&cli)
@@ -374,20 +510,6 @@ async fn play_launches(walled: bool, held: bool) {
             );
             assert!(!hit.exists());
         }
-        // Asked for its help, a command starts nothing and is anybody's.
-        for command in ["install", "desktop", "open", "resource", "measure"] {
-            let output = tokio::process::Command::new(&cli)
-                .env_clear()
-                .args([command, "--help"])
-                .output()
-                .await
-                .unwrap();
-            let said = String::from_utf8_lossy(&output.stdout);
-            assert!(
-                output.status.success() && said.contains(&format!("{} {command}", brand::CLI)),
-                "{command}: {output:?}"
-            );
-        }
     }
     // The last was on `edit`: with the factory stopped, what it was started with holds it still.
     daemon.stop().await;
@@ -397,5 +519,48 @@ async fn play_launches(walled: bool, held: bool) {
         .output()
         .await
         .unwrap();
-    assert!(!output.status.success() && !hit.exists());
+    let err = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success() && !hit.exists() && err.contains("try again in a moment"), "{err}");
+}
+
+/// Every command that does something here and asks no daemon, refused to a held agent by the client it was given; and
+/// the help of each, which starts nothing and is anybody's.
+#[cfg(unix)]
+async fn play_done_here(cli: &std::path::Path, dir: &std::path::Path) {
+    let run = async |args: &[&str]| {
+        let mut started = tokio::process::Command::new(cli);
+        started.args(args).current_dir(dir).env_clear().env("HOME", dir).stdin(std::process::Stdio::null());
+        crate::soon(&args.join(" "), started.kill_on_drop(true).output()).await.unwrap()
+    };
+    // The one that writes files here with nothing more said, first: with it let by, there they are.
+    let pages = dir.join("pages");
+    let written = run(&["docs", "export", pages.to_str().unwrap()]).await;
+    assert!(!written.status.success() && !pages.exists(), "{written:?}");
+
+    let sorts =
+        [("site", &["serve", "."][..]), ("store", &["serve", "--db", "kept.db"]), ("resource", &["x"])];
+    for held in manual::held::HELD {
+        let words: Vec<&str> = held.split(' ').collect();
+        let more = sorts.iter().find(|(name, _)| *name == words[0]).map_or(&[][..], |(_, more)| *more);
+        // One that is let by after all ends here: that is no address, and no name.
+        let ends = if held.starts_with("agent") { vec!["x/y"] } else { vec!["--listen", "invalid"] };
+        let args = [&words[..], more, &ends].concat();
+        let refused = run(&args).await;
+        let err = String::from_utf8_lossy(&refused.stderr);
+        let why = format!("slot does not let you run `{} {held}`", brand::CLI);
+        assert!(
+            !refused.status.success() && err.contains(&why) && err.contains("Ask a person on the card"),
+            "{args:?}: {err}"
+        );
+        let named: Vec<&str> = words.iter().copied().filter(|word| !word.starts_with("--")).collect();
+        let helped = run(&[&named[..], &["--help"]].concat()).await;
+        if ["up", "serve"].contains(held) {
+            // These two print no help of their own: asked for it, they start.
+            assert!(String::from_utf8_lossy(&helped.stderr).contains(&why), "{helped:?}");
+        } else {
+            let said = String::from_utf8_lossy(&helped.stdout);
+            assert!(helped.stderr.is_empty() && said.contains(brand::CLI), "{held}: {helped:?}");
+        }
+    }
+    assert!(!dir.join("kept.db").exists());
 }

@@ -816,7 +816,11 @@ A fleet already under one environment cannot name another.
 On `edit` and `read`, for packages that use `turn.commands`, the wall mounts
 the turn’s origin read-only at `/.factory-turn`. The file names the slot, its
 credential file, the daemon address and the original command grant. It contains
-no token.
+no token. Its paths are the real ones, with no link on the way: a wall shows a
+file at its real place alone.
+
+Through `mw measure`, an agent on `edit` runs only the commands its slot names,
+and one on `read` runs none.
 
 An agent on `full` is held to nothing here (`Agents::turn_client`). It has the
 installed CLI, with no origin, no copy and no variable, so it starts a stopped
@@ -828,10 +832,22 @@ have no say. The original grant and the current slot must both permit the
 launch. The usual HTTP refusal counter records a denial without arguments.
 
 `extensions::commands::permits` compares argument words, including the program,
-without shell parsing. Only `measure` takes a child command directly. Other
-launchers require `full`. Programs whose package uses its own sandbox keep
-that sandbox’s rules. `--help` starts nothing and is not checked. `up` and
-`serve` have no such help: they start with that flag too, and are checked.
+without shell parsing. Only `measure` takes a child command directly. Programs
+whose package uses its own sandbox keep that sandbox’s rules.
+
+The commands of `mw` that start a server or a program, or write files here,
+without asking the factory (`mw site`, `mw store`, `mw docs` and the like) take
+`full`. They are `HELD` in `crates/manual/src/held.rs`; `FREE` beside it lists
+those that are anybody's, each with why.
+
+A command that asks no daemon is in one of the two. The CLI suite's
+`documented.rs` reads `main` and fails for one that is in neither. `--help`
+starts nothing and is not checked. `up` and `serve` have no such help: they
+start with that flag too, and are checked.
+
+A refusal by the slot says to ask a person. A factory that does not answer may
+only be starting again, so then the agent is told to try again in a moment.
+Nothing runs unconfirmed in either case.
 
 A wall that lets the program change a folder holding the origin is refused
 (`Shown::read_at`): by that folder the agent could rewrite its own grant.

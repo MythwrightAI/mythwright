@@ -472,10 +472,16 @@ fn a_file_a_program_is_only_to_read_is_laid_before_the_mark_and_never_where_a_ch
     let after = args[mark..].iter().filter(|word| *word == "--bind" || *word == "--ro-bind").count();
     assert!(laid < mark && after == 1, "{args:?}");
 
-    // By a folder it may change it would have a second name there, to write to: the folder it is in, one
-    // around that, a link to one, and one shown in another's place.
+    // Said through a link, it is laid from where it is: what lays it follows none.
     let link = dir.join("link");
     std::os::unix::fs::symlink(dir.join("kept"), &link).unwrap();
+    let mut through = Shown::starting_in(&work);
+    through.read_at(&link.join("of/one"), at);
+    let args = walls.behind(&through).unwrap();
+    assert!(place(&args, &[Path::new("--ro-bind"), &file, at]).is_some(), "{args:?}");
+
+    // By a folder it may change it would have a second name there, to write to: the folder it is in, one
+    // around that, a link to one, and one shown in another's place.
     for folder in [dir.join("kept/of"), dir.join("kept"), link] {
         let why = shows(&|shown| shown.change(&folder)).0.unwrap_err();
         assert!(
