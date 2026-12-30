@@ -72,6 +72,10 @@ next release's notes when that is made.
     this one as it is installed, naming the fields they do not know, and keep
     the one they have.
   - On Windows it was not tried. A token is the surer sign-in there.
+- **With an address of your own for the provider (`ANTHROPIC_BASE_URL`), a turn of
+  `claude` on `read` that gave its answer counts as done**, also where a command
+  was refused on the way. Before, the whole turn counted as failed and its answer
+  was not used. Take the package again: `mw package update claude`.
 - **Security: a command you name with no folder is the program you have, and not
   one the agent put there.** An agent on `edit` that may run `rg` could put a
   program of that name in a folder of the `PATH` that it can write in. Now the

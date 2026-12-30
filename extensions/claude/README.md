@@ -181,6 +181,34 @@ What `--settings` names holds:
 - an `apiKeyHelper` is run, and its key is sent;
 - `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL` are used.
 
+## A command nobody could check
+
+On `read` the program has a command that is not on its list judged by a check at
+its provider's. Where `ANTHROPIC_BASE_URL` leads to another address, a company's
+gateway for one, that check may not be there. The command is then refused, and
+nobody can be asked.
+
+**What was seen**, with 2.1.349 on 30 December 2026, against a stand-in at an
+address of its own, with a made-up key and no network
+(`examples/unchecked.jsonl`):
+
+- the turn went on and gave its answer, `subtype` was `success`, and `is_error`
+  was true all the same;
+- `errors` had one sentence for the two commands refused, ending in
+  `[auto_mode_unchecked]`;
+- `permission_denials` named each of the two. Files that were not there came into
+  neither.
+
+**What the package makes of it:** such a turn is done, with its answer and what it
+was refused. That holds only where there is an answer and every entry of `errors`
+ends in that name. A line with an `api_error_status`, or a `subtype` other than
+`success`, is a failed turn whatever `errors` says.
+
+**What was not tried:** Amazon's and Google's ways to the provider
+(`CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`). The other `unchecked-*` and
+`an-error-*` examples are written by hand after that recording's last line, not
+printed by the program.
+
 ## Standing instructions
 
 This section is about an agent on `full`. One on `read` or `edit` is handed them

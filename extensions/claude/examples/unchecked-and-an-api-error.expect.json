@@ -1,0 +1,12 @@
+{
+  "reply": "API Error: 500",
+  "session": "0f1e2d3c-0000-4000-8000-000000000100",
+  "model": null,
+  "shown": [],
+  "cost_usd": null,
+  "cost_total_usd": 0.00028,
+  "input_tokens": 20,
+  "output_tokens": 10,
+  "failure": "API Error: 500",
+  "refused": ["Bash"]
+}

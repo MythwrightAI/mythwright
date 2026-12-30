@@ -1,0 +1,12 @@
+{
+  "reply": "done",
+  "session": "0f1e2d3c-0000-4000-8000-000000000100",
+  "model": "claude-opus-5-5",
+  "shown": ["[Bash]", "[Bash]", "[Read]", "[Read]", "[Read]", "[Read]", "[Bash]", "[Edit]", "done"],
+  "cost_usd": null,
+  "cost_total_usd": 0.00028000000000000003,
+  "input_tokens": 20,
+  "output_tokens": 10,
+  "failure": null,
+  "refused": ["Bash", "Bash"]
+}
