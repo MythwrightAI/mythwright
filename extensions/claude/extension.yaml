@@ -123,12 +123,27 @@ agent:
     - when: ${ event.type == "assistant" }
       each: ${ event.message.content }
       show: '${ item.type == "tool_use" ? "[" + item.name + "]" : null }'
+    # Its last line says `is_error` of a turn that failed, and of one kind of
+    # turn that did not. On `read` it has a command that is not on its list
+    # judged by a check at its provider's. Where `ANTHROPIC_BASE_URL` leads
+    # elsewhere there is no such check: the command is refused, which is right,
+    # and the whole turn then ends as an error though its answer came. Seen
+    # with 2.1.349 on 2026-12-30 (`examples/unchecked.jsonl`): `errors` had one
+    # sentence for both commands, with the name of that refusal at its end.
+    #
+    # So a turn is not failed where it has an answer and every entry of
+    # `errors` ends in that name. The entries are read as lines, so one with a
+    # line end in it counts as failed. A line that says an `api_error_status`,
+    # or a `subtype` other than `success`, failed for another reason whatever
+    # `errors` says. A `failed` that stops with a mistake counts as not failed,
+    # and `join` stops at what is no list: so that `errors` is a list is asked
+    # first, of its JSON, and `result` is made text before it is matched.
     - when: ${ event.type == "result" }
       answer: ${ event.result ?? "" }
       cost_total_usd: ${ event.total_cost_usd }
       input_tokens: ${ (event.usage.input_tokens ?? 0) + (event.usage.cache_read_input_tokens ?? 0) + (event.usage.cache_creation_input_tokens ?? 0) }
       output_tokens: ${ event.usage.output_tokens }
-      failed: ${ event.is_error == true }
+      failed: '${ event.is_error == true && !(event.subtype == "success" && event.api_error_status == null && matches(event.result + "", "\\S") && matches(json(event.errors ?? []), "^\\[\"") && matches(join(event.errors ?? [], "\n"), "^(.*\\[auto_mode_unchecked\\]\n)*.*\\[auto_mode_unchecked\\]$")) }'
       error: ${ event.result ?? event.subtype }
     # Its list of tasks, where it keeps one: nothing asks it to, unless
     # its agent is asked to list its steps (`env`, below). It keeps one
