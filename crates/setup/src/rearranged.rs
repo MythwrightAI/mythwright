@@ -17,6 +17,11 @@
 //! at every start it is so (`project.fleet_left`), and in its project's
 //! channel once for each reason ([`NAMESPACE`]).
 //!
+//! **What is not said.** Why a run failed can say what a private table
+//! holds, and what a key lacks says something of the key, while everybody of
+//! the project hears both. So neither is said: a failure names its run, which
+//! says why to whoever may read it, as a conductor's word of one does.
+//!
 //! A fleet whose project's work is stopped is passed over with nothing said,
 //! and arranged once as that goes on ([`Left`]).
 
@@ -32,8 +37,8 @@ use studio::Studio;
 use crate::followed::{is, needs_refresh, older};
 
 /// Why a fleet was last said in its channel to be left as it was, by its
-/// project and its id: said again only for another reason, and forgotten
-/// once the fleet is arranged.
+/// project and its id: a fingerprint of the reason, and never its words. Said
+/// again only for another reason, and forgotten once the fleet is arranged.
 pub const NAMESPACE: &str = "project.fleets.left";
 
 /// What an arrangement says once it has arranged, which its holder has to be let say.
@@ -67,26 +72,44 @@ impl AroundHold for Left {
         Box::pin(async { Vec::new() })
     }
 
+    /// Answers at once: until it has, the project is still going on, and a stop pressed meanwhile waits for that.
     fn goes_on(&self, project: String) -> BoxFut<'static, ()> {
-        let left = self.clone();
-        Box::pin(async move {
-            let passed_over = left.stopped.lock().expect("fleets lock").remove(&project);
-            if let Some(engine) = left.engine.upgrade().filter(|_| passed_over) {
-                left.arrange(&engine, Some(project)).await;
-            }
-        })
+        if let Some(engine) = self.engine.upgrade() {
+            self.went_on(&engine, project);
+        }
+        Box::pin(async {})
     }
 }
 
-/// Why a fleet stays on what it ran, wholly or in part.
-struct Why {
-    /// In a sentence with no full stop, as it is kept and compared.
-    says: String,
-    /// The stages carried over before it failed, and those that were not. Nothing where it was passed over whole.
-    stages: Option<(Vec<String>, Vec<String>)>,
+/// Why a fleet stays on what it ran, wholly or in part. `words` go into the fingerprint and are said to nobody.
+enum Why {
+    /// It was passed over whole, for what `says` says.
+    PassedOver { says: String, words: String },
+    /// Applying it again was refused, and no run began.
+    Refused { words: String },
+    /// Its run failed, with the stages carried over before that, and those that were not.
+    Failed { run: String, words: String, moved: Vec<String>, left: Vec<String> },
 }
 
 impl Left {
+    /// `project`'s work goes on: what was passed over of it is arranged, in a task that ends as the daemon does.
+    fn went_on(&self, engine: &Engine, project: String) {
+        if !self.stopped.lock().expect("fleets lock").remove(&project) {
+            return;
+        }
+        let (left, at) = (self.clone(), engine.clone());
+        engine.spawn(async move { left.arrange(&at, Some(project)).await });
+    }
+
+    /// Keeps `project`, whose work is stopped, to be arranged as that goes on. Where it went on just before this was
+    /// kept, nothing would find it any more, and it is arranged now.
+    fn passed_over(&self, engine: &Engine, project: &str) {
+        self.stopped.lock().expect("fleets lock").insert(project.to_string());
+        if !stopped(engine, project) {
+            self.went_on(engine, project.to_string());
+        }
+    }
+
     /// Arranges again the fleets of `project`, or of every project, that need it.
     async fn arrange(&self, engine: &Engine, project: Option<String>) {
         let live = ProcessFilter { project, live_only: true, limit: 100_000, ..ProcessFilter::default() };
@@ -107,98 +130,116 @@ impl Left {
                 continue;
             }
             if stopped(engine, project) {
-                self.stopped.lock().expect("fleets lock").insert(project.to_string());
+                self.passed_over(engine, project);
                 continue;
             }
-            if let Some(says) = wanting(engine, &self.studio, &instances, one, &holder).await {
-                let why = Why { says, stages: None };
+            if let Some(why) = wanting(engine, &self.studio, &instances, one, &holder).await {
                 self.say(engine, project, fleet, why, said_of(&key)).await;
                 continue;
             }
-            let again = engine.apply_again(&one.id, holder, true, false).await;
-            applied.push((project, one, fleet, key, again));
+            match engine.apply_again(&one.id, holder, true, false).await {
+                Ok(again) => applied.push((project, one, fleet, key, again.run)),
+                // Stopped meanwhile: no refusal of its own. Asked here and not once the others are done, by when its
+                // work may have gone on and found nothing kept.
+                Err(_) if stopped(engine, project) => self.passed_over(engine, project),
+                Err(why) => {
+                    self.say(engine, project, fleet, Why::Refused { words: why.message }, said_of(&key))
+                        .await;
+                }
+            }
         }
-        for (project, one, fleet, key, again) in applied {
-            let ended = match again {
-                Ok(again) => match again.run {
-                    Some(run) => engine.wait_run(&run).await.map(|run| (run.status, run.error)),
-                    None => Ok((RunStatus::Ok, None)),
-                },
-                Err(why) => Err(why),
+        for (project, one, fleet, key, run) in applied {
+            let ended = match &run {
+                Some(run) => engine.wait_run(run).await.map(|run| (run.status, run.error)),
+                None => Ok((RunStatus::Ok, None)),
             };
             // A daemon that is stopping cut it short: the next start looks again.
             if engine.is_halting() {
                 return;
             }
-            let says = match ended {
+            let words = match ended {
                 Ok((RunStatus::Ok, _)) => {
                     if said_of(&key).is_some() {
                         let _ = self.journal.kv_set(NAMESPACE, &key, &Value::Null).await;
                     }
                     continue;
                 }
-                Ok((status, error)) => error.unwrap_or_else(|| format!("its run ended {}", status.as_str())),
+                Ok((status, error)) => error.unwrap_or_else(|| status.as_str().to_string()),
                 Err(why) => why.message,
             };
             // Stopped meanwhile: no failure of its own, and looked at again as it goes on.
             if stopped(engine, project) {
-                self.stopped.lock().expect("fleets lock").insert(project.to_string());
+                self.passed_over(engine, project);
                 continue;
             }
-            let stages = stages(engine, &instances, one).await;
-            let why = Why { says, stages: Some(stages) };
+            let run = run.unwrap_or_default();
+            let (moved, left) = stages(engine, &instances, one).await;
+            // The run is another at every start, which is no other reason.
+            let why = Why::Failed { words: words.replace(&run, ""), run, moved, left };
             self.say(engine, project, fleet, why, said_of(&key)).await;
         }
     }
 
-    /// Says that `fleet` stays as it was: as an event, and in its project's channel where `said`, the reason last said
-    /// there, is another.
+    /// Says that `fleet` stays as it was: in its project's channel where `said`, the reason last said there, is
+    /// another, and as an event.
     async fn say(&self, engine: &Engine, project: &str, fleet: &ProcessInfo, why: Why, said: Option<&Value>) {
-        let cause = why.says.trim_end_matches('.').to_string();
+        // A daemon that is stopping refuses what it would have done: the next start looks again.
+        if engine.is_halting() {
+            return;
+        }
         let apply = format!("`{} apply --process {} --force`", brand::CLI, fleet.id);
-        let (body, moved, left) = match why.stages {
-            None => (
-                format!(
+        let mut data = json!({ "project": project, "fleet": fleet.id, "moved": [], "left": [] });
+        let (says, body, reason) = match why {
+            Why::PassedOver { says, words } => {
+                let body = format!(
                     "The fleet of `{project}` was not arranged again after an upgrade, and goes on as it was: \
-                     {cause}. Somebody who may do all of that, and holds `agents:write`, runs {apply}, and the \
-                     fleet then acts for them."
-                ),
-                Vec::new(),
-                Vec::new(),
-            ),
-            Some((moved, left)) => (
-                format!(
-                    "The fleet of `{project}` was being arranged again after an upgrade, and that failed: {cause}. \
-                     Stages moved to this version, or moving once what they have in hand is done: {}. Stages not \
-                     moved: {}. Once that is put right, somebody who \
-                     holds `agents:write` runs {apply}, and the fleet then acts for them.",
+                     {says}. Somebody who may do all of that, which takes `agents:write` of anybody, runs {apply}, \
+                     and the fleet then acts for them."
+                );
+                (says, body, format!("passed over: {words}"))
+            }
+            Why::Refused { words } => {
+                let body = format!(
+                    "Arranging the fleet of `{project}` again after an upgrade was refused before it began, and the \
+                     fleet goes on as it was. Somebody who holds `agents:write` runs {apply}: refused again, it \
+                     says why to them, and otherwise the fleet then acts for them."
+                );
+                ("arranging it was refused before it began".to_string(), body, format!("refused: {words}"))
+            }
+            Why::Failed { run, words, moved, left } => {
+                let body = format!(
+                    "The fleet of `{project}` was being arranged again after an upgrade, and that failed: \
+                     `{} run {run}` says why. Stages moved to this version, or moving once what they have in hand \
+                     is done: {}. Stages not moved: {}. Once that is put right, somebody who holds `agents:write` \
+                     runs {apply}, and the fleet then acts for them.",
+                    brand::CLI,
                     listed(&moved),
                     listed(&left)
-                ),
-                moved,
-                left,
-            ),
+                );
+                data["run"] = json!(run);
+                data["moved"] = json!(moved);
+                data["left"] = json!(left);
+                ("its arranging failed".to_string(), body, format!("failed: {words}"))
+            }
         };
-        let kept = json!({ "why": cause });
-        let new = said != Some(&kept);
-        let key = format!("{project}/{}", fleet.id);
-        let data = json!({
-            "project": project, "fleet": fleet.id, "why": cause, "moved": moved, "left": left, "says": body,
-        });
-        let source = Source::process(&fleet.id);
-        let wrote = self
+        data["why"] = json!(says);
+        data["says"] = json!(body);
+        let kept = json!({ "why": kernel::text::revision(&reason) });
+        // Posted before it is kept, and kept only where it was posted: cut off between the two it is said twice, where
+        // the other way round it never would be.
+        let posted = said != Some(&kept)
+            && crate::retired::reported(engine, &self.studio, project, fleet, &body).await;
+        let (key, source) = (format!("{project}/{}", fleet.id), Source::process(&fleet.id));
+        let _ = self
             .journal
             .write(move |writing| {
-                if new {
+                if posted {
                     writing.keep(NAMESPACE, &key, &kept)?;
                 }
                 writing.say("project.fleet_left", source, data)?;
                 Ok(())
             })
             .await;
-        if new && wrote.is_ok() {
-            crate::retired::reported(engine, &self.studio, project, fleet, &body).await;
-        }
     }
 }
 
@@ -207,20 +248,24 @@ fn stopped(engine: &Engine, project: &str) -> bool {
     engine.hold_of(project).is_some_and(|hold| hold.stands != Stands::GoingOn)
 }
 
-/// What `holder` lacks of what arranging `arrangement` takes, in a sentence: to open its project and read its rows, to
+/// Whether `holder` lacks something of what arranging `arrangement` takes: to open its project and read its rows, to
 /// begin each part the rows come to with what that part requires, and to say that it is arranged. Nothing where they
-/// hold it all.
+/// hold it all; what they lack is in the words, which are not said.
 async fn wanting(
     engine: &Engine,
     studio: &Studio,
     instances: &[ProcessInfo],
     arrangement: &ProcessInfo,
     holder: &Principal,
-) -> Option<String> {
+) -> Option<Why> {
     let project = arrangement.project.as_deref()?;
     let who = &holder.name;
+    let may_not = |words: String| Why::PassedOver {
+        says: format!("it acts for `{who}`, who may not do all that arranging takes now"),
+        words,
+    };
     if !holder.opens(project) {
-        return Some(format!("it acts for {who}, who no longer opens this project"));
+        return Some(may_not("the project is not opened".to_string()));
     }
     let mut parts = vec![behaviours::arrangement::NAME];
     let roles = instances
@@ -230,7 +275,10 @@ async fn wanting(
         let rows = match studio.records.list(project, table, holder).await {
             Ok(rows) => rows,
             Err(why) => {
-                return Some(format!("it acts for {who}, who could not read `{table}`: {}", why.message));
+                return Some(Why::PassedOver {
+                    says: format!("it acts for `{who}`, and its rows in `{table}` could not be read"),
+                    words: format!("{table}: {}", why.message),
+                });
             }
         };
         if table == "agents" {
@@ -262,8 +310,7 @@ async fn wanting(
     }
     let lacks: BTreeSet<String> = lacks.into_iter().collect();
     let lacks: Vec<String> = lacks.into_iter().collect();
-    (!lacks.is_empty())
-        .then(|| format!("it acts for {who}, who does not hold all that takes ({})", listed(&lacks)))
+    (!lacks.is_empty()).then(|| may_not(listed(&lacks)))
 }
 
 /// How many of a stage's latest runs are looked through for the one that carries it over.

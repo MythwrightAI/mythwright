@@ -171,10 +171,11 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/setup/src/rearranged.rs",
-        "Some(run) => engine.wait_run(&run).await.map(|run| (run.status, run.error)),",
+        "Some(run) => engine.wait_run(run).await.map(|run| (run.status, run.error)),",
         1,
-        "a fleet arranged again by the factory as the daemon starts: read for whether that failed and why, which \
-         card 1841 has `project.fleet_left` and the project's channel say, and nothing else of",
+        "a fleet arranged again by the factory as the daemon starts: read for whether that failed, which \
+         `project.fleet_left` and the project's channel say with the run's id, and nothing of why; the words are \
+         kept as a fingerprint alone, to tell one reason from another",
     ),
     (
         "crates/setup/src/rearranged.rs",

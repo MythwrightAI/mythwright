@@ -32,11 +32,12 @@ pub fn events() -> Vec<EventSpec> {
         .field("says", String, "the sentence said where the project reports"),
         EventSpec::new(
             "project.fleet_left",
-            "A fleet an upgrade left on older stages was not arranged again: whoever holds it lacks what that takes, and it goes on as it was, or its arranging failed. Said at each start it is so; its channel is told once for each reason.",
+            "A fleet an upgrade left on older stages was not arranged again: whoever holds it may not do all that takes, or it was refused, and it goes on as it was; or its arranging failed. Said at each start it is so; its channel is told once for each reason. Neither is told why a run failed, nor what the holder lacks.",
         )
         .field("project", String, "the project")
         .field("fleet", String, "the fleet, by its instance's id: what somebody applies again to arrange it")
-        .field("why", String, "why, in a sentence: what its holder lacks, or how its arranging failed")
+        .field("why", String, "which of these it was, in a sentence")
+        .maybe("run", String, "the run that failed, which says why to whoever may read it; nothing where none began")
         .field("moved", List, "the stages moved to this version before it failed, or moving once what they have in hand is done, by title")
         .field("left", List, "the older stages that were not, by title; both are empty where nothing was applied")
         .field("says", String, "the sentence said where the project reports, with what to do"),

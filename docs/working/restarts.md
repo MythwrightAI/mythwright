@@ -454,7 +454,8 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   at once, as whoever holds each (`setup::rearranged`, the phase `fleets
   arranged again`); one whose project is stopped is arranged as that goes on.
   One whose holder may not do all of it is passed over whole, and that or a
-  failure is said at each start (`project.fleet_left`), once in its channel.
+  failure is said at each start (`project.fleet_left`), once in its channel,
+  without the run's own words or what the holder lacks.
 
 ## Stops
 

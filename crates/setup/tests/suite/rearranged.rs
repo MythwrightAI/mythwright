@@ -21,7 +21,7 @@ use tokio::sync::watch;
 
 use crate::plan::Planned;
 
-/// What each key that holds too little may do beside [`AREAS`], and what it is told it lacks.
+/// What each key that holds too little may do beside [`AREAS`], and what it lacks, which nobody is told.
 const TOO_LITTLE: [(&str, &[&str], &[&str]); 3] = [
     // All that arranging takes, but no event: refused the last, that the fleet is arranged.
     ("no event", &["agents", "blueprints"], &["emit:fleet.arranged"]),
@@ -91,12 +91,12 @@ impl Behaviours for Without {
 }
 
 /// What every arranging passes (`agent.outside`, once it has read its rows and before it changes anything): held shut,
-/// it says which projects' have come; and it refuses one it is told to.
+/// it says which projects' have come; and it refuses the project it is told to, in the words it is told.
 #[derive(Default)]
 struct Gate {
     shut: watch::Sender<bool>,
     came: watch::Sender<Vec<String>>,
-    refuses: Mutex<Option<String>>,
+    refuses: Mutex<Option<(&'static str, &'static str)>>,
 }
 
 struct Gated {
@@ -113,8 +113,9 @@ impl Action for Gated {
         let (real, gate) = (self.real.clone(), self.gate.clone());
         Box::pin(async move {
             let project = args["project"].as_str().unwrap_or_default().to_string();
-            if gate.refuses.lock().unwrap().as_deref() == Some(&project) {
-                return Err(ActionError::new("the list of agents outside is away"));
+            let refuses = gate.refuses.lock().unwrap().filter(|(of, _)| *of == project);
+            if let Some((_, words)) = refuses {
+                return Err(ActionError::new(words));
             }
             gate.came.send_modify(|came| came.push(project));
             gate.shut.subscribe().wait_for(|shut| !shut).await.unwrap();
@@ -321,7 +322,50 @@ impl Rig {
         let channels = &self.studio.channels;
         let reader = channels.may_read(project, &self.owner).await.unwrap();
         let said = channels.messages(&reader, project, None, 100).await.unwrap();
-        said.into_iter().map(|one| one.body).filter(|body| body.contains("arranged again")).collect()
+        said.into_iter().map(|one| one.body).filter(|body| body.contains("after an upgrade")).collect()
+    }
+
+    /// What is kept of the reasons said, as text.
+    async fn kept(&self) -> String {
+        let kept = self.journal.kv_list(setup::rearranged::NAMESPACE).await.unwrap();
+        kept.into_iter().map(|(key, why)| format!("{key} {why}\n")).collect()
+    }
+
+    async fn stop(&self, project: &str) {
+        let hold = Hold {
+            stands: Stands::Holding,
+            how: How::Terminate,
+            since: 0,
+            by: self.owner.actor(),
+            by_name: "Owner".into(),
+            through: None,
+            until: None,
+            keeps_services: false,
+        };
+        soon("a stop to be answered", self.engine.hold(project, hold)).await.unwrap();
+        let held = self.engine.until_held(project, |stands| stands == Some(Stands::Held));
+        soon("the work to be stopped", held).await;
+    }
+
+    /// Has the work of `project` go on, and waits until it does.
+    async fn go_on(&self, project: &str) {
+        self.engine.start_again(project, (&self.owner.actor(), "Owner")).await.unwrap();
+        soon("the work to go on", self.engine.until_held(project, |stands| stands.is_none())).await;
+    }
+
+    /// Waits until an arranging of `project` has come to the gate.
+    async fn came(&self, project: &str) {
+        let mut came = self.gate.came.subscribe();
+        let come = came.wait_for(|came| came.iter().any(|one| one == project));
+        soon("the fleet to be arranged", come).await.unwrap();
+    }
+
+    /// Waits for the end of an arranging nobody waits for, once it has come to the gate: the run that arranges, and
+    /// then those it began, which are not all there before it has ended.
+    async fn arranged(&self, project: &str) {
+        self.came(project).await;
+        self.settled(project).await;
+        self.settled(project).await;
     }
 
     async fn end(self) {
@@ -408,19 +452,26 @@ async fn a_fleet_whose_holder_may_not_do_all_that_arranging_takes_is_left_whole_
         rig.taken_up(&["shop"]).await;
         assert_eq!(rig.stands("shop").await, before, "{called}: something of it changed");
         assert_eq!(rig.runs(&arrangement).await, [RunStatus::Ok], "{called}: it was applied");
-        let told = rig.told("shop").await;
-        assert_eq!(told.len(), 1, "{called}: {told:?}");
-        let lacking = lacks.iter().map(|one| format!("`{one}`")).collect::<Vec<_>>().join(", ");
-        assert!(
-            told[0].contains(&format!("cf, who does not hold all that takes ({lacking})")),
-            "{}",
-            told[0]
+        // The same of each key, whatever it lacks: `agents:write` is named as what it takes of anybody.
+        let why = "it acts for `cf`, who may not do all that arranging takes now";
+        let says = format!(
+            "The fleet of `shop` was not arranged again after an upgrade, and goes on as it was: {why}. Somebody \
+             who may do all of that, which takes `agents:write` of anybody, runs `{} apply --process {fleet} \
+             --force`, and the fleet then acts for them.",
+            brand::CLI
         );
-        let apply = format!("`{} apply --process {fleet} --force`", brand::CLI);
-        assert!(told[0].contains(&apply), "{}", told[0]);
+        assert_eq!(rig.told("shop").await, [says.as_str()], "{called}");
         let left = rig.left("shop").await;
         assert_eq!(left.len(), 1, "{called}: {left:?}");
-        assert_eq!((&left[0].data["fleet"], &left[0].data["says"]), (&json!(fleet), &json!(told[0])));
+        let data = json!({
+            "project": "shop", "fleet": fleet, "why": why, "moved": [], "left": [], "says": says,
+        });
+        assert_eq!(left[0].data, data, "{called}");
+        let kept = rig.kept().await;
+        assert!(kept.contains(&fleet), "{called}: it is not kept that its channel was told");
+        for lacks in lacks {
+            assert!(!kept.contains(lacks), "{called}: {kept}");
+        }
 
         // The next start asks again and says so again, as an event; its channel has been told.
         rig.started_again(&[]).await;
@@ -437,10 +488,87 @@ async fn a_fleet_whose_holder_may_not_do_all_that_arranging_takes_is_left_whole_
         rig.started_again(&[]).await;
         rig.taken_up(&["shop"]).await;
         assert_eq!((rig.left("shop").await.len(), rig.told("shop").await.len()), (2, 1), "{called}");
-        let kept = rig.journal.kv_list(setup::rearranged::NAMESPACE).await.unwrap();
-        assert!(kept.is_empty(), "{called}: said again if a later upgrade leaves it: {kept:?}");
+        assert_eq!(rig.kept().await, "", "{called}: said again if a later upgrade leaves it");
         rig.end().await;
     }
+}
+
+#[tokio::test]
+async fn what_the_channel_could_not_be_told_is_told_at_the_next_start_that_can() {
+    let mut rig = rig().await;
+    rig.fleet("Shop").await;
+    let mut edits = older();
+    edits.push(held_by(&rig.key(TOO_LITTLE[0].1).await));
+    let channels = rig.studio.channels.clone();
+    let writer = channels.may_find("shop", &rig.owner).await.unwrap();
+    channels.archive(&writer, "shop", &rig.owner).await.unwrap();
+    rig.started_again(&edits).await;
+    rig.taken_up(&["shop"]).await;
+    assert_eq!((rig.left("shop").await.len(), rig.told("shop").await.len()), (1, 0));
+    assert_eq!(rig.kept().await, "", "kept as said, and nobody was told");
+
+    channels.unarchive(&writer, "shop", &rig.owner).await.unwrap();
+    for start in 2..=3 {
+        rig.started_again(&[]).await;
+        rig.taken_up(&["shop"]).await;
+        assert_eq!((rig.left("shop").await.len(), rig.told("shop").await.len()), (start, 1));
+    }
+    rig.end().await;
+}
+
+#[tokio::test]
+async fn a_fleet_whose_holder_no_longer_opens_its_project_is_said_as_an_event_at_each_start() {
+    let mut rig = rig().await;
+    rig.fleet("Shop").await;
+    let mut edits = older();
+    edits.push(held_by(&Principal { id: "gone".into(), name: "Gone".into(), ..rig.owner.clone() }));
+    rig.started_again(&edits).await;
+    let before = rig.stands("shop").await;
+    for start in 1..=2 {
+        rig.taken_up(&["shop"]).await;
+        assert_eq!(rig.stands("shop").await, before);
+        let left = rig.left("shop").await;
+        assert_eq!(left.len(), start, "{left:?}");
+        let why = "it acts for `Gone`, who may not do all that arranging takes now";
+        assert_eq!(left[0].data["why"], why);
+        assert_eq!((rig.told("shop").await.len(), rig.kept().await.as_str()), (0, ""));
+        rig.started_again(&[]).await;
+    }
+    rig.end().await;
+}
+
+#[tokio::test]
+async fn a_fleet_whose_arranging_is_refused_before_it_begins_says_that_and_not_the_words() {
+    let mut rig = rig().await;
+    let arrangement = rig.fleet("Shop").await;
+    let mut edits = older();
+    // A setting it does not take, by a name that is to be read nowhere else.
+    edits.push(format!(
+        "UPDATE instances SET params = json_set(params, '$.of_a_private_table', 1) WHERE id = '{arrangement}'"
+    ));
+    rig.started_again(&edits).await;
+    let before = rig.stands("shop").await;
+    let fleet = rig.arrangement("shop").await.parent.unwrap();
+    rig.taken_up(&["shop"]).await;
+    assert_eq!(rig.stands("shop").await, before);
+    assert_eq!(rig.runs(&arrangement).await, [RunStatus::Ok]);
+    let says = format!(
+        "Arranging the fleet of `shop` again after an upgrade was refused before it began, and the fleet goes on as \
+         it was. Somebody who holds `agents:write` runs `{} apply --process {fleet} --force`: refused again, it \
+         says why to them, and otherwise the fleet then acts for them.",
+        brand::CLI
+    );
+    assert_eq!(rig.told("shop").await, [says.as_str()]);
+    let left = rig.left("shop").await;
+    assert_eq!(left.len(), 1, "{left:?}");
+    let data = json!({
+        "project": "shop", "fleet": fleet, "why": "arranging it was refused before it began", "moved": [],
+        "left": [], "says": says,
+    });
+    assert_eq!(left[0].data, data);
+    let kept = rig.kept().await;
+    assert!(kept.contains(&fleet) && !kept.contains("of_a_private_table"), "{kept}");
+    rig.end().await;
 }
 
 #[tokio::test]
@@ -461,17 +589,26 @@ async fn a_fleet_whose_arranging_fails_half_way_says_which_stages_were_moved_and
     let left = rig.left("shop").await;
     assert_eq!(left.len(), 1, "{left:?}");
     assert_eq!((&left[0].data["moved"], &left[0].data["left"]), (&json!([working]), &json!([reviewing])));
+    assert_eq!(left[0].data["why"], "its arranging failed");
+    let run = left[0].data["run"].as_str().unwrap().to_string();
     let told = rig.told("shop").await;
     assert_eq!(told.len(), 1, "{told:?}");
+    assert_eq!(left[0].data["says"], told[0]);
     for says in [
-        "that failed: ".to_string(),
-        "`std/reviewing` cannot be read".to_string(),
+        format!("that failed: `{} run {run}` says why.", brand::CLI),
         format!("what they have in hand is done: `{}`.", working.as_str().unwrap()),
         format!("Stages not moved: `{}`.", reviewing.as_str().unwrap()),
     ] {
         assert!(told[0].contains(&says), "{says}: {}", told[0]);
     }
     assert!(!told[0].contains("goes on as it was"), "{}", told[0]);
+    // The run says why, and nothing else does.
+    let words = "cannot be read";
+    let failed = rig.engine.wait_run(&run).await.unwrap();
+    assert!(failed.error.as_ref().is_some_and(|why| why.contains(words)), "{:?}", failed.error);
+    for said in [&told[0], &left[0].data.to_string(), &rig.kept().await] {
+        assert!(!said.contains(words), "{said}");
+    }
     rig.end().await;
 }
 
@@ -487,7 +624,8 @@ async fn one_fleet_that_cannot_be_arranged_keeps_none_of_the_others_from_it() {
     }
     rig.started_again(&older()).await;
     let before = rig.stands("two").await;
-    *rig.gate.refuses.lock().unwrap() = Some("two".into());
+    let words = ["the list of agents outside is away", "the list of agents outside is empty"];
+    *rig.gate.refuses.lock().unwrap() = Some(("two", words[0]));
     rig.taken_up(&["one", "two", "three"]).await;
     for (project, now) in now {
         assert_eq!(rig.stands(project).await, now);
@@ -496,8 +634,22 @@ async fn one_fleet_that_cannot_be_arranged_keeps_none_of_the_others_from_it() {
     assert_eq!(rig.stands("two").await, before);
     let told = rig.told("two").await;
     assert_eq!(told.len(), 1, "{told:?}");
-    assert!(told[0].contains("the list of agents outside is away"), "{}", told[0]);
     assert!(told[0].contains("what they have in hand is done: none."), "{}", told[0]);
+
+    // Its channel is told again for another reason, and not for another run that failed for the same.
+    for (start, words, times) in [(2, words[0], 1), (3, words[1], 2)] {
+        *rig.gate.refuses.lock().unwrap() = Some(("two", words));
+        rig.started_again(&[]).await;
+        rig.taken_up(&["two"]).await;
+        let (left, told) = (rig.left("two").await, rig.told("two").await);
+        assert_eq!((left.len(), told.len()), (start, times), "{told:?}");
+    }
+    let left = rig.left("two").await;
+    let runs: std::collections::BTreeSet<_> = left.iter().map(|one| one.data["run"].to_string()).collect();
+    assert_eq!(runs.len(), 3, "each names the run of its own start: {left:?}");
+    for said in rig.told("two").await.into_iter().chain(left.iter().map(|one| one.data.to_string())) {
+        assert!(!said.contains("agents outside"), "{said}");
+    }
     rig.end().await;
 }
 
@@ -506,35 +658,52 @@ async fn a_fleet_whose_projects_work_is_stopped_is_arranged_once_as_the_work_goe
     let mut rig = rig().await;
     let arrangement = rig.fleet("Shop").await;
     let now = rig.stands("shop").await;
-    let hold = || Hold {
-        stands: Stands::Holding,
-        how: How::Terminate,
-        since: 0,
-        by: rig.owner.actor(),
-        by_name: "Owner".into(),
-        through: None,
-        until: None,
-        keeps_services: false,
-    };
-    let stopped = hold();
-    rig.engine.hold("shop", stopped.clone()).await.unwrap();
-    soon("the stop", rig.engine.until_held("shop", |stands| stands == Some(Stands::Held))).await;
+    rig.stop("shop").await;
     rig.started_again(&older()).await;
     let before = rig.stands("shop").await;
     rig.taken_up(&[]).await;
     assert_eq!(rig.stands("shop").await, before);
     assert_eq!((rig.left("shop").await.len(), rig.told("shop").await.len()), (0, 0));
 
-    let by = (rig.owner.actor(), "Owner");
+    rig.gate.came.send_replace(Vec::new());
     for _ in 0..2 {
-        rig.engine.start_again("shop", (&by.0, by.1)).await.unwrap();
-        soon("the work to go on", rig.engine.until_held("shop", |stands| stands.is_none())).await;
-        rig.settled("shop").await;
+        rig.go_on("shop").await;
+        rig.arranged("shop").await;
         assert_eq!(rig.stands("shop").await, now);
         assert_eq!(rig.runs(&arrangement).await, [RunStatus::Ok, RunStatus::Ok]);
         // Stopped and started again, it is left as it is.
-        rig.engine.hold("shop", stopped.clone()).await.unwrap();
-        soon("the stop", rig.engine.until_held("shop", |stands| stands == Some(Stands::Held))).await;
+        rig.stop("shop").await;
     }
+    rig.end().await;
+}
+
+#[tokio::test]
+async fn a_stop_pressed_while_a_fleet_is_arranged_as_its_work_goes_on_does_not_wait_for_that() {
+    let mut rig = rig().await;
+    let arrangement = rig.fleet("Shop").await;
+    let now = rig.stands("shop").await;
+    rig.stop("shop").await;
+    rig.started_again(&older()).await;
+    rig.taken_up(&[]).await;
+
+    // The work goes on, and can be stopped, though the arranging is held at the gate.
+    rig.gate.came.send_replace(Vec::new());
+    rig.gate.shut.send_replace(true);
+    rig.go_on("shop").await;
+    rig.came("shop").await;
+    rig.stop("shop").await;
+    assert_eq!(rig.runs(&arrangement).await, [RunStatus::Running, RunStatus::Ok]);
+
+    // What was under way is taken up as the work goes on again, and nothing arranges it beside that.
+    rig.gate.shut.send_replace(false);
+    rig.gate.came.send_replace(Vec::new());
+    rig.go_on("shop").await;
+    rig.arranged("shop").await;
+    assert_eq!(rig.stands("shop").await, now);
+    assert_eq!(rig.runs(&arrangement).await, [RunStatus::Ok, RunStatus::Ok]);
+    rig.started_again(&[]).await;
+    rig.taken_up(&["shop"]).await;
+    assert_eq!(rig.runs(&arrangement).await.len(), 2);
+    assert_eq!((rig.left("shop").await.len(), rig.told("shop").await.len()), (0, 0));
     rig.end().await;
 }

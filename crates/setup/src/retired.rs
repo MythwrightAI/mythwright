@@ -106,18 +106,20 @@ async fn say(engine: &Engine, studio: &Studio, journal: &Journal, project: &str,
     }
 }
 
-/// Says `body` where `fleet` of `project` reports, by leave of whoever applied it, as they are now.
+/// Says `body` where `fleet` of `project` reports, by leave of whoever applied it, as they are now. Whether it was
+/// said: not where they do not find that channel, or it takes no message.
 pub(crate) async fn reported(
     engine: &Engine,
     studio: &Studio,
     project: &str,
     fleet: &ProcessInfo,
     body: &str,
-) {
+) -> bool {
     let channel = fleet.params.get("channel").and_then(|one| one.as_str()).filter(|one| !one.is_empty());
     let channel = channel.unwrap_or(project).trim_start_matches('#').to_string();
-    if let Ok(reader) = studio.channels.may_find(&channel, &engine.holder_now(fleet)).await {
-        let place = Place { about: Some(project), ..Place::default() };
-        let _ = studio.channels.post_speaker(&reader, &channel, body, place).await;
-    }
+    let Ok(reader) = studio.channels.may_find(&channel, &engine.holder_now(fleet)).await else {
+        return false;
+    };
+    let place = Place { about: Some(project), ..Place::default() };
+    studio.channels.post_speaker(&reader, &channel, body, place).await.is_ok()
 }
