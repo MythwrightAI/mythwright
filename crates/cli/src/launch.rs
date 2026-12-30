@@ -39,6 +39,8 @@ async fn allowed(origin: &Origin, argv: Option<&[String]>) -> Result<bool, Strin
     Ok(origin.permits(argv))
 }
 
+/// Whether this may start what it was asked to, or why not. `true` where it was asked about: an agent's, held to its
+/// slot's commands. Nobody else is asked about, nor is an agent on `full`.
 pub async fn check(name: &str, argv: Option<&[String]>) -> Result<bool, String> {
     let Some(origin) = Origin::here()? else { return Ok(false) };
     if !allowed(&origin, argv).await? {
@@ -58,7 +60,7 @@ pub async fn check(name: &str, argv: Option<&[String]>) -> Result<bool, String> 
             ),
         });
     }
-    Ok(origin.restricted())
+    Ok(true)
 }
 
 /// The private wrapper entry points run before the normal runtime exists.

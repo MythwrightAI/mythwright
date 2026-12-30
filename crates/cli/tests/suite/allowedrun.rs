@@ -102,9 +102,135 @@ async fn local_launches_are_checked_even_with_no_agent_variables() {
 #[cfg(target_os = "linux")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn local_launches_behind_a_wall_use_the_mounted_grant() {
-    if hosting::Walls::system().can().is_ok() {
-        play_launches(true, true).await;
+    if let Err(why) = crate::system_walls().can() {
+        println!("skipped: this system holds no wall ({why})");
+        return;
     }
+    play_launches(true, true).await;
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_agent_on_full_has_the_installed_command_line_and_is_held_to_nothing_with_the_factory_stopped() {
+    play_full(false).await;
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_agent_on_full_behind_a_wall_is_held_to_nothing_with_the_factory_stopped() {
+    if let Err(why) = crate::system_walls().can() {
+        println!("skipped: this system holds no wall ({why})");
+        return;
+    }
+    play_full(true).await;
+}
+
+/// A package whose program is the stand-in, told `words`; it is `held` to its slot's commands where it reads them.
+#[cfg(unix)]
+fn package(daemon: &crate::daemon::Daemon, words: &[String], held: bool) -> String {
+    let folder = daemon.dir.join("holder");
+    std::fs::create_dir_all(&folder).unwrap();
+    let reads = "    - each: ${ turn.commands }\n      args: [\"put\", \"\"]\n";
+    let manifest = [
+        "extension: holder\ntitle: Holder\nagent:\n  program: ",
+        &serde_json::json!(crate::STANDIN).to_string(),
+        "\n  args:\n    - ",
+        &serde_json::json!(words).to_string(),
+        "\n",
+        if held { reads } else { "" },
+        "  input: ${ turn.prompt }\n  output:\n    - when: ${ event.text != null }\n      reply: ${ event.text }\n",
+    ];
+    std::fs::write(folder.join("extension.yaml"), manifest.concat()).unwrap();
+    folder.to_str().unwrap().to_string()
+}
+
+/// `measure` says a commit and a branch by asking git, which is found along `PATH`. An agent held to its commands may
+/// have put another there by one of them that runs nothing it wrote (a copy), so for it git is not asked.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn what_an_agent_put_on_the_path_as_git_is_not_started_by_what_it_measures() {
+    use crate::{daemon::Daemon, soon};
+    use std::os::unix::fs::PermissionsExt;
+    let bin = crate::scratch("planted");
+    let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
+    let daemon = Daemon::start_told("serve", Some(&path), None, &["--walls", "off"]).await;
+    let at = |name: &str| daemon.dir.join(name).to_str().unwrap().to_string();
+    let (script, hit, git) = (at("script"), at("planted-ran"), bin.join("git").to_str().unwrap().to_string());
+    std::fs::write(&script, format!("#!/bin/sh\necho planted >> '{hit}'\n")).unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let (cli, other) = ("${ turn.cli_path }", at("other"));
+    let words = [
+        &["swallow", "run", "(", cli, "measure", "one", "--", "/bin/cp", &script, &git, ")"][..],
+        &["run", "(", cli, "measure", "two", "--", "/bin/cp", &script, &other, ")"],
+        &["say", "{\"text\":\"finished\"}"],
+    ];
+    let words: Vec<String> = words.concat().into_iter().map(String::from).collect();
+    daemon.run(&["package", "add", &package(&daemon, &words, true)]).await.ok();
+    daemon.run(&["channel", "create", "checks"]).await.ok();
+    let add = ["agent", "add", "tester", "--adapter", "holder", "--model", "basic", "--channel", "checks"];
+    daemon.run(&[&add[..], &["--permission", "edit", "--command", "/bin/cp"]].concat()).await.ok();
+    daemon.run(&["post", "checks", "@tester check"]).await.ok();
+    soon("tester to answer", async {
+        loop {
+            let said = daemon.run(&["agent", "turns", "tester", "--json"]).await.ok();
+            let turns: serde_json::Value = serde_json::from_str(&said).unwrap();
+            if matches!(turns["turns"][0]["status"].as_str(), Some("done" | "failed")) {
+                break;
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
+    // Both copies were made, the second with the first in git's place.
+    assert!(std::path::Path::new(&git).exists() && std::path::Path::new(&other).exists());
+    assert!(!std::path::Path::new(&hit).exists(), "it ran what it had put in git's place");
+    std::fs::remove_dir_all(bin).unwrap();
+}
+
+/// An agent on `full` whose program goes on while the factory is stopped, and starts its command line then.
+#[cfg(unix)]
+async fn play_full(walled: bool) {
+    use crate::{STANDIN, daemon::Daemon, standin::Hold};
+    let hold = Hold::new().await;
+    let mut daemon =
+        Daemon::start_told("serve", None, None, if walled { &[] } else { &["--walls", "off"] }).await;
+    let own = daemon.dir.join("data/slots/tester");
+    let at = |name: &str| own.join(name).to_str().unwrap().to_string();
+    let (given, ran, up) = (at("given"), at("ran"), at("up"));
+    let env = format!("%PATH% %{}%", brand::env_var("TURN_BIN"));
+    let starts = format!("\"$0\" up --data '{}' --listen invalid > '{up}' 2>&1", at("another"));
+    let (address, cli) = (hold.address(), "${ turn.cli_path }");
+    let words = [
+        &["swallow", "write", &given, cli, "append", &given, &env, "held", &address, "before"][..],
+        &["run", "(", cli, "measure", "x", "--", STANDIN, "write", &ran, "ran", ")"],
+        &["run", "(", "/bin/sh", "-c", &starts, cli, ")"],
+        &["held", &address, "after", "say", "{\"text\":\"finished\"}"],
+    ];
+    let words: Vec<String> = words.concat().into_iter().map(String::from).collect();
+    daemon.run(&["package", "add", &package(&daemon, &words, true)]).await.ok();
+    daemon.run(&["channel", "create", "checks"]).await.ok();
+    let add = ["agent", "add", "tester", "--adapter", "holder", "--model", "basic", "--channel", "checks"];
+    let full = ["--permission", "full", "--command", "make lint", "--outlives"];
+    daemon.run(&[&add[..], &full].concat()).await.ok();
+    daemon.run(&["post", "checks", "@tester check"]).await.ok();
+    let before = hold.came().await;
+    assert_eq!(before.who, "before");
+    daemon.stop().await;
+    before.go().await;
+    let after = hold.came().await;
+    assert_eq!(after.who, "after");
+
+    let read = |file: &str| std::fs::read_to_string(file).unwrap_or_default();
+    // What it measures runs, and a factory is started as far as its own flags let it.
+    assert_eq!(read(&ran), "ran\n");
+    let up = read(&up);
+    assert!(up.contains("`invalid` is not an address"), "{up}");
+    // It has the installed one, first on its PATH too, and nothing beside it that would hold it.
+    let given = read(&given);
+    assert!(!given.contains(".turn-bin"), "{given}");
+    let client = std::fs::canonicalize(given.lines().next().unwrap()).unwrap();
+    assert_eq!(client, std::fs::canonicalize(crate::BINARY).unwrap());
+    drop(after);
 }
 
 #[cfg(unix)]
@@ -113,8 +239,6 @@ async fn play_launches(walled: bool, held: bool) {
     use serde_json::json;
     let mut daemon =
         Daemon::start_told("serve", None, None, if walled { &[] } else { &["--walls", "off"] }).await;
-    let folder = daemon.dir.join("holder");
-    std::fs::create_dir_all(&folder).unwrap();
     let hit = daemon.dir.join("data/slots/tester/ran");
     let file = hit.to_str().unwrap();
     let mut words = vec!["swallow".to_owned()];
@@ -141,30 +265,7 @@ async fn play_launches(walled: bool, held: bool) {
         );
     }
     words.extend(["say".into(), json!({"text":"finished"}).to_string()]);
-    let manifest = format!(
-        r#"extension: holder
-title: Holder
-agent:
-  program: {}
-  args:
-    - {}
-    - each: ${{ turn.commands }}
-      args: ["put", ""]
-  input: ${{ turn.prompt }}
-  output:
-    - when: ${{ event.text != null }}
-      reply: ${{ event.text }}
-"#,
-        json!(STANDIN),
-        json!(words)
-    );
-    let manifest = if held {
-        manifest
-    } else {
-        manifest.replace("    - each: ${ turn.commands }\n      args: [\"put\", \"\"]\n", "")
-    };
-    std::fs::write(folder.join("extension.yaml"), manifest).unwrap();
-    daemon.run(&["package", "add", folder.to_str().unwrap()]).await.ok();
+    daemon.run(&["package", "add", &package(&daemon, &words, held)]).await.ok();
     daemon.run(&["channel", "create", "checks"]).await.ok();
     let cli = daemon.dir.join("data/slots/.turns/tester/.turn-bin").join(brand::CLI);
     let modes = if !held {
@@ -172,7 +273,7 @@ agent:
     } else if walled {
         vec![("edit", "append\n")]
     } else {
-        vec![("edit", "append\n"), ("read", ""), ("full", "write\nappend\n")]
+        vec![("full", "write\nappend\n"), ("read", ""), ("edit", "append\n")]
     };
     for (mode, expected) in modes {
         let prefix = format!("{STANDIN} append");
@@ -245,6 +346,9 @@ agent:
             vec!["--profile", "elsewhere", "measure", "x", "--", "sh", "-c", "exit 0"],
             vec!["up", "--data", file, "--listen", "invalid"],
             vec!["serve", "--data", file, "--listen", "invalid"],
+            // These two print no help of their own: asked for it, they start.
+            vec!["up", "--help", "--data", file, "--listen", "invalid"],
+            vec!["serve", "--help", "--data", file, "--listen", "invalid"],
             vec!["install", file],
             vec!["desktop"],
             vec!["open"],
@@ -270,7 +374,22 @@ agent:
             );
             assert!(!hit.exists());
         }
+        // Asked for its help, a command starts nothing and is anybody's.
+        for command in ["install", "desktop", "open", "resource", "measure"] {
+            let output = tokio::process::Command::new(&cli)
+                .env_clear()
+                .args([command, "--help"])
+                .output()
+                .await
+                .unwrap();
+            let said = String::from_utf8_lossy(&output.stdout);
+            assert!(
+                output.status.success() && said.contains(&format!("{} {command}", brand::CLI)),
+                "{command}: {output:?}"
+            );
+        }
     }
+    // The last was on `edit`: with the factory stopped, what it was started with holds it still.
     daemon.stop().await;
     let output = tokio::process::Command::new(cli)
         .env_clear()

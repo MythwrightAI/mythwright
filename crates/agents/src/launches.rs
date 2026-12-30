@@ -3,6 +3,7 @@
 //! supplied executable has its own directory. No credential is copied.
 //! A build of the CLI made in the agent's own work is not held here
 //! ([`Origin::built_there`]): only a command the slot names starts one.
+//! An agent on `full` has no origin, and the client everybody has.
 
 use crate::{Agents, Slot};
 use serde::{Deserialize, Serialize};
@@ -38,10 +39,6 @@ impl Origin {
     /// Whether the turn was begun on `read`, which runs no command, named or not.
     pub fn only_reads(&self) -> bool {
         self.mode == "read"
-    }
-
-    pub fn restricted(&self) -> bool {
-        self.mode != "full"
     }
 
     pub fn permits(&self, argv: Option<&[String]>) -> bool {
@@ -87,7 +84,8 @@ impl Agents {
         behind: Option<&mut crate::walled::Behind>,
     ) -> std::io::Result<PathBuf> {
         let client = self.client();
-        if !self.holds_commands(slot) {
+        // On `full` it may start anything, a stopped factory too, which could answer nobody that asks first.
+        if slot.permission_mode == "full" || !self.holds_commands(slot) {
             return Ok(client);
         }
         let token = self.token_path(&slot.name);

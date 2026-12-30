@@ -813,9 +813,14 @@ A fleet already under one environment cannot name another.
 
 ### Local programs started by the command line
 
-For packages that use `turn.commands`, the wall mounts the turn’s origin
-read-only at `/.factory-turn`. The file names the slot, its credential file,
-the daemon address and the original command grant. It contains no token.
+On `edit` and `read`, for packages that use `turn.commands`, the wall mounts
+the turn’s origin read-only at `/.factory-turn`. The file names the slot, its
+credential file, the daemon address and the original command grant. It contains
+no token.
+
+An agent on `full` is held to nothing here (`Agents::turn_client`). It has the
+installed CLI, with no origin, no copy and no variable, so it starts a stopped
+factory as a person does.
 
 Before starting a local child, the CLI asks that daemon at `POST /api/me/launch`
 with the slot credential. The client destination, profile and proxy settings
@@ -825,7 +830,8 @@ launch. The usual HTTP refusal counter records a denial without arguments.
 `extensions::commands::permits` compares argument words, including the program,
 without shell parsing. Only `measure` takes a child command directly. Other
 launchers require `full`. Programs whose package uses its own sandbox keep
-that sandbox’s rules.
+that sandbox’s rules. `--help` starts nothing and is not checked. `up` and
+`serve` have no such help: they start with that flag too, and are checked.
 
 A wall that lets the program change a folder holding the origin is refused
 (`Shown::read_at`): by that folder the agent could rewrite its own grant.

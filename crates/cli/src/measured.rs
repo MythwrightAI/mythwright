@@ -38,7 +38,8 @@ pub async fn measure(args: &Args) -> ExitCode {
     let flagged = args.value("project").map(str::to_string);
     let client = Client::new(args);
     let dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    // Git itself is a PATH lookup. Do not start an unlisted helper before the named command.
+    // Git is found along PATH, on which an agent held to its commands may have put a `git` of its own: by a command
+    // that only copies, say, where the one it may measure is named by its whole path. So for it git is not asked.
     let (commit, branch) = if restricted { (None, None) } else { measured::repository(&dir) };
     let began = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

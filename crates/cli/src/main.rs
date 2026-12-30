@@ -195,7 +195,11 @@ async fn act(args: &Args) -> ExitCode {
         return ExitCode::SUCCESS;
     };
     let starts = match command {
-        "serve" | "up" | "desktop" | "install" => true,
+        // Neither has a help of its own: with `--help` they start as without it.
+        "serve" | "up" => true,
+        // Any other prints its help and ends.
+        _ if args.has("help") => false,
+        "desktop" | "install" => true,
         "open" => !args.has("link"),
         "resource" | "resources" => args.has("open"),
         _ => false,

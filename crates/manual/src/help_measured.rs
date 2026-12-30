@@ -35,8 +35,9 @@ machine, the one its data folder keeps (`{cli} help insights`); else as
 whoever this command line is, which takes `emit:<the topic>`.
 
 For an agent whose package uses the slot’s list, the factory must answer
-before the command starts. On `read` nothing runs, on `edit` only a named
-command runs, and on `full` anything runs. Ask a person on the card for
+before the command starts, on `edit` and on `read`. On `read` nothing runs,
+and on `edit` only a named command runs, said with no commit and no branch.
+On `full` anything runs, as for a person. Ask a person on the card for
 a refused command. A program with its own sandbox keeps its own rules.
 
 For a person or script, a factory that does not answer is said so once on the

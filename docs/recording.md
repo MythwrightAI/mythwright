@@ -34,7 +34,8 @@ the project's own, `<kind>.ran.<project>` (`build.ran.shop`). The event
 says:
 
 - how long it took, how it ended and its exit code;
-- the commit and branch, where the folder is a repository;
+- the commit and branch, where the folder is a repository (not for an agent
+  held to its slot's commands);
 - the machine's load as it began;
 - the most memory it and everything it started held at once;
 - for tests, how many passed and failed, where the output says them as

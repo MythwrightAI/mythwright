@@ -10,7 +10,6 @@
 use std::path::{Path, PathBuf};
 
 use agents::SlotSpec;
-use hosting::Walls;
 
 use crate::ada;
 use crate::onlyread::{read, said};
@@ -21,7 +20,7 @@ const SHOWN: &str = "/.factory-turn";
 
 /// `builder` on `edit`, on a program that is handed its slot's commands.
 async fn held() -> Option<Walled> {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return None;
@@ -36,10 +35,16 @@ async fn held() -> Option<Walled> {
     Some(walled)
 }
 
-/// `builder` with what `says` besides.
+/// `builder` with what `says` besides, on `edit` where it does not say.
 async fn may(walled: &Walled, says: SlotSpec) {
-    let spec = SlotSpec { name: "builder".into(), permission_mode: Some("edit".into()), ..says };
+    let mode = says.permission_mode.clone().or(Some("edit".into()));
+    let spec = SlotSpec { name: "builder".into(), permission_mode: mode, ..says };
     walled.rig.agents.ensure(spec, &ada()).await.unwrap();
+}
+
+/// `builder` on `mode`, and nothing else of it changed.
+async fn on(walled: &Walled, mode: &str) {
+    may(walled, SlotSpec { permission_mode: Some(mode.into()), ..SlotSpec::default() }).await;
 }
 
 /// Where it is on this device.
@@ -63,11 +68,18 @@ const REFUSED: &[&str] = &["written: refused", "replaced: refused", "taken away:
 #[tokio::test]
 async fn what_holds_an_agent_to_its_commands_is_changed_by_no_name_it_has_for_it() {
     let Some(walled) = held().await else { return };
-    // It is shown it, with its commands, and changes it there in no way.
-    let shown = format!("grep -c 'make lint' {SHOWN}; {}", tries(Path::new(SHOWN)));
-    let turn = walled.does("builder", &shown, None).await;
-    said(&turn, &["1"]);
-    said(&turn, REFUSED);
+    // It is shown it, with its commands, and changes it there in no way: on `edit`, and on `read`.
+    let shown = format!(
+        "grep -c 'make lint' {SHOWN}; {}; grep -c 'make lint' {SHOWN} | sed 's/^/after: /'",
+        tries(Path::new(SHOWN))
+    );
+    for mode in ["read", "edit"] {
+        on(&walled, mode).await;
+        let turn = walled.does("builder", &shown, None).await;
+        println!("{mode}: {}", turn.reply);
+        said(&turn, &["1", "after: 1"]);
+        said(&turn, REFUSED);
+    }
     // Nor the credential it is asked about with, whose name is in there.
     let token = walled.rig.dir.join("slots/builder/token");
     let was = read(&token);
@@ -85,6 +97,25 @@ async fn what_holds_an_agent_to_its_commands_is_changed_by_no_name_it_has_for_it
     let again = "(echo mine > \"$HOME/link\") 2>/dev/null && echo 'again: let' || echo 'again: refused'";
     said(&walled.does("builder", again, None).await, &["again: refused"]);
     assert!(read(&origin).contains("make lint"), "{}", read(&origin));
+}
+
+#[tokio::test]
+async fn an_agent_on_full_is_held_to_nothing_and_shown_nothing_that_would_hold_it() {
+    let Some(walled) = held().await else { return };
+    let there = format!("test -e {SHOWN} && echo 'held' || echo 'not held'");
+    // What an earlier turn of its own was held by is no matter once it is on `full`.
+    said(&walled.does("builder", &there, None).await, &["held"]);
+    on(&walled, "full").await;
+    said(&walled.does("builder", &there, None).await, &["not held"]);
+    // Nor is it kept from the folder that is kept in, which it was not started with before.
+    let folder = kept(&walled).parent().unwrap().display().to_string();
+    let full =
+        SlotSpec { permission_mode: Some("full".into()), changes: Some(vec![folder]), ..SlotSpec::default() };
+    may(&walled, full).await;
+    said(&walled.does("builder", &there, None).await, &["not held"]);
+    // Taken off it, it is held again.
+    may(&walled, SlotSpec { changes: Some(Vec::new()), ..SlotSpec::default() }).await;
+    said(&walled.does("builder", &there, None).await, &["held"]);
 }
 
 #[tokio::test]
