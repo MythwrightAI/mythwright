@@ -343,8 +343,11 @@ async fn a_record_writer_cannot_direct_the_watcher_through_rows_files_or_a_repla
 
 #[tokio::test]
 async fn even_a_supervised_replacement_cannot_choose_its_own_prompt_or_return_early() {
-    let (mut rig, _, app) = factory().await;
+    let (mut rig, clock, app) = factory().await;
     let card = unattended(&rig).await;
+    // Past the card's stamps, each a millisecond after the one before while the clock stands still: the card is owed
+    // then, so there is a step this round may take, and what the replacement asks is held against it.
+    clock.advance(Duration::from_secs(1));
     enable(&rig, &app).await;
     let rules = rows(&rig, &app, "reminders").await;
     let doing = rules.iter().find(|r| r["data"]["find"] == "doing").unwrap();
@@ -359,12 +362,22 @@ function next(v) {
   var card=v.done[0].output.cards.filter(function(c){return c.status==="doing";})[0];
   steps.push({key:"act-0",do:"turn.queue",must:false,with:{agent:"stalled",thread:card.id,prompt:"other work"}});
   steps.push({key:"act-1",do:"board.return",must:false,with:{agent:"stalled",id:card.id,moves:card.moves}});
-  return v.done.length===3 ? {end:"on"} : {do:steps};
+  // A step still in hand is in `done` too, and an end calls it off.
+  var over=v.done.length===3 && v.done.every(function(d){return d.status!=="in hand";});
+  return over ? {end:"on"} : {do:steps};
 }"#;
     rig.send("/api/blueprints", json!({"source":source})).await;
     rig.restart().await;
     let event = rig.event("run.finished", |e| e.data["blueprint"] == "std/keep-moving@changed").await;
     let run = rig.read(&format!("/api/runs/{}", event.source.run.as_ref().unwrap())).await;
+    // What it might do is ask the same agent about the same card under the same key, in the words that ship.
+    let permitted = run["steps"][0]["output"]["permitted"].as_array().unwrap();
+    assert!(
+        matches!(permitted.as_slice(), [one] if one["key"] == "act-0" && one["do"] == "turn.queue"
+            && one["with"]["agent"] == "stalled" && one["with"]["thread"] == card.as_str()
+            && one["with"]["prompt"] != "other work"),
+        "{run}"
+    );
     let refused = run["steps"]
         .as_array()
         .unwrap()
