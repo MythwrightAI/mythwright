@@ -1085,7 +1085,7 @@ channel** while they sign in as the daemon's user. Its program keeps its
 sign-in beside what it is asked, which every agent signed in that way is
 shown. It is shown the program's settings with it, writable. If they can name
 a command to run, such an agent can have the person's own program run one
-with no wall. Hand it a key the factory holds, and it is shown none of them.
+with no wall. Hand it a sign-in the factory holds, and it is shown none of them.
 
 Name a folder where the program keeps its sign-in in one. A file shown on
 its own can be written in place, but no other file can be put in its place
@@ -1378,8 +1378,16 @@ what the agent may read (`--reads`), or keep it in a folder of the system's.
 Otherwise the agent is not started, and is told why and what to do.
 
 It is not started either where the person's file does not read as settings, or
-lies in a project or in an agent's folder and holds a listed key: an agent may
-have written it.
+where it holds a listed key and an agent may have written it. That is so where
+the file, or a link on the way to it, is in one of these:
+
+- a project, or an agent's own folder;
+- a folder this agent was given to change (`changes`). The one exception is the
+  file itself at its usual name in the home, with no link: the wall holds it there;
+- a folder that another agent with a wall was given to change, with a link or
+  without.
+
+Keep the file, and what a link to it leads to, in a folder no agent may change.
 
 #### What `held` does not do
 

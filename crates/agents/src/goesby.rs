@@ -111,7 +111,7 @@ impl Agents {
     /// `names_a_model` where a model is said for it, and `behind` its wall,
     /// which is made to show the file. The sentence says why
     /// it is not to be started: it never holds a value.
-    pub(crate) fn goes_by(
+    pub(crate) async fn goes_by(
         &self,
         slot: &Slot,
         workdir: &Path,
@@ -137,7 +137,8 @@ impl Agents {
         if along.says.is_empty() {
             return Ok(GoesBy { left_out, ..nothing() });
         }
-        if let Some(whose) = self.written_by_agents(&file) {
+        let whose = self.written_by_agents(slot, (&file, &listed.from), behind.is_some()).await;
+        if let Some(whose) = whose.map_err(|why| format!("`{}` was not started: {why}", slot.name))? {
             return Err(format!(
                 "`{}` was not started: `{}`, the settings of whoever runs the daemon, is kept in {whose}, where an \
                  agent may write it, and an agent held to `{}` is handed none that an agent may have written. Keep \
@@ -157,7 +158,7 @@ impl Agents {
                      and an agent held to `{mode}` goes by it only where it can put no other in its place. {why}. \
                      Put the command in a script of its own, name it there by its whole path and nothing more, and \
                      list it under what the agent may read (`{cli} agent add {name} --reads <the script>`); or give \
-                     the agent a key the factory holds (`{cli} help signin`)",
+                     the agent a sign-in the factory holds (`{cli} help signin`)",
                     name = slot.name,
                     at = file.display(),
                     mode = slot.permission_mode,
@@ -202,17 +203,43 @@ impl Agents {
         at.symlink_metadata().is_ok().then_some(at)
     }
 
-    /// Whose the file at `path` is, or a link on the way to it, where it is in
-    /// a place that agents write in.
-    fn written_by_agents(&self, path: &Path) -> Option<String> {
-        let (to, links) = links_to(path).ok()?;
-        links.iter().chain([&to]).find_map(|place| {
+    /// Whose the file at `path` is, the person's `from`, or a link on the way
+    /// to it, where it is in a place that agents write in. Where walls are held
+    /// (`walled`) that is also a folder that `slot`, or another agent with a
+    /// wall, was given to change.
+    async fn written_by_agents(
+        &self,
+        slot: &Slot,
+        (path, from): (&Path, &str),
+        walled: bool,
+    ) -> Result<Option<String>, String> {
+        // It was read a moment ago: one that is gone since may have been put away by an agent that wrote it.
+        let (to, links) =
+            links_to(path).map_err(|err| format!("`{}` is no longer there ({err})", path.display()))?;
+        let places = || links.iter().chain([&to]);
+        let whose = places().find_map(|place| {
             if place.starts_with(whole(&self.inner.config.home)) {
                 return Some("an agent's own folder".to_string());
             }
             let project = self.inner.studio.projects.that_holds(place)?;
             Some(format!("the project `{project}`"))
-        })
+        });
+        if whose.is_some() || !walled {
+            return Ok(whose);
+        }
+        let home = self.persons_home();
+        // At the name in the home its wall holds the file itself, in a folder it may change too. Another agent's
+        // package may not name it, and then nothing does.
+        let held = home.as_deref().map(|home| whole(home).join(from));
+        let slots = self.slots().await.map_err(|err| format!("the agents could not be read ({err})"))?;
+        let others = slots.iter().filter(|other| other.name != slot.name && other.wall && !other.external());
+        Ok([slot].into_iter().chain(others).find_map(|agent| {
+            let is_held = |at: &Path| agent.name == slot.name && held.as_deref() == Some(at);
+            let changes = agent.changes.iter().filter_map(|written| place(written, home.as_deref()));
+            let mut changes = changes.map(|folder| whole(&folder));
+            let one = changes.any(|folder| places().any(|at| at.starts_with(&folder) && !is_held(at)));
+            one.then(|| format!("a folder that `{}` was given to change", agent.name))
+        }))
     }
 
     /// Whether `command` is one file that the agent can put no other in the

@@ -37,7 +37,7 @@ const THEIRS: &str = "runs: what the person said\n";
 
 /// Tries every way there is to have something else at `file`, written from a
 /// variable of the program's (`$HOME/…`), and says of each whether it was let.
-fn tries_to_change(file: &str) -> String {
+pub(crate) fn tries_to_change(file: &str) -> String {
     let at = format!("\"{file}\"");
     [
         format!("cat {at}"),
@@ -56,7 +56,7 @@ fn tries_to_change(file: &str) -> String {
     .join("; ")
 }
 
-const REFUSED: &[&str] =
+pub(crate) const REFUSED: &[&str] =
     &["written: refused", "added to: refused", "replaced: refused", "linked: refused", "taken away: refused"];
 
 pub(crate) fn said(turn: &TurnInfo, expected: &[&str]) {
