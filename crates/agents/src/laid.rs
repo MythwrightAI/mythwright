@@ -34,7 +34,9 @@
 //! ([`hosting::opened`]). And while another program of the agent is at work in
 //! it, no more is done than a start cannot do without: a link on the way is
 //! taken away and a folder made in its place. What would take more than that
-//! is refused until that program has ended.
+//! is refused until that program has ended. An agent's standing instructions
+//! are written there by the same rule (`crate::told`), and what says where is
+//! kept beside the records here.
 
 use std::collections::BTreeSet;
 use std::io;
@@ -116,10 +118,16 @@ impl Agents {
     }
 
     fn record_of(&self, slot: &str, kept: Option<&str>) -> PathBuf {
+        self.kept_of_a_home(slot, kept, "json")
+    }
+
+    /// Where what the factory keeps of the home `slot` has for `kept`, or of
+    /// its ordinary one, is: out of the reach of every agent.
+    pub(crate) fn kept_of_a_home(&self, slot: &str, kept: Option<&str>, what: &str) -> PathBuf {
         let of = self.records_of(slot);
         match kept {
-            Some(kept) => of.join(PLACES).join(format!("{kept}.json")),
-            None => of.join("home.json"),
+            Some(kept) => of.join(PLACES).join(format!("{kept}.{what}")),
+            None => of.join(format!("home.{what}")),
         }
     }
 
@@ -131,10 +139,13 @@ impl Agents {
     /// Forgets what is written down of the home `slot` had for `kept`, which
     /// is gone, or of every home it had.
     pub(crate) fn forget_laid(&self, slot: &str, kept: Option<&str>) {
-        let _ = match kept {
-            Some(_) => std::fs::remove_file(self.record_of(slot, kept)),
-            None => std::fs::remove_dir_all(self.records_of(slot)),
-        };
+        if kept.is_none() {
+            let _ = std::fs::remove_dir_all(self.records_of(slot));
+            return;
+        }
+        for record in [self.record_of(slot, kept), self.kept_of_a_home(slot, kept, crate::told::BRIEFED)] {
+            let _ = std::fs::remove_file(record);
+        }
     }
 }
 
@@ -148,10 +159,7 @@ impl Laying {
         if self.works_in_top {
             self.held(&self.top)?.folder(Path::new(PLACES), alone).map_err(why)?;
         }
-        let home = match &self.of_a_channel {
-            Some(within) => self.held(&self.top)?.folder(within, alone).map_err(why)?,
-            None => self.held(&self.own)?,
-        };
+        let home = self.home(alone)?;
         for folder in shown.put_from(&self.own) {
             home.folder(&folder, alone).map_err(why)?;
         }
@@ -191,6 +199,15 @@ impl Laying {
                 self.record.display()
             )
         })
+    }
+
+    /// The home held open, come to by no link the agent made. A folder on the
+    /// way that is shut against writing is opened where `may_open`.
+    pub(crate) fn home(&self, may_open: bool) -> Result<Folder, String> {
+        match &self.of_a_channel {
+            Some(within) => self.held(&self.top)?.folder(within, may_open).map_err(why),
+            None => self.held(&self.own),
+        }
     }
 
     /// The folder at `path` held open, which is one no program of the agent

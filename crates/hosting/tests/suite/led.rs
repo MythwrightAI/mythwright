@@ -10,7 +10,6 @@
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 
-use hosting::Walls;
 use hosting::repository::{Git, Only};
 use serde_json::json;
 
@@ -31,7 +30,7 @@ fn unheld(project: &Project, work: &Path) -> Option<(Only, String)> {
 #[tokio::test]
 async fn a_lane_whose_git_file_leads_into_the_project_leaves_all_of_it_to_be_read_and_starts_no_command() {
     let Some(walls) = held() else { return };
-    let rig = Rig::holding(Walls::system()).await;
+    let rig = Rig::holding(crate::system_walls()).await;
     let shop = Project::at(&rig.dir, &["shop-1"]);
     with_a_file(&shop);
     let agents = project(&["shop-1"]);
@@ -66,7 +65,7 @@ async fn a_lane_whose_git_file_leads_into_the_project_leaves_all_of_it_to_be_rea
 #[tokio::test]
 async fn a_lane_left_from_where_the_project_was_before_stops_nobody_else_and_commits_nothing_itself() {
     let Some(walls) = held() else { return };
-    let rig = Rig::holding(Walls::system()).await;
+    let rig = Rig::holding(crate::system_walls()).await;
     let shop = Project::at(&rig.dir, &["shop-1", "shop-2"]);
     let other = project(&["shop-1"]);
     let gone = other.0.join("gone/.git/worktrees/shop-1");
@@ -93,7 +92,7 @@ async fn a_link_one_step_deeper_in_a_repository_is_in_the_way_as_one_at_its_top_
     if held().is_none() {
         return;
     }
-    let rig = Rig::holding(Walls::system()).await;
+    let rig = Rig::holding(crate::system_walls()).await;
     let shop = Project::at(&rig.dir, &["shop-1"]);
     let outside = Project::with(&[]);
     std::fs::create_dir(outside.0.join("led")).unwrap();

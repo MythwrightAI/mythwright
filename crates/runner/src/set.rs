@@ -100,6 +100,9 @@ pub(crate) struct Conductors {
     /// made ([`Engine::how_far`]).
     pub taken: AtomicUsize,
     pub restricted: OnceLock<crate::reach::Notice>,
+    /// What answers whose the things are that an event names, once
+    /// installed ([`crate::declared`]).
+    pub whose_named: OnceLock<crate::declared::WhoseNamed>,
     /// What a wait that names an operation does between taking where every
     /// journal stands and looking, for a program run to be tested
     /// ([`crate::AtBound`]).

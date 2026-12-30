@@ -63,6 +63,10 @@
 //! worktree whose `.git` file leads to a repository that is not the one the
 //! project belongs to: git would go by the settings of that one.
 //!
+//! Nor does git write through one: each that writes is held to the repository
+//! and the folder it works in, and a link where git keeps a file is taken away
+//! before, and said of the item ([`written`], `hosting::written`).
+//!
 //! Nor is a repository inside a place looked into: what it is set to do is
 //! whoever made it's to say ([`inside`]). One the project has none of keeps
 //! the work from being kept until somebody decided what it is to be.
@@ -108,6 +112,7 @@ mod taken;
 mod turns;
 mod unbranched;
 pub mod worked;
+mod written;
 
 use asking::Asking;
 pub use registered::register;
@@ -128,6 +133,11 @@ pub struct Places {
 impl Places {
     pub fn new(hosting: hosting::Hosting) -> Places {
         Places { hosting, git: Arc::default(), looked: Arc::default(), branches: Arc::default() }
+    }
+
+    /// How walls are held here, for another git that writes in a project.
+    pub fn walls(&self) -> hosting::Walls {
+        self.hosting.walls()
     }
 
     /// Whose repository somebody has looked at, which is followed whole.
@@ -211,6 +221,8 @@ struct Place {
     common: tokio::sync::OnceCell<Option<PathBuf>>,
     /// Whether the project was cloned in part, once asked (`inside`).
     in_part: tokio::sync::OnceCell<bool>,
+    /// How git may write here, as far as it was found out (`written`).
+    writing: written::Writing,
     /// A use of the project's folder, held while git is asked there: it
     /// is not moved from under the action.
     _use: runner::WorkdirUse,
@@ -229,7 +241,9 @@ impl Place {
         led(&project, format!("{UNDER}/{item}"))?;
         let branch = branched::usual(&item);
         let (common, in_part) = (tokio::sync::OnceCell::new(), tokio::sync::OnceCell::new());
-        let mut place = Place { hosting, git, project, cx, item, branch, common, in_part, _use: held };
+        let writing = written::Writing::default();
+        let mut place =
+            Place { hosting, git, project, cx, item, branch, common, in_part, writing, _use: held };
         place.branch = place.branch_said(args).await?;
         Ok(place)
     }
@@ -296,6 +310,7 @@ impl Place {
         if let Ok(within) = dir.strip_prefix(&self.project) {
             led(&self.project, within)?;
         }
+        hosting::written::has_its_index(&self.project, dir).map_err(ActionError::new)?;
         Ok(address.map_or_else(|| git::git(dir), |address| git::git_as_key(dir, address)))
     }
 
@@ -317,7 +332,7 @@ impl Place {
     /// Asks once, whatever is in the way: for what has itself to put
     /// something right before it is asked again.
     async fn ask_once(&self, dir: &Path, asked: &[&str]) -> Result<Said, ActionError> {
-        let said = self.run(self.git_for(dir, None, asked).await?, asked, false).await?;
+        let said = self.run(dir, self.git_for(dir, None, asked).await?, asked, false).await?;
         self.kept_up(asked, said).await
     }
 
@@ -333,7 +348,7 @@ impl Place {
     /// Asks once and keeps all that git wrote, for what is handed on whole
     /// (a patch): its lines are not each written in the step's log.
     async fn read(&self, dir: &Path, asked: &[&str]) -> Result<Said, ActionError> {
-        self.run_with(self.git_in(dir, None)?, asked, false, true).await
+        self.run_with(dir, self.git_in(dir, None)?, asked, false, true).await
     }
 
     async fn patiently(
@@ -345,7 +360,7 @@ impl Place {
         let mut waited = git::Waited::default();
         loop {
             let git = self.git_for(dir, address, asked).await?;
-            let mut said = self.run(git, asked, address.is_some()).await?;
+            let mut said = self.run(dir, git, asked, address.is_some()).await?;
             // Done, it is done, whatever was said of a lock on the side (`asking`).
             let Some(lock) = git::lock_met(&said.err).filter(|_| !said.ok()) else {
                 return self.kept_up(asked, said).await;
@@ -390,15 +405,19 @@ impl Place {
 
     async fn run(
         &self,
+        dir: &Path,
         git: std::process::Command,
         asked: &[&str],
         handed: bool,
     ) -> Result<Said, ActionError> {
-        self.run_with(git, asked, handed, false).await
+        self.run_with(dir, git, asked, handed, false).await
     }
 
+    /// Starts what is `asked` in `dir`: what writes, held to where it may
+    /// (`written`).
     async fn run_with(
         &self,
+        dir: &Path,
         mut git: std::process::Command,
         asked: &[&str],
         handed: bool,
@@ -406,10 +425,14 @@ impl Place {
     ) -> Result<Said, ActionError> {
         let asked = &git::outside(asked)[..];
         git.args(asked);
-        let mut git = tokio::process::Command::from(git);
-        git.stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
         self.note(&format!("git {}", asked.join(" ")));
         let unasked = |why: String| Said { code: None, out: String::new(), err: why };
+        let (git, held) = match self.readied(dir, git, asked).await? {
+            Ok(ready) => ready,
+            Err(why) => return Ok(unasked(why)),
+        };
+        let mut git = tokio::process::Command::from(git);
+        git.stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
         // What git says of a remote it was refused at may hold what it was
         // refused with: the key is taken out of every line before it is
         // written down or given back.
@@ -429,13 +452,16 @@ impl Place {
         // Dropped unanswered, the command is ended: a step that is stopped
         // leaves no git running.
         let answered = tokio::select! {
-            answered = git.output() => answered,
+            answered = written::answered(git, held) => answered,
             () = self.cx.cancel().cancelled() => return Err(ActionError::cancelled()),
         };
         let answered = match answered {
             Ok(answered) => answered,
             Err(err) => return Ok(unasked(format!("git could not be started: {err}"))),
         };
+        if let Some(why) = held.then(|| hosting::written::never_asked(&answered)).flatten() {
+            return Ok(unasked(why));
+        }
         let kept = |stream: char, bytes: &[u8]| {
             let text = unsaid.from(&String::from_utf8_lossy(bytes));
             if whole {
@@ -448,11 +474,9 @@ impl Place {
             }
             lines[lines.len().saturating_sub(KEEP_LINES)..].join("\n")
         };
-        Ok(Said {
-            code: answered.status.code(),
-            out: kept('o', &answered.stdout),
-            err: kept('e', &answered.stderr),
-        })
+        let (out, err) = (kept('o', &answered.stdout), kept('e', &answered.stderr));
+        let said = Said { code: answered.status.code(), out, err };
+        Ok(if held { self.kept_within(&answered, said) } else { said })
     }
 
     /// Where git keeps what it knows of the worktree at `place`, if git
@@ -558,6 +582,7 @@ impl Place {
             fetch.push("--no-recurse-submodules");
         }
         fetch.push(remote);
+        let fetch = git::leaving_no_fetch_head(&fetch, self.git.version().await.as_ref());
         let fetched = self.ask_remote(project, address.as_deref(), &fetch).await?;
         if !fetched.ok() {
             return Ok(Err(fetched.why()));

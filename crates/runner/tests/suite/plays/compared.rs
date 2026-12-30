@@ -31,6 +31,10 @@ pub fn stand_in() -> Compared {
                     let args = start.args.clone();
                     Starts::Way(Chosen { behaviour: "test/quick".into(), source: None, args })
                 }
+                name if crate::says::WAYS.contains(&name) => {
+                    let (behaviour, args) = crate::says::way(name, start.args);
+                    Starts::Way(Chosen { behaviour, source: None, args })
+                }
                 LEFT => Starts::Left("its instance keeps the way it was called".into()),
                 _ => Starts::Written,
             };

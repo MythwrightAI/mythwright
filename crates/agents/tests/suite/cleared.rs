@@ -46,12 +46,12 @@ const THEIR_ID: &str = "the person's id\n";
 /// `builder` on that program behind the system's own wall, where it holds
 /// one, with the package as `wall` says.
 pub(crate) async fn starts_by_writing(wall: &str) -> Option<Walled> {
-    starts_behind(Walls::system(), wall).await
+    starts_behind(crate::system_walls(), wall).await
 }
 
 /// The same behind what holds a wall by the system's own.
 pub(crate) async fn starts_behind(walls: Walls, wall: &str) -> Option<Walled> {
-    if let Err(why) = Walls::system().can() {
+    if let Err(why) = crate::system_walls().can() {
         println!("skipped: this system holds no wall ({why})");
         return None;
     }

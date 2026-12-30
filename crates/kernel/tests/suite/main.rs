@@ -358,6 +358,51 @@ fn what_looks_at_a_worktrees_files_is_held_out_of_the_repositories_inside_it() {
 }
 
 #[test]
+fn what_git_is_asked_that_may_write_is_known_and_something_new_is_taken_to() {
+    use kernel::git::{lists, makes_commits, reaches_out, writes};
+    // What is asked; whether it writes, makes a commit, writes the list of worktrees, speaks to a remote.
+    let cases: [(&[&str], [bool; 4]); 22] = [
+        (&["commit", "-m", "status"], [true, true, false, false]),
+        (&["-c", "user.useConfigOnly=true", "commit", "-m", "one"], [true, true, false, false]),
+        (&["merge", "one"], [true, true, false, false]),
+        (&["merge", "--abort"], [true, false, false, false]),
+        (&["rebase", "main"], [true, true, false, false]),
+        (&["add", "-A"], [true, false, false, false]),
+        (&["checkout", "-B", "one"], [true, false, false, false]),
+        (&["update-ref", "-d", "refs/heads/one"], [true, false, false, false]),
+        (&["worktree", "add", "one"], [true, false, true, false]),
+        (&["worktree", "list", "--porcelain"], [false, false, true, false]),
+        (&["maintenance", "run", "--auto"], [true, false, true, false]),
+        (&["fetch", "origin"], [true, false, false, true]),
+        (&["push", "origin", "main"], [true, false, false, true]),
+        (&["symbolic-ref", "--short", "--quiet", "HEAD"], [false; 4]),
+        (&["symbolic-ref", "HEAD", "refs/heads/one"], [true, false, false, false]),
+        (&["status", "--porcelain"], [false; 4]),
+        (&["-c", "core.quotePath=false", "diff", "--cached"], [false; 4]),
+        (&["rev-parse", "HEAD"], [false; 4]),
+        (&["config", "--get", "user.name"], [false; 4]),
+        (&["log", "-1"], [false; 4]),
+        // One nobody said anything of is held as one that writes.
+        (&["something-new"], [true, false, false, false]),
+        (&[], [false; 4]),
+    ];
+    for (asked, wanted) in cases {
+        assert_eq!(
+            [writes(asked), makes_commits(asked), lists(asked), reaches_out(asked)],
+            wanted,
+            "{asked:?}"
+        );
+    }
+    // A fetch is told to write no `FETCH_HEAD` by a git that knows how, and nothing else is.
+    let version = |said: &str| kernel::git::version(&format!("git version {said}"));
+    let told = |asked, said| kernel::git::leaving_no_fetch_head(asked, version(said).as_ref()).join(" ");
+    assert_eq!(told(&["fetch", "--quiet", "origin"], "2.29.0"), "fetch --no-write-fetch-head --quiet origin");
+    assert_eq!(told(&["fetch", "origin"], "2.28.1"), "fetch origin");
+    assert_eq!(told(&["fetch", "origin"], "new"), "fetch origin");
+    assert_eq!(told(&["merge", "fetch"], "2.53.0"), "merge fetch");
+}
+
+#[test]
 fn which_git_is_here_is_read_from_what_it_says_and_one_that_is_older_or_does_not_say_is_said_to_be() {
     let cases = [
         ("git version 2.53.0\n", Some(("2.53.0", (2, 53))), true),

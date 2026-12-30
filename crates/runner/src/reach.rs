@@ -345,6 +345,49 @@ impl Engine {
         self.unfound(&new, project, &finder).await.map_or(Ok(()), Err)
     }
 
+    /// Refuses what an event hands over (`params`) to be given to the
+    /// blueprint `source` names, in `project`, by what ships and asks
+    /// nobody: it is asked here of whoever said the event, before anything
+    /// is begun. All it hands is asked, whatever was there before.
+    ///
+    /// `asker` is who said it, by what they open now. One that is gone
+    /// opens nothing. Where a step said it, `step` is its instance and its
+    /// run. One of a text somebody loaded is asked as such a step is
+    /// ([`Engine::finder`]), since whom it runs as may open everything;
+    /// and in another project than its own a name with no version is asked
+    /// there too, as [`Engine::may_begin_for`] asks it. One whose instance
+    /// is not known here opens nothing.
+    pub async fn may_hand_said(
+        &self,
+        (source, project): (&str, Option<&str>),
+        params: &Fields,
+        asker: Option<&Principal>,
+        step: Option<(&str, Option<&str>)>,
+    ) -> Result<()> {
+        let gone = Principal {
+            kind: PrincipalKind::User,
+            id: String::new(),
+            name: "somebody who is gone".into(),
+            scopes: Vec::new(),
+            key: None,
+            held_back: Vec::new(),
+            opens: kernel::Opens::nothing(),
+        };
+        let by = asker.unwrap_or(&gone);
+        if let Some((instance, run)) = step {
+            let step =
+                Step { instance: instance.to_string(), run: run.map(str::to_string), only_there: false };
+            if self.names_as_loaded(&step).await? {
+                let elsewhere = self.project_of(instance, None).await.as_deref() != project;
+                let finder = self.finder(&step, None, by).await;
+                let mut new = Vec::new();
+                self.named_in((source, project), params, elsewhere, &mut new);
+                return self.unfound(&new, project, &finder).await.map_or(Ok(()), Err);
+            }
+        }
+        self.may_name_in(source, project, params, None, by).await
+    }
+
     /// Whom an action asks a version for that a step of `instance` names,
     /// where somebody loaded the step's text ([`Engine::finder`]). Nobody,
     /// where the text ships, or where somebody asked at a door and there is

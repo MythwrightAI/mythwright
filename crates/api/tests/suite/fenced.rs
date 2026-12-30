@@ -67,7 +67,7 @@ async fn peek(rig: &Rig, token: &str, settings: &Path) -> Result<String, String>
 }
 
 pub(crate) fn holds_walls() -> bool {
-    match api::Walls::system().can() {
+    match crate::system_walls().can() {
         Ok(()) => true,
         Err(why) => {
             println!("skipped: this system holds no wall ({why})");

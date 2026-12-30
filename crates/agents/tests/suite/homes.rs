@@ -327,7 +327,7 @@ async fn an_agent_in_a_kept_channel_leaves_it_when_its_package_comes_to_say_less
 #[tokio::test]
 async fn behind_a_real_wall_what_a_program_keeps_of_a_kept_channel_is_in_no_other_home_and_its_sign_in_is_in_both()
  {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;
@@ -436,7 +436,7 @@ async fn behind_a_real_wall_what_a_program_keeps_of_a_kept_channel_is_in_no_othe
 #[tokio::test]
 async fn behind_a_real_wall_an_agent_that_works_in_no_project_finds_nothing_it_kept_of_a_kept_channel_where_it_works()
  {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;
@@ -547,15 +547,14 @@ async fn a_sign_in_that_leads_to_the_factorys_own_data_ends_the_turn_with_a_sent
         assert!(why.contains("never shown"), "{why}");
         assert!(!why.contains("sign in again"), "signing in again mends nothing: {why}");
     }
-    // What holds the wall was tried, and never told to start its program.
-    let program = walled.here.join("program").to_string_lossy().into_owned();
-    assert!(!words(&told).contains(&program), "{:#?}", words(&told));
+    // What holds the wall was never started.
+    assert!(!told.exists(), "{:#?}", words(&told));
     assert!(walled.rig.events("agent.turn.again").await.is_empty());
 }
 
 #[tokio::test]
 async fn every_home_reads_the_persons_renewed_sign_in_on_its_next_turn() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;

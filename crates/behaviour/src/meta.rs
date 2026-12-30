@@ -79,6 +79,15 @@ pub struct Meta {
     /// elevated, which nothing that applies holds.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub requires: Vec<String>,
+    /// The topics it says itself, each written out (`after.clear`): of one that ships with the program
+    /// ([`crate::Behaviours::ships`]) and that another that ships started ([`Meta::starts`]), what it says of its own
+    /// project whoever applied that. Said by any other, a copy of one that ships among them, it gives nothing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub says: Vec<String>,
+    /// The blueprints it starts itself whose own words ([`Meta::says`]) are then theirs to say, each by its name with
+    /// no version. Said by any other than what ships, it gives nothing, as `says`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub starts: Vec<String>,
     /// Whether the runs of what it hears take turns, one after another,
     /// but for those that say what else they take turns by (`turn`).
     #[serde(default)]

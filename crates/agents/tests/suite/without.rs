@@ -75,7 +75,7 @@ async fn an_empty_git_folder_is_no_repository_to_anything_that_asks_until_a_pers
 #[cfg(unix)]
 #[tokio::test]
 async fn an_agent_makes_none_there_in_a_turn_after_another_either_and_nothing_is_made_for_lanes() {
-    let walls = hosting::Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;

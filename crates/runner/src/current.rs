@@ -344,6 +344,12 @@ impl Engine {
         if origin == Again::Caller && force && by.can("blueprints:run") {
             labels.remove(Self::SHIPPED_ONLY);
         }
+        // Settings somebody changes of what another started are their word, and no longer that one's.
+        if process.parent.is_some()
+            && changed.iter().any(|(name, value)| process.params.get(name) != Some(value))
+        {
+            labels.insert(crate::declared::BY_HAND.into(), "changed".into());
+        }
         let mut params = process.params;
         params.extend(changed);
         let request = Apply {

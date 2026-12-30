@@ -46,8 +46,8 @@ const LET_THROUGH: &[(&str, &str, &str)] = &[
          are never read as a command, and it becomes that shell",
     ),
     (
-        "crates/hosting/src/wall.rs",
-        ".args([\"--\", \"/bin/sh\", \"-c\", \":\"])",
+        "crates/hosting/src/wall/tried.rs",
+        "words.extend([\"/bin/sh\", \"-c\", \":\"].map(OsString::from));",
         "the trial of whether a wall can be held: a command that does nothing, started behind one by the \
          program that holds walls, which only Linux has. It starts no program of anybody's",
     ),

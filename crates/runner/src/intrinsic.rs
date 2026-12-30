@@ -242,12 +242,10 @@ pub(crate) async fn say(call: &Call<'_>, mut said: Fields) -> Result<u64, Action
     }
     // Saying an event is what `emit` allows, from a step as from outside:
     // what hears it does what it does with the authority of whoever
-    // applied that, and takes the event for one somebody was let say.
-    if !cx.principal.can(&format!("emit:{topic}")) {
-        return Err(ActionError::new(format!(
-            "{} may not say `{topic}` (needs `emit:{topic}`, or `emit`)",
-            cx.principal.name
-        )));
+    // applied that, and takes the event for one somebody was let say. What
+    // ships, started by what ships, says what it declares (`declared`).
+    if let Some(why) = cx.engine.may_not_say(cx, &topic, &said).await? {
+        return Err(ActionError::new(why));
     }
     said.remove("topic");
     let source = cx.source((!call.step.is_empty()).then_some(call.step));

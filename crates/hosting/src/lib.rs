@@ -51,6 +51,7 @@ pub mod wall;
 mod watch;
 mod without;
 pub mod wrapped;
+pub mod written;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -185,6 +186,15 @@ impl Hosting {
     /// the factory starts.
     pub fn holds_walls(&self, walls: Walls) {
         let _ = self.inner.walls.set(walls);
+    }
+
+    /// Finds out whether they can be ([`Walls::can`]), as the factory starts:
+    /// before anything of it is at work behind one, which could use up what
+    /// the system allows and make the answer another until the next start.
+    pub async fn tries_its_walls(&self) {
+        let walls = self.walls();
+        // And the one the daemon's own git writes behind, which shows more.
+        let _ = tokio::task::spawn_blocking(move || written::can(&walls)).await;
     }
 
     /// How walls are held on this device.

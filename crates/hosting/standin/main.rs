@@ -7,7 +7,10 @@
 //! that uses it and the same on every system, and what it does is said
 //! in its arguments, read by itself: no shell reads anything.
 //!
-//! It is the standard library and nothing else, on purpose. It is built
+//! It is the standard library and nothing else, on purpose, but for one word:
+//! `wraps`, which the factory's own program answers, is answered here by the
+//! factory's own code. A suite's factory is inside the suite's program, which
+//! cannot be started as the factory's, and every wall is made by that one. It is built
 //! as a program of each crate whose suite starts it (cargo builds a
 //! crate's programs for its tests, and tells them where:
 //! `CARGO_BIN_EXE_<name>`), and a crate's program cannot use what only
@@ -108,6 +111,13 @@ struct Knows {
 }
 
 fn main() {
+    // In the place of the factory's own program, which a suite cannot start:
+    // it makes the walls of whatever the suite has the factory start
+    // (`hosting::wall::opens`), with the factory's own code.
+    let mut raw = std::env::args_os().skip(1);
+    if raw.next().is_some_and(|word| word == hosting::wrapped::WRAPS) {
+        std::process::exit(hosting::wrapped::wraps(&raw.collect::<Vec<_>>()));
+    }
     let words: Vec<String> = std::env::args().skip(1).collect();
     let code = match Knows::default().does(&words) {
         Ok(code) => code,

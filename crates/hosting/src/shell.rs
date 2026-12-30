@@ -94,7 +94,7 @@ impl Action for Shell {
                 }
                 cx.checkpoint(saved).await?;
                 let ended = follow(cx.clone(), args.clone(), proc, &hosting, without).await;
-                // Its wall refused the start for something that went just then: nothing was run.
+                // Its wall was never whole, for something that went just then or was being changed: nothing was run.
                 let Some(lost) = lost(&launch, &ended) else { return ended };
                 if again == refused::AGAIN {
                     return Err(ActionError::new(refused::why_left("This command", &lost)));
@@ -135,9 +135,9 @@ fn tag(cx: &ActionCx) -> String {
     format!("{}.{}.{}", cx.run(), cx.step(), cx.attempt())
 }
 
-/// What was taken away as a command was being started, where that is why it ended as it did and it never began
+/// What was in the way as a command was being started, where that is why it ended as it did and it never began
 /// ([`refused`]): asked whatever codes count as its success, since what ended was not it.
-fn lost(launch: &Launch, ended: &ActionResult) -> Option<std::path::PathBuf> {
+fn lost(launch: &Launch, ended: &ActionResult) -> Option<refused::Refused> {
     let marked = launch.walled.as_ref()?.marked.as_ref()?;
     let said = match ended {
         Ok(said) => said,

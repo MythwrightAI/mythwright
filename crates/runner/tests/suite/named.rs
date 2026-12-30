@@ -28,6 +28,10 @@ impl<T: Behaviours> Behaviours for Kept<T> {
         self.0.loaded(name, version) || crate::ownstep::loaded(name)
     }
 
+    fn ships(&self, name: &str, version: &str) -> bool {
+        self.0.ships(name, version) && !crate::ownstep::loaded(name)
+    }
+
     fn hidden_from(&self, name: &str, version: &str, who: &Principal) -> bool {
         let hidden = (name == HIDDEN && !who.opens("shop")) || crate::ownstep::hidden(name, who);
         hidden && self.0.find(name, Some(version)).is_ok()

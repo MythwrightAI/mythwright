@@ -25,6 +25,14 @@ with more authority than whoever asked for it.
     what only the factory knows is said by an action as the factory itself
     (`ActionCx::emit_as_the_factory`: `pipeline.due` by `triggers.due`, card
     1573), of the step's instance, so only its own hear it, and asks nothing;
+  - what ships, started by the project's own one of what ships, says the events
+    its own code declares, of its own project (`runner::declared`, decision
+    0060). So a new line in `says` or `starts` is looked at as a grant is
+    (`crates/behaviours/tests/suite/fleeted.rs` holds all there are). A part
+    of a second board, one applied by hand, one with a setting changed by
+    hand, a text of somebody's own whatever its name, and a package's get
+    nothing by it. Each is played in the setup suite's `boardsword.rs` and
+    the runner suite's `says.rs`;
   - a handler that counts what its own children emit says `scope: own`;
   - a handler or wait that acts on what another part of its own fleet tells
     it says `scope: tree`, or names the instance it started: the topic alone
@@ -1445,10 +1453,83 @@ session. So whoever could have a command run could be the owner.
       terminal of the project that runs in the worktree.
     - So run no service of a project you do not trust in a card's worktree, and
       keep its agents behind their walls.
+- **Behind its wall the daemon's git writes in no file outside the repository**
+  (card 1894). Git keeps files of its own in `.git` and in each worktree's part of
+  it, and follows a link there. Whatever may commit may write there too.
+  - **A git that writes is started behind a wall of its own**
+    (`hosting::written`), but for those said below. It reads the whole device, and
+    may change only the repository and the folder it works in. The settings, the
+    hooks and the other worktrees are only there to read. A link put there while
+    git runs leads it nowhere else.
+  - That wall is made by the door every wall is
+    (`Walls::held_over_the_device`, by `Walls::held_as`). A link put in the place
+    of the worktree, its part or the repository, before the start or as the wall is
+    made, has git not asked, and the step says so. Raced for real, 4,500 starts
+    changed nothing outside (29 December 2026).
+  - **The places git writes are looked at just before.** A link where git keeps a
+    file of its own is taken away, and the work goes on. The step's log says
+    where, and the card does (`place.unlinked`).
+  - A link that a person may have made is left, and git is not asked: `objects`,
+    `refs`, `logs`, `rr-cache`, `packed-refs`, `shallow` and a worktree's
+    `index`. The step fails with what to do. To keep such a folder on another
+    disk, mount it there (`mount --bind`) and do not link it. A repository kept
+    elsewhere as a whole (`--separate-git-dir`) is no way round: a program behind
+    its wall is not shown it, and cannot commit.
+  - A project whose `.git` itself is a link is read as ever, and nothing is written
+    there: the step says to put the folder itself in its place.
+  - **Three things have the look alone**, and no wall:
+    - a fetch, a pull or a push, since your ssh and what keeps your passwords
+      write in your home;
+    - a commit that your settings have signed (`commit.gpgSign`), also one made by
+      a merge, a rebase, a revert or a cherry-pick, since what signs may have to
+      start a program that writes there;
+    - any git where the system holds no such wall, or under `--walls off`.
+  - **A system may hold an agent's wall and not this one.** This one shows every
+    mount of the device only to read. bubblewrap from 0.12.0 on starts nothing
+    where one of them cannot be made so. It is tried as the daemon starts, by
+    trying and by no version (`hosting::written::can`). `mw status` says when the
+    daemon's git has no wall, and why, and so does a step's log.
+  - **With the look alone, what still runs at that moment is a limit.** It can put
+    a link back between the look and git, and have git write in a file outside.
+    - A card's own agent cannot once its turn is over: its program is ended
+      first, with all it started.
+    - **Two that are behind a wall of their own still can**: an agent with
+      `git: write` at work in the project's own folder; and, on a system that
+      holds an agent's wall and not this one, whatever of the project may write in
+      its repository, as any git here writes.
+    - A command, a service or a terminal of the project that may commit can as
+      the first can.
+    - So let none of a project you do not trust run while it is fetched or
+      pushed, or while your signed commits are made. Where `mw status` says that
+      git has no wall, let none run while a card is kept or merged.
+    - What runs with no wall can write your files by itself, and nothing here
+      holds it.
+  - Behind the wall, such a program can still make that git fail, or have it write
+    elsewhere in the same repository.
+  - Your own filters and merge drivers run behind that wall too. One that writes
+    outside the repository, such as a store of large files kept in another folder,
+    is refused with `Read-only file system`.
+    - A filter that is `required` fails the step. One that is not has git go on
+      without it, and commit the file as it is.
+    - Either way what to set instead is said after git's own words: in the step's
+      error, or in its log where git ended well. Keep its store in the repository.
+  - A merge in a project that was cloned in part fetches what it lacks behind the
+    wall. Where your ssh has to write in your home for that, it fails: fetch the
+    project first, or clone it whole.
+  - Your own git is not held. Before you commit in a card's worktree by hand, look
+    for links in its part of `.git/worktrees`.
+  - Two gits are asked with neither: the first commit of a project the factory
+    has just made, before anything runs in it, and `worktree repair` once a
+    project's folder was moved, which writes only what a wall holds anyway
+    (`projects`).
+  - It costs some 40 ms for each git that writes: a commit takes 46 ms and not 4
+    (measured 29 December 2026, a debug build). Three holders each lay the whole
+    device.
 - **What still runs with no wall** (from a clean environment all the same,
   below): the factory's own upkeep (`system`),
   which runs what the program says and nothing a project wrote; the
-  daemon's git (`kernel::git`, no hooks, no `fsmonitor`); a package's own
+  daemon's git where it only reads, and the few that write without one, said
+  above (`kernel::git`, no hooks, no `fsmonitor`); a package's own
   program for its declared actions (`extensions::performed`); an agent
   told `--no-wall`; the owner's commands where their project's setting
   says `wall = "off"` or no wall can be held; everybody's under `--walls
@@ -1828,12 +1909,28 @@ An id does not say whose something in the Trash is where two projects have had i
   owner follows the files. All else of the file is still the follower's.
   `mw settings apply` by hand asks whoever applies. A blueprint's own file
   names no version as it is loaded; its steps are asked as they run.
+- **What an event hands over** is asked of whoever said the event (card
+  1917, `Engine::may_hand_said`). A pipeline asked for by hand
+  (`pipeline.asked`) is handed settings by whoever asks, and what begins it
+  is what ships, which is asked nothing. So `triggers.fired` asks them, by
+  what they open now, before the run is due. One who is gone opens nothing.
+  What the row says is not asked again, since its writer was.
+- Where a step said the event, it is asked as that step is. One of a loaded
+  text finds what its own project finds and what whoever it runs as opens,
+  by the text its run began on. In another project a name with no version
+  is asked there too. The event's `source` says the step, which nothing a
+  sender writes can set.
+- What an instance hears as its own (`scope: own`) is said by all it
+  started too, the loaded texts among them. `std/pipeline` (11) begins a
+  run by `pipeline.fired` only where it said that itself, or a pipeline
+  could name what nobody was asked of. A shipped blueprint that begins what
+  an event names does one of the two: it asks, or it looks who said it.
 - What names a version already goes on, whoever has it begun: an instance
   that runs, a row or a setting written before, a row given back from the
   Trash. Such a door hands the apply its source, found by the factory
   (`Engine::source_written`). The factory's own programs are asked
   nothing.
-- Tests: the API suite's `ownbegun.rs` and `ownstepped.rs`, and the small
+- Tests: the API suite's `ownbegun.rs`, `ownstepped.rs` and `ownhanded.rs`, and the small
   suites of `runner` (`named.rs`, `ownstep.rs`), `behaviour`
   (`naming.rs`), `setup` (`ownstep.rs`), `comparisons` (`asked.rs`),
   `modules`, `studio` (`begins.rs`) and `told` (`names.rs`).
@@ -2618,20 +2715,12 @@ An id does not say whose something in the Trash is where two projects have had i
     was started, and it is not tried again.
 - Where such a link leads is asked twice: as the wall is planned, and right
   before its holder is started (`Walls::behind`). A start is refused where the
-  two differ. This is left open:
-  - **The moment between the second asking and the holder's own.** The holder
-    is told a path and follows it once more. An agent that may change the
-    folder a sign-in is linked into, and is at work in that moment, could put a
-    link there. The file it leads to is then shown to the agent that starts, to
-    be changed. A sign-in that is no link, or that leads where no agent may
-    change anything, is not open to it.
-  - bubblewrap 0.11 takes an open file in place of a path (`--bind-fd`), which
-    would close it. An older one does not, and `hosting::kept`'s wrapper hands
-    on no open file but the three every program has.
-  - **A first link an agent made itself.** One given the very folder the sign-in
-    is in to change (`~/.tool` under `changes`) can put a link in the file's
-    place. Its own next start is refused. Another agent's is not: it finds one
-    link, as a person makes. Give no agent that folder.
+  two differ. What it led to is then opened by no link and handed to the holder
+  held open (`hosting::wall::opens`), so another put there since is not shown.
+  - **A first link an agent made itself is left open.** One given the very
+    folder the sign-in is in to change (`~/.tool` under `changes`) can put a
+    link in the file's place. Its own next start is refused. Another agent's is
+    not: it finds one link, as a person makes. Give no agent that folder.
 - The settings of the person's own program are only read behind a wall
   (`agent.wall.reads`, `Shown::share_in_to_read`). They can name commands,
   and the person's own starts of the program go by them with no wall. A
@@ -2666,13 +2755,15 @@ An id does not say whose something in the Trash is where two projects have had i
     file would go from that program's view with it: its sign-in, say.
   - Never by way of a link, which the agent may have put there and which may
     lead into the person's home. Never one with anything in it.
-- The holder follows a link in the place of what it lays something on. As it
-  sets a wall up it has the whole device at `/oldroot`. A link an agent wrote
-  so in its home had an empty file made in the person's, under any name. So
-  each link on the way to such a place is taken away before a start
+- The holder follows a link in the place of what it lays something on. What it
+  could reach by one is held from it (*A wall is made by three holders*, below),
+  so a link left there only stops the start. So each link on the way to such a
+  place is taken away before one
   (`Folder::without_links`), that name included. Also while another program of
   the agent is at work there: what was laid in its view is on the file, and not
-  on the link.
+  on the link. The same goes for the home of a person's or a key's commands
+  (`<data>/run/homes`), which is kept from one command to the next, and for the
+  one that building a page's block and running it share (`Shown::readied`).
 - **Nothing is looked at or changed in a home by its path** while a wall is
   readied (`hosting::opened`). A program at work there can put a link in a
   folder's place between two things the daemon does. By a path the second was
@@ -2689,23 +2780,89 @@ An id does not say whose something in the Trash is where two projects have had i
     and folders made, and no more. No file is taken away and no mode changed. A
     start that needs a folder opened, which the agent shut against writing, is
     refused until that program has ended.
-  - Writing an agent's standing instructions (`crates/agents/src/told.rs`) still
-    goes by a path. That is to go the same way.
-- **What is left open is the moment until the holder follows a path itself.** A
-  program of the same agent, at work in the home, can put a link back in it.
-  The daemon itself removes and changes nothing of the person's then. The
-  holder, which runs as them, can:
-  - **It can empty any file they may write.** It looks whether the place it lays
-    something on is there, and where it is not makes it, which empties what is
-    there by then (`creat`). A program that puts a link there and takes it away
-    in a loop had a file nothing names emptied by 445 of 500 starts, played on
-    29 December 2026 with bubblewrap 0.11.1. It takes a second start in the
-    same home, such as a try beside a turn. No option of the holder's closes it:
-    `--bind-fd` is for what is shown, and not for where.
-  - It may make an empty file or empty folders where the person may write.
-  - Where a folder of the home is shown in place of one the program is pointed
-    at, the program that starts may be shown, to change, what the link leads to.
-    `--bind-fd` would close this one.
+- **Whatever else the daemon writes, reads or takes away where an agent may
+  change something goes the same way**: `Folder::write`, `Folder::read` and
+  `Folder::take_away_whole`. A file is made beside what is there and given its
+  name in the folder held open. Only a plain file is read, never by a link.
+  - An agent's standing instructions (`crates/agents/src/told.rs`). By a path, a
+    link in the place of its program's folder had the person's own written over
+    before every turn. A link on the way is now taken away and a folder made.
+    Where that cannot be, the agent is told in the turn's words.
+  - What says where they were last written is `home.briefed` or
+    `kept/<channel>.briefed` beside the records above. The `briefed` that a
+    factory from before kept beside the home is read once and goes.
+  - An agent's key (`token`): one that is a link is made anew.
+  - What an agent had for a kept channel, when it leaves it. An agent of no
+    project could make `kept` a link to another agent's.
+  - Git is not asked where an agent of no project works: it could lead its own
+    folder to a repository of the person's, and was told that one's branch and
+    commit in its brief (`Agents::attempt`).
+- The agent's own key is shown by its own name in the agent's folder and by no
+  link (`Shown::read_within`): with a link there nothing is started. Links on
+  the way to that folder are followed, which no agent may change.
+- One read by a path is left, open only to a program at work in that very
+  moment. The count of what is on disk (`storage::walked`) lists a folder some
+  time after it saw that it was one. What a link leads to is then counted: a
+  size, and no name.
+- **A wall is made by three holders, one inside another**
+  (`crates/hosting/src/wall/apart.rs`), whoever is behind it: an agent's turn or
+  try, a command, a service and its check, a terminal, a page's code. The holder
+  runs as the person and, to lay something on a place, makes that place where it
+  is not, by way of a link and emptying what is there (`creat`). One holder had
+  the whole device within reach as it did so. A program at work that put a link
+  there in that moment had any file of the person's emptied: 441 of 500 starts
+  in a folder two agents share (29 December 2026).
+  - `Walls::held` is the one door. `Walls::behind` plans what one holder would
+    be told; it is read by tests and never started. This program, started with
+    `wraps --wall`, reads the plan, opens each path by no link, and becomes the
+    first holder. The daemon never has those open for others to inherit.
+    `Walls::held_as` is the same door for a wall `Shown` cannot say: one that
+    shows the whole device to read, and a few folders to change
+    (`wall/device.rs`). No source outside `crates/hosting/src/wall` says a word of
+    a holder's; `threefold.rs` looks for one.
+  - **The first** shows the system and what this wall gives, each at a private
+    place, and nothing else of the device. **The second** puts each folder that
+    something is laid in together by itself. **The third** makes the wall of
+    those, and leaves the mark last.
+  - **Each private place has a secret name of its own**, right below `/given` and
+    `/put`. With one name for all and a number for each, a link such as
+    `../14/x` led from one folder into another.
+  - **The system's folders and the devices are laid last**, over whatever a link in
+    a shared folder had laid there. Else another's files could lie over
+    `/usr/bin`, and the program behind the wall would run them. They are taken from
+    private places too. Where a link leads to the top of the view, an empty folder
+    laid before is gone, and the holder stops.
+  - **What is put together apart follows from the plan** (`Plan::apart`): each
+    folder with anything laid inside it, given to be changed or only read, and
+    each that is given to be changed. A word of the plan that is not known stops
+    the start. The hosting suite's `threefold.rs` reads every file the wall is made
+    in for methods that change a `Shown` or answer one, and fails on one it does
+    not know until it is said there what it gives.
+  - The homes, and what of the person's may be written, are laid after all that
+    has nothing to do with them. A link in a shared folder then has nothing of
+    them to lead to.
+  - A device is given by its name in each holder (`--dev-bind`): handed held
+    open it would not open as a device.
+  - `Walls::can` tries this very shape once, as the daemon starts, by trying and
+    by no version. Where the holder cannot be handed anything, or the system
+    allows no wall within a wall, nothing is started and it says which. It is
+    never made with fewer.
+  - bubblewrap 0.12.0 mends one part of this itself (CVE-2026-87766). Many
+    systems have an older one, it cannot be told from outside, and a link inside
+    the new wall still leads to what else is laid there.
+- **What stays open there:**
+  - A program that races can keep others from starting. In a folder two agents
+    share, 54 of 5,000 starts got going beside one that did nothing else. A start
+    is made again three times, and then says so.
+  - A file hidden from one agent, in a folder another may change, can be
+    uncovered by that other: it moves the file and puts a copy there.
+  - Where two folders this wall gives are both in a folder that somebody else
+    may change, a link there can have an empty folder made in the one that was
+    laid first. No file is made or emptied.
+  - Where a project lies below the home, the same can be done in the starting
+    agent's **own** home: an empty folder made in it, and a folder of the shared
+    project shown there. In general a folder laid in a shared one can come to lie
+    over another place in that one view, but for the system's and the devices.
 - An agent of no project works in the folder that its kept channels' homes are
   in (`kept`). At each start that is not of such a channel that folder is
   hidden, and made first where it is not there. Otherwise the agent could make

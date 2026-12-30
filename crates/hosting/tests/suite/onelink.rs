@@ -108,7 +108,7 @@ fn a_link_an_agent_put_where_a_sign_in_leads_is_not_followed_as_a_file_or_as_a_f
 
 #[test]
 fn behind_a_real_wall_nothing_is_shown_of_a_file_a_second_link_leads_to() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;
@@ -116,7 +116,7 @@ fn behind_a_real_wall_nothing_is_shown_of_a_file_a_second_link_leads_to() {
     let here = Place::new("one-link-held");
     let signin = here.at("home/site/tool/sign-in");
     let reads = |shown: &Shown, name: &Path| -> Result<String, String> {
-        let args = walls.behind(shown)?;
+        let args = walls.held(shown)?;
         let ran =
             std::process::Command::new(&args[0]).args(&args[1..]).arg("cat").arg(name).output().unwrap();
         Ok(String::from_utf8_lossy(&ran.stdout).into_owned())

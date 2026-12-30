@@ -678,7 +678,6 @@ impl Agents {
             };
             let held = drawn.as_ref().map(|drawn| drawn.name.clone());
             let mut env = self.environment(&slot);
-            let home_of_its_own = self.home_for(&slot.name, turn.kept.as_deref());
             let handed = match drawn.as_ref().map(|drawn| self.hand(drawn, &slot, turn.kept.as_deref())) {
                 Some(Ok(handed)) => Some(Arc::new(handed)),
                 Some(Err(why)) => {
@@ -727,17 +726,20 @@ impl Agents {
             // What it is and how it stands, as its standing instructions where its home has the file its program
             // reads them from.
             // Where it works as git has it, for one shown its repository: what it would otherwise ask git.
-            // Not where something leads git elsewhere: it is asked with no wall.
+            // Not where something leads git elsewhere, nor in a folder that is the agent's own, where it may have
+            // git led anywhere: it is asked with no wall.
             let may = behind.as_ref().map(|behind| (behind.git, behind.unheld.as_ref()));
             let head = match may {
-                Some((git, None)) if git != crate::repository::Git::Off => crate::told::head(&workdir).await,
+                Some((git, None)) if git != crate::repository::Git::Off && slot.project.is_some() => {
+                    crate::told::head(&workdir).await
+                }
                 _ => None,
             };
             let brief =
                 self.preamble(&slot, turn.cwd.as_deref(), may, head.as_ref(), &holds_keys, &docs).await;
             let instructions = behind.as_ref().and_then(|behind| behind.instructions.clone());
             let briefing = crate::told::Briefing {
-                home: &home_of_its_own,
+                kept: turn.kept.as_deref(),
                 named: self.extension(&slot.adapter).and_then(|package| package.wall.instructions.clone()),
                 at: instructions.as_deref(),
             };
