@@ -814,7 +814,8 @@ ceilings, one test binary per crate) are at the end.
   detail (`stepped`), one's themes and appearance (`themed`), a request
   of the API saved (`requestkept`), setups and starts (`setupkept`), a
   card among boards (`crossed`), what is said in channels and by the factory's bot (`spoken`), the factory's own settings and one's clock (`factoried`), what is seldom wanted (`seldom`) and elevating; with the client every command asks the daemon through
-  (`client`, `joined`, `profiled`) and what every command prints and asks
+  (`client`, `joined`, `profiled`), where a command may write a file at the
+  word of whoever calls it (`written`), and what every command prints and asks
   with (`shown`, offered by `cli` as `work::show`, …). Split out of `cli`
   when that was at its ceiling (card 1134); `cli` offers each module under
   the name it had. A new family of commands goes here, its word in `cli`'s

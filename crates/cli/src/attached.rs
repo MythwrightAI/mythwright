@@ -140,10 +140,13 @@ pub async fn attachment(client: &Client, args: &Args) -> Result<(), String> {
         show(client, &view, || render(&view));
         return Ok(());
     }
+    // An agent held to its commands may write in its work alone.
+    let or = "leave `--out` out to have it printed";
+    let out = out.map(|file| commanded::written::file(&file, or).map(|place| (file, place))).transpose()?;
     let bytes = client.bytes(&format!("/api/attachments/{}", encode(id))).await?;
     match out {
-        Some(file) => {
-            std::fs::write(&file, &bytes).map_err(|err| format!("cannot write {file}: {err}"))?;
+        Some((file, place)) => {
+            place.write(&bytes, false).map_err(|err| format!("cannot write {file}: {err}"))?;
             show(client, &Value::Null, || format!("wrote {} to {file}", sized(bytes.len() as u64)));
         }
         None => {

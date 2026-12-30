@@ -130,16 +130,21 @@ impl Folder {
     /// there, and never over a folder. Where it is `private`, nobody but its
     /// owner can read it from the moment it is there.
     pub fn write(&self, name: &OsStr, bytes: &[u8], private: bool) -> io::Result<()> {
+        let mut part = self.begins(name, private)?;
+        part.write_all(bytes)?;
+        part.done()
+    }
+
+    /// Begins the file `name` in it, for what comes a piece at a time: it has
+    /// its name once it is done ([`Part::done`]), and is gone where it never is.
+    pub fn begins(&self, name: &OsStr, private: bool) -> io::Result<Part> {
         one(name)?;
         let mut beside = OsString::from(".");
         beside.push(name);
         beside.push(format!(".{}.part", &kernel::id::secret()[..12]));
-        let mut file = self.held.new_file(&beside, private)?;
-        let written = file.write_all(bytes);
-        drop(file);
-        written.and_then(|()| self.held.rename(&beside, name)).inspect_err(|_| {
-            let _ = self.take_away(&beside);
-        })
+        let folder = self.again()?;
+        let file = Some(folder.held.new_file(&beside, private)?);
+        Ok(Part { folder, file, beside, name: name.to_os_string() })
     }
 
     /// Makes the folder `name` in it.
@@ -249,6 +254,47 @@ impl Folder {
             }
             came => Ok(came),
         }
+    }
+}
+
+/// A file being written in a folder held open, under a name of its own beside
+/// the one it is to have ([`Folder::begins`]).
+#[derive(Debug)]
+pub struct Part {
+    folder: Folder,
+    /// Closed before it has its name: some systems let no open file be renamed.
+    file: Option<std::fs::File>,
+    beside: OsString,
+    name: OsString,
+}
+
+impl Part {
+    /// Gives it its name, in the place of what file or link is there.
+    pub fn done(mut self) -> io::Result<()> {
+        drop(self.file.take());
+        self.folder.held.rename(&self.beside, &self.name)
+    }
+
+    fn file(&mut self) -> io::Result<&mut std::fs::File> {
+        self.file.as_mut().ok_or_else(|| ErrorKind::BrokenPipe.into())
+    }
+}
+
+impl Write for Part {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.file()?.write(bytes)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.file()?.flush()
+    }
+}
+
+impl Drop for Part {
+    fn drop(&mut self) {
+        // Where it was given its name nothing is there under this one.
+        drop(self.file.take());
+        let _ = self.folder.take_away(&self.beside);
     }
 }
 

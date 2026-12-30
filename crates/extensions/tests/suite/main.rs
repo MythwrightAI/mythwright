@@ -7,6 +7,7 @@
 mod archived;
 mod commanded;
 mod expr;
+mod goesby;
 mod manifests;
 mod packed;
 mod retried;

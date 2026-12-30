@@ -77,7 +77,79 @@ anything; that on macOS, where the program keeps its sign-in in the
 keychain, a `folder` is a sign-in of its own; and that a settings file
 with an `apiKeyHelper` does not override what was handed.
 
+## What an agent on `read` or `edit` goes by
+
+As it starts, `claude` reads settings in the home and in the project. A hook
+there is run, a server there is started, and a rule there lets a command pass.
+The agent writes in both places. So on `read` and `edit` the program is started
+with `--setting-sources=` and `--strict-mcp-config`, and reads none of them. On
+`full` it is started as before.
+
+**It no longer has**, from the home and from the project:
+
+- hooks, permission rules and any other setting;
+- skills and subagents kept there. Its own `Agent` tool is the program's, and
+  is not taken away;
+- servers (`.claude.json`, `.mcp.json`);
+- `.claude/rules`, `CLAUDE.local.md`, and a `CLAUDE.md` in a folder below the one
+  it works in. It can open such a file itself, as any other.
+
+**The factory hands it instead** (`held` in `extension.yaml`):
+
+- its standing instructions, whole, each turn (`--append-system-prompt`);
+- the project's `CLAUDE.md` and `.claude/CLAUDE.md` as text after them, from the
+  top of the project down to the folder it works in, with what they bring in by
+  `@`. How, and what is left out, is in
+  [docs/extensions.md](../../docs/extensions.md), *`guides`*;
+- of the person's own `settings.json`, the keys below and no other, in a file of
+  the factory's (`--settings`).
+
+| Key | What goes along |
+|---|---|
+| `env` | How the person signs in: `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`, `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, `AWS_REGION`, `AWS_BEARER_TOKEN_BEDROCK`, `CLOUD_ML_REGION`, `ANTHROPIC_VERTEX_PROJECT_ID` |
+| `apiKeyHelper` | The command that prints a key, only on the terms below |
+| `permissions.deny` | What the person never lets the program do |
+| `model` | The model, where the agent's slot names none |
+
+`mw agent try <name>` names every key that is there and stays behind. An agent
+that draws a sign-in the factory holds is handed none of them.
+
+**`apiKeyHelper`** goes along only where the agent can put no other command in its
+place. It has to be the whole path of one script and nothing more, in a folder
+the agent may not change and that it is shown:
+
+```sh
+mw agent add builder --reads ~/bin/print-key
+```
+
+Otherwise the agent is not started, and its turn says why and what to do. A key
+the factory holds (`mw help signin`) needs none of this.
+
+### What was played
+
+With version 2.1.349 on 29 December 2026, with a home and a project of its own, a
+made-up key, no network, and a stand-in for the provider that wrote down what it
+was sent:
+
+| Started | Hook run | `CLAUDE.md` and skills sent | Server started |
+|---|---|---|---|
+| as before | the home's and the project's | the home's, and the project's `CLAUDE.md` | the home's and the project's |
+| `--setting-sources=` | none | none | none |
+| `--strict-mcp-config` alone | not looked at | not looked at | none |
+
+With `--setting-sources=`, what `--settings` names was still read, and what
+`--append-system-prompt` gives was still sent.
+
+**Not played yet:** the arguments of this package all together; subagents,
+`.claude/rules` and `CLAUDE.local.md`, each by itself; whether a rule of
+`permissions.deny` still refuses when it comes by `--settings`, above all one
+with a path, which may be read from where its file lies; and whether an
+`apiKeyHelper` that comes that way is run.
+
 ## Standing instructions
+
+This section is about an agent on `full`. One on `read` or `edit` is handed them
+as said above, and an old file of them in its home is taken away.
 
 What an agent is and how it stands (its name, its project and working
 folder, the factory's command, what its wall shows it, the variables its
@@ -107,7 +179,9 @@ only two files, where they are:
   (`wall.signin`);
 - the settings, `.claude/settings.json`, which it may only read
   (`wall.reads`). They can name commands for the program to run, and the
-  person's own starts of it go by the same file with no wall.
+  person's own starts of it go by the same file with no wall. Where the
+  person has none, an agent on `read` or `edit` finds an empty one, which it
+  cannot change (`wall.empty`): a second bolt beside the arguments above.
 
 Everything else the program keeps under `.claude` (its history, its
 conversations) is that home's own: it sees nothing else of that person's,

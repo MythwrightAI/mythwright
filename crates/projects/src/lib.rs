@@ -377,6 +377,14 @@ impl Projects {
         self.dirs.lock().expect("projects lock").get(id).cloned()
     }
 
+    /// The project whose folder `path` is in, if it is in any's: `path` is said
+    /// with no link in it.
+    pub fn that_holds(&self, path: &Path) -> Option<String> {
+        let dirs = self.dirs.lock().expect("projects lock");
+        let whole = |dir: &PathBuf| kernel::whole::whole(dir).unwrap_or_else(|_| dir.clone());
+        dirs.iter().find(|(_, dir)| path.starts_with(whole(dir))).map(|(id, _)| id.clone())
+    }
+
     pub(crate) fn dir(&self, id: &str) -> Result<PathBuf> {
         self.dir_of(id).ok_or_else(|| self.missing(id))
     }

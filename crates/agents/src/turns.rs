@@ -1,22 +1,22 @@
 //! Turns: the queue, the worker that runs them, and the dispatcher that
 //! turns channel messages into them.
 
-use std::path::{Component, Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use journal::{Prepared, optional};
-use kernel::{Cancel, Error, Result, Source, whole};
+use kernel::{Cancel, Error, Result, Source};
 use serde_json::json;
 use tokio::sync::{mpsc, oneshot};
 
 use hosting::kept;
 
+use crate::Agents;
 use crate::adapter::Turn;
 use crate::filed::NTH;
 use crate::kept::Asked;
 use crate::running::Kept;
 use crate::together::{Answer, Unbegun};
-use crate::{Agents, Slot};
 use deciding::chosen::{decision, without_decision};
 use kernel::remembered::{Home, keeping, remembered, turn_cost};
 
@@ -41,57 +41,6 @@ fn still_at_work(files: &kept::Files, hosting: &hosting::Hosting) -> bool {
 }
 
 impl Agents {
-    /// Where a slot's program is run: its project's directory, or `cwd`
-    /// within it when a turn is to be taken somewhere of its own there.
-    /// The sentence says why not, for whoever asked for the turn.
-    ///
-    /// One that works in no project works in the folder that is its
-    /// own, and for a turn of the kept channel `kept` in the one that is
-    /// its own for that channel (`crate::kept`).
-    pub(crate) fn workdir(
-        &self,
-        slot: &Slot,
-        cwd: Option<&str>,
-        kept: Option<&str>,
-    ) -> std::result::Result<PathBuf, String> {
-        let base = match (&slot.project, kept) {
-            (Some(project), _) => self
-                .inner
-                .studio
-                .projects
-                .dir_of(project)
-                .ok_or_else(|| format!("its project `{project}` is gone"))?,
-            (None, None) => self.inner.config.home.join(&slot.name),
-            (None, Some(kept)) => {
-                self.place_made(&slot.name, kept, "")?;
-                self.place_for(&slot.name, kept)
-            }
-        };
-        let Some(cwd) = cwd else { return Ok(base) };
-        let Some(project) = &slot.project else {
-            return Err(format!(
-                "`cwd` is a directory of the agent's project, and `{}` works in none",
-                slot.name
-            ));
-        };
-        let within = Path::new(cwd).components().all(|part| matches!(part, Component::Normal(_)));
-        if !within {
-            return Err(format!(
-                "`cwd` is a directory within the project `{project}`, written from its top, such as                  `.lanes/{project}-1`; `{cwd}` would leave it"
-            ));
-        }
-        let dir = base.join(cwd);
-        // What is there may lead out of the project all the same.
-        let inside = whole::whole(&dir).ok().zip(whole::whole(&base).ok());
-        match inside {
-            Some((dir, base)) if dir.is_dir() && whole::within(&dir, &base) => Ok(dir),
-            Some((dir, _)) if dir.is_dir() => {
-                Err(format!("`cwd` is a directory within the project `{project}`; `{cwd}` leads out of it"))
-            }
-            _ => Err(format!("the project `{project}` has no directory `{cwd}` to work in")),
-        }
-    }
-
     /// Queues a turn and returns its id. The slot's worker is woken, or
     /// started if it has none.
     pub async fn enqueue(&self, request: TurnRequest) -> Result<String> {
@@ -358,7 +307,11 @@ impl Agents {
     async fn work(self, slot: String, mut woken: mpsc::UnboundedReceiver<()>) {
         loop {
             match self.next(&slot).await {
-                Some(turn) => self.run(turn).await,
+                Some(turn) => {
+                    let id = turn.id.clone();
+                    self.run(turn).await;
+                    self.settings_gone(&slot, &id);
+                }
                 None => {
                     // With nothing more to do, one that is leaving is gone.
                     self.gone_if_done(&slot).await;
@@ -722,6 +675,22 @@ impl Agents {
                 }
             };
             env.extend(keys.env());
+            // And what goes along of the settings of whoever runs the daemon, for one held to its commands: one taken
+            // up was handed it as it was started.
+            let whose = (drawn.is_some(), model.is_some());
+            let goes = match taken_up {
+                true => Ok(crate::goesby::GoesBy::default()),
+                false => self.goes_by(&slot, &workdir, whose, behind.as_mut(), &turn.id),
+            };
+            let mut goes = match goes {
+                Ok(goes) => goes,
+                Err(why) => {
+                    if let Some(drawn) = drawn {
+                        self.give_back(drawn).await;
+                    }
+                    return Err(why.into());
+                }
+            };
             let holds_keys = keys.variables();
             // What it is and how it stands, as its standing instructions where its home has the file its program
             // reads them from.
@@ -744,6 +713,9 @@ impl Agents {
                 at: instructions.as_deref(),
             };
             let system = self.briefed(&slot, brief, briefing, |said| keys.unsaid(said));
+            // And what its project keeps for whoever works there, where its program is started to read none of it.
+            let place = crate::guides::Place { workdir: &workdir, hidden: &turn.hidden };
+            let system = self.with_guides(&slot, system, &place, |said| keys.unsaid(said));
             // Where its program keeps what it remembers of a conversation.
             let home = match &behind {
                 Some(behind) => behind.held_in,
@@ -763,10 +735,15 @@ impl Agents {
                 Some(None) => outliving = outliving.filter(|kept| kept.taken_up),
                 None => {}
             }
+            // Nor what it is handed in a file.
+            if goes.holds_secrets() {
+                outliving = outliving.filter(|kept| kept.taken_up);
+            }
             // What its program says is written down without the value it was handed, should it repeat it.
+            let of_settings = goes.unsaid();
             let unsaid = move |said: &str| match &handed {
                 Some(handed) => keys.unsaid(&handed.unsaid(said)),
-                None => keys.unsaid(said),
+                None => of_settings.from(&keys.unsaid(said)),
             };
             let (shown, print) = (unsaid.clone(), self.printing(&turn.id));
             let (progress_journal, progress_slot, progress_turn, progress_thread) =
@@ -798,6 +775,7 @@ impl Agents {
                 hosting: Some(self.inner.hosting.clone()),
                 behind,
                 permission_mode: slot.permission_mode.clone(),
+                settings: goes.settings.take(),
                 cli: Some(client),
                 web: slot.web,
                 steps: slot.steps,
@@ -832,6 +810,10 @@ impl Agents {
             };
             self.check_extension(&slot.adapter, "agent", slot.project.as_deref())
                 .map_err(|err| err.message)?;
+            // What it is handed in a file stays for one that may go on by itself, until its turn has ended.
+            if let Some(file) = &mut goes.file {
+                file.stays = request.kept.is_some();
+            }
             // On pipes, it ends with the daemon: a drain says so of it.
             if request.kept.is_none() {
                 self.inner.piped.lock().expect("agents lock").insert(turn.id.clone());

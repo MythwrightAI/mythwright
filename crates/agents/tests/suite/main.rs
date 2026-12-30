@@ -28,6 +28,9 @@ mod filtered;
 mod found;
 mod gitted;
 mod given;
+mod goesby;
+mod guided;
+mod heldhome;
 mod homes;
 #[cfg(unix)]
 mod inner;

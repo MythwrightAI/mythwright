@@ -467,7 +467,13 @@ agent:                      # optional: a package brings an agent, actions, blue
     keeps: [".example"]     # what it keeps in the home of whoever runs it
     signin: [".example/auth"] # of that, what is its sign-in and no conversation
     reads: [".example/settings.json"] # of that, what it may read and never change
+    empties: [{ file: ".example/trusted.toml" }] # what a held agent finds empty, always
+    empty: { ".example/settings.json": "{}" } # what an empty one says
     instructions: ".example/INSTRUCTIONS.md"  # the file it reads as its own standing instructions
+
+  held:                     # optional: what an agent on `read` or `edit` is handed
+    guides: ["GUIDE.md"]    # the project's own guides, told as text
+    settings: { ... }       # which keys of the person's settings go along
 
 actions:                    # optional: ways its program is run, each under a name
   status:
@@ -555,6 +561,7 @@ agents' rule ([`wall`](#wall-what-its-program-needs-behind-a-wall),
 | `turn.changes` | Files and folders the slot adds to change, as whole paths. Empty without a wall. |
 | `turn.web` | `true` where the slot lets its program use the web unasked (`mw help web`), else `false`. |
 | `turn.steps` | `true` where the slot asks its agent to list its steps first (`mw help steps`), else `false`. |
+| `turn.settings` | The file of settings a held agent is handed ([`held`](#held-what-an-agent-on-read-or-edit-goes-by)), or `null`. |
 | `turn.commands` | The commands the slot lets its program run unasked (`mw help commands`), on `edit` only. |
 | `turn.cli`, `turn.cli_path` | The factory's own command: its name, and its full path as the program finds it. |
 
@@ -562,7 +569,9 @@ More on some of these:
 
 - **`turn.system`**: where it was written as the program's standing
   instructions (`wall.instructions`), it is one line saying that what
-  follows was asked through the factory.
+  follows was asked through the factory. For an agent on `read` or `edit`
+  whose package says `held`, it is always the whole text, with the project's
+  guides after it: at most 100 KiB.
 - **`turn.web`**: which of the program's own tools it covers is the
   package's to say. A package that says nothing of it leaves the program
   as it is.
@@ -756,6 +765,10 @@ goes stale, a package can say how to **ask** the program:
   over many lines and then ends has answered with all of it.
 - `list` is a list of models, or a map of them by name. In a map, each
   `model` is its `key` and `value`.
+- `held` beside `args` is what comes before them where the program is asked for
+  an agent on `read` or `edit` (`mw agent try`). It is written as the agent's
+  own `args` are, and reads `turn.permission` and `turn.settings` alone. Say
+  there what [`held`](#held-what-an-agent-on-read-or-edit-goes-by) says of a turn.
 - The program is stopped as soon as it has answered. The answer is
   remembered until the daemon restarts or someone asks again.
 - A program that cannot be asked can have its models written under `list`,
@@ -1102,8 +1115,17 @@ the person. So settings never go under `signin`.
 
 An agent signed in as the daemon's user is shown these in each of its homes,
 where they are, at the name the package gives. A link is followed, and
-refused, as one of a sign-in is. A file that is not there is not shown, and a
-file of that name the program then makes is that home's own.
+refused, as one of a sign-in is.
+
+A file that is not there depends on what the agent may do:
+
+- on `full` it is not shown, and a file of that name the program then makes is
+  that home's own;
+- on `read` or `edit` an empty one is laid there, which the agent cannot
+  change. It is laid too where the agent is shown none of the person's, as with
+  a sign-in the factory holds. Otherwise the agent could write settings that its
+  own program goes by at the next turn. What an empty one says is under
+  [`empty`](#its_own-empties-and-empty).
 
 A program that tries to write one is told that it cannot. Check that yours
 goes on when that happens: `codex` ended at once over the id of its
@@ -1133,13 +1155,41 @@ there, and the person's own program then goes by it.
 **A folder an agent was given to change** (`changes`) may hold what `reads`
 names. It is writable, but for those files:
 
-- One that is not there yet can still be made. Make it yourself first.
+- One that is not there yet can still be made, by an agent on `read` or `edit`
+  too: an empty one laid there would be left in your own folder. Make it
+  yourself first.
 - One that is a link, or in a folder that is a link, ends the turn with a
   sentence: another could be put in the link's place. Put the file itself there.
 
 A package from before `reads`, with settings under `signin`, goes on as it
 was: they are writable. Move them. A shipped package installed before is put
 right by `mw package update <name>`.
+
+#### `its_own`, `empties` and `empty`
+
+These say more of what an agent on `read` or `edit` finds in its home. They
+change nothing for one on `full`, nor for one with no wall.
+
+```yaml
+    reads: [".example/settings.json", ".example/device_id"]
+    its_own: [".example/device_id"]
+    empties:
+      - { file: ".example/trusted.toml" }
+      - { folder: ".example/hooks" }
+    empty: { ".example/settings.json": "{}" }
+```
+
+- **`its_own`**: of `reads`, what names nothing to run, such as an id. No empty
+  one is laid for it: where the person's is not shown, the agent has its own.
+- **`empties`**: files and folders that are always empty for such an agent,
+  never the person's. Name here what its program reads and the agent must not
+  write: a list of folders it trusts, a folder of hooks, another program's
+  settings. Each is written relative to the home, and need not be in `keeps`.
+- **`empty`**: what an empty file says, where one with nothing in it does not
+  read (`{}`). It is at most 60 characters, for a file of `reads` or `empties`.
+
+Use `empties` for a program that has no argument to leave such files unread.
+Where it has one, use that, and [`held`](#held-what-an-agent-on-read-or-edit-goes-by).
 
 #### `instructions`
 
@@ -1171,7 +1221,9 @@ agent's own home. It is not written:
 - where the program is pointed at a folder instead of its home (a sign-in
   handed with `home`, or a `folder`; a variable `signin` names that was
   set where the daemon started);
-- where the agent was told it may read or change what is there.
+- where the agent was told it may read or change what is there;
+- for an agent on `read` or `edit` whose package says `held`: its program reads
+  no such file. One left from before is taken away.
 
 Everywhere else, and for a package with no `instructions`, the agent is
 told all of it ahead of what it is asked, as `turn.system`.
@@ -1192,9 +1244,9 @@ told all of it ahead of what it is asked, as `turn.system`.
 
 The field is written from the program's documentation. To check it:
 
-1. Take an agent that has a wall, and give it standing instructions it
-   cannot miss (`mw agent add <agent> --instructions "End every answer with the
-   word Noted."`).
+1. Take an agent that has a wall (on `full`, where the package says `held`),
+   and give it standing instructions it cannot miss (`mw agent add <agent>
+   --instructions "End every answer with the word Noted."`).
 2. Ask it something. Check that it does as they say, and that the file is
    in its home: `<data>/slots/<agent>/home`, or for a private channel
    `<data>/slots/<agent>/kept/<channel>/home`.
@@ -1245,6 +1297,98 @@ they are.
 A program that needs something on the device no package could know (a
 toolchain it builds with) is given it by its agent (`reads`, `changes`),
 not by its package.
+
+### `held`: what an agent on `read` or `edit` goes by
+
+Many programs read settings as they start, in the home and in the project they
+work in. Such a file can name a command to run, a server to start, or rules
+that let any command pass. An agent writes in both places. So one held to `read`
+or `edit` could give itself more by a file its own program reads next time.
+
+Look for an argument that has your program read none of them, and pass it
+in `args` where the agent is held. Then say under `held` what is to reach it all
+the same, and the factory hands that over:
+
+```yaml
+  args:
+    - when: ${ turn.permission != "full" }
+      args: ["--no-settings", "--no-servers"]
+    - when: ${ turn.settings != null }
+      args: ["--settings-from", "${ turn.settings }"]
+  held:
+    guides: ["GUIDE.md", ".example/GUIDE.md"]
+    settings:
+      from: ".example/settings.json"
+      keys:
+        - { key: env.EXAMPLE_API_KEY, is: secret }
+        - { key: signInCommand, is: command }
+        - { key: rules.never, is: texts }
+        - { key: model, is: model }
+```
+
+With `held`, such an agent is told all it is told of itself as `turn.system`,
+every turn, and no `instructions` file is written for it. An agent on `full` is
+started as ever, and `held` changes nothing for it.
+
+#### `guides`
+
+The files a project keeps for whoever works in it. Each is looked for in every
+folder from the top of the place the agent works in (a card's worktree, or
+the project) down to the folder it works in. What is found is told as text after
+the agent's brief, outermost first.
+
+- A line of a guide may bring in another file (`@notes/style.md`), and that one
+  others, four deep.
+- Only a file of that place is read, and by no link. A whole path, one that
+  begins with `~` and one whose `..` leads out of it are not told.
+- All that an agent is told is held to 100 KiB. A guide that does not fit is left
+  out whole, never cut.
+- What was left out is named in the same text, so the agent knows to look.
+
+An agent of no project is told no guides.
+
+#### `settings`
+
+Which keys go along of the settings that whoever runs the daemon has for the
+same program. `from` is their file, one of `wall.reads`, and is read as JSON.
+**A key that is not listed is never handed over.** `mw agent try` names each that
+is there and stays behind, and never says its value.
+
+| `is` | What it holds, and when it goes along |
+|---|---|
+| `text` | A text. |
+| `secret` | A text nobody is to read. It is taken out of what the program prints. |
+| `texts` | A list of texts. |
+| `model` | The model it runs on, where neither the agent nor the turn names one. |
+| `command` | A command the program runs, such as one that prints a key. One at most, and only on the terms below. |
+
+The factory writes the listed keys to a file for each start, which only the
+daemon's user can read. It is shown behind the wall at a place of its own, and
+its path is `turn.settings`. The file goes when the turn ends, however it
+ends. Nothing goes along to an agent whose sign-in the factory holds, and
+`turn.settings` is then `null`.
+
+A turn that is handed a `secret` does not outlive the daemon
+(`mw help outlives`): the daemon has to read what it prints, to take the secret out.
+
+**A `command` goes along only where the agent can put no other in its place.** It
+is one whole path to a file and nothing more, in no folder the agent may change.
+Behind a wall the agent has to be shown that file, so list the script among
+what the agent may read (`--reads`), or keep it in a folder of the system's.
+Otherwise the agent is not started, and is told why and what to do.
+
+It is not started either where the person's file does not read as settings, or
+lies in a project or in an agent's folder and holds a listed key: an agent may
+have written it.
+
+#### What `held` does not do
+
+It closes what the program goes by, and not what a command does. A command the
+slot names that runs the project's own code (`cargo test`) runs what the agent
+wrote, and can do whatever the wall allows.
+
+An agent with no wall can write wherever the daemon's user can, and so the
+person's own settings too.
 
 ## Actions a package brings
 

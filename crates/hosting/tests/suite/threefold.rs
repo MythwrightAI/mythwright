@@ -482,6 +482,7 @@ const GIVES: &[&str] = &[
     "put_in_place_of",
     "share_in",
     "share_in_to_read",
+    "lay_to_read",
     "read_within",
     "path",
     "program",
@@ -503,6 +504,8 @@ const GIVES_NONE: &[&str] = &[
     "never",
     "offline",
     "starting_in",
+    // Of what is given already: that it stays as it is.
+    "hold_as_it_is",
 ];
 
 /// Has `shown` told by the way of that name, of the test's folder `dir`.
@@ -515,6 +518,7 @@ fn told_by(way: &str, shown: &mut Shown, dir: &Path) {
         "put_in_place_of" => shown.put_in_place_of(&own, &folder),
         "share_in" => shown.share_in(dir, named),
         "share_in_to_read" => shown.share_in_to_read(dir, named),
+        "lay_to_read" => shown.lay_to_read(&own, dir, named),
         "read_within" => shown.read_within(dir, named),
         "path" => shown.path(folder.to_str().unwrap()),
         "program" => shown.program(folder.join("file").to_str().unwrap(), "", &[".".to_string()]),
@@ -528,6 +532,7 @@ fn told_by(way: &str, shown: &mut Shown, dir: &Path) {
         "never" => shown.never(&dir.join("elsewhere")),
         "offline" => shown.offline(),
         "starting_in" => {}
+        "hold_as_it_is" => shown.hold_as_it_is(Path::new("/usr/bin/env")).unwrap(),
         other => panic!("{other} is told nowhere here"),
     }
 }

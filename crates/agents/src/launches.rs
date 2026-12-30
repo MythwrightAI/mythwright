@@ -24,6 +24,10 @@ pub struct Origin {
     /// The program the turn was given, and the folder it works in.
     program: PathBuf,
     work: PathBuf,
+    /// Its home, where that is in the folder it works in: so it is for one of
+    /// no project. One begun by a daemon from before does not say.
+    #[serde(default)]
+    home: Option<PathBuf>,
 }
 
 impl Origin {
@@ -39,6 +43,16 @@ impl Origin {
     /// Whether the turn was begun on `read`, which runs no command, named or not.
     pub fn only_reads(&self) -> bool {
         self.mode == "read"
+    }
+
+    /// The folder the turn works in, as it is with no link on the way.
+    pub fn works_in(&self) -> &Path {
+        &self.work
+    }
+
+    /// The agent's own home, where that is in the folder it works in.
+    pub fn home_within(&self) -> Option<&Path> {
+        self.home.as_deref()
     }
 
     pub fn permits(&self, argv: Option<&[String]>) -> bool {
@@ -107,6 +121,7 @@ impl Agents {
             commands: slot.commands.clone(),
             program: whole(source),
             work: whole(workdir),
+            home: slot.project.is_none().then(|| whole(workdir).join("home")),
         };
         let file = dir.join("origin");
         fs::write(dir.join("next"), serde_json::to_vec(&origin)?)?;

@@ -260,19 +260,31 @@ async fn captured(client: &Client, args: &Args) -> Result<(), String> {
         })
         .collect();
     let at = format!("/api/projects/{}/telemetry/captured?{}", encode(project), query.join("&"));
+    // An agent held to its commands may write in its work alone.
+    let or = "leave `--out` out to have them printed";
+    let place = out.map(|path| crate::written::file(path, or)).transpose()?;
     let mut response = client.stream(&at).await?;
-    let mut writing: Box<dyn Write> = match out {
-        Some(path) => {
-            Box::new(std::fs::File::create(path).map_err(|err| format!("`{path}` cannot be written: {err}"))?)
+    let mut writing = match (place, out) {
+        (Some(place), Some(path)) => {
+            Some(place.begins(false).map_err(|err| format!("`{path}` cannot be written: {err}"))?)
         }
-        None => Box::new(std::io::stdout().lock()),
+        _ => None,
     };
+    let failed = |err: std::io::Error| format!("writing what was downloaded failed: {err}");
     let mut bytes = 0usize;
     while let Some(chunk) = response.chunk().await.map_err(|err| format!("the download broke: {err}"))? {
         bytes += chunk.len();
-        writing.write_all(&chunk).map_err(|err| format!("writing what was downloaded failed: {err}"))?;
+        match &mut writing {
+            Some(writing) => writing.write_all(&chunk),
+            None => std::io::stdout().write_all(&chunk),
+        }
+        .map_err(failed)?;
     }
-    writing.flush().map_err(|err| format!("writing what was downloaded failed: {err}"))?;
+    match writing {
+        Some(writing) => writing.done(),
+        None => std::io::stdout().flush(),
+    }
+    .map_err(failed)?;
     if let Some(path) = out {
         eprintln!("{bytes} bytes written to {path}");
     }

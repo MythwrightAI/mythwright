@@ -174,10 +174,35 @@ agent:
   # project's to write, and, in a home that has them, rules kept for other
   # programs (`.claude/rules`, `.cursor/rules`): behind a wall an agent's
   # home has none.
+  #
+  # It has no argument that shuts out what an agent wrote for its next turn,
+  # so the files themselves are what holds one on `read` or `edit`. By its
+  # makers' pages (docs.x.ai/build/features/hooks, .../settings/reference,
+  # read on 2026-12-29) it runs the hooks of `.grok/hooks/*.json`, and reads
+  # `.claude/settings.json` and `.cursor/hooks.json` for hooks too; those of a
+  # project, and its servers, only in a folder it trusts, and which it trusts
+  # is in `.grok/trusted_folders.toml`. All of those are in the agent's own
+  # home, where it writes. So for such an agent each is always an empty one
+  # that it cannot change (`empties`), never the person's: with no folder
+  # trusted, no hook of a project is to run. The rules of `.cursor/rules` in
+  # the home are shut the same way. `.grok/config.toml` is an empty one too
+  # where the person has none or theirs is not shown.
+  #
+  # NOT PLAYED WITH THE PROGRAM. Not known here: whether it trusts a folder by
+  # itself when it is started for one request, and what it does with a list of
+  # trusted folders it cannot write. Nothing is built on its setting
+  # `GROK_CLAUDE_HOOKS_ENABLED`, whose reach is not known.
   wall:
     keeps: [".grok"]
     signin: [".grok/auth.json"]
     reads: [".grok/config.toml"]
+    empties:
+      - { file: ".grok/trusted_folders.toml" }
+      - { folder: ".grok/hooks" }
+      - { file: ".claude/settings.json" }
+      - { file: ".cursor/hooks.json" }
+      - { folder: ".cursor/rules" }
+    empty: { ".claude/settings.json": "{}", ".cursor/hooks.json": "{}" }
 
   # It lists its models (`grok models`), but in what was read without
   # saying what it prints, and the factory asks a program for them as

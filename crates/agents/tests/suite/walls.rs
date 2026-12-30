@@ -141,6 +141,14 @@ impl Walled {
         soon("the turn to end", self.rig.agents.wait(&turn)).await.unwrap()
     }
 
+    /// Has the agent `name` be on `full`: one held to its commands can make
+    /// nothing at the names its program goes by (`heldhome.rs`), and this can.
+    pub(crate) async fn on_full(&self, name: &str) {
+        let full =
+            SlotSpec { name: name.into(), permission_mode: Some("full".into()), ..SlotSpec::default() };
+        self.rig.agents.ensure(full, &ada()).await.unwrap();
+    }
+
     pub(crate) fn env(&self) -> String {
         std::fs::read_to_string(self.here.join("env")).unwrap()
     }

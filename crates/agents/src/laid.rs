@@ -132,7 +132,7 @@ impl Agents {
     }
 
     /// The folder of every record of `slot`'s homes.
-    fn records_of(&self, slot: &str) -> PathBuf {
+    pub(crate) fn records_of(&self, slot: &str) -> PathBuf {
         self.inner.config.home.join(RECORDS).join(slot)
     }
 
@@ -160,13 +160,22 @@ impl Laying {
             self.held(&self.top)?.folder(Path::new(PLACES), alone).map_err(why)?;
         }
         let home = self.home(alone)?;
-        for folder in shown.put_from(&self.own) {
+        for folder in shown.put_from(&self.own).into_iter().chain(shown.held_in(&self.own)) {
             home.folder(&folder, alone).map_err(why)?;
         }
         // What the holder is about to make is what is not there yet.
         let (mut over, mut keeps) = (BTreeSet::new(), BTreeSet::new());
         for place in shown.laid_in(&self.own) {
             let is = home.without_links(&place.within, alone).map_err(why)?;
+            // The holder would say so in words of the system's own.
+            if is != Is::Nothing && place.file == (is == Is::Folder) {
+                let (found, needed) = if place.file { ("folder", "file") } else { ("file", "folder") };
+                return Err(format!(
+                    "`{}`, in the agent's own home, is a {found}, and its wall lays a {needed} there. Move what is \
+                     there out of the way",
+                    self.own.join(&place.within).display()
+                ));
+            }
             if place.file && is == Is::Nothing {
                 keeps.insert(place.within.clone());
             }

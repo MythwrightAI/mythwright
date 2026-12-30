@@ -500,7 +500,8 @@ checked as any write is, what the version had not is put in the Trash, and
 what that comes to is named a version too, so that nothing is lost.
 `versions` with a version's name lists its files, or with `--out` writes
 them into a folder here. The canvas's Versions panel opens a version to look
-at, compares it with now and restores it.
+at, compares it with now and restores it. Which folders an agent held to its
+commands may name with `--out` and `--to`: `{cli} help commands`.
 
 `pin` pins a comment to a spot of a frame, `--at` pixels on its node (or
 the frame), as the canvas's comment tool does: a record of the project's

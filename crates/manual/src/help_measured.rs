@@ -176,7 +176,9 @@ Whoever may read the project's records downloads a window of one signal, a
 request a line of OpenTelemetry's JSON in the order they came (`from` and
 `to` in milliseconds, to the second; all that is kept where neither is said),
 the file a tool that replays OTLP's JSON reads, or what is posted again a
-line at a time to another factory's `/api/otlp/<project>/v1/<signal>`.
+line at a time to another factory's `/api/otlp/<project>/v1/<signal>`. It is
+printed, or written to a file here with `--out`; where an agent held to its
+commands may write one: `{cli} help commands`.
 Whoever may write them has a window read again (`--from` and `--to`,
 each if wanted): each request made into items by the setting as it is now
 (its hashing aside), said again on its signal's topic for the pipelines to

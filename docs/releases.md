@@ -27,6 +27,38 @@ next release's notes when that is made.
   narrower one that does not hold the factory's data, and ask it again.
 - A build that an agent on `edit` measures no longer says its commit and
   branch.
+- **Security: an agent on `read` or `edit` can no longer give itself more by a
+  settings file of its own program.** The program reads settings as it starts, in
+  the agent's home and in the project, and the agent writes in both. A hook it
+  put there was run at its next turn, whatever its slot allowed. 0.5.3 and
+  earlier are open to it.
+  - **A factory that is upgraded stays open until its packages are taken again**:
+    `mw package update claude`, and `mw package update grok`.
+  - **What such an agent on `claude` no longer goes by:** skills, subagents and
+    servers kept in your settings or the project's, and the hooks, rules and
+    permissions there. Also `.claude/rules`, `CLAUDE.local.md`, and a `CLAUDE.md`
+    in a folder below the one it works in. An agent that needs them works on
+    `full`.
+  - **What it is still told:** its standing instructions, and the project's own
+    `CLAUDE.md`, as text, with what that brings in from inside the project.
+  - **What still goes along of your own `~/.claude/settings.json`:** how you sign
+    in, `permissions.deny`, your `model` where the agent names none, and
+    `apiKeyHelper`. `mw agent try <name>` names the keys that stay behind.
+  - **An agent may no longer start if you sign in by `apiKeyHelper`.** It has to
+    be the whole path of one script that the agent may read and not change. Its
+    turn says what to do: list the script with `--reads`, or give the agent a key
+    the factory holds (`mw help signin`).
+  - A turn that is handed a key out of your settings does not outlive the daemon
+    (`mw help outlives`).
+  - `mw` writes a file for such an agent (`--out`, `--to`) only in the folder it
+    works in, and none on `read`. Before, it wrote wherever the agent said
+    (`mw help commands`).
+  - **`grok` is held another way, and that was never played with the program.**
+    What is not known of it is in `extensions/grok/README.md`.
+  - **What stays open.** A command you name for an agent that runs what it wrote,
+    such as `cargo test`, can do whatever the wall allows. An agent with no wall
+    can write your own settings. So can one that may change the folder they are
+    in, where the file is not there yet: make it first.
 
 - **Security.** A live page, a project's site and the code of a project's
   document are handed only to those who open the project. Anybody else, an

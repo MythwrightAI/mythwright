@@ -45,6 +45,7 @@ async fn a_link_the_agent_put_in_its_home_has_nothing_made_where_it_leads() {
     for (planted, name) in [(".standin", ""), (".standin/credentials", "a-name-of-its-choosing")] {
         for way in 0..4 {
             let Some(walled) = starts_by_writing(NOW).await else { return };
+            walled.on_full("builder").await;
             let theirs = walled.home.join("elsewhere");
             std::fs::create_dir_all(&theirs).unwrap();
             let link = &ways_to_say(&theirs.join(name))[way];
@@ -94,6 +95,11 @@ impl AtWork {
         AtWork { turn, gate }
     }
 
+    /// The turn's id.
+    pub(crate) fn id(&self) -> &str {
+        &self.turn
+    }
+
     pub(crate) async fn goes_on(self, walled: &Walled) -> TurnInfo {
         // Open both ways, which waits for nobody, and until the turn is over:
         // what is written is lost where nobody has it open.
@@ -108,6 +114,7 @@ impl AtWork {
 #[tokio::test]
 async fn a_link_is_taken_away_under_a_program_at_work_there_which_keeps_what_it_was_shown() {
     let Some(walled) = starts_by_writing(NOW).await else { return };
+    walled.on_full("builder").await;
     let theirs = walled.home.join("elsewhere");
     std::fs::create_dir_all(&theirs).unwrap();
     let plants = format!(
@@ -207,6 +214,7 @@ async fn a_home_from_before_there_were_records_is_cleared_by_the_wide_rule_at_it
     // With a program at work there at that first start too, whose end is waited for.
     for at_work in [false, true] {
         let Some(walled) = starts_by_writing(NOW).await else { return };
+        walled.on_full("builder").await;
         let left = own(&walled).join(".standin/left-from-before");
         let one = match at_work {
             true => Some(AtWork::begun(&walled, "true", "echo done").await),
@@ -283,7 +291,9 @@ async fn what_is_written_down_of_a_home_is_not_shown_to_its_agent_and_goes_with_
         assert_eq!(does(&walled, asked_in, &writes).await.unwrap().reply, "done");
     }
     for kept in [None, Some(channel.as_str())] {
-        assert_eq!(record(&walled, kept).unwrap(), [".standin/credentials"], "{kept:?}");
+        // Its settings too: one held to its commands is laid an empty one.
+        let laid = [".standin/credentials", ".standin/settings"];
+        assert_eq!(record(&walled, kept).unwrap(), laid, "{kept:?}");
     }
     walled.rig.agents.leave_channel(&channel, "builder", &mira()).await.unwrap();
     assert!(record(&walled, Some(&channel)).is_none() && record(&walled, None).is_some());
@@ -343,6 +353,7 @@ async fn an_agent_with_no_project_never_makes_the_folder_that_its_kept_channels_
 #[tokio::test]
 async fn a_link_in_a_home_its_agent_shut_against_writing_shows_it_nothing_either() {
     let Some(walled) = starts_by_writing(NOW).await else { return };
+    walled.on_full("builder").await;
     let folder = a_folder();
     std::fs::write(folder.join("credentials"), "the sign-in\n").unwrap();
     handed(&walled, &folder, &["builder"]).await;

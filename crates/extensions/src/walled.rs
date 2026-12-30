@@ -10,6 +10,7 @@
 //! `wall` are said, and what is added to the sentence of a turn that
 //! failed behind one.
 
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
@@ -54,6 +55,18 @@ pub struct Needs {
     /// ([`Needs::folder`]). Said only beside a sign-in: with none said the
     /// whole of what the program keeps is shown to be changed.
     pub reads: Vec<String>,
+    /// Of `reads`, what is no settings and names nothing to run (an id): an
+    /// agent that is shown none of the person's has one of its own, where in
+    /// place of anything else an empty one is laid ([`Needs::laid_empty`]).
+    pub its_own: Vec<String>,
+    /// What its program goes by in a home and an agent held to `read` or
+    /// `edit` is not to have written itself, nor to be shown of the person's:
+    /// a list of folders it trusts, the hooks of other programs that it reads
+    /// too. An empty one is laid there, always.
+    pub empties: Vec<Empty>,
+    /// What an empty one of a file says, by the file, where a file with
+    /// nothing in it is not one its program can read (`{}`).
+    pub empty: BTreeMap<String, String>,
     /// The file its program reads as its own standing instructions,
     /// written from its home (`.tool/INSTRUCTIONS.md`): where the factory
     /// writes what the agent is and how it stands before each turn, in a
@@ -65,16 +78,26 @@ pub struct Needs {
     pub rule_excludes: String,
 }
 
-const FIELDS: &[&str] = &["beside", "keeps", "signin", "reads", "instructions", "rule_excludes"];
+const FIELDS: &[&str] =
+    &["beside", "keeps", "signin", "reads", "its_own", "empties", "empty", "instructions", "rule_excludes"];
+
+/// The most an empty file may say: it is empty.
+const LONGEST_EMPTY: usize = 60;
+
+/// Something that is always empty in a home of a held agent's.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct Empty {
+    /// Written from the home, as `keeps` is, and not held to it: another
+    /// program's files may be read too.
+    pub path: String,
+    pub folder: bool,
+}
 
 impl Needs {
     /// Reads `agent.wall`, saying what is wrong with it.
     pub fn read(check: &mut Check, wall: &Value) -> Needs {
         let Some(map) = wall.as_object() else {
-            check.problem(
-                "agent.wall",
-                "must be a map of `beside`, `keeps`, `signin`, `reads`, `instructions` and `rule_excludes`",
-            );
+            check.problem("agent.wall", format!("must be a map, which can have: {}", FIELDS.join(", ")));
             return Needs::default();
         };
         for key in map.keys().filter(|key| !FIELDS.contains(&key.as_str())) {
@@ -107,6 +130,9 @@ impl Needs {
         let keeps = list("keeps", down, from_home);
         let signin = list("signin", down, from_home);
         let reads = list("reads", down, from_home);
+        let its_own = list("its_own", down, from_home);
+        let empties = Self::empties(check, map.get("empties"), down);
+        let empty = Self::empty(check, map.get("empty"));
         let instructions = match map.get("instructions") {
             None | Some(Value::Null) => None,
             Some(said) => match said.as_str().filter(|path| !path.is_empty() && down(Path::new(path))) {
@@ -125,7 +151,9 @@ impl Needs {
             },
         };
         let rule_excludes = check.text("agent.wall.rule_excludes", map.get("rule_excludes"), false);
-        let needs = Needs { beside, keeps, signin, reads, instructions, rule_excludes };
+        let needs =
+            Needs { beside, keeps, signin, reads, its_own, empties, empty, instructions, rule_excludes };
+        needs.holds_together(check);
         // A sign-in is of what the program keeps, and so is what it only
         // reads: shown where that is.
         let kept = |path: &str| needs.keeps.iter().any(|keeps| Path::new(path).starts_with(keeps));
@@ -187,6 +215,122 @@ impl Needs {
         needs
     }
 
+    /// Reads `agent.wall.empties`: each a map that says `file` or `folder`.
+    fn empties(check: &mut Check, said: Option<&Value>, down: fn(&Path) -> bool) -> Vec<Empty> {
+        let at = "agent.wall.empties";
+        let items = match said {
+            None | Some(Value::Null) => return Vec::new(),
+            Some(Value::Array(items)) => items,
+            Some(_) => {
+                check.problem(at, "must be a list");
+                return Vec::new();
+            }
+        };
+        let mut found = Vec::new();
+        for item in items {
+            let one = item.as_object().filter(|one| one.len() == 1).and_then(|one| one.iter().next());
+            let one = one.and_then(|(is, path)| {
+                let path = path.as_str().filter(|path| !path.is_empty() && down(Path::new(path)))?;
+                matches!(is.as_str(), "file" | "folder")
+                    .then(|| Empty { path: path.to_string(), folder: is == "folder" })
+            });
+            match one {
+                Some(one) => found.push(one),
+                None => check.problem(
+                    at,
+                    format!(
+                        "`{}` is not `file:` or `folder:` and a path written from the home of whoever runs the \
+                         program, such as `{{ file: .tool/trusted.toml }}`",
+                        kernel::text::display(item)
+                    ),
+                ),
+            }
+        }
+        found
+    }
+
+    /// Reads `agent.wall.empty`: what an empty one says, by the file.
+    fn empty(check: &mut Check, said: Option<&Value>) -> BTreeMap<String, String> {
+        let at = "agent.wall.empty";
+        let map = match said {
+            None | Some(Value::Null) => return BTreeMap::new(),
+            Some(Value::Object(map)) => map,
+            Some(_) => {
+                check.problem(at, "must be a map of a file to what an empty one says, such as `\"{}\"`");
+                return BTreeMap::new();
+            }
+        };
+        let mut found = BTreeMap::new();
+        for (file, says) in map {
+            match says.as_str().filter(|says| says.len() <= LONGEST_EMPTY) {
+                Some(says) => {
+                    found.insert(file.clone(), says.to_string());
+                }
+                None => check.problem(
+                    at,
+                    format!("says of `{file}` what is not a text of {LONGEST_EMPTY} characters at most"),
+                ),
+            }
+        }
+        found
+    }
+
+    /// Says what of these lists cannot stand beside the others.
+    fn holds_together(&self, check: &mut Check) {
+        for stray in self.its_own.iter().filter(|path| !self.reads.contains(path)) {
+            check.problem("agent.wall.its_own", format!("`{stray}` is not one of `reads`"));
+        }
+        let files = self.empties.iter().filter(|empty| !empty.folder).map(|empty| &empty.path);
+        let files: Vec<&String> = files.chain(&self.reads).collect();
+        for stray in self.empty.keys().filter(|file| !files.contains(file)) {
+            check.problem(
+                "agent.wall.empty",
+                format!("`{stray}` is neither one of `reads` nor a file of `empties`"),
+            );
+        }
+        let clashes =
+            |one: &str, other: &str| Path::new(one).starts_with(other) || Path::new(other).starts_with(one);
+        for Empty { path, .. } in &self.empties {
+            let named = self.signin.iter().chain(&self.reads).chain(&self.instructions);
+            if let Some(other) = named.into_iter().find(|other| clashes(path, other)) {
+                check.problem(
+                    "agent.wall.empties",
+                    format!("`{path}` is always empty, and `{other}` is shown there: name one of them"),
+                );
+            }
+            // Shown whole, the folder is the person's own, and an empty file would be made in it.
+            let kept = self.keeps.iter().any(|keeps| clashes(path, keeps));
+            if kept && self.signin.is_empty() {
+                check.problem(
+                    "agent.wall.empties",
+                    format!(
+                        "`{path}` is of what the program keeps, which is shown whole and is the person's own where \
+                         no `signin` is said: say that beside it"
+                    ),
+                );
+            }
+        }
+    }
+
+    /// What is laid empty in a home of an agent held to `read` or `edit`, each
+    /// with whether it is a folder: all of `empties`, and of `reads` those that
+    /// `shown` says the person's is not shown of.
+    pub fn laid_empty<'a>(
+        &'a self,
+        shown: impl Fn(&Path) -> bool + 'a,
+    ) -> impl Iterator<Item = (&'a Path, bool)> + 'a {
+        let settings = self.reads.iter().filter(|read| !self.its_own.contains(read)).map(Path::new);
+        let settings = settings.filter(move |read| !shown(read)).map(|read| (read, false));
+        settings.chain(self.empties.iter().map(|empty| (Path::new(&empty.path), empty.folder)))
+    }
+
+    /// The same path from the top of a folder its program is pointed at in
+    /// place of one it keeps; nothing for one that is in none.
+    pub fn from_its_folder<'a>(&self, path: &'a Path) -> Option<&'a Path> {
+        let within = self.keeps.iter().find_map(|keeps| path.strip_prefix(keeps).ok())?;
+        (!within.as_os_str().is_empty()).then_some(within)
+    }
+
     /// The folder its program keeps its sign-in in, written from the home:
     /// what a folder a variable or a sign-in of the factory's points it at
     /// is in place of, with in it what this one has. `None` where the
@@ -212,10 +356,7 @@ impl Needs {
     }
 
     fn within<'a>(&'a self, listed: &'a [String]) -> impl Iterator<Item = &'a Path> {
-        listed.iter().filter_map(|path| {
-            let within = self.keeps.iter().find_map(|keeps| Path::new(path).strip_prefix(keeps).ok())?;
-            (!within.as_os_str().is_empty()).then_some(within)
-        })
+        listed.iter().filter_map(|path| self.from_its_folder(Path::new(path)))
     }
 }
 

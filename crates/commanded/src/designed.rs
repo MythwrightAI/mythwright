@@ -277,6 +277,9 @@ async fn version(client: &Client, args: &Args) -> Result<(), String> {
     if name.trim().is_empty() {
         return Err(format!("say which version: `design versions {project} <name>`"));
     }
+    // An agent held to its commands may write in its work alone.
+    let or = "leave `--out` out to have its files listed (with `--json`, each whole)";
+    let into = out.map(|out| crate::written::folder(out, or)).transpose()?;
     let route = format!(
         "/api/projects/{}/design/versions/{}",
         crate::client::encode(project),
@@ -289,19 +292,18 @@ async fn version(client: &Client, args: &Args) -> Result<(), String> {
         .flatten()
         .map(|(path, text)| (path.clone(), text.as_str().unwrap_or_default().to_string()))
         .collect();
-    if let Some(out) = out {
+    if let Some(into) = into {
+        let mut places = Vec::new();
         for (path, text) in &files {
             // Each under the folder: a path that would climb out of it is refused, whoever answered it.
             let under = std::path::Path::new(path);
             if !under.components().all(|part| matches!(part, std::path::Component::Normal(_))) {
-                return Err(format!("`{path}` is no path under a folder, and nothing more is written"));
+                return Err(format!("`{path}` is no path under a folder, and nothing is written"));
             }
-            let file = std::path::Path::new(out).join(under);
-            if let Some(parent) = file.parent() {
-                std::fs::create_dir_all(parent)
-                    .map_err(|err| format!("cannot make {}: {err}", parent.display()))?;
-            }
-            std::fs::write(&file, text).map_err(|err| format!("cannot write {}: {err}", file.display()))?;
+            places.push((path, into.file(under)?, text));
+        }
+        for (path, place, text) in places {
+            place.write(text.as_bytes(), true).map_err(|err| format!("cannot write {path}: {err}"))?;
         }
     }
     show(client, &said, || {
@@ -378,9 +380,11 @@ async fn publish(client: &Client, args: &Args) -> Result<(), String> {
         notes(&published);
         return Ok(());
     };
+    // An agent held to its commands may write in its work alone.
+    let or = "leave `--to` out to have the factory write it into the project's `site/`";
+    let into = crate::written::folder(to, or)?;
     let sent = client.post(&route, json!({ "send": true })).await?;
-    let folder = std::path::Path::new(to);
-    let mut count = 0;
+    let mut written = Vec::new();
     for file in sent["files"].as_array().into_iter().flatten() {
         let path = file["path"].as_str().unwrap_or_default();
         let fine = !path.is_empty()
@@ -388,9 +392,7 @@ async fn publish(client: &Client, args: &Args) -> Result<(), String> {
                 .components()
                 .all(|part| matches!(part, std::path::Component::Normal(_)));
         if !fine {
-            return Err(format!(
-                "the daemon sent `{path}`, which is no file of a site: nothing more was written"
-            ));
+            return Err(format!("the daemon sent `{path}`, which is no file of a site: nothing was written"));
         }
         let bytes = match (file["text"].as_str(), file["base64"].as_str()) {
             (Some(text), _) => text.as_bytes().to_vec(),
@@ -402,16 +404,13 @@ async fn publish(client: &Client, args: &Args) -> Result<(), String> {
             }
             _ => continue,
         };
-        let target = folder.join(path);
-        if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|err| format!("`{}` could not be made: {err}", parent.display()))?;
-        }
-        std::fs::write(&target, bytes)
-            .map_err(|err| format!("`{}` could not be written: {err}", target.display()))?;
-        count += 1;
+        written.push((path, into.file(std::path::Path::new(path))?, bytes));
     }
-    println!("`{project}`'s site is published: {count} files in `{}`.", folder.display());
+    let count = written.len();
+    for (path, place, bytes) in written {
+        place.write(&bytes, true).map_err(|err| format!("`{path}` could not be written in `{to}`: {err}"))?;
+    }
+    println!("`{project}`'s site is published: {count} files in `{to}`.");
     notes(&sent);
     Ok(())
 }
