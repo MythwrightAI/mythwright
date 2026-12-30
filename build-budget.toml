@@ -658,6 +658,10 @@ api_test_peak_mb = 7168
 # spread with or without it. The writes of a card's own were 311 in every
 # run. Five in a hundred over the most seen: `council_frames` 1470; the
 # other kinds hold what was seen.
+# 2026-12-29 (card 1773): the worker is told each round that `measure` runs only the commands its slot names
+# (`prompts/lane-round.md`, a sentence), which is what tells an agent that it is no way round them. A plain card came
+# to 30909 decided bytes and the reviewed card to 30975, where they were under 30820 and 30890; no event, run or write
+# moved. Five in a hundred over, rounded up: `plain_decided` 32460, `behaved_decided` 32530.
 [card]
 # Raised on 2026-12-09 (card 1245) for the factory's Agent requests: each turn a card's
 # round gives an agent is a row of the factory's table of every ask, made as it is
@@ -679,7 +683,7 @@ plain_done = 710
 plain_writes = 232
 plain_commits = 232
 plain_frames = 1041
-plain_decided = 30820
+plain_decided = 32460
 command_events = 254
 command_stored = 78
 command_instances = 11
@@ -747,7 +751,7 @@ behaved_done = 710
 behaved_writes = 233
 behaved_commits = 233
 behaved_frames = 1134
-behaved_decided = 30890
+behaved_decided = 32530
 
 # A factory at rest (card 956): four projects with their fleets and stand-in
 # agents, nothing asked of it, measured by the classic client's `scripts/restrate.mjs` from
