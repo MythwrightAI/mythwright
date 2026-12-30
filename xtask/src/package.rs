@@ -387,19 +387,31 @@ pub struct About<'a> {
 /// What the notes of the first run are called in a package.
 pub const NOTES: &str = "FIRST-RUN.md";
 
+/// The page of the source those notes are, from the top of the repository:
+/// the first hour in the client for a package that holds one, and for the
+/// usual package, which holds none, the walk that is commands throughout.
+pub fn walk(client: bool) -> &'static str {
+    if client { "docs/first-run.md" } else { "docs/first-ten-minutes.md" }
+}
+
+/// What says on the first line of a guide that it is public, for the
+/// pages the program writes out of itself.
+const PUBLIC: &str = "<!-- public -->\n";
+
 /// The notes of the first run as a package carries them: the source's own
-/// text (`docs/first-run.md`), under a head that says what it is and how
-/// its commands are typed in this folder on this system, and with the
-/// links to pages a package does not hold taken out, their words left.
+/// text (`text`, the page `walk` names) under its own heading, with a head
+/// that says what it is and how its commands are typed in this folder on
+/// this system, and with the links to pages a package does not hold taken
+/// out, their words left.
 ///
 /// A package had its own page and nothing of the walk: what a project
-/// starts with, a card taken by an agent, two ways compared, a second
-/// device were in the repository alone, which somebody who downloaded a
-/// package has not got. The text is not rewritten for a system: what it
-/// says of paths and of a shell is said as the source says it, and the
-/// head says so where the system is not the one it was written on.
+/// starts with, a card taken by an agent, two ways compared were in the
+/// repository alone, which somebody who downloaded a package has not got.
+/// The text is not rewritten for a system: what it says of paths and of a
+/// shell is said as the source says it, and the head says so where the
+/// system is not the one it was written on.
 pub fn notes(text: &str, about: &About) -> String {
-    let About { display, cli, system, .. } = about;
+    let About { display, cli, system, client, .. } = about;
     let command = match system {
         System::Linux | System::Macos => format!("./{cli}"),
         System::Windows => format!(".\\{}", System::Windows.program(cli)),
@@ -413,20 +425,32 @@ pub fn notes(text: &str, about: &About) -> String {
                 .to_string()
         }
     };
-    // The block of settings at its head (`public: true`, which the pages
-    // the program writes out of itself go by) is about the file, and is
-    // no part of what is read.
+    // What its head says of the file (that it is public, on a line of its
+    // own or in the block of settings an older source has) is no part of
+    // what is read.
+    let text = text.strip_prefix(PUBLIC).unwrap_or(text);
     let text = text
         .strip_prefix("---\n")
         .and_then(|after| after.split_once("\n---\n"))
-        .map_or(text, |(_, rest)| rest.trim_start_matches('\n'));
-    let body = text.strip_prefix("# The first run\n").unwrap_or(text).trim_start_matches('\n');
+        .map_or(text, |(_, rest)| rest)
+        .trim_start_matches('\n');
+    let (heading, body) =
+        text.strip_prefix("# ").and_then(|titled| titled.split_once('\n')).unwrap_or(("The first run", text));
+    let page = walk(*client);
+    // The walk that is commands throughout sends nobody to another page.
+    let others = if *client {
+        format!(
+            "The other pages they name are in the source's `docs/` and\n\
+             > not in this folder; `{command} help` lists the topics that say most of each."
+        )
+    } else {
+        format!("`{command} help` lists the topics that say more.")
+    };
     format!(
-        "# The first run\n\n> The notes of the first run from the source this package of {display} was built\n\
-         > from (`docs/first-run.md`), as they stand there. A command is written `{cli} ...`: in this\n\
-         > folder that is `{command} ...`. The other pages they name are in the source's `docs/` and\n\
-         > not in this folder; `{command} help` lists the topics that say most of each.{elsewhere}\n\n{}",
-        unlinked(body)
+        "# {heading}\n\n> The notes of the first run from the source this package of {display} was built\n\
+         > from (`{page}`), as they stand there. A command is written `{cli} ...`: in this\n\
+         > folder that is `{command} ...`. {others}{elsewhere}\n\n{}",
+        unlinked(body.trim_start_matches('\n'))
     )
 }
 

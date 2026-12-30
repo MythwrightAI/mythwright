@@ -124,6 +124,23 @@ pub fn window_program(
         .find(|path| is_file(path))
 }
 
+/// What an install on Windows says last: that `bin`, the folder of the
+/// command `cli`, is on the user's `Path`, put there now (`added`) or before,
+/// and what to run next. That is the window only where the copy that was
+/// installed holds its program (`window`), and the factory itself otherwise.
+pub fn on_path_said(bin: &str, added: bool, cli: &str, window: bool) -> String {
+    let next = if window {
+        format!("`{cli} desktop` opens the window")
+    } else {
+        format!("`{cli} up` starts the factory")
+    };
+    if added {
+        format!("  {bin} is added to your Path. A PowerShell opened from now on finds `{cli}`: {next}.")
+    } else {
+        format!("  {bin} is on your Path already: {next}.")
+    }
+}
+
 /// A folder as a `PATH` on Windows compares it: in any case, with no quotes
 /// around it and no `\` or `/` after it.
 fn plain(folder: &str) -> String {

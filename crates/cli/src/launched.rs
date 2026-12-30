@@ -17,7 +17,7 @@ use crate::args::Args;
 /// What the window is called among the programs beside this one: its name
 /// in a package (the brand's id), then in a copy `cargo xtask install`
 /// made, where the programs keep the names cargo built them under.
-fn names() -> [&'static str; 2] {
+pub fn names() -> [&'static str; 2] {
     [brand::ID, "desktop"]
 }
 

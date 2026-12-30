@@ -78,6 +78,20 @@ fn open_line(about: &About) -> String {
     }
 }
 
+/// What a page says of the notes beside it: what is walked through there, which is another page of the source in a
+/// package with no client (`package::walk`), and how the commands in it are typed here.
+fn longer_walk(about: &About, command: &str) -> String {
+    let cli = about.cli;
+    let walked = if about.client {
+        "the first hour, a card taken\nby an agent, two ways of doing something counted side by side, and a second\ndevice. It writes"
+    } else {
+        "a card taken by an agent,\nwhat a project starts with, its fleet, and two ways of doing something\ncounted side by side, all of it as commands. It writes"
+    };
+    format!(
+        "`{NOTES}`, in this folder, is the longer walk: {walked} each command as `{cli} ...`, which here is `{command} ...`."
+    )
+}
+
 /// What it is offered under, and whose work is in it besides.
 fn licences(about: &About) -> String {
     let made = if about.client { "Its programs and its\nclient are" } else { "What is in it is" };
@@ -91,11 +105,11 @@ and that licence's text.
 }
 
 fn linux(about: &About) -> String {
-    let notes = NOTES;
     let About { display, cli, id, version, processor, built_on, window, .. } = about;
     let revision = revision_said(about);
     let aside = aside(about);
     let of_a_client = of_a_client(about, &format!("./{cli}"));
+    let longer_walk = longer_walk(about, &format!("./{cli}"));
     let open_line = open_line(about);
     let licences = licences(about);
     let start = if *window {
@@ -178,9 +192,7 @@ installed, and nothing is fetched: it sends nothing anywhere by itself.
 Nobody registers: the first start makes you the factory's owner and signs
 this terminal in. {of_a_client}
 
-`{notes}`, in this folder, is the longer walk: the first hour, a card taken
-by an agent, two ways of doing something counted side by side, and a second
-device. It writes each command as `{cli} ...`, which here is `./{cli} ...`.
+{longer_walk}
 
 {needs}
 ## The command on your path
@@ -252,12 +264,12 @@ give a person with your login.
 }
 
 fn macos(about: &About) -> String {
-    let notes = NOTES;
     let About { display, cli, id, version, processor, built_on, window, .. } = about;
     let revision = revision_said(about);
     let aside = aside(about);
     let no_wall = no_wall(System::Macos, &format!("./{cli}"));
     let of_a_client = of_a_client(about, &format!("./{cli}"));
+    let longer_walk = longer_walk(about, &format!("./{cli}"));
     let open_line = open_line(about);
     let licences = licences(about);
     let nor_the_window = if *window { " not\nthe window, " } else { "\n" };
@@ -322,9 +334,7 @@ In Terminal, in this folder:
 Nobody registers: the first start makes you the factory's owner and signs
 this terminal in. {of_a_client}
 
-`{notes}`, in this folder, is the longer walk: the first hour, a card taken
-by an agent, two ways of doing something counted side by side, and a second
-device. It writes each command as `{cli} ...`, which here is `./{cli} ...`.
+{longer_walk}
 {the_window}
 ## What it needs
 
@@ -378,7 +388,6 @@ starts on has not been tried. Not signed, and not notarised.
 }
 
 fn windows(about: &About) -> String {
-    let notes = NOTES;
     let About {
         display,
         cli,
@@ -401,6 +410,7 @@ fn windows(about: &About) -> String {
     let program = System::Windows.program(id);
     let no_wall = no_wall(System::Windows, &command);
     let of_a_client = of_a_client(about, &command);
+    let longer_walk = longer_walk(about, &command);
     let licences = licences(about);
     let the_window = if *window {
         format!(
@@ -509,9 +519,7 @@ leave it open. In a second terminal, in this folder:
 signed the first terminal in. {of_a_client} `{command} down`, from any
 terminal, stops the daemon; what it hosts keeps running.
 
-`{notes}`, in this folder, is the longer walk: the first hour, a card taken
-by an agent, two ways of doing something counted side by side, and a second
-device. It writes each command as `{cli} ...`, which here is `{command} ...`.
+{longer_walk}
 {the_window}
 ## What it needs
 
