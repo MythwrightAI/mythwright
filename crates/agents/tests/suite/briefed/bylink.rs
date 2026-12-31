@@ -144,7 +144,7 @@ async fn a_brief_is_never_written_in_the_persons_folder_by_a_program_that_turns_
     let old = format!("<!-- Written by {} before each turn of `builder`, once. -->\n", brand::DISPLAY);
     let mut harmed = Vec::new();
     // A turn with `does` done after each look at the home: how many there were, and how it was briefed.
-    let mut asked = async |when: &str, does: Box<dyn Fn(&Turned, usize) + Send + Sync>| {
+    let mut asked = async |when: &str, does: Does| {
         turned.anew(&[]);
         std::fs::write(briefed.own.join(".standin/brief.md"), &old).unwrap();
         let _ = std::fs::remove_file(briefed.here.join("system"));
@@ -213,6 +213,9 @@ async fn a_brief_is_never_written_in_the_persons_folder_by_a_program_that_turns_
     // Nobody turning them about, it is briefed as ever.
     was_briefed(&briefed.asks("lane:shop-1", "Look.").await, "afterwards");
 }
+
+/// What is done after a look, told which it is.
+type Does = Box<dyn Fn(&Turned, usize) + Send + Sync>;
 
 /// How a turn was told its brief.
 #[derive(Debug, PartialEq)]
