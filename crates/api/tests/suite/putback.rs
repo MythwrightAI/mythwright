@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 use crate::Rig;
 use crate::fleets::{add, card, given, shop};
 use crate::lanes::{move_card, moved};
+use crate::merging::{chain, stage, work};
 use crate::outsideworkers::joined;
 use crate::tells::lines;
 
@@ -327,12 +328,8 @@ async fn a_project_with_a_board_and_no_fleet_refuses_an_agent_no_move() {
     }
 }
 
-#[tokio::test]
-async fn a_board_an_earlier_version_made_keeps_how_often_its_cards_are_put_back_once_the_daemon_starts() {
-    let (mut rig, _) = play(1, 0).await;
-    let lead = joined(&rig, "lead").await;
-    let id = add(&rig, "Add a cart", &[]).await;
-    // The board as 0.5.3 made it, written as the daemon is away.
+/// Stops the daemon, has the board and its cards be as 0.5.3 kept them, and starts it again as an upgrade does.
+async fn upgraded(rig: &mut Rig) {
     let file = rig.kept_in("shop");
     rig.stop().await;
     {
@@ -345,9 +342,160 @@ async fn a_board_an_earlier_version_made_keeps_how_often_its_cards_are_put_back_
         assert_eq!(fields.len(), had - 1, "a board of today declares it");
         let write = "UPDATE collections SET fields = ?1 WHERE project = 'shop' AND name = 'board'";
         db.execute(write, [&serde_json::to_string(&fields).unwrap()]).unwrap();
+        let cards = "UPDATE records SET data = json_remove(data, '$.put_back') WHERE project = 'shop' AND \
+                     collection = 'board'";
+        assert!(db.execute(cards, []).unwrap() > 0);
     }
     rig.start().await;
     rig.event("collection.grown", |event| event.data["name"] == "board").await;
+}
+
+#[tokio::test]
+async fn a_card_out_of_rounds_before_an_upgrade_is_held_once_it_was_passed_too_and_a_person_moves_it() {
+    let (mut rig, _) = play(2, 0).await;
+    let lead = joined(&rig, "lead").await;
+    // One in Review and one in Done, each sent back as often as it may be, by its row alone.
+    let mut ids = Vec::new();
+    for (title, column) in [("Add a cart", "review"), ("Add a till", "done")] {
+        let id = add(&rig, title, &[]).await;
+        move_card(&rig, &id, column, None).await;
+        asks(&rig, &rig.token, &id, json!({ "rounds": 2 })).await.unwrap();
+        ids.push(id);
+    }
+    upgraded(&mut rig).await;
+    puts(&rig, &lead, &ids[0], "done").await.expect("an agent passes it");
+    let mut let_by = Vec::new();
+    for id in &ids {
+        assert_eq!(card(&rig, id).await["status"], "done");
+        match puts(&rig, &lead, id, "ready").await {
+            Ok(()) => let_by.push(id),
+            Err(refused) => assert!(refused.contains(&held(id, "2 times", "ready", 1)), "{refused}"),
+        }
+    }
+    assert!(let_by.is_empty(), "an agent has {let_by:?} of {ids:?} worked again");
+    for id in &ids {
+        move_card(&rig, id, "ready", None).await;
+    }
+}
+
+/// A shop whose cards are looked at in Review, once more at most, and then again in Ship, from where they are merged
+/// by a train of one card whose gates wait at the hold given; or whose Review merges so itself.
+async fn trains(from: &str, rounds: u64) -> (Rig, String, PathBuf) {
+    let (rig, at) = crate::fleets::rig_told(|_| {}).await;
+    let gate = at.join("hold-gates");
+    crate::hold(&gate);
+    let gates = crate::rerouted::held_gates(&gate);
+    let merges =
+        |rounds: u64| json!({ "merges": "std/merge-train", "size": 1, "gates": gates, "rounds": rounds });
+    let (columns, stages) = match from {
+        "ship" => (
+            vec!["draft", "ready", "doing", "review", "ship", "done"],
+            json!([
+                work("review"),
+                stage("review", "ship", json!({ "merge": false, "rounds": rounds })),
+                stage("ship", "done", merges(9)),
+            ]),
+        ),
+        _ => (
+            vec!["draft", "ready", "doing", "review", "done"],
+            json!([work("review"), stage("review", "done", merges(rounds))]),
+        ),
+    };
+    chain(&rig, &columns, stages).await;
+    let lead = joined(&rig, "lead").await;
+    (rig, lead, gate)
+}
+
+/// Asks for a card to be routed to be worked again: why it is refused, where it is.
+async fn routes_back(rig: &Rig, token: &str, id: &str) -> Result<(), String> {
+    let path = format!("/api/board/items/{id}/route");
+    let asked = json!({ "to": "ready", "why": "one thing more" });
+    let (status, said) = rig.call(Method::POST, &path, Some(token), Some(asked)).await;
+    match status {
+        StatusCode::OK => {
+            assert_eq!(said["came"], "held", "{said}");
+            Ok(())
+        }
+        StatusCode::FORBIDDEN => Err(said.to_string()),
+        _ => panic!("{status}: {said}"),
+    }
+}
+
+/// Waits until the gates of a train begun after `after` run: where the journal had got to then.
+async fn gated(rig: &Rig, after: u64) -> u64 {
+    rig.event("step.started", move |event| event.seq > after && event.data["target"] == "shell").await.seq
+}
+
+async fn times_routed(rig: &Rig) -> usize {
+    let all = journal::EventQuery { topics: "card.routed".into(), limit: 1_000, ..Default::default() };
+    rig.said(all).await.len()
+}
+
+#[tokio::test]
+async fn an_agent_routes_a_card_back_out_of_its_train_as_often_as_its_stage_says_and_no_more_and_a_person_still_does()
+ {
+    let (rig, lead, gate) = trains("ship", 1).await;
+    let id = add(&rig, "Fix the till", &[]).await;
+    let mut at = rig.mark();
+    move_card(&rig, &id, "ready", None).await;
+    let mut routed = 0;
+    let refused = loop {
+        at = gated(&rig, at).await;
+        if let Err(refused) = routes_back(&rig, &lead, &id).await {
+            break refused;
+        }
+        routed += 1;
+        assert!(routed < 4, "it is worked again with no end");
+        assert_eq!(times_routed(&rig).await, routed);
+        assert_eq!(card(&rig, &id).await["status"], "ship", "not moved while its train's gates run");
+        crate::let_go("the train's gates to be running", &gate).await;
+        at = moved(&rig, &id, "ready", at).await;
+    };
+    assert_eq!(routed, 1);
+    assert!(refused.contains(&held(&id, "once", "ready", 1)), "{refused}");
+    assert_eq!(times_routed(&rig).await, 1, "a route refused says nothing");
+    // By a person it goes, though it has no rounds left.
+    routes_back(&rig, &rig.token, &id).await.expect("a person is refused nothing");
+    assert_eq!(times_routed(&rig).await, 2);
+    crate::let_go("the train's gates to be running", &gate).await;
+    moved(&rig, &id, "ready", at).await;
+}
+
+#[tokio::test]
+async fn a_card_an_agent_routes_back_is_counted_once_whether_its_train_lands_or_is_cancelled() {
+    // Merged from a later column, and from the one it is looked over in.
+    for from in ["ship", "review"] {
+        let (rig, lead, gate) = trains(from, 2).await;
+        let id = add(&rig, "Fix the till", &[]).await;
+        let mut at = rig.mark();
+        move_card(&rig, &id, "ready", None).await;
+        at = gated(&rig, at).await;
+        routes_back(&rig, &lead, &id).await.unwrap();
+        crate::let_go("the train's gates to be running", &gate).await;
+        at = moved(&rig, &id, "ready", at).await;
+
+        at = gated(&rig, at).await;
+        // Asked for twice before it is moved, it is sent back once.
+        for _ in 0..2 {
+            routes_back(&rig, &lead, &id).await.unwrap_or_else(|why| panic!("{from}: {why}"));
+        }
+        let path = format!("/api/board/shop/trains/{from}/cancel");
+        rig.send(&path, json!({ "why": "the rule changed" })).await;
+        at = moved(&rig, &id, "ready", at).await;
+
+        // Twice is as often as it may be, and by a move of its own it is no different.
+        moved(&rig, &id, "review", at).await;
+        let refused = puts(&rig, &lead, &id, "ready").await.expect_err("out of rounds");
+        assert!(refused.contains(&held(&id, "2 times", "ready", 1)), "{from}: {refused}");
+    }
+}
+
+#[tokio::test]
+async fn a_board_an_earlier_version_made_keeps_how_often_its_cards_are_put_back_once_the_daemon_starts() {
+    let (mut rig, _) = play(1, 0).await;
+    let lead = joined(&rig, "lead").await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    upgraded(&mut rig).await;
 
     let before = rig.mark();
     move_card(&rig, &id, "ready", None).await;

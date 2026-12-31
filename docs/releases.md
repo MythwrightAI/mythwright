@@ -144,8 +144,9 @@ next release's notes when that is made.
     but an agent that moved it had it worked again with no end. Now such a
     move is refused with why, and so is its Fail in a message that lists
     the card. It may still pass, close or put the card aside.
-  - A card that was past its limit before the upgrade may be put back by an
-    agent once more, and is then held ([fleet.md](fleet.md#sent-back)).
+  - A card that was past its limit before the upgrade is held too. Only one
+    already put aside, in a column before review, may be put back by an agent
+    once more ([fleet.md](fleet.md#sent-back)).
 - A card's path says why the card waits as a field, `waits`: work stopped,
   other cards, an empty role, its turn or a person, with who, which and
   since when. A stopped project is no longer said to lack a worker

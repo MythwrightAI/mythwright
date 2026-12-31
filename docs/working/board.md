@@ -365,19 +365,27 @@ the details, column and review unchanged.
     each column says how often the card was taken back from it, and
     whether an agent did that last (`2 agent review`). One says how often
     an agent had it worked again before it was looked over (`1 again`).
-  - `rounds` of the row is read too where the card is in the column it is
-    looked over in, for a board from before `put_back`. Nowhere else: in
-    the last round a card may have, it equals the number and nothing is
-    wrong.
+  - `rounds` of the row is read too, for a card from before `put_back`:
+    in the column it is looked over in, and past it while `put_back` has
+    no line for that column. Before that column it is not read: in the
+    last round a card may have, it equals the number and nothing is wrong.
   - A card put back before it was looked over is said `uncounted`, so its
     first review is still asked for. `came` heeds that by hand too.
   - An agent's own change of `rounds` is refused (`Board::change`). A
     person's clears `put_back`, which would outlive what they said.
+  - An automation that sets `rounds` is refused where an agent wrote any
+    of its cells, as it is saved and again before it acts
+    (`Board::may_set`). A person's acts.
   - A card its board frees (`FREED_BY`) is asked as an agent's own move
     where `put_back` says anything of it.
-  - Not held: a card an agent routes back while it rides a merge train.
-    The train moves it once it lands, as a stage does, so the move is
-    neither counted as the agent's nor refused.
+  - A card an agent routes back while it rides a merge train is asked and
+    counted at the route (`Board::routed`), in one write with
+    `card.routed`. Past the number the route is refused and nothing said.
+  - Until the card is moved its line says so (`2 routed review`). The
+    train's own move back counts nothing more. A move another way, or a
+    later route, takes back what was counted.
+  - Not held: a step that carries no decision counts as a stage's,
+    whoever applied the blueprint it is of.
 - **One card is given more rounds than its stage allows by a move that
   says so** (card 485): `give` of the move, through every door (the
   route's `give`, `mw board move --give N`, the bot's `board move`,

@@ -701,16 +701,17 @@ A review that did not pass with nobody saying what is wrong
 that has no rounds left waits for a person:
 
 - An agent that moves it back to be worked, or to be looked at again, is
-  refused, whichever way round it goes. It is told why, and what it may
-  do: say on the card what it would have done.
+  refused, whichever way round it goes. So is one that routes it back
+  while it rides a train. It is told why, and what it may do: say on the
+  card what it would have done.
 - It may still pass the card, close it, or put it in a column no stage
   works.
 - A card put back before it came to review, as when its worker was
   blocked, is counted apart, up to the same `rounds`. That count begins
   anew when a person moves the card, and when its work is handed on to
   review.
-- An agent cannot change `rounds` of a card. A person can, and gives a
-  card more with `--give`.
+- An agent cannot change `rounds` of a card, nor write an automation that
+  does. A person can, and gives a card more with `--give`.
 - A person is never refused, and neither is a stage's own verdict.
 
 Where an agent leads your cards and two rounds are too few, raise

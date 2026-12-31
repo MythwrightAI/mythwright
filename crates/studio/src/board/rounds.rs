@@ -17,7 +17,7 @@ use serde_json::{Map, Value};
 use typed::depends::BEGUN;
 
 use super::{Board, Item, Through, columns_of};
-use crate::collections::Collection;
+use crate::collections::{Collection, Say};
 use crate::models::{Card, PUT_BACK};
 
 /// The field that says how often a card was sent back, as `std/cards` counts it.
@@ -141,6 +141,52 @@ impl Board {
         })
     }
 
+    /// Says that the card `seen` is routed to `to` by `by` while it cannot be moved, as it rides a train whose gates
+    /// run (`said`, `card.routed`), which moves it there later as a stage does. So an agent's own sending back is asked
+    /// and counted here, as a move is, in the one write with what is said: past the number it is refused, and nothing
+    /// is said. The card stays where it is. A person's route, and one onward, is said as it is and asked nothing.
+    pub async fn routed(&self, seen: &Item, to: &str, by: &Principal, said: Say) -> Result<()> {
+        let id = seen.id.as_str();
+        let _turn = self.collections.changing(id).await;
+        let (board, mut record) = self.card(id).await?;
+        let mut card = Card::read(std::mem::take(&mut record.data));
+        let columns = columns_of(&board);
+        let at = |column: &str| columns.iter().position(|one| one == column);
+        let sends_back = own(by, None) && at(to) < at(&seen.status);
+        // Moved since it was read, it is asked of a move it would not make, and its train may have let it go.
+        if sends_back && card.status != seen.status {
+            return Err(Error::conflict(format!(
+                "{id} was moved from {} to {} as it was being routed, so it was not: route it again from there",
+                seen.status, card.status
+            )));
+        }
+        let keeps = board.field(PUT_BACK).is_some_and(|field| field.kind == "list");
+        let kept = PutBack::read(&card.put_back);
+        let moving = Move { card: id, columns: &columns, from: &card.status, to };
+        let allowed = match sends_back && keeps {
+            true => Some(self.asked_of(&board, &card, &kept, &moving).await?),
+            false => None,
+        };
+        let now = kept.routed(&moving, allowed.as_ref()).kept();
+        if !keeps || now == card.put_back {
+            let Say { topic, source, data } = said;
+            return self.collections.journal_of(&board.project).emit(&topic, source, data).await.map(drop);
+        }
+        card.put_back = now;
+        record.data = card.data();
+        self.collections.put_saying(&board, record, |_| vec![said]).await.map(drop)
+    }
+
+    /// Whether `by` may have the field `field` of a board's cards set for them, by something that acts later as a stage
+    /// does (an automation they write): how often a card was sent back is no agent's to set, in the words its own change
+    /// is refused with.
+    pub fn may_set(by: &Principal, field: &str) -> Result<()> {
+        match own(by, None) && field == ROUNDS {
+            true => Err(counted("a card", "<card>")),
+            false => Ok(()),
+        }
+    }
+
     async fn asked_of(
         &self,
         board: &Collection,
@@ -163,12 +209,17 @@ pub(super) fn may_count<'a>(
     id: &str,
     mut changed: impl Iterator<Item = &'a String>,
 ) -> Result<()> {
-    if own(by, through) && changed.any(|name| name == ROUNDS) {
-        return Err(Error::denied(format!(
-            "`{ROUNDS}` of {id} is how often it was sent back, which the board counts and an agent may not change. A \
-             person gives a card more with `{} board move {id} <column> --give 1`.",
-            brand::CLI
-        )));
+    match own(by, through) && changed.any(|name| name == ROUNDS) {
+        true => Err(counted(id, id)),
+        false => Ok(()),
     }
-    Ok(())
+}
+
+/// That how often `whose` was sent back is not an agent's to change, and what a person does with `card` instead.
+fn counted(whose: &str, card: &str) -> Error {
+    Error::denied(format!(
+        "`{ROUNDS}` of {whose} is how often it was sent back, which the board counts and an agent may not change. A \
+         person gives a card more with `{} board move {card} <column> --give 1`.",
+        brand::CLI
+    ))
 }

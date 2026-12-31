@@ -2,11 +2,11 @@
 //! the board writes of it with each move, whom it asks, and what it refuses. What is decided is `work::putback`'s,
 //! with its own cases; here it is asked of a real board, by whoever may move its cards.
 
-use kernel::{ErrorKind, Principal};
+use kernel::{ErrorKind, Principal, Source};
 use serde_json::{Map, Value, json};
 use studio::Changes;
 use studio::board::{FREED_BY, Through};
-use studio::collections::Spec;
+use studio::collections::{Say, Spec};
 
 use crate::{Rig, ada, agent};
 
@@ -158,6 +158,46 @@ async fn a_card_put_back_before_it_was_looked_over_is_counted_apart_and_said_to_
     rig.by(&ada(), None, "ready").await.unwrap();
     rig.staged(&["doing"]).await;
     rig.by(&lead(), None, "ready").await.unwrap();
+}
+
+#[tokio::test]
+async fn a_card_an_agent_routes_back_while_it_rides_a_train_is_asked_and_counted_as_that_is_said_and_stays_where_it_is()
+ {
+    let rig = shop().await;
+    rig.staged(&["ready", "doing", "review"]).await;
+    let route = async |who: &Principal, seen: &studio::Item, to: &str| {
+        let said =
+            Say::new("card.routed", (Source::actor(who.actor()), json!({ "card": "shop-1", "to": to })));
+        rig.studio.board.routed(seen, to, who, said).await
+    };
+    for turn in 1..=2 {
+        let seen = rig.studio.board.get("shop-1").await.unwrap();
+        route(&lead(), &seen, "ready").await.unwrap();
+        let now = rig.studio.board.get("shop-1").await.unwrap();
+        assert_eq!((&now.status, now.position), (&seen.status, seen.position));
+        assert_eq!(now.put_back.last(), Some(&format!("{turn} routed review")), "{:?}", now.put_back);
+        assert_eq!(rig.events("card.routed").await.len(), turn);
+        // The train moves it there once it lands, as a stage does.
+        rig.staged(&["ready", "doing", "review"]).await;
+    }
+    let seen = rig.studio.board.get("shop-1").await.unwrap();
+    let refused = route(&lead(), &seen, "ready").await.unwrap_err();
+    assert_eq!(refused.kind, ErrorKind::Denied);
+    assert!(refused.message.starts_with("shop-1 was sent back 2 times"), "{refused}");
+    assert_eq!(rig.events("card.routed").await.len(), 2, "nothing is said of one refused");
+    assert_eq!(rig.put_back().await, seen.put_back);
+    // Onward it goes, and a person routes it wherever they like: said, and nothing written.
+    route(&lead(), &seen, "done").await.unwrap();
+    route(&ada(), &seen, "ready").await.unwrap();
+    assert_eq!(rig.events("card.routed").await.len(), 4);
+    assert_eq!(rig.studio.board.get("shop-1").await.unwrap().updated, seen.updated);
+    // Moved since it was looked at, an agent's sending it back is neither said nor counted.
+    rig.by(&ada(), None, "done").await.unwrap();
+    let was = rig.put_back().await;
+    let late = route(&lead(), &seen, "ready").await.unwrap_err();
+    assert_eq!(late.kind, ErrorKind::Conflict);
+    assert!(late.message.contains("was moved from review to done"), "{late}");
+    assert_eq!((rig.events("card.routed").await.len(), rig.put_back().await), (4, was));
 }
 
 #[tokio::test]

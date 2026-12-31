@@ -63,6 +63,30 @@ impl Card {
         Ok(allowed.uncounted)
     }
 
+    /// Routed by an agent while it cannot be moved: it stays where it is.
+    fn route(&mut self, to: &str) -> Result<(), String> {
+        let columns = columns();
+        let moving = Move { card: "shop-1", columns: &columns, from: &self.at, to };
+        let rules = Rules { stages: &self.stages, hand: "worked", rounds: self.rounds, given: self.given };
+        let kept = PutBack::read(&self.kept);
+        let allowed = kept.asked(&moving, &rules, "tool")?;
+        self.kept = kept.routed(&moving, Some(&allowed)).kept();
+        Ok(())
+    }
+
+    /// The same by a person, or onward: asked nothing.
+    fn routed(&mut self, to: &str) {
+        let columns = columns();
+        let moving = Move { card: "shop-1", columns: &columns, from: &self.at, to };
+        self.kept = PutBack::read(&self.kept).routed(&moving, None).kept();
+    }
+
+    /// How often it was taken back from `column`, as its row keeps it.
+    fn back(&self, column: &str) -> &str {
+        let line = self.kept.iter().find(|line| line.ends_with(&format!(" {column}")));
+        line.map_or("", |line| line.split(' ').next().unwrap())
+    }
+
     /// Whether an agent may, with the card left as it is.
     fn may(&self, to: &str) -> bool {
         self.clone().agent(to).is_ok()
@@ -177,6 +201,40 @@ fn a_row_that_says_more_than_was_kept_is_heeded_where_it_is_looked_over_and_the_
     assert_eq!(last.agent("queued"), Ok(true), "which is no sending back from where it is looked over");
     last.worked();
     assert!(!last.may("queued"));
+}
+
+#[test]
+fn a_card_from_before_anything_was_kept_is_held_past_where_it_is_looked_over_too_whoever_moved_it_on() {
+    let old = |at: &str, rounds: u64| Card { at: at.into(), rounds, ..Card::new(2) };
+    let mut on = Vec::new();
+    // It stood there already, or an agent, a stage or a person moved it on since.
+    on.push(old("shipped", 2));
+    let mut by_agent = old("looked", 2);
+    by_agent.agent("shipped").unwrap();
+    on.push(by_agent);
+    on.push(old("looked", 2).stage(&["ship", "shipped"]).clone());
+    on.push(old("looked", 2).person("shipped").clone());
+    for card in &on {
+        for to in ["queued", "worked", "looked"] {
+            assert!(!card.may(to), "{:?} to {to}", card.kept);
+        }
+        // By a way round it is held as well.
+        let mut aside = card.clone();
+        aside.agent("backlog").unwrap();
+        assert!(!aside.may("queued"), "{:?}", aside.kept);
+    }
+    // One with a round left has that round, and is then held.
+    let mut left = old("shipped", 1);
+    left.agent("queued").unwrap();
+    assert!(!left.worked().may("queued"));
+    // Kept of that column already, what is kept is what is gone by: a person's word that cleared it holds.
+    let mut kept = looked(2);
+    kept.stage(&["ship"]).rounds = 2;
+    assert!(kept.may("queued"));
+    // Before that column the row is not read: in its last round it says as many as it may have.
+    for at in ["backlog", "worked"] {
+        assert!(old(at, 2).may("queued"), "from {at}");
+    }
 }
 
 #[test]
@@ -301,8 +359,72 @@ fn a_card_looked_over_twice_is_held_by_each_as_its_own_row_says() {
 }
 
 #[test]
+fn a_card_an_agent_routes_back_while_it_cannot_be_moved_is_counted_then_and_once() {
+    // It rides from where it is looked over, or from a later column.
+    for rides in ["looked", "ship"] {
+        let comes = |card: &mut Card| {
+            if rides == "ship" {
+                card.stage(&["ship"]);
+            }
+        };
+        for rounds in [0, 1, 2, 5] {
+            let mut card = looked(rounds);
+            comes(&mut card);
+            for turn in 1..=rounds {
+                card.route("queued").unwrap_or_else(|why| panic!("{rides}, {turn} of {rounds}: {why}"));
+                assert_eq!((card.at.as_str(), card.back("looked")), (rides, turn.to_string().as_str()));
+                // The train moves it there, as a stage does, and it comes back.
+                card.stage(&["queued"]);
+                assert_eq!(card.back("looked"), turn.to_string(), "{:?}", card.kept);
+                card.worked();
+                comes(&mut card);
+            }
+            let before = card.kept.clone();
+            let refused = card.route("queued").unwrap_err();
+            assert!(refused.contains("which is as often as Look allows"), "{refused}");
+            assert_eq!(card.kept, before);
+            assert!(!card.may("queued"), "nor by a move of its own");
+        }
+    }
+}
+
+#[test]
+fn where_an_agent_routed_a_card_counts_nothing_once_the_card_goes_another_way() {
+    let riding = || {
+        let mut card = looked(1);
+        card.stage(&["ship"]);
+        card.route("queued").unwrap();
+        assert_eq!(card.back("looked"), "1", "{:?}", card.kept);
+        card
+    };
+    // Routed again, whether back or on and by whomever, it is the last that counts.
+    let mut again = riding();
+    again.route("worked").unwrap();
+    assert_eq!(again.back("looked"), "1", "{:?}", again.kept);
+    again.routed("shipped");
+    assert_eq!(again.back("looked"), "0", "{:?}", again.kept);
+    // It lands and goes on, a person moves it, or it goes back for something that is no verdict.
+    let mut on = riding();
+    on.stage(&["shipped"]);
+    assert_eq!(on.back("looked"), "0", "{:?}", on.kept);
+    let mut person = riding();
+    person.person("queued");
+    assert_eq!(person.back("looked"), "0", "{:?}", person.kept);
+    let mut dated = riding();
+    dated.go("queued", Mover::Stage, false);
+    assert_eq!(dated.back("looked"), "0", "{:?}", dated.kept);
+    // Moved by an agent itself in place of that, it is that move that counts.
+    let mut moved = riding();
+    moved.agent("queued").unwrap();
+    assert_eq!(moved.back("looked"), "1", "{:?}", moved.kept);
+    moved.worked();
+    assert!(!moved.may("queued"));
+}
+
+#[test]
 fn what_is_kept_is_read_again_as_it_was_and_a_line_that_says_nothing_is_left_out() {
-    let kept: Vec<String> = ["1 again", "2 agent in review", "0 other queued"].map(str::to_string).to_vec();
+    let kept: Vec<String> =
+        ["1 again", "2 agent in review", "1 routed ship", "0 other queued"].map(str::to_string).to_vec();
     assert_eq!(PutBack::read(&kept).kept(), kept);
     let spoilt: Vec<String> =
         ["", "again", "x agent looked", "1 nobody looked", "1 agent"].map(str::to_string).to_vec();

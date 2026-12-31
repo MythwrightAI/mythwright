@@ -28,6 +28,14 @@
 //! `2 other review`). One line says how often an agent had it worked again,
 //! and stands where that was last counted, or where a person last moved the
 //! card (`1 again`). Nothing here names a column: each is handed in.
+//!
+//! A card that cannot be moved yet, as it rides a train whose gates run, is
+//! sent back by an agent as it is routed ([`PutBack::routed`]): it is asked and
+//! counted then, and its line says so (`2 routed review`) until the card is
+//! moved. The move that takes it back is the one counted already, and any
+//! other takes back what was counted for it.
+
+use std::cmp::Ordering;
 
 /// How often a card may be sent back where no row says it.
 pub const USUAL: u64 = 2;
@@ -99,7 +107,7 @@ pub struct Allowed {
     /// whatever counts those leaves out.
     pub uncounted: bool,
     /// The columns cards are looked over in, and how often the card was
-    /// sent back by its row where it is in one of them.
+    /// sent back by its row where that is read for one of them.
     looks: Vec<(String, u64)>,
 }
 
@@ -114,9 +122,19 @@ pub enum Mover<'a> {
     Agent(&'a Allowed),
 }
 
+/// Whose word took a card back from a column last.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum By {
+    /// An agent's own, with nobody else having a say since.
+    Agent,
+    /// An agent's route of it, counted, and the card not moved yet.
+    Routed,
+    Other,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Line {
-    Column { name: String, back: u64, own: bool },
+    Column { name: String, back: u64, by: By },
     Again(u64),
 }
 
@@ -133,8 +151,14 @@ impl PutBack {
             let count = words.next()?.parse().ok()?;
             match (words.next()?, words.next()) {
                 ("again", None) => Some(Line::Again(count)),
-                (by @ ("agent" | "other"), Some(name)) => {
-                    Some(Line::Column { name: name.to_string(), back: count, own: by == "agent" })
+                (by, Some(name)) => {
+                    let by = match by {
+                        "agent" => By::Agent,
+                        "routed" => By::Routed,
+                        "other" => By::Other,
+                        _ => return None,
+                    };
+                    Some(Line::Column { name: name.to_string(), back: count, by })
                 }
                 _ => None,
             }
@@ -145,8 +169,13 @@ impl PutBack {
     /// As a card's row keeps it.
     pub fn kept(&self) -> Vec<String> {
         let line = |line: &Line| match line {
-            Line::Column { name, back, own } => {
-                format!("{back} {} {name}", if *own { "agent" } else { "other" })
+            Line::Column { name, back, by } => {
+                let by = match by {
+                    By::Agent => "agent",
+                    By::Routed => "routed",
+                    By::Other => "other",
+                };
+                format!("{back} {by} {name}")
             }
             Line::Again(count) => format!("{count} again"),
         };
@@ -162,25 +191,57 @@ impl PutBack {
         self.0.iter().position(|line| matches!(line, Line::Column { name, .. } if name == column))
     }
 
-    /// How often it was taken back from `column`, and whether by an agent
-    /// last, with nobody else having a say since.
-    fn back(&self, column: &str) -> (u64, bool) {
+    /// How often it was taken back from `column`, and by whose word last.
+    fn back(&self, column: &str) -> (u64, By) {
         match self.place(column).map(|at| &self.0[at]) {
-            Some(Line::Column { back, own, .. }) => (*back, *own),
-            _ => (0, false),
+            Some(Line::Column { back, by, .. }) => (*back, *by),
+            _ => (0, By::Other),
         }
     }
 
     /// The line of `column`, made before every other where there is none: it
     /// is not known to have come there.
-    fn line(&mut self, column: &str) -> (&mut u64, &mut bool) {
+    fn line(&mut self, column: &str) -> (&mut u64, &mut By) {
         let at = self.place(column).unwrap_or_else(|| {
-            self.0.insert(0, Line::Column { name: column.to_string(), back: 0, own: false });
+            self.0.insert(0, Line::Column { name: column.to_string(), back: 0, by: By::Other });
             0
         });
         match &mut self.0[at] {
-            Line::Column { back, own, .. } => (back, own),
+            Line::Column { back, by, .. } => (back, by),
             Line::Again(_) => unreachable!("a column's place is a column's line"),
+        }
+    }
+
+    /// Takes back what an agent's route of the card counted, but for the columns the card is now `taken` back from: it
+    /// was counted for those.
+    fn settle(&mut self, taken: impl Fn(&str) -> bool) {
+        for line in &mut self.0 {
+            if let Line::Column { name, back, by } = line
+                && *by == By::Routed
+            {
+                match taken(name) {
+                    true => *by = By::Agent,
+                    false => (*back, *by) = (back.saturating_sub(1), By::Other),
+                }
+            }
+        }
+    }
+
+    /// Counts the card as taken back by an agent, from everywhere it is looked over that it goes back past, or back
+    /// into: a way round by a later column is one too.
+    fn take(&mut self, moving: &Move<'_>, allowed: &Allowed, word: By) {
+        let Some((from, to)) = moving.ends() else { return };
+        for (column, rounds) in &allowed.looks {
+            let past = moving.at(column).is_some_and(|at| to <= at && at <= from);
+            if past && to < from {
+                let (back, by) = self.line(column);
+                *back = (*back).max(*rounds) + 1;
+                *by = word;
+            }
+        }
+        if let Some(count) = allowed.again {
+            self.0.retain(|line| !matches!(line, Line::Again(_)));
+            self.0.push(Line::Again(count));
         }
     }
 
@@ -198,6 +259,13 @@ impl PutBack {
     /// Where the project has no stage nothing is refused, and nothing is
     /// where a card only goes on, or to a column no stage has.
     pub fn asked(&self, moving: &Move<'_>, rules: &Rules<'_>, cli: &str) -> Result<Allowed, String> {
+        // What an agent asks for now is in place of where one routed it before.
+        let mut kept = self.clone();
+        kept.settle(|_| false);
+        kept.allows(moving, rules, cli)
+    }
+
+    fn allows(&self, moving: &Move<'_>, rules: &Rules<'_>, cli: &str) -> Result<Allowed, String> {
         let Rules { stages, hand, rounds, given } = *rules;
         let Some((from, to)) = moving.ends().filter(|_| !stages.is_empty()) else {
             return Ok(Allowed::default());
@@ -210,19 +278,26 @@ impl PutBack {
             .filter(|stage| stage.does == Does::Looks)
             .filter_map(|stage| Some((moving.at(&stage.column)?, stage)))
             .collect();
-        let row = |stage: &Stage| if stage.column == moving.from { rounds } else { 0 };
+        // How often the row says it was sent back, for a card from before anything was kept here: read where the card is
+        // looked over, and past there as long as nothing is kept of that column. Before it, the last round a card may
+        // have says as many as the number, and nothing is wrong.
+        let row = |at: usize, stage: &Stage| match at.cmp(&from) {
+            Ordering::Equal => rounds,
+            Ordering::Less if self.place(&stage.column).is_none() => rounds,
+            _ => 0,
+        };
         for (at, stage) in &looking {
             if !(gives && to < *at || to == *at) {
                 continue;
             }
             let most = stage.rounds + given;
-            let (back, own) = self.back(&stage.column);
-            let back = back.max(row(stage));
+            let (back, by) = self.back(&stage.column);
+            let back = back.max(row(*at, stage));
             // There, or past there, this is the sending back that is asked for. Taken back already, that was counted as
             // it was done, and only where an agent did it last: a person's or a stage's word is a round it may have.
             let sent = match from >= *at {
                 true if back >= most => back,
-                false if own && back > most => back - 1,
+                false if by == By::Agent && back > most => back - 1,
                 _ => continue,
             };
             let goes = match gives {
@@ -276,8 +351,20 @@ impl PutBack {
         Ok(Allowed {
             again: again.map(|count| count + 1),
             uncounted: puts && !sends && !looking.is_empty() && self.place(hand).is_some(),
-            looks: looking.iter().map(|(_, stage)| (stage.column.clone(), row(stage))).collect(),
+            looks: looking.iter().map(|(at, stage)| (stage.column.clone(), row(*at, stage))).collect(),
         })
+    }
+
+    /// What is kept once the card is routed while it cannot be moved: where an
+    /// agent sends it back with `allowed`, that is counted, once however often
+    /// it is routed before it is moved. Anybody else's word, or a way on, is
+    /// in place of what an agent asked for before, and `allowed` is none.
+    pub fn routed(mut self, moving: &Move<'_>, allowed: Option<&Allowed>) -> PutBack {
+        self.settle(|_| false);
+        if let Some(allowed) = allowed {
+            self.take(moving, allowed, By::Routed);
+        }
+        self
     }
 
     /// What is kept once the card is moved by `mover`. `counts` is whether a
@@ -287,30 +374,30 @@ impl PutBack {
         let Some((from, to)) = moving.ends() else { return self };
         match mover {
             Mover::Agent(allowed) => {
-                // Taken back by an agent, it was taken back from everywhere it is looked over that it goes back past, or
-                // back into: a way round by a later column is one too.
-                for (column, rounds) in &allowed.looks {
-                    let past = moving.at(column).is_some_and(|at| to <= at && at <= from);
-                    if past && to < from {
-                        let (back, own) = self.line(column);
-                        *back = (*back).max(*rounds) + 1;
-                        *own = true;
-                    }
-                }
-                if let Some(count) = allowed.again {
-                    self.0.retain(|line| !matches!(line, Line::Again(_)));
-                    self.0.push(Line::Again(count));
-                }
+                self.settle(|_| false);
+                self.take(moving, allowed, By::Agent);
             }
             Mover::Person | Mover::Stage => {
-                if to < from {
+                // Taken back by a stage where an agent routed it, it goes by the agent's word, which is counted.
+                let routed: Vec<String> = match mover == Mover::Stage && counts && to < from {
+                    true => self.0.iter().filter_map(Line::routed).map(str::to_string).collect(),
+                    false => Vec::new(),
+                };
+                let taken = |name: &str| {
+                    let past = moving.at(name).is_some_and(|at| to <= at && at <= from);
+                    past && routed.iter().any(|one| one == name)
+                };
+                self.settle(taken);
+                if to < from && !taken(moving.from) {
                     let (back, _) = self.line(moving.from);
                     *back += u64::from(counts);
                 }
                 for line in &mut self.0 {
-                    if let Line::Column { name, own, .. } = line {
+                    if let Line::Column { name, by, .. } = line {
                         let past = moving.at(name).is_some_and(|at| to < at && at <= from);
-                        *own &= !(past || mover == Mover::Person);
+                        if mover == Mover::Person || past && !taken(name) {
+                            *by = By::Other;
+                        }
                     }
                 }
                 if mover == Mover::Person {
@@ -319,10 +406,20 @@ impl PutBack {
                 }
             }
         }
-        let (back, own) = self.back(moving.to);
+        let (back, by) = self.back(moving.to);
         self.0.retain(|line| !matches!(line, Line::Column { name, .. } if name == moving.to));
-        self.0.push(Line::Column { name: moving.to.to_string(), back, own });
+        self.0.push(Line::Column { name: moving.to.to_string(), back, by });
         self
+    }
+}
+
+impl Line {
+    /// The column an agent routed the card back from, where this says so.
+    fn routed(&self) -> Option<&str> {
+        match self {
+            Line::Column { name, by: By::Routed, .. } => Some(name),
+            _ => None,
+        }
     }
 }
 
