@@ -41,7 +41,9 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/releases", Factory(PROGRAM)),
     (
         "/api/updates",
-        Factory("what an update left to look at, read by the factory's owner alone, in a session of their own"),
+        Factory(
+            "what an update left to look at, read by the factory's owner alone, in a session of their own",
+        ),
     ),
     ("/api/packages", Factory(MANAGED)),
     ("/api/providers", Factory(MANAGED)),
