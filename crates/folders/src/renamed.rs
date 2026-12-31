@@ -20,7 +20,7 @@
 //! the project under other keys: the versions it loaded or ran, the places
 //! agents of outside have in it, their plans, its comparisons, its place
 //! and the links to it in a workspace's tree, the topics of callers and the
-//! scopes of devices that name it, and that it is the project of the
+//! project each was given to, the scopes of devices that name it, and that it is the project of the
 //! factory's own parts; the channel named after it, where no channel has the new
 //! name; the scopes of keys, people and slots that name it (`emit:` scopes
 //! whose topic has it as a word, as a project's telemetry's do); what its

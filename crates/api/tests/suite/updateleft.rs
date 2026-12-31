@@ -196,7 +196,7 @@ async fn three() -> (Rig, String) {
 }
 
 /// Makes `project` a table of stages with one row, which says that `does` is done: the row's id.
-async fn staged(rig: &Rig, project: &str, does: &str) -> String {
+pub(crate) async fn staged(rig: &Rig, project: &str, does: &str) -> String {
     // Guarded as a fleet's own is, which anything applied as `std/fleet` is asked for.
     let table = "blueprint: tables-of-mine\npermissions: [projects, records, agents]\nsteps:\n  stages:\n    \
                  do: collection.ensure\n    \
@@ -577,7 +577,7 @@ async fn failed(rig: &Rig) -> u64 {
 }
 
 /// Writes what the one row of the shop's stages holds: as it is written, or as bytes that are no text.
-async fn holds(rig: &Rig, broken: bool) {
+pub(crate) async fn holds(rig: &Rig, broken: bool) {
     let db = rig.node().app.journal.records_of(Some("shop")).db().clone();
     let how = if broken { "BLOB" } else { "TEXT" };
     let write = format!(

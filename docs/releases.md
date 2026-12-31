@@ -377,6 +377,8 @@ next release's notes when that is made.
     hears it, and its table stays empty. Say the project it is of:
     `mw emit shop.paid project=shop order=o-17`. The answer to an event that
     names none says so ([recording.md](recording.md), *Say which project*).
+    For a service outside that signs its calls, the owner is told once in their
+    inbox, and `mw caller set <name> --project shop` puts it right.
 - **Security.** Nobody makes a channel in a project or a workspace they do not
   open, or moves one there. A channel made with no place said goes to the usual
   workspace, and that is asked too: whoever does not open it says a project of

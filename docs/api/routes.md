@@ -105,8 +105,8 @@ with the kind `elevate`.
 | `POST /api/emit/{topic}` | `emit:<topic>` | Says an event of a blueprint's own topic; the body is its data, with the `project` it is of. One that names none is answered with `unplaced`, a sentence: only whoever opens every project hears it. |
 | `POST /in/{key}/{topic}` | a key in the address holding nothing but `emit:` scopes | The same, for a service that can only be given an address. |
 | `POST /in/{caller}` | the caller's signature | Says the caller's topic, for a request signed as its description says. |
-| `GET /api/callers` | `admin` | Lists the callers described. |
-| `PUT /api/callers/{name}` | `admin` | Describes a caller: `topic`, `secret`, `header`, `prefix`, `signed`, `time_header`, `within`. |
+| `GET /api/callers` | `admin` | Lists the callers described, each with its `project`; `unplaced` says where no project's members hear one. |
+| `PUT /api/callers/{name}` | `admin` | Describes a caller: `topic`, `secret`, `header`, `prefix`, `signed`, `time_header`, `within`, `project`. `project` alone, one you open or `null`, changes that alone. |
 | `DELETE /api/callers/{name}` | `admin` | Removes a caller's description. |
 | `GET /api/issuers` | `admin` | Lists the issuers named, and `audience`: this factory's id, which each statement for it names. |
 | `PUT /api/issuers/{name}` | `admin`, elevated | Names an issuer or says it again: `keys` (Ed25519, base64url), `vouches` (`any`, `@domain`, addresses), `session` (`1d` unless said). A key taken away or `vouches` narrowed ends the sessions it reaches. |

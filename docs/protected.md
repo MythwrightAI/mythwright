@@ -21,9 +21,9 @@ Read this before running it anywhere that matters.
   the factory gave the key and nobody chose.
 - **A service that signs what it sends is let in by its signature.** One
   you describe (`mw caller set <name>`: its topic, its header, which of
-  the factory's secrets it signs with) is given an address with no key in
-  it, and each call is taken only if it carries an HMAC-SHA256 of what was
-  sent, made with that secret. Where the service signs the time as well, a
+  the factory's secrets it signs with, and the project whose members hear
+  it) is given an address with no key in it, and each call is taken only
+  if it carries an HMAC-SHA256 of what was sent, made with that secret. Where the service signs the time as well, a
   call is refused once it is five minutes old and is said once however
   often it is sent in that time. Where it signs no time, a call that
   somebody saw can be sent again for as long as the secret stands: that is

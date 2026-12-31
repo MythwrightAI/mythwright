@@ -789,48 +789,6 @@ payment for O-1\") names no operation, and is heard by its topic and `where` as
 before. An event said only in passing is never kept, and answers nothing.",
             env = brand::env_var("TOKEN"),
         ),
-        "caller" | "callers" => format!(
-            "{cli} caller list
-{cli} caller set <name> --topic T --secret S --header H [--prefix P] [--encoding hex|base64]
-       [--signed '{{time}}.{{body}}'] [--time-header H] [--time-prefix P] [--within 5m] [--key text|base64|hex]
-{cli} caller remove <name>
-
-A service outside that tells you when something has happened (a payment taken,
-a build finished) calls an address, and signs what it sends with a secret the
-two of you share. A caller is that service, described once. What it sends to
-`/in/<name>` is said as the one topic named when the signature is one its
-secret makes, and is refused when it is not. No key is in the address, so
-reading the address lets nobody in. Describing one is the owner's.
-
-The secret is set as any other is, and is named here, never given:
-
-  {cli} secret set pay-signing < signing-secret.txt
-  {cli} caller set payments --topic shop.paid --secret pay-signing --header X-Signature --prefix sha256=
-
-Services differ only in where they put things, which their own pages say:
-
-  the body, in hex after a word          --header X-Signature --prefix sha256=
-  the body, in base64                    --header X-Hmac --encoding base64
-  a time and the body, in one header     --header Pay-Signature --prefix v1= --time-prefix t=
-  written `t=<time>,v1=<signature>`      --signed '{{time}}.{{body}}'
-  an id, a time and the body, with the   --header Msg-Signature --prefix v1, --encoding base64 --key base64
-  id and time in headers of their own    --time-header Msg-Timestamp --signed '{{header:msg-id}}.{{time}}.{{body}}'
-
-`--signed` is what the service signed: `{{body}}` is what it sent, `{{time}}` when
-it says it signed, `{{header:<name>}}` a header. `--key` is how the secret is
-written, for a service whose secret is a key in base64. The signature is
-HMAC-SHA256. A header that holds several signatures, as one does while a
-service changes its secret, is taken when any of them is right.
-
-A call that says when it was signed is refused once it is older than `--within`
-(five minutes unless said, a day at most), and one that was taken is said no
-second time while it could still be sent again, the daemon started again or not:
-it is answered as it was. Each caller has a secret of its own. A service that
-signs no time can have a call sent again by anyone who saw it pass, so what a
-blueprint does on such a call should be safe to do twice.
-
-The event says who said it: `event.source.actor` is `caller:<name>`."
-        ),
         "metrics" => format!(
             "{cli} metrics <name> [--since 1h] [--by label,label] [--label k=v]... [--project <id>]
 {cli} metrics --labels [--since 1h] [--project <id>]

@@ -1794,9 +1794,23 @@ An id does not say whose something in the Trash is where two projects have had i
   caller description whose signature would not cover the body, or that
   reads an unsigned time, is refused when it is configured
   (`Caller::refused`); never loosen the check itself.
+- Whose a call is, is the caller's `project`, which only `admin` says, and
+  only for a project they open. The route puts it in `event.data.project`
+  (`Of::placed`), where the journal and the runner read whose an event is.
+- What the service wrote as `project` moves to `event.data.sent.project`, and
+  decides nothing. Only a caller of no project may have its body name one.
+- A caller keeps its project's id and when that project was made
+  (`project_made`). An id change is followed (`folders::renamed::kept`), and
+  a new project under an old id is another one.
+- A call of a project in the Trash, or deleted, is taken and says `@` with no
+  place. Only whoever opens every project hears that.
+- `caller.set` does not say the project: more may hear it than may read
+  callers. An owner is told once of callers with no project
+  (`conducting::unplaced`), in words that name none of them.
 - A signed call that was taken is kept in the write that says its event
   (`Journal::emit_once`, the journal's table `taken_once`), in whichever
   journal keeps that event. So it is known again after a restart (card 1555).
+  Every journal is asked, since the caller's project may have changed between.
 - It is kept until its signature stops being good: `within` after it was
   signed, not after it came. Nothing else lets it go, neither how many came
   after it nor its caller described again. It goes as the next call is

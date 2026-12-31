@@ -20,6 +20,7 @@
 //!   lists an update leaves them, each told of once.
 //! - [`stopped`]: the first of those: what names another project's version
 //!   of a blueprint, and stops.
+//! - [`unplaced`]: the second: the services outside that are of no project.
 //! - [`routes`]: what is read of them.
 //!
 //! A conductor runs as a `Bot` of its own (`kernel::Principal::conductor`),
@@ -43,6 +44,7 @@ pub mod stopped;
 pub mod stopping;
 pub mod take_up;
 pub mod told;
+pub mod unplaced;
 pub mod unsaid;
 
 use std::sync::{Arc, Mutex, OnceLock};

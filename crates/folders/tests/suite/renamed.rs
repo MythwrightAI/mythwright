@@ -214,7 +214,12 @@ fn by_value(id: &str, other: &str) -> Vec<Kept> {
         ("agent.plans", other.into(), json!({ "slot": "helper", "project": id, "card": "shop-1" })),
         ("comments.owed", other.into(), json!({ "project": id, "record": "shop-1", "seq": 3 })),
         ("compared", other.into(), json!({ "name": other, "project": id, "ways": [] })),
-        ("callers", other.into(), json!({ "topic": format!("{id}.build"), "secret": "shop" })),
+        // Its topic, and the project it was given to; the secret is called as it is.
+        (
+            "callers",
+            other.into(),
+            json!({ "topic": format!("{id}.build"), "secret": "shop", "project": id, "project_made": 7 }),
+        ),
         ("gateway.devices", other.into(), json!({ "scopes": ["runs:read", format!("emit:{id}.build")] })),
         ("workspace.tree", other.into(), tree),
     ]
@@ -258,7 +263,7 @@ async fn what_is_kept_by_the_name_of_something_else_is_left_where_a_project_of_t
             ("agent.connected", "shop".into(), json!({ "since": 1 })),
             ("agent.worked", "shop".into(), json!({ "since": 1 })),
             ("identity.members.held", "shop".into(), json!({ "by": "user:ada" })),
-            ("callers", "shop".into(), json!({ "topic": "paid", "secret": "s" })),
+            ("callers", "shop".into(), json!({ "topic": "paid", "secret": "s", "project": "yard" })),
             ("compared", "shop".into(), json!({ "name": "shop", "project": null })),
             ("compared.went", "shop\nyard-1".into(), json!({ "way": "a" })),
             ("compared.once", "shop\nyard-1\ncame\n1".into(), json!(1)),
