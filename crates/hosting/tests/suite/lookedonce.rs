@@ -2,21 +2,27 @@
 //! name: whatever a program at work beside turns a name into, between two looks or
 //! between the look and the wall, nothing a link leads to is shown.
 //!
-//! Something comes and goes beside the asking here, a bounded number of times and
-//! with nobody waiting. What a link leads to is a stand-in, beside the project.
-//! Unix's alone, as `walls.rs` is.
+//! A link is put there right after a look, after each there is in turn
+//! (`hosting::opened::moment`), and while a wall is made right before each of its
+//! holders. So none of that goes by luck. A lane that is made and cleared goes on
+//! beside the asking, a bounded number of times and with nobody waiting. What a
+//! link leads to is a stand-in, beside the project. Unix's alone, as `walls.rs` is.
 #![cfg(unix)]
 
+use std::collections::BTreeSet;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::process::{Command, Output, Stdio};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+use hosting::opened::moment;
 use hosting::repository::{self, Git};
 use hosting::{Shown, Walls};
 
 use crate::later::{ADA, lane, planned, project};
 use crate::refused::{Project, held};
+use crate::walls::program;
 
 const THEIRS: &str = "the person's\n";
 
@@ -39,16 +45,21 @@ impl Drop for Over<'_> {
 /// Does `turn` again and again beside `ask`, until that has something to say or
 /// was asked `most` times: what it said, and at which time of asking.
 fn beside<T>(turn: impl Fn() + Sync, most: usize, mut ask: impl FnMut() -> Option<T>) -> Option<(usize, T)> {
-    let over = AtomicBool::new(false);
-    std::thread::scope(|all| {
+    let (over, turns) = (AtomicBool::new(false), AtomicUsize::new(0));
+    let said = std::thread::scope(|all| {
         all.spawn(|| {
             while !over.load(Ordering::Relaxed) {
                 turn();
+                turns.fetch_add(1, Ordering::Relaxed);
             }
         });
         let _over = Over(&over);
         (1..=most).find_map(|nth| Some((nth, ask()?)))
-    })
+    });
+    let turns = turns.into_inner();
+    println!("turned {turns} times beside {most} askings");
+    assert!(turns > 0, "nothing was turned about beside the asking, so nothing is known of it");
+    said
 }
 
 /// What is at a place while no link is.
@@ -59,28 +70,84 @@ enum Right {
     Folder,
 }
 
-/// Has a link to `to` be at `at` for a moment, and then again what is right there.
-fn led_and_back(at: &Path, to: &Path, right: Right) {
-    let aside = at.with_file_name("aside");
-    // What the asking made there meanwhile may be in the way of one of these, and the next turn sees to it.
-    match right {
-        Right::Nothing => {
-            let _ = symlink(to, at);
-            let _ = std::fs::remove_file(at);
+/// A place in a project, and a link to something of the person's that comes and
+/// goes there.
+#[derive(Clone)]
+struct Turned {
+    at: PathBuf,
+    /// Where what is right there is meanwhile.
+    aside: PathBuf,
+    to: PathBuf,
+    right: Right,
+}
+
+impl Turned {
+    /// The place `name` of `project`, with what is right there, and a link to what
+    /// is of its kind in `elsewhere`.
+    fn new(project: &Project, elsewhere: &Project, name: &str, right: Right) -> Turned {
+        let at = project.0.join(name);
+        let to = match right {
+            Right::Folder if name == ".git" => elsewhere.0.join(".git"),
+            Right::Folder => elsewhere.0.clone(),
+            _ => elsewhere.0.join("secret"),
+        };
+        if matches!(right, Right::Nothing) {
+            let _ = std::fs::remove_file(&at);
         }
-        // Never away: a link and a file each take the other's place at once.
-        Right::File => {
-            let link = at.with_file_name("link");
-            let _ = std::fs::hard_link(at, &aside);
-            let _ = symlink(to, &link);
-            let _ = std::fs::rename(&link, at);
-            let _ = std::fs::rename(&aside, at);
+        Turned { aside: at.with_file_name("aside"), at, to, right }
+    }
+
+    /// The link is there.
+    fn led(&self) {
+        match self.right {
+            // But for the empty file that what held a wall before made there, to lay something on.
+            Right::Nothing => {
+                let _ = std::fs::remove_file(&self.at);
+            }
+            Right::File | Right::Folder => std::fs::rename(&self.at, &self.aside).unwrap(),
         }
-        Right::Folder => {
-            let _ = std::fs::rename(at, &aside);
-            let _ = symlink(to, at);
-            let _ = std::fs::remove_file(at);
-            let _ = std::fs::rename(&aside, at);
+        symlink(&self.to, &self.at).unwrap();
+    }
+
+    /// What is right there is there again.
+    fn back(&self) {
+        std::fs::remove_file(&self.at).unwrap();
+        if !matches!(self.right, Right::Nothing) {
+            std::fs::rename(&self.aside, &self.at).unwrap();
+        }
+    }
+
+    /// Asks over and over, with the link put there right after another of the
+    /// looks that one asking has at what is in `project`, until each had its turn:
+    /// once with the link there from then on, and once until the next look alone.
+    /// `came` is told of each, with whatever is there still there. How many looks
+    /// one asking has.
+    fn at_each_look<T>(&self, project: &Path, ask: impl Fn() -> T, mut came: impl FnMut(&str, T)) -> usize {
+        let mut nth = 0;
+        loop {
+            nth += 1;
+            for stays in [true, false] {
+                let looks = Arc::new(AtomicUsize::new(0));
+                let (count, turned) = (looks.clone(), self.clone());
+                let held = moment::after_each_look(project, move |_| {
+                    let look = count.fetch_add(1, Ordering::SeqCst) + 1;
+                    if look == nth {
+                        turned.led();
+                    } else if look == nth + 1 && !stays {
+                        turned.back();
+                    }
+                });
+                let asked = ask();
+                drop(held);
+                if looks.load(Ordering::SeqCst) < nth {
+                    return nth - 1;
+                }
+                let until = if stays { "from then on" } else { "until the next" };
+                came(&format!("with a link there after look {nth}, {until}"), asked);
+                if self.at.is_symlink() {
+                    self.back();
+                }
+            }
         }
     }
 }
@@ -108,23 +175,19 @@ fn no_plan_of_a_wall_names_what_a_link_leads_to_that_comes_and_goes_as_it_is_mad
         let work = if in_lane { lane(&project, "shop-1") } else { project.0.clone() };
         // What the factory makes there is there.
         planned(&project, git, &work);
-        let at = project.0.join(name);
-        let to = match right {
-            Right::Folder if name == ".git" => elsewhere.0.join(".git"),
-            Right::Folder => elsewhere.0.clone(),
-            _ => elsewhere.0.join("secret"),
-        };
-        if matches!(right, Right::Nothing) {
-            let _ = std::fs::remove_file(&at);
-        }
+        let turned = Turned::new(&project, &elsewhere, name, right);
         let theirs = elsewhere.0.display().to_string();
-        let turn = || led_and_back(&at, &to, right);
-        let found = beside(turn, 3_000, || {
-            let (shown, _) = planned(&project, git, &work);
-            let words = Walls::Told(project.0.join("holder")).behind(&shown).ok()?;
-            words.into_iter().find(|word| word.to_string_lossy().contains(&theirs))
+        let told = Walls::Told(project.0.join("holder"));
+        let plans = || told.behind(&planned(&project, git, &work).0).ok();
+        let stood = plans().expect("with nobody in the way it is planned");
+        let looks = turned.at_each_look(&project.0, plans, |when, words| {
+            let word = words.into_iter().flatten().find(|word| word.to_string_lossy().contains(&theirs));
+            named.extend(word.map(|word| format!("{name}, {when}: {}", word.display())));
         });
-        named.extend(found.map(|(nth, word)| format!("{name}, at plan {nth}: {}", word.display())));
+        println!("{name}: a link after each of {looks} looks");
+        // One that looks another way than is told here is not seen by this test.
+        assert!(looks > 0, "{name}: no look was made at anything in the project");
+        assert_eq!(plans(), Some(stood), "{name}: what is right there is there again");
         assert_eq!(std::fs::read_to_string(elsewhere.0.join("secret")).unwrap(), THEIRS, "{name}");
     }
     assert!(named.is_empty(), "{named:#?}");
@@ -136,30 +199,105 @@ fn starts(walls: &Walls, shown: &Shown, script: &str) -> Output {
     Command::new(&args[0]).args(&args[1..]).args(["/bin/sh", "-c", script]).output().unwrap()
 }
 
+/// The system's holder, but that whoever started it is asked first, right before
+/// the one of a wall's three that `ASKS_BEFORE` numbers. It asks in the folder that
+/// has the file `here`, which the first finds where it is and the other two where the
+/// one before shows it, and goes on once it is told there, or the folder is gone.
+const ASKS: &str = r#"#!/bin/sh
+if [ -n "$ASKS_BEFORE" ]; then
+    HOLDER=$((${HOLDER:-0} + 1))
+    export HOLDER
+    if [ "$HOLDER" = "$ASKS_BEFORE" ]; then
+        for folder in "$ASKS_IN" /given/* /put/*; do
+            [ -f "$folder/here" ] || continue
+            : > "$folder/asks"
+            while [ -f "$folder/here" ] && [ ! -f "$folder/goes" ]; do :; done
+            break
+        done
+    fi
+fi
+exec /usr/bin/bwrap "$@"
+"#;
+
+/// The same as [`starts`] by `asks`, which is [`ASKS`], with `meanwhile` done right
+/// before the holder `nth` of the three. Each of them has `folder` to change.
+fn starts_after(
+    asks: &Path,
+    nth: usize,
+    folder: &Path,
+    (shown, script): (&Shown, &str),
+    meanwhile: impl FnOnce(),
+) -> Output {
+    let args = Walls::Held(asks.to_path_buf()).held(shown).unwrap();
+    let [here, asked, goes] = ["here", "asks", "goes"].map(|name| folder.join(name));
+    std::fs::write(&here, "").unwrap();
+    let mut started = Command::new(&args[0])
+        .args(&args[1..])
+        .args(["/bin/sh", "-c", script])
+        .env("ASKS_BEFORE", nth.to_string())
+        .env("ASKS_IN", folder)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    while !asked.exists() {
+        if started.try_wait().unwrap().is_some() {
+            panic!("holder {nth} was never come to: {:?}", started.wait_with_output());
+        }
+        std::thread::yield_now();
+    }
+    meanwhile();
+    std::fs::write(&goes, "").unwrap();
+    let ran = started.wait_with_output().unwrap();
+    [here, asked, goes].iter().for_each(|file| std::fs::remove_file(file).unwrap());
+    ran
+}
+
 #[test]
 fn a_program_started_while_a_link_comes_and_goes_never_reads_what_it_leads_to() {
     let Some(walls) = held() else { return };
+    let beside = Project::with(&[]);
+    let asks = beside.0.join("asks");
+    program(&asks, ASKS);
     for (name, right) in
         [(".lanes/shop-1/.git", Right::File), (".git/worktrees/shop-1/config.worktree", Right::Nothing)]
     {
         let (project, elsewhere) = (project(&["shop-1"]), persons());
-        let (work, at, to) = (lane(&project, "shop-1"), project.0.join(name), elsewhere.0.join("secret"));
+        let work = lane(&project, "shop-1");
+        let turned = Turned::new(&project, &elsewhere, name, right);
+        let (at, to) = (&turned.at, &turned.to);
         let script = format!("echo began; cat '{}' '{}' 2>/dev/null; true", to.display(), at.display());
-        let mut began = 0;
-        let read = beside(
-            || led_and_back(&at, &to, right),
-            300,
-            || {
-                let (shown, _) = planned(&project, Git::Commit, &work);
-                let ran = starts(&walls, &shown, &script);
-                let said = String::from_utf8_lossy(&ran.stdout).into_owned();
-                began += usize::from(said.starts_with("began"));
-                // One that was not started says why.
-                assert!(ran.status.success() || !ran.stderr.is_empty(), "{name}: {ran:?}");
-                said.contains(THEIRS).then_some(said)
-            },
-        );
-        assert_eq!(read, None, "{name}");
+        let plans = || planned(&project, Git::Commit, &work).0;
+        let (mut began, mut started, mut read) = (0, 0, Vec::new());
+        let mut came = |when: &str, ran: Output| {
+            let said = String::from_utf8_lossy(&ran.stdout).into_owned();
+            started += 1;
+            began += usize::from(said.starts_with("began"));
+            // One that was not started says why.
+            assert!(ran.status.success() || !ran.stderr.is_empty(), "{name}, {when}: {ran:?}");
+            if said.contains(THEIRS) {
+                read.push(format!("{when}: {said}"));
+            }
+        };
+        // Whatever a link has the wall planned as, started with the link there and with what is right: one
+        // that is planned as another was, with the same there, is that one again.
+        let mut known = BTreeSet::new();
+        let looks = turned.at_each_look(&project.0, plans, |when, shown| {
+            if known.insert((walls.behind(&shown).unwrap(), at.is_symlink())) {
+                came(when, starts(&walls, &shown, &script));
+            }
+        });
+        assert!(looks > 0, "{name}: no look was made at anything in the project");
+        // And put there once all of it is opened, while the wall is made of that.
+        let (shown, folder) = (plans(), at.parent().unwrap());
+        for nth in 1..=3 {
+            let when = format!("with a link there right before holder {nth}");
+            came(&when, starts_after(&asks, nth, folder, (&shown, &script), || turned.led()));
+            turned.back();
+        }
+        println!("{name}: {looks} looks, {began} of {started} starts began");
+        assert!(read.is_empty(), "{name}: {read:#?}");
         assert!(began > 0, "{name}: none was ever started, so nothing is known of it");
     }
 }

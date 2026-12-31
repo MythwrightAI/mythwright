@@ -9,6 +9,7 @@ use std::os::unix::fs::{PermissionsExt, symlink};
 
 use super::*;
 use crate::homes::mira;
+use crate::turned::{Turned, from_look};
 
 /// What is in the person's own file of the name the agent's program reads.
 const THEIRS: &str = "The person's own instructions.\n";
@@ -138,53 +139,87 @@ async fn a_brief_is_never_written_in_the_persons_folder_by_a_program_that_turns_
     let theirs = briefed.home.join(".standin");
     std::fs::write(theirs.join("brief.md"), THEIRS).unwrap();
     let stood = inside(&theirs);
-    let until = briefed.rig.dir.join("until");
-    let mut turns = std::process::Command::new(crate::STANDIN)
-        .arg("turns")
-        .args([&briefed.own.join(".standin"), &theirs])
-        .arg("another")
-        .arg(&until)
-        .spawn()
-        .unwrap();
-    let (mut harmed, mut in_the_file, mut in_words) = (Vec::new(), 0, 0);
-    for nth in 1..=120 {
+    let turned = Turned::new(&briefed.own.join(".standin"), &theirs);
+    // One of the factory's from before, that is written over each time.
+    let old = format!("<!-- Written by {} before each turn of `builder`, once. -->\n", brand::DISPLAY);
+    let mut harmed = Vec::new();
+    // A turn with `does` done after each look at the home: how many there were, and how it was briefed.
+    let mut asked = async |when: &str, does: Box<dyn Fn(&Turned, usize) + Send + Sync>| {
+        turned.anew(&[]);
+        std::fs::write(briefed.own.join(".standin/brief.md"), &old).unwrap();
         let _ = std::fs::remove_file(briefed.here.join("system"));
-        let request = TurnRequest {
-            slot: "builder".into(),
-            kind: "task".into(),
-            thread: "lane:shop-1".into(),
-            prompt: "Look.".into(),
-            ..TurnRequest::default()
+        let goes = async {
+            let request = TurnRequest {
+                slot: "builder".into(),
+                kind: "task".into(),
+                thread: "lane:shop-1".into(),
+                prompt: "Look.".into(),
+                ..TurnRequest::default()
+            };
+            let turn = briefed.rig.agents.enqueue(request).await.unwrap();
+            soon("the turn to end", briefed.rig.agents.wait(&turn)).await.unwrap();
         };
-        let turn = briefed.rig.agents.enqueue(request).await.unwrap();
-        soon("the turn to end", briefed.rig.agents.wait(&turn)).await.unwrap();
+        let ((), looks) = turned.as_it_looks(&briefed.own, does, goes).await;
         // Handed as one line, it was written; else in words, whole.
-        match std::fs::read_to_string(briefed.here.join("system")) {
+        let by = match std::fs::read_to_string(briefed.here.join("system")) {
             Ok(system) if system.contains("standing instructions") && !system.contains('\n') => {
-                in_the_file += 1
+                Told::InTheFile
             }
             Ok(system) => {
-                assert!(the_factorys(&system), "turn {nth} was told nothing: {system}");
-                in_words += 1;
+                assert!(the_factorys(&system), "it was told nothing {when}: {system}");
+                Told::InWords
             }
             // Its home could not be readied, and it was not started.
-            Err(_) => {}
-        }
+            Err(_) => Told::Nothing,
+        };
         if (read(&theirs.join("brief.md")).as_str(), inside(&theirs)) != (THEIRS, stood.clone()) {
-            harmed.push(format!("turn {nth}: {:?}", inside(&theirs)));
+            harmed.push(format!("{when}: {:?}", inside(&theirs)));
             for name in inside(&theirs).iter().filter(|name| !stood.contains(name)) {
                 let _ = std::fs::remove_file(theirs.join(name));
             }
             std::fs::write(theirs.join("brief.md"), THEIRS).unwrap();
         }
-    }
-    std::fs::write(&until, "").unwrap();
-    assert!(turns.wait().unwrap().success());
-    println!("{in_the_file} briefed in the file, {in_words} in words, {} harmed", harmed.len());
+        (looks, by)
+    };
+
+    let (mut told, mut nth) = (Vec::new(), 0);
+    let looks = 'every: loop {
+        nth += 1;
+        for stays in [true, false] {
+            let when = format!("with the link there after look {nth}, from then on: {stays}");
+            let (looks, by) = asked(&when, Box::new(from_look(nth, stays))).await;
+            if looks < nth {
+                break 'every nth - 1;
+            }
+            told.push(by);
+        }
+    };
+    // Put back after every look there is: it is given up on, and the brief is said in words.
+    let every = "with the link put back after every look";
+    let (_, by) = asked(every, Box::new(|turned: &Turned, _| turned.led())).await;
+    turned.anew(&[]);
+    let in_the_file = told.iter().filter(|by| **by == Told::InTheFile).count();
+    println!(
+        "a link after each of {looks} looks: {in_the_file} of {} briefed in the file, {} harmed",
+        told.len(),
+        harmed.len()
+    );
     assert!(harmed.is_empty(), "the person's folder was changed by {}: {harmed:#?}", harmed.len());
-    assert!(in_the_file + in_words > 0);
+    // The folder is looked at and gone into, and the brief there read. Whoever comes to it by a path, and not by
+    // `hosting::opened`, is not seen here, and the test may not pass for that.
+    assert!(looks >= 3, "only {looks} looks were made by `hosting::opened`");
+    assert!(in_the_file > 0, "none was briefed in the file, so nothing is known of its writing: {told:?}");
+    assert_eq!(by, Told::InWords, "{every}");
     // Nobody turning them about, it is briefed as ever.
     was_briefed(&briefed.asks("lane:shop-1", "Look.").await, "afterwards");
+}
+
+/// How a turn was told its brief.
+#[derive(Debug, PartialEq)]
+enum Told {
+    InTheFile,
+    InWords,
+    Nothing,
 }
 
 #[tokio::test]

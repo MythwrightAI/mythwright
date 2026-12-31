@@ -4,8 +4,8 @@
 //!
 //! None of these goes by luck. What a program would do in the moment between the
 //! planning of a wall and its start is done by the test there, each time: a wall
-//! made by one holder fails each of them each time. What races a start for real
-//! is played apart, and not here.
+//! made by one holder fails each of them each time. What is done right after a
+//! look, or right before each of the holders, is in `lookedonce.rs`.
 //!
 //! Unix's alone, as `walls.rs` is; and what is asked of the system needs one that
 //! holds a wall, and says so where there is none.
@@ -277,49 +277,58 @@ fn a_link_in_a_shared_folder_that_leads_to_the_sign_ins_folder_makes_no_folder_i
 #[test]
 fn nothing_laid_in_a_shared_folder_comes_to_lie_over_a_folder_of_the_systems() {
     let Some(walls) = held() else { return };
-    let mut covered = Vec::new();
-    // Laid by the last holder; by the one before it, which lays what is only read; and by the last where the whole
-    // device is shown.
-    for laid in ["last", "before", "whole"] {
-        let world = World::new("over");
-        let shared = world.dir.join("shared");
-        put(&world.dir.join("theirs/marker"), "another's");
-        put(&world.home.join(".tool/marker"), "another's");
-        std::fs::create_dir_all(shared.join("tools")).unwrap();
-        std::fs::create_dir_all(world.own.join(".tool")).unwrap();
-        let mut shown = Shown::starting_in(&world.work);
-        shown.change(&world.work);
-        let (theirs, tools) = (world.dir.join("theirs"), shared.join("tools"));
-        let place = if laid == "before" {
-            shown.put(&world.own, &world.home);
-            shown.share_in_to_read(&world.home, Path::new(".tool"));
-            world.own.join(".tool")
-        } else {
-            shown.change(&shared);
-            shown.put_in_place_of(&theirs, &tools);
-            tools.clone()
-        };
-        let planned = || match laid {
-            "whole" => {
-                let mut lays: Vec<OsString> =
-                    ["--ro-bind", "/", "/", "--dev", "/dev"].map(OsString::from).into();
-                for (from, at) in [(&shared, &shared), (&theirs, &tools)] {
-                    lays.extend(["--bind".into(), from.into(), at.into()]);
-                }
-                walls.held_as(lays, Vec::new()).unwrap()
+    // The top of the view among them, and where the holder lays all in and puts things together.
+    let over = ["/", "/usr", "/usr/share", "/usr/bin", "/etc", "/opt", "/dev", "/put", "/given"];
+    // Side by side, a few of these in a world of their own: none has anything to do with another.
+    let covered: Vec<String> = std::thread::scope(|all| {
+        let (walls, mut going) = (&walls, Vec::new());
+        for laid in ["last", "before", "whole"] {
+            for over in over.chunks(3) {
+                going.push(all.spawn(move || laid_over(walls, laid, over)));
             }
-            _ => walls.held(&shown).unwrap(),
-        };
-        // The top of the view among them, and where the holder lays all in and puts things together.
-        let over = ["/", "/usr", "/usr/share", "/usr/bin", "/etc", "/opt", "/dev", "/put", "/given"];
-        let looks = "for at in / /usr /usr/share /usr/bin /etc /opt /dev; do \
-                     [ -e $at/marker ] && echo \"$at is covered\"; done; echo ran";
-        assert_eq!(start(&planned(), looks), (true, "ran".to_string()), "{laid}");
-        let ways = |at: &&'static str| {
-            let at = *at;
-            world.ways_to(Path::new(at)).into_iter().map(move |way| (at, way))
-        };
-        for (at, way) in over.iter().flat_map(ways) {
+        }
+        going.into_iter().flat_map(|one| one.join().unwrap()).collect()
+    });
+    assert!(covered.is_empty(), "{covered:#?}");
+}
+
+/// What comes to lie over one of `over`, where it is `laid` by the last holder; by the one before it, which lays what
+/// is only read; or by the last where the whole device is shown.
+fn laid_over(walls: &Walls, laid: &str, over: &[&str]) -> Vec<String> {
+    let world = World::new("over");
+    let shared = world.dir.join("shared");
+    put(&world.dir.join("theirs/marker"), "another's");
+    put(&world.home.join(".tool/marker"), "another's");
+    std::fs::create_dir_all(shared.join("tools")).unwrap();
+    std::fs::create_dir_all(world.own.join(".tool")).unwrap();
+    let mut shown = Shown::starting_in(&world.work);
+    shown.change(&world.work);
+    let (theirs, tools) = (world.dir.join("theirs"), shared.join("tools"));
+    let place = if laid == "before" {
+        shown.put(&world.own, &world.home);
+        shown.share_in_to_read(&world.home, Path::new(".tool"));
+        world.own.join(".tool")
+    } else {
+        shown.change(&shared);
+        shown.put_in_place_of(&theirs, &tools);
+        tools.clone()
+    };
+    let planned = || match laid {
+        "whole" => {
+            let mut lays: Vec<OsString> = ["--ro-bind", "/", "/", "--dev", "/dev"].map(OsString::from).into();
+            for (from, at) in [(&shared, &shared), (&theirs, &tools)] {
+                lays.extend(["--bind".into(), from.into(), at.into()]);
+            }
+            walls.held_as(lays, Vec::new()).unwrap()
+        }
+        _ => walls.held(&shown).unwrap(),
+    };
+    let looks = "for at in / /usr /usr/share /usr/bin /etc /opt /dev; do \
+                 [ -e $at/marker ] && echo \"$at is covered\"; done; echo ran";
+    assert_eq!(start(&planned(), looks), (true, "ran".to_string()), "{laid}");
+    let mut covered = Vec::new();
+    for at in over {
+        for way in world.ways_to(Path::new(at)) {
             let args = planned();
             let aside = world.dir.join("aside");
             std::fs::rename(&place, &aside).unwrap();
@@ -333,7 +342,7 @@ fn nothing_laid_in_a_shared_folder_comes_to_lie_over_a_folder_of_the_systems() {
             }
         }
     }
-    assert!(covered.is_empty(), "{covered:#?}");
+    covered
 }
 
 #[tokio::test]

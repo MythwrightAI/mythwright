@@ -14,7 +14,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::opened::{Folder, Is};
+use crate::opened::{Folder, Is, moment};
 
 /// What is at a path, a link never followed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,7 +30,9 @@ pub(crate) enum Seen {
 
 impl Seen {
     pub(crate) fn at(path: &Path) -> Seen {
-        let Ok(there) = std::fs::symlink_metadata(path) else { return Seen::Nothing };
+        let there = std::fs::symlink_metadata(path);
+        moment::looked(|| path.to_path_buf());
+        let Ok(there) = there else { return Seen::Nothing };
         let is =
             [(there.is_symlink(), Seen::Link), (there.is_dir(), Seen::Folder), (there.is_file(), Seen::File)];
         is.into_iter().find(|(is, _)| *is).map_or(Seen::Other, |(_, seen)| seen)

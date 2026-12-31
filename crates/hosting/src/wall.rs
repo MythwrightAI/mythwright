@@ -569,7 +569,9 @@ impl Shown {
     /// decided by whoever says it, and is held to as the wall is made.
     fn give_within(&mut self, own: &Path, within: &Path, access: Access) {
         let at = real(own).join(within);
-        if at.symlink_metadata().is_ok() {
+        let there = at.symlink_metadata().is_ok();
+        crate::opened::moment::looked(|| at.clone());
+        if there {
             self.given.push(Given { at, from: None, access });
         }
     }

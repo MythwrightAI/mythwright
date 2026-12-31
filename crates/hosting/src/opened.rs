@@ -27,6 +27,8 @@ use std::ffi::{OsStr, OsString};
 use std::io::{self, ErrorKind, Read, Write};
 use std::path::{Component, Path, PathBuf};
 
+pub mod moment;
+
 #[cfg(unix)]
 #[path = "opened/unix.rs"]
 mod held;
@@ -82,17 +84,23 @@ impl Folder {
     /// The folder `name` in this one. `None` where that is no folder now, a
     /// link to one included.
     pub fn within(&self, name: &OsStr) -> io::Result<Option<Folder>> {
-        Ok(self.held.within(name)?.map(|held| Folder { held, at: self.at.join(name) }))
+        let held = self.held.within(name)?;
+        moment::looked(|| self.at.join(name));
+        Ok(held.map(|held| Folder { held, at: self.at.join(name) }))
     }
 
     /// What `name` in it is.
     pub fn is(&self, name: &OsStr) -> io::Result<Is> {
-        self.held.is(name)
+        let is = self.held.is(name)?;
+        moment::looked(|| self.at.join(name));
+        Ok(is)
     }
 
     /// The names of what is in it.
     pub fn names(&self) -> io::Result<Vec<OsString>> {
-        self.held.names()
+        let names = self.held.names()?;
+        moment::looked(|| self.at.clone());
+        Ok(names)
     }
 
     /// Takes `name` in it away: a file or a link, and never a folder.
@@ -117,13 +125,16 @@ impl Folder {
     /// included.
     pub fn read(&self, name: &OsStr, most: usize) -> io::Result<Option<Vec<u8>>> {
         one(name)?;
-        let Some(file) = self.held.opened(name)? else { return Ok(None) };
-        if !file.metadata()?.is_file() {
-            return Ok(None);
+        let mut read = None;
+        if let Some(file) = self.held.opened(name)?
+            && file.metadata()?.is_file()
+        {
+            let mut said = Vec::new();
+            file.take(most as u64).read_to_end(&mut said)?;
+            read = Some(said);
         }
-        let mut read = Vec::new();
-        file.take(most as u64).read_to_end(&mut read)?;
-        Ok(Some(read))
+        moment::looked(|| self.at.join(name));
+        Ok(read)
     }
 
     /// Writes the file `name` in it, whole at once: over what file or link was

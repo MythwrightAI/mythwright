@@ -501,6 +501,17 @@ the test program in `crates/hosting/standin`.
   under `target/xtask/crowd/`, refuses a test name the program does not
   list, counts a run that ran no test as failed, and counts runs cut off
   by the limit apart from failures. Name the test whole, with its module.
+- **What a program could do between a look and its use is done right then**, and
+  not left to luck. `hosting::opened::moment::after_each_look` has a test do
+  something after each look the daemon has under a folder. So a test puts a link
+  there after the first look, then after the second, until one start has no more
+  looks (the agents suite's `turned.rs`, the hosting suite's `lookedonce.rs`).
+  - It is told of looks by `hosting::opened`, by `repository::seen` and by
+    `Shown`'s own names. Code that looks by a path is not seen, so such a
+    test also holds that there were as many looks as there have to be.
+  - `lookedonce.rs` holds a wall between its three holders the same way.
+- A test that does go by chance says at its end that something was tried, and
+  fails where nothing was.
 - A gate that passes on many processors can fail on four. Before pushing,
   run it on four: `CARGO_BUILD_JOBS=4 taskset -c 0-3 cargo xtask check`.
 - Something that starts a daemon for each of many things takes turns, as
