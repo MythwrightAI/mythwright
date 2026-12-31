@@ -44,17 +44,18 @@ impl Journal {
     /// nothing, where it was. Asked twice at once, it is said once: the
     /// two are one after the other on the database's thread.
     pub async fn emit_once(&self, topic: &str, source: Source, data: Value, once: Once) -> Result<Taken> {
-        // What is said of a project may be kept in a journal of its own.
-        // One that was given its own since (`moved`) has what was taken
-        // before that here.
+        // What is said of a project may be kept in a journal of its own,
+        // and whose it is may have changed since it was first taken: its
+        // project was given a journal (`moved`), or its sender another
+        // project or none. So every other journal is asked first.
         let own = self.said_in(topic, &data);
-        if own.is_some()
-            && let Some(seq) = self.taken_once(&once).await?
-        {
-            return Ok(Taken { seq, again: true });
+        let keeps = own.as_ref().unwrap_or(self);
+        for journal in self.every().iter().filter(|journal| journal.name() != keeps.name()) {
+            if let Some(seq) = journal.taken_once(&once).await? {
+                return Ok(Taken { seq, again: true });
+            }
         }
         let (topic, now) = (topic.to_string(), self.now_ms());
-        let keeps = own.as_ref().unwrap_or(self);
         let wrote = keeps.write(move |writing| {
             let_go(writing.transaction(), now)?;
             if let Some(seq) = kept(writing.transaction(), &once)? {

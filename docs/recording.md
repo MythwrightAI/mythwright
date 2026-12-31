@@ -144,6 +144,12 @@ somebody who opens one project never hears an event that names none, and
 its table stays empty. `mw emit` says so in its answer where an event
 names nothing, and the route's answer has it as `unplaced`.
 
+A service that signs its calls seldom knows your projects, so its project is
+said here, by whoever may describe it: `mw caller set <name> --project shop`.
+What it sends is then of that project, whatever it writes. A `project` of its
+own is still there to read, as `event.data.sent.project`. `mw caller list`
+says which services have no project, and the command that gives each one.
+
 ## From a build wrapper
 
 Run the build, time it, and say how it went:
@@ -180,7 +186,8 @@ other machines can reach (`mw up --listen`), and it does not encrypt: put
 it behind something that does before a job elsewhere calls it. A service
 that can only be given an address is given `/in/<key>/<topic>`, which
 takes only a key that holds nothing but `emit:` scopes. One that signs
-what it sends needs no key at all (`mw help caller`).
+what it sends needs no key at all, and is given its project as it is
+described (`mw help caller`).
 [docs/api.md](api.md), *Saying events from outside*, has all three.
 
 ## From a deploy script

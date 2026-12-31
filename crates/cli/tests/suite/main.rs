@@ -22,6 +22,7 @@ mod bots;
 mod botsaid;
 mod called;
 mod calledoff;
+mod callers;
 mod captured;
 mod carddecided;
 mod cardtalk;

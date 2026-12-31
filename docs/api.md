@@ -366,15 +366,15 @@ own: one checked with another caller's is refused.
 
 ```
 $ mw secret set pay-signing < signing.txt
-$ mw caller set payments --topic shop.paid --secret pay-signing --header X-Signature --prefix sha256=
+$ mw caller set payments --topic shop.paid --secret pay-signing --header X-Signature --prefix sha256= --project shop
 payments is let in at http://127.0.0.1:7795/in/payments
 
-$ SIGNED='{"project": "shop", "order": "o-21"}'
+$ SIGNED='{"order": "o-21"}'
 $ SIG=$(printf '%s' "$SIGNED" | openssl dgst -sha256 -hmac "$(cat signing.txt)" -r | cut -d' ' -f1)
 $ curl -s -X POST -H "X-Signature: sha256=$SIG" -d "$SIGNED" $URL/in/payments
 {"seq":29,"topic":"shop.paid"}
 
-$ curl -s -X POST -H "X-Signature: sha256=$SIG" -d '{"project": "shop", "order": "o-22"}' $URL/in/payments
+$ curl -s -X POST -H "X-Signature: sha256=$SIG" -d '{"order": "o-22"}' $URL/in/payments
 {"error":{"kind":"unauthenticated","message":"caller `payments`: the signature does not match what was sent: it was signed with another secret, or what arrived is not what was signed"}}
 ```
 
@@ -384,6 +384,18 @@ the secret is written: `text`, `hex` or `base64`), `signed` (what was
 signed: `{body}`, with `{time}` and `{header:<name>}` where the service
 signs those too), `time_header`, `time_prefix` and `within` (`5m` unless
 said). `mw help caller` has the ways the common services sign.
+
+It takes `project` too: the project whose members hear what the caller
+sends. The event carries it as `project`, whatever the service writes. A
+`project` of the service's own is kept under `sent`: `event.data.sent.project`.
+
+- A body with `project` and nothing else changes that alone; `null` gives the
+  caller to no project.
+- A body that describes the caller again with no word of `project` leaves the
+  one it has.
+- Where no project's members hear a caller, the answer and `GET /api/callers`
+  have a sentence that says so, as `unplaced`. It is of no project, or its
+  project is in the Trash or deleted. The call is taken all the same.
 
 ## Signing in from an issuer
 

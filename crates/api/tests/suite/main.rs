@@ -121,6 +121,7 @@ mod buttons;
 mod byhand;
 mod bykind;
 mod calledagain;
+mod calledof;
 mod calledoff;
 mod captained;
 mod cardasked;
