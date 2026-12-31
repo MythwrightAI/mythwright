@@ -4,7 +4,9 @@
 //!
 //! A card that rides a train whose gates are running is never moved in the
 //! middle of it: what is asked is said (`card.routed`, who and why), and the
-//! train that has it keeps it and sends the card there once it lands. Any
+//! train that has it keeps it and sends the card there once it lands. An
+//! agent's own sending back is asked and counted then, as a move of its own
+//! is (`studio::Board::routed`), since the train moves it as a stage. Any
 //! other card is moved there at once, the move saying who and why, which is
 //! one write with its event; a card waiting for a train in the column it
 //! leaves is taken out of the train as any card moved away is.
@@ -19,6 +21,7 @@ use axum::{Json, Router};
 use kernel::{Error, Source};
 use runner::ProcessFilter;
 use serde_json::{Value, json};
+use studio::collections::Say;
 
 use super::text;
 use crate::http::ApiResult;
@@ -103,8 +106,8 @@ async fn route(
             "card": id, "project": card.project, "train": format!("train-{}", card.status), "to": column,
             "stage": title, "why": why,
         });
-        let journal = app.studio.collections.journal_of(&card.project);
-        journal.emit("card.routed", Source::actor(who.actor()), data).await?;
+        let said = Say::new("card.routed", (Source::actor(who.actor()), data));
+        app.studio.board.routed(&card, &column, &who, said).await?;
         return Ok(Json(json!({ "card": id, "to": column, "came": "held", "says": format!(
             "{id} rides the train of {} whose gates are running: it goes to {title} once that train lands", card.status
         ) })));

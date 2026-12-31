@@ -295,7 +295,9 @@ person. `{cli} board move <card> doing --give 1` gives that card alone one
 more: it goes back to whoever worked it, told what `--note` says, or with
 none what it was last sent back with, and it may be sent back once more than the
 stage allows before it is left again. The move is not counted as a
-sending back, and its history says what was given.
+sending back, and its history says what was given. An agent that moves
+such a card to be worked or looked at again is refused, and told why; it
+may still pass it, close it or put it aside.
 
 What a card's column offers to be pressed (a row of a fleet's `actions`:
 `Signed`, say, which a person presses before a card in ready is worked)

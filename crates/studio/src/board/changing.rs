@@ -233,6 +233,11 @@ impl Board {
         if changed.is_empty() {
             return Ok(Some(was));
         }
+        super::rounds::may_count(by, through, id, changed.iter())?;
+        // Said by a person, how often it was sent back is what they say: what the board counted beside it begins anew.
+        if through.is_none() && changed.iter().any(|name| name == super::rounds::ROUNDS) {
+            card.put_back.clear();
+        }
         let mut data = Card::read(card.data()).data();
         crate::fields::stamp(&board, &mut data, &changed, by, false)?;
         crate::models::values_refused(&board, changed.iter(), &data)?;

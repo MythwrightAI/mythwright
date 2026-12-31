@@ -157,19 +157,16 @@ async fn a_card_that_waits_is_told_to_each_rung_of_the_chain_in_turn_while_it_wa
 /// and nobody to review: `looker` says the card goes back, `critic`
 /// approves what it is shown.
 async fn led(lead: &str) -> Rig {
+    let writes =
+        ["swallow", "append", "CHANGES.md", "changed", "say", "I changed a file.", "say", "DECISION: done"];
+    led_by(&writes, lead).await
+}
+
+/// The same, whose worker's stand-in does `writes`.
+async fn led_by(writes: &[&str], lead: &str) -> Rig {
     let rig = Rig::with("api-chained-led", |config, _| {
-        let writes = [
-            "swallow",
-            "append",
-            "CHANGES.md",
-            "changed",
-            "say",
-            "I changed a file.",
-            "say",
-            "DECISION: done",
-        ];
         let looks = ["swallow", "say", "It cannot be checked here without leave.", "say", "DECISION: back"];
-        config.adapters.push(("writer".into(), crate::standin::argv(&writes)));
+        config.adapters.push(("writer".into(), crate::standin::argv(writes)));
         config.adapters.push(("looker".into(), crate::standin::argv(&looks)));
         config
             .adapters
@@ -225,6 +222,75 @@ async fn an_agent_a_rung_names_looks_at_a_card_that_waits_and_sends_it_back_as_i
     let its = id.clone();
     let left = rig.event("card.left", move |event| event.data["card"] == its.as_str()).await;
     assert_eq!(left.data["rounds"], 2, "{left:?}");
+}
+
+/// How often `card` was moved to where it is worked by the agent the chain asked, and how often that agent was asked.
+async fn chain_backs(rig: &Rig, card: &str) -> (usize, usize) {
+    let all = |topic: &str| journal::EventQuery { topics: topic.into(), limit: 1_000, ..Default::default() };
+    let moves = rig.said(all("board.item.moved")).await;
+    let backs = moves.iter().filter(|event| {
+        event.data["id"] == card
+            && event.data["decided"] == "agent:shop-lead-1"
+            && event.data["to"] == "ready"
+    });
+    let turns = rig.said(all("agent.turn.started")).await;
+    let thread = format!("chain:{card}");
+    (backs.count(), turns.iter().filter(|event| event.data["thread"] == thread.as_str()).count())
+}
+
+/// A card made ready, that the agent of a rung sends back until the board refuses it, and the owner is told of it.
+async fn sent_back_until_refused(rig: &Rig, title: &str) -> String {
+    let id = add(rig, title, &[]).await;
+    let before = rig.mark();
+    move_card(rig, &id, "ready", None).await;
+    let failed = rig
+        .event("run.failed", move |event| event.seq > before && event.data["blueprint"] == "std/chain@5")
+        .await;
+    let failed = failed.seq;
+    // What failed below the chain is the chain's to say: told once that has been heard.
+    rig.event("inbox.told", move |event| {
+        event.seq > failed && event.data["about"].as_str().unwrap_or_default().starts_with("in_")
+    })
+    .await;
+    id
+}
+
+#[tokio::test]
+async fn a_rung_whose_agent_sends_a_card_back_past_its_limit_is_refused_told_once_and_the_chain_goes_on_for_others()
+ {
+    let rig = led("looker").await;
+    let waits = json!(["review", "left"]);
+    rung(&rig, json!({ "title": "lead", "waits": waits, "who": "role:lead", "does": "look" })).await;
+    // What the owner is told of what failed is one line about the chain, which says the latest and how often it was told.
+    let told = async |card: &str, times: u64| {
+        let failed = lines(&rig, &rig.token, "failed").await;
+        let says = format!("{card} was sent back 2 times, which is as often as Review allows");
+        assert!(failed.len() == 1 && failed[0].0.contains(&says) && failed[0].1 == times, "{failed:?}");
+    };
+    let first = sent_back_until_refused(&rig, "Add a lamp").await;
+    assert_eq!(chain_backs(&rig, &first).await, (2, 3), "as often as its stage says, and asked once more");
+    told(&first, 1).await;
+    let second = sent_back_until_refused(&rig, "Add a till").await;
+    assert_eq!(chain_backs(&rig, &second).await, (2, 3), "the chain goes on for another card");
+    // Told once of each, and nothing began the rung of the first again meanwhile.
+    told(&second, 2).await;
+    assert_eq!(chain_backs(&rig, &first).await, (2, 3));
+    assert_eq!(crate::fleets::card(&rig, &first).await["status"], "review");
+}
+
+#[tokio::test]
+async fn a_rung_whose_agent_puts_a_blocked_card_back_past_its_limit_is_refused_and_told_once() {
+    let rig =
+        led_by(&["swallow", "say", "The mill is not here.", "say", "DECISION: blocked"], "looker").await;
+    rung(&rig, json!({ "title": "lead", "waits": ["blocked", "left"], "who": "role:lead", "does": "look" }))
+        .await;
+    let id = sent_back_until_refused(&rig, "Add a mill").await;
+    assert_eq!(chain_backs(&rig, &id).await, (2, 3));
+    assert_eq!(crate::fleets::given(&rig, "shop-worker-1").await.len(), 3);
+    let failed = lines(&rig, &rig.token, "failed").await;
+    let says = format!("{id} was put back to be worked 2 times");
+    assert_eq!(failed.len(), 1, "{failed:?}");
+    assert!(failed[0].0.contains(&says) && failed[0].1 == 1, "{failed:?}");
 }
 
 #[tokio::test]

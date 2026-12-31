@@ -251,6 +251,7 @@ pub fn fields(columns: Value) -> Value {
         "pressed": hidden(),
         "sent": { "type": "text", "quiet": true, "hidden": true },
         "given": { "type": "number", "quiet": true, "hidden": true },
+        "put_back": hidden(),
         // Its own review policy, over its column's, a field at a time.
         "seats": { "type": "number" },
         "needed": { "type": "number" },

@@ -183,8 +183,10 @@ pub struct Arrived {
 /// stands before that one, it was sent back as well: where a card that
 /// did not pass goes is a stage's to say, and it may say where cards
 /// wait to be worked. But a card sent back for something other than a
-/// verdict on its work (`uncounted`, said with the move: to be brought up
-/// to date) is not counted, and nothing is kept of it; nor is one that
+/// verdict on its work (`uncounted`, which the board says with the move: to
+/// be brought up to date, or put back by an agent before it was ever looked
+/// over, which has a count of its own, `crate::putback`) is not counted, and
+/// nothing is kept of it; nor is one that
 /// gives it more rounds than its stage allows (`given`, by anyone), which
 /// is that, and not a round spent.
 pub fn came(
@@ -197,7 +199,7 @@ pub fn came(
 ) -> Arrived {
     let came = if to == columns.done {
         Came::Finished
-    } else if (uncounted && !by_hand) || given {
+    } else if uncounted || given {
         Came::Elsewhere
     } else if from == columns.looked && columns.before.contains(&to) {
         Came::Back

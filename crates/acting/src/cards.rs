@@ -107,7 +107,7 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
         .required("from", T::String, "the column it was moved from")
         .required("to", T::String, "the column it was moved to")
         .required("by_hand", T::Bool, "whether somebody moved it, and no blueprint did")
-        .arg("uncounted", T::Bool, "the blueprint that moved it said it sends it back for something other than a verdict on its work: it is not counted")
+        .arg("uncounted", T::Bool, "the move said it sends it back for something other than a verdict on its work (`uncounted` of the move): it is not counted")
         .arg("given", T::Int, "how many more rounds than its stage allows the move gave it (`given` of the move): a move that gives any is not counted")
         .required("worked", T::String, "the column cards are worked in")
         .required("looked", T::String, "the column work is looked over in: a card put from there to where cards are worked was sent back")

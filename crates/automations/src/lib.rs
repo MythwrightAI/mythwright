@@ -36,7 +36,7 @@ use kernel::{Error, ErrorKind, Principal, Result, Source};
 use runner::{Apply, Engine, RunStatus};
 use serde_json::{Map, Value, json};
 use studio::collections::Say;
-use studio::{Collection, Record, Store, Studio};
+use studio::{Board, Collection, Record, Store, Studio};
 use typed::BOARD;
 use typed::automations::{self as plain, Automation, Step};
 use typed::changed::known_by;
@@ -165,6 +165,13 @@ impl Automations {
                     fields.join(", ")
                 )));
             }
+            // Set when, or on the cards, that an agent wrote, how often a card was sent back is set by the agent too.
+            if let Step::Set { field, .. } = step
+                && table.name == BOARD
+                && let Some(why) = makers.iter().skip(1).find_map(|other| Board::may_set(other, field).err())
+            {
+                return Ok(Some(why.message));
+            }
             if let Err(err) = self.may(step, table, maker).await {
                 match err.kind {
                     ErrorKind::Internal | ErrorKind::Unavailable => return Err(err),
@@ -216,6 +223,9 @@ impl Automations {
                     return Err(Error::invalid(
                         "a card is moved by its column's rules, and an automation does not move one: set another field",
                     ));
+                }
+                if table.name == BOARD {
+                    Board::may_set(maker, field)?;
                 }
                 Ok(())
             }
