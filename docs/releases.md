@@ -109,6 +109,12 @@ next release's notes when that is made.
     this one as it is installed, naming the fields they do not know, and keep
     the one they have.
   - On Windows it was not tried. A token is the surer sign-in there.
+- **A turn no longer ends because its sign-in was renewed while it worked.** In
+  0.5.3 it ended with `OAuth session expired and could not be refreshed`. Now its
+  program is started once more and reads the renewed sign-in.
+  - The first turn of a conversation then begins its work anew, and is paid for
+    anew. The files it changed are still there.
+  - Take the package again for this: `mw package update claude`.
 - **With an address of your own for the provider (`ANTHROPIC_BASE_URL`), a turn of
   `claude` on `read` that gave its answer counts as done**, also where a command
   was refused on the way. Before, the whole turn counted as failed and its answer
