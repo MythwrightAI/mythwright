@@ -356,7 +356,7 @@ const SINCE: [(&str, &[&str]); 2] = [
             "decides",
         ],
     ),
-    ("board", &["seats", "needed", "picks", "seating", "decides"]),
+    ("board", &["seats", "needed", "picks", "seating", "decides", "put_back"]),
 ];
 
 /// `shop`'s `table` as the daemon hands it out.

@@ -150,7 +150,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("note", String, "what was said as it was moved")
             .maybe("moves", Int, "which of its moves this is, by how many times it has been moved between columns, this one counted, where its row keeps that (`moved`): what tells a round begun before the move from one begun after it")
             .maybe("decided", String, "the agent whose decision the move was (`agent:<name>`), where a blueprint moved it as an agent decided")
-            .maybe("uncounted", Bool, "that a blueprint sent it back for something other than a verdict on its work (to be brought up to date), which is not counted among the times it was sent back")
+            .maybe("uncounted", Bool, "that it was sent back for something other than a verdict on its work (by a blueprint, to be brought up to date; by an agent, before it was looked over), which is not counted among the times it was sent back")
             .maybe("commit", String, "the commit its work was at as the step that went through its stage's list handed it on (`listed`), for whatever checks that what passed is what went on")
             .maybe(
                 "let_past",

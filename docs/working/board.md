@@ -349,13 +349,42 @@ the details, column and review unchanged.
   to be brought up to date (`fleet.md`, *Reviews and councils*), which
   has a cap of its own. Something new that sends a card back and is no
   verdict says `uncounted`, and is bounded where it is kept.
+- **An agent's own move has a card worked again no more often than its
+  stage's `rounds` with its own `given`** (card 1992). `review.owed` alone
+  asked it before, so an agent that moved a left card had it worked with
+  no end. An agent's own move is one it makes itself, from outside too, or
+  a step that carries its decision (`decided`); a stage's own step is not,
+  whoever applied it.
+  - The board refuses it in `Board::may_move` and in the move
+    (`board/rounds.rs`), by `work::putback::PutBack::asked`, with cases.
+    Only an agent's own move reads the project's rows for that.
+  - What it goes by is `put_back`, a model field only the board writes, in
+    the write of the move itself. So a second move is asked by the first
+    one, before `std/cards` has heard of either.
+  - `put_back` is a list of lines in the order things came to be. One for
+    each column says how often the card was taken back from it, and
+    whether an agent did that last (`2 agent review`). One says how often
+    an agent had it worked again before it was looked over (`1 again`).
+  - `rounds` of the row is read too where the card is in the column it is
+    looked over in, for a board from before `put_back`. Nowhere else: in
+    the last round a card may have, it equals the number and nothing is
+    wrong.
+  - A card put back before it was looked over is said `uncounted`, so its
+    first review is still asked for. `came` heeds that by hand too.
+  - An agent's own change of `rounds` is refused (`Board::change`). A
+    person's clears `put_back`, which would outlive what they said.
+  - A card its board frees (`FREED_BY`) is asked as an agent's own move
+    where `put_back` says anything of it.
+  - Not held: a card an agent routes back while it rides a merge train.
+    The train moves it once it lands, as a stage does, so the move is
+    neither counted as the agent's nor refused.
 - **One card is given more rounds than its stage allows by a move that
   says so** (card 485): `give` of the move, through every door (the
   route's `give`, `mw board move --give N`, the bot's `board move`,
   `give` of `board.move`, *Send back* in the drawer where its rounds are
   used up, and a person's Fail of a card a message lists, `told::press`
   over `Board::rounds_lacked`: as many as it lacks to go round once more;
-  an agent's Fail gives none). Only a person may give more rounds. The board refuses a positive
+  an agent's Fail gives none, and is refused past the limit). Only a person may give more rounds. The board refuses a positive
   `give` from an agent or a step carrying an agent's decision, before writing any accompanying edit. The board
   writes, in the move's write, how many it was given all told and the
   words it was last sent back with (`given`, `sent`: model fields only

@@ -126,6 +126,7 @@ impl Board {
         if card.status == status {
             return Ok(());
         }
+        self.went(&board, (id, &card, status), (by, None), give == 0).await?;
         let (closed_as, _) = self.closed(&board, id, (&card, status), closing).await?;
         let closed = closed_as.as_deref();
         let mut holds = card.data();
@@ -215,6 +216,10 @@ impl Board {
             record.data = card.data();
             return Ok((item(record), status.to_string()));
         }
+        // An agent has a card worked again as often as its project says, and no more (`rounds`): what says so is on the
+        // row, and goes there with the move, so that the next move is asked by it whoever has heard of this one by then.
+        let counts = give == 0 && !through.is_some_and(|through| through.uncounted);
+        let went = self.went(&board, (id, &card, status), (by, through), counts).await?;
         // Past a column a row guards only as the row lets it (`guarded`): asked of a move to another column alone.
         let lets = match from == status {
             true => Vec::new(),
@@ -248,10 +253,13 @@ impl Board {
         // What it was last sent back with, and what it was given, go on
         // the row in the same write; a move that gives says those words.
         let was = crate::cards::Sending { note: String::new(), sent: card.sent.clone(), given: card.given };
-        let went =
+        let sending =
             crate::cards::sending(&columns_of(&board), (&from, status), note.unwrap_or_default(), give, was);
-        (card.sent, card.given) = (went.sent, went.given);
-        let note = Some(went.note.as_str()).filter(|note| !note.is_empty());
+        (card.sent, card.given) = (sending.sent, sending.given);
+        let note = Some(sending.note.as_str()).filter(|note| !note.is_empty());
+        if let Some(put_back) = went.put_back {
+            card.put_back = put_back;
+        }
         card.status = status.to_string();
         let closed = (closed_as != closing::held(&card.more).0).then(|| closed_as.clone());
         closing::keep(&mut card.more, (closed_as, duplicate_of.clone()));
@@ -309,7 +317,7 @@ impl Board {
                 }
                 data["closed"] = json!(closing::worded(closed_as, of));
             }
-            if through.is_some_and(|through| through.uncounted) {
+            if went.uncounted || through.is_some_and(|through| through.uncounted) {
                 data["uncounted"] = json!(true);
             }
             if give > 0 {

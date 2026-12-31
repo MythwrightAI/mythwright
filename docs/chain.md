@@ -87,6 +87,12 @@ the card lately (`prompts/chain.md`), and ends with one word:
 | `stay` | It waits as it is, and the next rung is tried when its time comes. |
 | `answer` | Only where the card waits on a question: the agent's words answer it, as `card.answered`, and whoever asked goes on with them. |
 
+**`back` has the same limit as any move of an agent's.** Once the card was
+sent back as often as its stage's `rounds` allows, the board refuses it
+([fleet.md](fleet.md#sent-back)). The card stays where it is, that run of
+the chain fails with the reason, and whoever `tells` names for `failed`
+is told once. Nothing begins the rung again, and other cards go on.
+
 **An agent never judges a card it worked.** Who worked it is read from the
 card's history. A `look` or `review` rung that names one of them is
 passed over for the next rung; a `look` rung that names a role is given to

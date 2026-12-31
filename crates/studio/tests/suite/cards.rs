@@ -237,8 +237,9 @@ fn a_move_is_a_card_taken_sent_back_or_finished_by_its_row_and_the_columns_it_is
         assert!(reached.contains(word), "no case reaches `{}`", word.word());
     }
     // Sent back by a behaviour that says it is no verdict on the work (to
-    // be brought up to date): nothing is counted, nor kept. Said of a
-    // person's move, it is not heeded; and a card finished is finished.
+    // be brought up to date): nothing is counted, nor kept. The board says
+    // so itself of a card an agent puts back by hand, which it counts apart
+    // (`kernel::putback`); and a card finished is finished.
     let row = json!({ "taken": "ready", "rounds": 1 });
     let uncounted = |from: &str, to: &str, by_hand: bool| {
         came(from, to, by_hand, (true, false), &kept(to, row.clone()), USUAL)
@@ -247,7 +248,10 @@ fn a_move_is_a_card_taken_sent_back_or_finished_by_its_row_and_the_columns_it_is
         (uncounted("review", "doing", false).came, uncounted("review", "doing", false).rounds),
         (Came::Elsewhere, None)
     );
-    assert_eq!(uncounted("review", "doing", true).rounds, Some(2));
+    assert_eq!(
+        (uncounted("backlog", "doing", true).came, uncounted("backlog", "doing", true).rounds),
+        (Came::Elsewhere, None)
+    );
     assert_eq!(uncounted("review", "done", false).came, Came::Finished);
     // A move that gives it more rounds than its stage allows is none
     // spent, whoever makes it; and a card finished is finished.
