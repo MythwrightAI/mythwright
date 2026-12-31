@@ -14,6 +14,10 @@ next release's notes when that is made.
 
 **Before you upgrade.**
 
+- **Keep a copy of the data folder first,** made with the factory stopped
+  (`mw down`). On Linux the folder is `~/.local/share/mythwright` unless you
+  chose another. Once this version has started on it, 0.5.3 refuses to open it,
+  and only the copy leads back ([upgrading.md](upgrading.md)).
 - **The package no longer carries a client.** Up to 0.5.3 it did, and `mw open`
   opened it in a browser. Now a package holds the daemon and `mw`, which does
   everything (`mw help`). With no client beside it, the daemon's address answers
