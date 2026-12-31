@@ -425,7 +425,8 @@ the most seen, rounded up.
 whichever card it falls in, or comes about by which of two things came
 first. Each such piece is measured as itself and taken out:
 `runner::PLACES_KEPT`, `runner::WRITTEN_BESIDE`, `runs::LOOKED_UP`,
-`journal::READ_BACK`, `agents::TURN_LOOKED_UP` and `agents::TURN_WAITED`.
+`journal::READ_BACK`, `agents::TURN_LOOKED_UP`, `agents::TURN_WAITED` and
+`studio::history::LAST_READ`. A failure says each count by itself.
 
 **When it fails** it says which figure of which card grew, by how much,
 and what wrote. Run the test with `--nocapture` before the change and
