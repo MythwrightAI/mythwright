@@ -43,9 +43,11 @@ use std::sync::Arc;
 use behaviour::{Kind, Meta, Setting};
 use conducting::owners::Left;
 use conducting::stopped::{LIST, Line, NOTE, Stopped, Unread, not_looked, says, takes};
+use conducting::unplaced as outside;
 use kernel::{Error, Fields, Principal, Result};
 use modules::Kept;
 use modules::begins::{Begins, Elsewhere, Worth, Written};
+use people::callers;
 use runner::{Engine, InstanceStatus, ProcessFilter, ProcessInfo, Refused};
 use serde_json::{Map, Value};
 use typed::Collection;
@@ -70,6 +72,14 @@ pub async fn left_by_update(app: App) {
     if app.conducting.told_once(Left { list: LIST, any, says }).await.is_err() {
         // Not why: that would name a project where others may read it.
         eprintln!("{}", not_looked());
+    }
+    // The services outside that are of no project, as each is kept: one that cannot be read is asked too.
+    let any = async {
+        let kept = app.journal.kv_list(callers::KEPT_AS).await?;
+        Ok(kept.iter().any(|(_, caller)| callers::unplaced(caller)))
+    };
+    if app.conducting.told_once(Left { list: outside::LIST, any, says: outside::says }).await.is_err() {
+        eprintln!("{}", outside::not_looked());
     }
 }
 

@@ -118,6 +118,8 @@ const SAYS: &[(&str, &str, Carry)] = &[
     ("parts", "internal", id),
     // As a pipeline's topic and a key's scopes are.
     (people::callers::KEPT_AS, "topic", topic),
+    // The project a service outside was given to, whose members hear what it sends.
+    (people::callers::KEPT_AS, "project", id),
     ("gateway.devices", "scopes", scope),
 ];
 

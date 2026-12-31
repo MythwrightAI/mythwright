@@ -22,7 +22,11 @@
 //! A third, for a service that signs what it sends: `POST /in/<caller>`.
 //! There is no key in that address at all. The service is a caller the
 //! owner described (`crate::callers`), and each call is taken only if it
-//! was signed with the secret the factory keeps for it.
+//! was signed with the secret the factory keeps for it. Whose a call is, is
+//! the caller's project, which the owner said, and nothing the service
+//! writes: a `project` of its own is kept under `sent` ([`Of::placed`]).
+//! One given to no project says so to whoever describes it or lists them,
+//! as does one whose project is not there ([`shown`]).
 //!
 //! Whichever way it came, the event says who said it: a person
 //! (`user:<id>`), the key it was said with (`key:<id>`), or the caller that
@@ -39,10 +43,10 @@ use axum::http::request::Parts;
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use behaviour::outside::{self, carried, sized};
-use kernel::{Error, Principal, Source};
+use kernel::{Error, ErrorKind, Principal, Source};
 use serde_json::{Value, json};
 
-use crate::callers::{Caller, KEPT_AS};
+use crate::callers::{Caller, KEPT_AS, Of};
 use crate::http::{ApiError, ApiResult};
 use crate::state::{App, Auth, token_of};
 
@@ -242,7 +246,9 @@ async fn take(app: &App, name: &str, headers: &HeaderMap, body: &[u8]) -> Result
     let proved = caller
         .proves(&secret, |name| headers.get(name).and_then(|value| value.to_str().ok()), body, now)
         .map_err(|why| Error::unauthenticated(format!("caller `{name}`: {why}")))?;
-    let data = carried(body)?;
+    // Whose it is was said by whoever described the caller, and is asked now: its project may have gone since.
+    let made = made(app, caller.project.as_deref()).await?;
+    let data = caller.of(made).placed(carried(body)?);
     let source = Source::actor(format!("caller:{name}"));
     // Where it says when it was signed, it is said once while it is good:
     // that it was taken is kept in the write that says it.
@@ -278,21 +284,92 @@ async fn sharing(app: &App, name: &str, caller: &Caller) -> Result<Option<String
 
 async fn callers(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     who.require("admin")?;
-    let callers: Vec<Value> = app
-        .journal
-        .kv_list(KEPT_AS)
-        .await?
-        .into_iter()
-        .map(|(name, mut caller)| {
-            caller["name"] = json!(name);
-            caller
-        })
-        .collect();
+    let mut callers = Vec::new();
+    for (name, kept) in app.journal.kv_list(KEPT_AS).await? {
+        callers.push(shown(&app, &name, kept).await?);
+    }
     Ok(Json(json!({ "callers": callers })))
 }
 
+/// When the project there is now under the id `project` was made; nothing where there is none, as where it is in the
+/// Trash.
+async fn made(app: &App, project: Option<&str>) -> Result<Option<i64>, Error> {
+    let Some(project) = project else { return Ok(None) };
+    match app.studio.projects.get(project).await {
+        Ok(project) => Ok(Some(project.created)),
+        Err(err) if err.kind == ErrorKind::NotFound => Ok(None),
+        Err(err) => Err(err),
+    }
+}
+
+/// A caller as it is `kept`, for whoever may read callers: with its name, and where no project's members hear what it
+/// sends, a sentence that says so and what gives it one (`unplaced`).
+async fn shown(app: &App, name: &str, mut kept: Value) -> Result<Value, Error> {
+    let cli = brand::CLI;
+    let gives = format!("`{cli} caller set {name} --project <project>`");
+    let unplaced = match serde_json::from_value::<Caller>(kept.clone()) {
+        Err(_) => Some(format!(
+            "`{name}` is kept in a way this program cannot read, so nothing it sends is taken: describe it again \
+             whole (`{cli} help caller`)"
+        )),
+        Ok(caller) => match caller.of(made(app, caller.project.as_deref()).await?) {
+            Of::Project(_) => None,
+            // One of the factory's own topics is told to everybody who may hear it.
+            Of::Unsaid if journal::factorys(&caller.topic) => None,
+            Of::Unsaid => Some(format!(
+                "`{name}` is of no project: unless what it sends names one, only whoever opens every project hears \
+                 it. {gives} gives it one, and changes nothing else"
+            )),
+            Of::Gone(project) => Some(format!(
+                "`{name}` was given to a project `{project}` that is not there now, so only whoever opens every \
+                 project hears it. That project has it again if it is given back from the Trash, and one made since \
+                 under its id does not. {gives} gives it to one that is there"
+            )),
+        },
+    };
+    if let Some(kept) = kept.as_object_mut() {
+        kept.remove("project_made");
+    } else {
+        kept = json!({});
+    }
+    kept["name"] = json!(name);
+    if let Some(unplaced) = unplaced {
+        kept["unplaced"] = json!(unplaced);
+    }
+    Ok(kept)
+}
+
+/// What the body of [`caller_set`] says of a project: nothing, where it has no word of one; none (`null`); or one
+/// that there is and `who` opens, by its id and when it was made. One they do not open is refused as one that is
+/// not there.
+async fn project_said(app: &App, who: &Principal, body: &Value) -> Result<Option<Option<Given>>, Error> {
+    let project = match body.get("project") {
+        None => return Ok(None),
+        Some(Value::Null) => return Ok(Some(None)),
+        Some(Value::String(project)) if !project.trim().is_empty() => project.trim(),
+        Some(_) => {
+            return Err(Error::invalid(
+                "`project` is the id of the project the caller is given to, or `null` for none",
+            ));
+        }
+    };
+    if !who.opens(project) {
+        return Err(Error::not_found(format!("there is no project `{project}`")));
+    }
+    let found = app.studio.projects.get(project).await?;
+    Ok(Some(Some((found.id, found.created))))
+}
+
+/// A project as a caller is given to it: its id, and when it was made.
+type Given = (String, i64);
+
 /// Describes a caller, or describes one again. Who may be let in from
 /// outside, and on the strength of which secret, is the owner's to say.
+///
+/// A body with a `project` and nothing else gives the caller there is to
+/// that one (or to none, `null`), and everything else of it stays as it is
+/// kept, what it does not take for being too old among it. One described
+/// again whole with no word of a project keeps the one it has.
 async fn caller_set(
     State(app): State<App>,
     Auth(who): Auth,
@@ -303,35 +380,67 @@ async fn caller_set(
     if let Some(why) = crate::callers::misnamed(&name) {
         return Err(Error::invalid(why).into());
     }
+    let project = project_said(&app, &who, &body).await?;
+    let alone = body.as_object().is_some_and(|said| said.len() == 1);
+    let caller = match project {
+        Some(project) if alone => kept_whole(&app, &name).await?.given(project),
+        project => described(&app, &name, body, project).await?,
+    };
+    app.journal.kv_set(KEPT_AS, &name, &json!(caller)).await?;
+    // Not whose it is: this is told to more than may read callers.
+    let said = json!({ "name": name, "topic": caller.topic, "by_name": who.name });
+    app.journal.emit("caller.set", Source::actor(who.actor()), said).await?;
+    let mut answer = shown(&app, &name, json!(caller)).await?;
+    answer["address"] = json!(format!("/in/{name}"));
+    Ok(Json(answer))
+}
+
+/// The caller `name` as it is kept, for a change of its project alone.
+async fn kept_whole(app: &App, name: &str) -> Result<Caller, Error> {
+    let kept = app.journal.kv_get(KEPT_AS, name).await?;
+    // One that is kept and cannot be read is not one that is not there, and is not written over by half.
+    if kept.is_some_and(|kept| !kept.is_null() && serde_json::from_value::<Caller>(kept).is_err()) {
+        return Err(Error::conflict(format!(
+            "caller `{name}` is kept in a way this program cannot read, so its project cannot be changed alone: \
+             describe it again whole (`{} help caller`)",
+            brand::CLI
+        )));
+    }
+    caller_of(app, name).await
+}
+
+/// The caller `name` as `body` describes it whole, given to `project` where one is said, or none is.
+async fn described(
+    app: &App,
+    name: &str,
+    body: Value,
+    project: Option<Option<Given>>,
+) -> Result<Caller, Error> {
     let caller: Caller = serde_json::from_value(body).map_err(|err| {
         Error::invalid(format!(
             "that does not describe a caller ({err}). One says `topic`, `secret` and `header`, and where they \
-             differ from the usual `prefix`, `encoding`, `key`, `signed`, `time_header`, `time_prefix` and `within`"
+             differ from the usual `prefix`, `encoding`, `key`, `signed`, `time_header`, `time_prefix` and \
+             `within`; and `project`, whose members hear it, which alone changes that alone"
         ))
     })?;
     if let Some(why) = caller.refused() {
-        return Err(Error::invalid(why).into());
+        return Err(Error::invalid(why));
     }
     // It cannot check anything without its secret: said now, to whoever is
     // setting it up, and not to the service on its first call.
-    if let Some(other) = sharing(&app, &name, &caller).await? {
+    if let Some(other) = sharing(app, name, &caller).await? {
         return Err(Error::conflict(format!(
             "caller `{other}` is checked with the same secret, so what is signed for one of the two would be taken \
              by the other. Give `{name}` a secret of its own: `{cli} secret set <name>`, and that name as its \
              `secret`; or take `{other}` away first (`{cli} caller remove {other}`)",
             cli = brand::CLI
-        ))
-        .into());
+        )));
     }
-    let before = app.journal.kv_get(KEPT_AS, &name).await?.and_then(|kept| serde_json::from_value(kept).ok());
-    let caller = caller.after(before.as_ref(), app.journal.now_ms());
-    app.journal.kv_set(KEPT_AS, &name, &json!(caller)).await?;
-    let said = json!({ "name": name, "topic": caller.topic, "by_name": who.name });
-    app.journal.emit("caller.set", Source::actor(who.actor()), said).await?;
-    let mut answer = json!(caller);
-    answer["name"] = json!(name);
-    answer["address"] = json!(format!("/in/{name}"));
-    Ok(Json(answer))
+    let before = app.journal.kv_get(KEPT_AS, name).await?;
+    let before: Option<Caller> = before.and_then(|kept| serde_json::from_value(kept).ok());
+    // Described with no word of a project, it stays the one's it was.
+    let project = project.unwrap_or_else(|| before.as_ref().and_then(Caller::given_to));
+    Ok(caller.after(before.as_ref(), app.journal.now_ms()).given(project))
 }
 
 async fn caller_remove(

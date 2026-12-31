@@ -21,6 +21,10 @@
 //! - **when it was signed**, where the service says: a call older than
 //!   `within`, a day at most, is not taken, and one that was taken is not
 //!   taken again while it could still be sent again ([`Caller::once`]).
+//! - **whose it is**: the project a caller is given to, where whoever
+//!   describes it says one ([`Caller::of`]). Most services know nothing of
+//!   the factory's projects, and one that writes a `project` of its own
+//!   says nothing by it of who here is to hear.
 //!
 //! A service that signs no time can be sent again by anyone who saw the
 //! call, for as long as its secret stands. That is the service's choice
@@ -39,6 +43,7 @@ use behaviour::is_topic;
 use hmac::{Hmac, KeyInit, Mac};
 use journal::Once;
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 use sha2::Sha256;
 
 /// Where callers are kept in the journal's small durable state. Not in a
@@ -115,6 +120,75 @@ pub struct Caller {
     /// describes one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub not_before: Option<i64>,
+    /// The project what it sends is of, by its id: whoever describes a
+    /// caller says it, and nothing a service writes does ([`Caller::of`]).
+    /// Written only where there is one: a program from before knows no
+    /// such field, and could not read a caller that has it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
+    /// When that project was made, in milliseconds since 1970: what tells
+    /// it from another made since under its id. The daemon's to say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_made: Option<i64>,
+}
+
+/// Whose what a caller sends is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Of<'a> {
+    /// Nobody said: what it sends may name a project itself.
+    Unsaid,
+    /// This project's.
+    Project(&'a str),
+    /// This project's, which is not there: in the Trash or deleted, whether
+    /// or not another was made under its id since.
+    Gone(&'a str),
+}
+
+/// Where what a service wrote is kept, of what an event carries, where the
+/// daemon says something else in its place ([`Of::placed`]).
+pub const SENT: &str = "sent";
+
+impl Of<'_> {
+    /// What the event of a call carries, of what was `sent`: the project it
+    /// is of is said in `project`, where whatever reads whose an event is
+    /// looks. What the service wrote there itself is under [`SENT`], as it
+    /// wrote it, and everything else is as it came.
+    ///
+    /// One whose project is not there is said to be of the factory's own
+    /// place with no page's place beside it, which only whoever opens every
+    /// project is told of (`journal`'s `whose`): neither a project the
+    /// service names, nor a workspace, nor its topic has anybody else hear.
+    pub fn placed(&self, sent: Value) -> Value {
+        let (project, written): (&str, &[&str]) = match self {
+            Of::Unsaid => return sent,
+            Of::Project(project) => (project, &["project"]),
+            Of::Gone(_) => (kernel::place::FACTORY, &["project", "place"]),
+        };
+        let mut data = match sent {
+            Value::Object(data) => data,
+            other => return other,
+        };
+        let mut own = Map::new();
+        for key in written {
+            if data.get(*key).is_some_and(|one| *key != "project" || one != project) {
+                own.extend(data.remove_entry(*key));
+            }
+        }
+        if !own.is_empty() {
+            // And what it called by that very word, so that nothing of it is lost.
+            own.extend(data.remove_entry(SENT));
+            data.insert(SENT.into(), own.into());
+        }
+        data.insert("project".into(), project.into());
+        data.into()
+    }
+}
+
+/// Whether a caller, as it is `kept`, says no project. Read from what is
+/// kept and not from a [`Caller`], so that one this program cannot read is
+/// asked all the same.
+pub fn unplaced(kept: &Value) -> bool {
+    kept.get("project").and_then(Value::as_str).is_none_or(str::is_empty)
 }
 
 /// Why `name` may not be a caller's name, if it may not. A name is the end
@@ -177,6 +251,28 @@ impl Caller {
         let (was, is) = (before.within_ms().unwrap_or(MOST), self.within_ms().unwrap_or(MOST));
         let not_before = if is > was { Some(now - was) } else { None };
         Caller { not_before: not_before.max(before.not_before), ..self }
+    }
+
+    /// This caller given to `project`, by its id and when it was made; or
+    /// to none. Everything else of it stays as it is.
+    pub fn given(self, project: Option<(String, i64)>) -> Caller {
+        let (project, project_made) = project.unzip();
+        Caller { project, project_made, ..self }
+    }
+
+    /// The project it was given to, as [`Caller::given`] takes one.
+    pub fn given_to(&self) -> Option<(String, i64)> {
+        self.project.clone().zip(self.project_made)
+    }
+
+    /// Whose what it sends is, where the project there is now under the id
+    /// it was given to was made at `made` (nothing where there is none).
+    pub fn of(&self, made: Option<i64>) -> Of<'_> {
+        match self.project.as_deref() {
+            None => Of::Unsaid,
+            Some(project) if made.is_some() && made == self.project_made => Of::Project(project),
+            Some(project) => Of::Gone(project),
+        }
     }
 
     /// What a call that `name` proved is said once for, where it says when
