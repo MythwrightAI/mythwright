@@ -9,6 +9,7 @@ mod begins;
 mod bounded;
 mod byplace;
 mod cards;
+mod caughtup;
 mod change;
 mod closing;
 mod collab;
@@ -136,6 +137,19 @@ impl Rig {
     pub async fn new() -> Rig {
         let clock = ManualClock::new();
         let journal = Journal::memory(Arc::new(clock.clone())).await.unwrap();
+        Rig::on(journal, clock).await
+    }
+
+    /// The same, with each project's journal its own, as a daemon keeps
+    /// them. A test of that asks [`one_journal`] first.
+    pub async fn with_journals_apart() -> Rig {
+        let clock = ManualClock::new();
+        let journal = Journal::memory(Arc::new(clock.clone())).await.unwrap();
+        journal.keeps_projects_in_memory().await.unwrap();
+        Rig::on(journal, clock).await
+    }
+
+    async fn on(journal: Journal, clock: ManualClock) -> Rig {
         let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
             .join(format!("studio-{}", &kernel::id::secret()[..12]));
         std::fs::create_dir_all(&dir).unwrap();

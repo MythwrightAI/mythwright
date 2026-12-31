@@ -44,6 +44,17 @@ use crate::identity::Identity;
 /// What is said when a line is added to a record's history.
 pub const TOPIC: &str = "collection.history";
 
+/// What each looking up of a journal's last kept event is measured as,
+/// made by whoever waits for the keeper of histories
+/// ([`crate::Studio::record_history`]): one for each journal it is looked
+/// up in, so that one asking may come to one in the project's and one in
+/// the factory's. It is read only where the keeper is behind and the
+/// journal's last number is of an event passed on and not kept, or taken
+/// out since. So whether there is one goes by how the work about it fell,
+/// and what one piece of work cost the factory is read without them
+/// (`costed.rs` in the API suite).
+pub const LAST_READ: &str = "collection.history_last_read_count";
+
 /// Where the keeper of histories has read to, in the small durable state
 /// of the journal that keeps it.
 const PLACE: (&str, &str) = ("history", "seq");
@@ -139,6 +150,8 @@ impl crate::Studio {
                     limit: 1,
                     ..Default::default()
                 };
+                // Counted before it is begun: the database reads it even where whoever asked is let go of meanwhile.
+                self.journal.measure_quietly(LAST_READ, &[], 1.0, true);
                 let Some(last) = journal.read(query).await?.pop() else { continue };
                 last.seq
             } else {
