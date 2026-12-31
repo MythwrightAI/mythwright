@@ -469,6 +469,9 @@ the test program in `crates/hosting/standin`.
   (`play` and `simulate` in `simulation.rs`) to keep the test thread's
   stack small; something new awaited there that sets a factory up is
   boxed too.
+- A big future is made in a function that gives back the box (`boxed` in
+  `crates/api/src/boxed.rs`), since `Box::pin(…)` written where it is
+  awaited leaves its room on the stack of a debug build.
 - Every play of a scenario is driven from its test's one thread (a
   `LocalSet`), while the daemons it plays in run on the test's runtime.
   What a play does for itself at every thing the daemon says (its

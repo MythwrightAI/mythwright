@@ -12,6 +12,7 @@
 
 mod aliased;
 mod begun;
+mod boxed;
 mod coded;
 pub mod commands;
 pub mod documented;
@@ -53,6 +54,7 @@ use served::listening::listen_at;
 use studio::Studio;
 
 use begun::{Begun, PUT_AWAY};
+use boxed::boxed;
 
 // What works on the data folder as files is `folders`', offered here
 // under the names it always had.
@@ -104,11 +106,12 @@ impl Node {
         let mut begun = Begun::default();
         // Boxed whole: a start awaits a great deal one after another, and every start's future held on the
         // stack of whatever awaits it (a test's thread starting a factory again) took it past its stack as
-        // more was taken up at a start (cards 859, and train 132).
-        let started = Box::pin(Self::started(config, &mut begun)).await;
+        // more was taken up at a start (cards 859, and train 132). Not by `Box::pin` written
+        // here, nor for what is awaited boxed below: `boxed` says why.
+        let started = boxed(|| Self::started(config, &mut begun)).await;
         match started {
             Ok(node) => Ok(node),
-            Err(why) => Err(Box::pin(begun.failed(why)).await),
+            Err(why) => Err(boxed(|| begun.failed(why)).await),
         }
     }
 
@@ -268,9 +271,9 @@ impl Node {
         let searched = open(&data.join("search.db"))?;
         begun.opened.push(searched.clone());
         journal.measures(&searched, "search");
+        let attachments = data.join(snapshot::ATTACHMENTS);
         let studio =
-            Studio::open(journal.clone(), searched, projects_dir.clone(), data.join(snapshot::ATTACHMENTS))
-                .await?;
+            boxed(|| Studio::open(journal.clone(), searched, projects_dir.clone(), attachments)).await?;
         begun.studio = Some(studio.clone());
         studio.projects.keeps_out_of(data);
         if config.commits_first {
@@ -280,7 +283,8 @@ impl Node {
         // Every write of a topic writes what goes with it, from before anything is written.
         topics::Topics::open(&journal, &studio).await?;
         // Every factory keeps its Agent requests, from its first start (card 1245).
-        requested::Requested::new(journal.clone(), studio.clone()).open().await?;
+        let kept_asks = requested::Requested::new(journal.clone(), studio.clone());
+        boxed(|| kept_asks.open()).await?;
         phases.mark("studio");
         let hosting = Hosting::new(journal.clone(), logs.clone(), data.join("run")).await?;
         begun.hosting = Some(hosting.clone());
@@ -314,7 +318,8 @@ impl Node {
             data: data.clone(),
             user_home: config.user_home.clone(),
         };
-        let agents = Agents::open(journal.clone(), studio.clone(), hosting.clone(), agent_config).await?;
+        let agents =
+            boxed(|| Agents::open(journal.clone(), studio.clone(), hosting.clone(), agent_config)).await?;
         begun.agents = Some(agents.clone());
         for (name, argv) in &config.adapters {
             agents.add_adapter(name, Arc::new(agents::adapter::Command { argv: argv.clone() }));
@@ -364,7 +369,7 @@ impl Node {
             conducting.holds_once(reached.clone(), go.clone());
         }
         // Boxed, as what the node's start awaits is held on whatever stack awaits the start.
-        Box::pin(conducting.named()).await?;
+        boxed(|| conducting.named()).await?;
         // One keeper of Analytics, for the routes and for what a blueprint reads of history (`board.activity`).
         let analytics = analytics::Analytics::new(journal.clone(), studio.clone());
         analytics::register(&mut registry, &analytics);
@@ -387,9 +392,10 @@ impl Node {
         // A page's blocks of code, run while a package that says runners is installed.
         let finder = runners::finder(agents.clone());
         let scratch = data.join("run").join("code");
-        let ran =
+        let ran = boxed(|| {
             ran::Ran::open(journal.clone(), studio.clone(), hosting.clone(), finder, scratch, data.clone())
-                .await?;
+        })
+        .await?;
         ran::register(&mut registry, &ran);
         // The JavaScript engine blueprints and a site's topics run on, had
         // before anything the node starts asks for it, and measured: the
@@ -514,7 +520,7 @@ impl Node {
             packages: config.packages_dir.clone(),
             gives: config.gives_workspace,
         };
-        let shaped = shaped::Shaped::open(handed).await?;
+        let shaped = boxed(|| shaped::Shaped::open(handed)).await?;
         let _ = moving.set((shaped.reading(), Arc::downgrade(&behaviours)));
         phases.mark("blueprints");
         let (projects, kept, from) = (studio.projects.clone(), behaviours.clone(), brought.clone());
@@ -543,12 +549,13 @@ impl Node {
         // called as it calls them: a column somebody added under one of their names, called something else.
         let pages = topics::Topics::new(journal.clone(), studio.clone(), None);
         pages.room_for_parts().await?;
-        pages.settle(None).await?;
+        boxed(|| pages.settle(None)).await?;
         // Whether a run holds a go-ahead to start something under an
         // environment, asked where it is started: before anything is taken up.
         engine.environments().answers(told::goes::GoAheads(journal.clone()));
         // What an ask owed when the daemon stopped: lines not yet told, what came of one not yet told back.
-        told::Asks::new(&journal, &studio).settle().await?;
+        let owed = told::Asks::new(&journal, &studio);
+        boxed(|| owed.settle()).await?;
         phases.mark("settled");
 
         let app = App::new(
@@ -597,7 +604,7 @@ impl Node {
         }
         // Boxed, as what conducting names and takes up above is: what a start takes up awaits a great deal one
         // after another, and held in this future it took a test's thread past its stack (card 859).
-        let taken = Box::pin(takeup::take_up(&app)).await;
+        let taken = boxed(|| takeup::take_up(&app)).await;
         let resumed = match taken {
             Ok(resumed) => resumed,
             Err(err) => {
@@ -608,37 +615,34 @@ impl Node {
         };
         commands::listen(&app);
         // A new factory given its workspace, one from before offered it, and its parts brought to what ships.
-        shaped::offered::take_up(&app.shaped, made.as_ref().map(|made| made.account.id.as_str())).await;
+        let owner = made.as_ref().map(|made| made.account.id.as_str());
+        boxed(|| shaped::offered::take_up(&app.shaped, owner)).await;
         phases.mark("own parts");
         // Last before the door opens: the conductors, who look after what is applied at the top from here.
         let tasks = &mut begun.tasks;
-        Box::pin(conducting::take_up::take_up(
-            &conducting,
-            &app.engine,
-            &journal,
-            (made.is_some(), since),
-            tasks,
-        ))
-        .await?;
-        Box::pin(moving::install(&app, &conducting)).await?;
+        let born = (made.is_some(), since);
+        boxed(|| conducting::take_up::take_up(&conducting, &app.engine, &journal, born, tasks)).await?;
+        boxed(|| moving::install(&app, &conducting)).await?;
         phases.mark("conductors");
         // A test's start told to fail here fails as one whose last steps fail would (`resuming::Held::fails_late`).
         if let Some(why) = config.held.as_ref().and_then(|held| held.late()) {
             return Err(Error::internal(why));
         }
         // A take approved and not yet made as the daemon stopped, made now that what it applies over runs.
-        told::Asks::new(&journal, &studio).reading(&app.engine).settle_taken().await?;
+        let approved = told::Asks::new(&journal, &studio).reading(&app.engine);
+        boxed(|| approved.settle_taken()).await?;
         // Each project's settings files and its rows brought together, for
         // whatever changed while the daemon was away, before it says it is
         // up; and what changes from here, heard from before that look.
         let settings_heard = settings::Settings::hear(&journal);
-        app.settings.look_everywhere().await;
+        boxed(|| app.settings.look_everywhere()).await;
         phases.mark("settings files");
         // What reads the tables for the index, before it reads anything.
         served::indexed::install(&studio);
         tasks.push(studio.search.start().abort_handle());
         tasks.push(studio.watch_runs(&app.engine).abort_handle());
-        tasks.push(told::Asks::new(&journal, &studio).reading(&app.engine).watch().await?.abort_handle());
+        let asks = told::Asks::new(&journal, &studio).reading(&app.engine);
+        tasks.push(boxed(|| asks.watch()).await?.abort_handle());
         tasks.push(tokio::spawn(journal::housekept::keep(journal.clone())).abort_handle());
         tasks.push(tokio::spawn(app.studio.identity.clone().expire_elevations()).abort_handle());
         tasks.push(tokio::spawn(hosting::sampled::sample(journal.clone(), data.clone())).abort_handle());
@@ -813,6 +817,6 @@ impl Node {
         told: impl Fn(&str),
         phases: &served::started::Phases,
     ) -> Vec<String> {
-        self.begun.put_away(patience, told, phases).await
+        boxed(|| self.begun.put_away(patience, told, phases)).await
     }
 }

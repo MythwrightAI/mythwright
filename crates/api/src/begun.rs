@@ -31,6 +31,7 @@ use studio::Studio;
 use tokio::task::{AbortHandle, JoinHandle};
 
 use crate::App;
+use crate::boxed::boxed;
 
 /// How long a node that stops waits for its databases' files to be free.
 /// Each thread ends what it was in the middle of, and then the database
@@ -180,7 +181,8 @@ impl Begun {
     /// is given back all the same, so nobody who starts next waits for it,
     /// and the error says so after what the step said.
     pub async fn failed(mut self, mut why: Error) -> Error {
-        let left = self.put_away(PUT_AWAY, |said| eprintln!("{said}"), &Phases::begin()).await;
+        let phases = Phases::begin();
+        let left = boxed(|| self.put_away(PUT_AWAY, |said| eprintln!("{said}"), &phases)).await;
         if !left.is_empty() {
             why.message = format!(
                 "{}\nThis start is over, and something it opened is still open: until that is closed, a \
