@@ -39,6 +39,10 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/examples", Factory("an example is loaded as the factory's blueprints, which are no project's")),
     ("/api/experiments", Factory(PROGRAM)),
     ("/api/releases", Factory(PROGRAM)),
+    (
+        "/api/updates",
+        Factory("what an update left to look at, read by the factory's owner alone, in a session of their own"),
+    ),
     ("/api/packages", Factory(MANAGED)),
     ("/api/providers", Factory(MANAGED)),
     ("/api/auth", Factory(OWN)),
