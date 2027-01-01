@@ -171,15 +171,23 @@ async fn a_write_whose_hearer_is_still_at_it_is_answered_all_the_same_after_a_wh
     let crew = rig.send("/api/collections/shop/crew/records", json!({ "fields": { "title": "Ada" } })).await;
     assert!(crew.get("untaken").is_none(), "{crew}");
 
-    let slept = clock.sleep_count();
     let url = "/api/collections/shop/orders/records";
     let asking = rig.post(url, json!({ "fields": { "title": "Mind the till" } }));
-    let answered = async {
+    // Once the hearer holds it, the clock is moved on whenever something begins to sleep, until the write is
+    // answered: a timer of the factory's own may begin between, and the write's wait only after the clock was moved
+    // for that one.
+    let moving = async {
         rig.event("step.started", |event| event.source.step.as_deref() == Some("hold")).await;
-        clock.sleeps_started(slept + 1).await;
-        clock.advance(crate::PATIENCE);
+        loop {
+            let slept = clock.sleep_count();
+            clock.advance(crate::PATIENCE);
+            clock.sleeps_started(slept + 1).await;
+        }
     };
-    let ((status, answer), ()) = tokio::join!(asking, answered);
+    let (status, answer) = tokio::select! {
+        answered = asking => answered,
+        () = moving => unreachable!("the clock is moved on until the write is answered"),
+    };
     assert_eq!(status, StatusCode::OK, "{answer}");
     let id = answer["id"].as_str().unwrap();
     let said = format!(
