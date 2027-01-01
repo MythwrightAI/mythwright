@@ -1319,11 +1319,11 @@ session. So whoever could have a command run could be the owner.
   project, its home), its repository with what git goes by there to read
   only (`config`, `hooks`, `modules` and the rest that `agents.md`,
   *Repositories and keys*, names: the daemon's git and the owner's terminal
-  run what is there with no wall), and each worktree of a card or a build
-  that is there as it starts to change but for its `.git` file. `.lanes`,
-  `.builds` and `.git/worktrees` themselves are only read, so a worktree made
-  while the command runs is too, with all that git goes by in it; a home of
-  its own
+  run what is there with no wall), and the worktree of a card or a build that
+  it works in, or in a folder of, to change but for its `.git` file, with that
+  one's part of the repository. `.lanes`, `.builds` and `.git/worktrees`
+  themselves are only read, and so is every other worktree, made before or
+  while the command runs (card 2024); a home of its own
   (`<data>/run/homes/<actor>`) where the home of whoever runs the daemon
   is, which is where a build's caches go (`~/.npm`, `~/.cache`); nothing
   of the data folder, that home or the settings home, which

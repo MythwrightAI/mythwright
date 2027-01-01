@@ -146,10 +146,16 @@ fn it_goes_on_committing_and_git_outside_goes_on_adding_and_taking_worktrees_awa
         let at = at.display().to_string();
         project.git(&["-C", &at, "log", "-1", "--format=%s"]).trim().to_string()
     };
-    for at in [project.0.clone(), lane(&project, "shop-1")] {
-        program.does(&commits(&at));
-        assert_eq!(last(&at), "inside");
+    // Each where it works: one in the project commits there and in no lane, and one in a lane does so there.
+    let first = lane(&project, "shop-1");
+    program.cannot(&[("a commit in a lane".into(), commits(&first))]);
+    assert_eq!(last(&first), "a file");
+    let mut in_the_lane = Program::behind(&walls, &wall(&project, Git::Write, &first));
+    for (program, at) in [(&mut program, &project.0), (&mut in_the_lane, &first)] {
+        program.does(&commits(at));
+        assert_eq!(last(at), "inside");
     }
+    drop(in_the_lane);
 
     // One made as it runs is used from outside, and taken away again, as is one that was there.
     add(&project, "shop-4");
@@ -285,20 +291,22 @@ async fn a_command_cannot_change_what_git_goes_by_in_a_lane_a_card_is_given_whil
     assert_eq!(could(&rig, &project, "shop-2", &tries).await, [""; 0]);
     asked_outside(&project, "shop-2", &ran);
 
-    // What a command does today it goes on doing: it writes and commits, in the project and in a lane that is there.
+    // It writes and commits in the project, where it works, and not in a lane that is there, which it only reads.
     let does = |what: &str, script: String| (what.to_string(), script);
     let ada = ADA.join(" ");
-    let goes_on = [
+    let commits = format!("git {ada} commit --quiet --allow-empty -m inside");
+    let tries = [
         does("the project written", "echo built > built".into()),
         does("a lane written", "echo built > .lanes/shop-1/built".into()),
-        does("the project committed", format!("git {ada} commit --quiet --allow-empty -m inside")),
-        does(
-            "a lane committed",
-            format!("cd .lanes/shop-1 && git add built && git {ada} commit --quiet -m inside"),
-        ),
+        does("the project committed", commits.clone()),
+        does("a lane committed", format!("cd .lanes/shop-1 && {commits}")),
     ];
-    let expected = goes_on.each_ref().map(|(what, _)| what.clone());
-    assert_eq!(could(&rig, &project, "shop-3", &goes_on).await, expected);
+    let expected = ["the project written", "the project committed"];
+    assert_eq!(could(&rig, &project, "shop-3", &tries).await, expected);
+    // The way to do that is a command that is started in the lane.
+    let run = format!("echo built > built && git add built && {commits}");
+    let run = command(&rig, json!({ "run": run, "cwd": ".lanes/shop-1" })).await;
+    assert_eq!(step(&run, "one").error, None);
     let [first, third] = ["shop-1", "shop-3"].map(|at| lane(&project, at).display().to_string());
     assert_eq!(project.git(&["-C", &first, "log", "-1", "--format=%s"]).trim(), "inside");
     // And each lane is git's to take away from outside.
@@ -446,9 +454,11 @@ async fn a_link_in_the_place_of_a_file_git_goes_by_in_a_worktree_is_not_taken_fo
         let why = step(&run, "one").error.clone().unwrap_or_default();
         assert!(why.contains(&format!("is not started: `{name}` is a link")), "{name}: {why}");
         assert!(!shop.0.join("began").exists());
-        // Put right, it is started, and writes where it could.
+        // Put right, it is started, and writes where it works: in the project, or in the lane.
         std::fs::rename(&led, &at).unwrap();
-        let run = command(&rig, json!({ "run": "echo built > .lanes/shop-1/built" })).await;
-        assert_eq!(step(&run, "one").error, None, "{name}");
+        for cwd in [".", ".lanes/shop-1"] {
+            let run = command(&rig, json!({ "run": "echo built > built", "cwd": cwd })).await;
+            assert_eq!(step(&run, "one").error, None, "{name}, in {cwd}");
+        }
     }
 }

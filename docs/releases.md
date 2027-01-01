@@ -27,6 +27,31 @@ next release's notes when that is made.
   (`mw project rename <project> <name> --id <new-id>`). Its pages may then go to
   the usual workspace, where others can read them. It is to be mended in a later
   release.
+- **A program behind a wall now changes only the card's worktree it works in.**
+  It reads the worktrees of other cards and of builds, with what is not committed
+  there, and can start scripts that lie in them. This takes something away from
+  three that are started in the project's own folder:
+  - **a command of yours,** such as an `after`, a pipeline's or a script, no longer
+    writes or commits in a card's worktree or a build. One that turns a merge back
+    when something fails would then turn back good work, so look at yours first;
+  - **an agent on `git: write`** no longer commits in a card's worktree from there;
+  - **a terminal behind a wall,** opened by somebody who is not the owner, only
+    reads them too.
+  - **The way on is the same for each:** start it with that worktree as the folder
+    it works in (`cwd: .lanes/<card>`). A `cd` inside the command does not help.
+- **Renaming a branch that another card's worktree is on leaves that worktree
+  without its branch,** when a program behind a wall does it. Git renames the
+  branch and then says that it could not tell the worktree.
+  - The factory then commits and merges nothing of that card, and leaves every file
+    as it is. It says which command puts the branch back: `git branch <name>
+    <commit>`, in the project's folder.
+  - An agent that commits by itself may have made a commit with nothing before it
+    by then. Such a branch is not merged, in any way, and it is said why.
+  - An agent on `git: write` can still move, rename or delete the branch of another
+    card.
+- **Git may print errors about other worktrees' logs** (`cannot lock ref`, `failed
+  to run reflog`) after a commit behind a wall that went well. It was tidying the
+  repository, which it does all the same.
 
 **New: a watcher for work that has stopped, off until you turn it on.**
 
@@ -269,8 +294,8 @@ next release's notes when that is made.
     point. First put right what stops the agents. Then take the column's row out
     with `mw record remove <project>-stages-<n>`, find it in `mw trash`, and give
     it back with `mw trash restore <id>`.
-  - A start takes longer: some 20 ms more, and about three times as long in a
-    project with many cards' worktrees.
+  - A start takes longer: some 25 ms more for a command, and some 70 ms more for an
+    agent. How many worktrees a project has no longer adds to what is laid for it.
   - An agent that keeps changing a folder it shares can still keep others from
     starting there. They are tried four times, and then say so.
 - **Security: a git repository inside a card's worktree can no longer have the

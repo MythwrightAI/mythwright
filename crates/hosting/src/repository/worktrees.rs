@@ -60,39 +60,34 @@ pub fn behind_a_link(project: &Path, folder: &Path) -> Option<Unheld> {
     })
 }
 
-/// Shows the lanes of `project`, a repository, to a command, which may change
-/// all of the project: each that is there is its to change, but for the file
-/// that says where its repository is. One made later is in the folder that is
-/// only read, that file with it. The checkouts of what is built are shown the
-/// same way; one that works in such a checkout is given that one and reads
-/// the others, any of which may be made anew just as it starts.
+/// Shows the lanes of `project`, a repository, and the checkouts of what is
+/// built to a command, which may change all around them. The one it works in is
+/// its to change, but for the file that says where its repository is, and it
+/// reads the others: so what is laid does not grow with how many there are, and
+/// none of them can be in its way as it is made or taken away.
 pub(crate) fn show_worktrees(shown: &mut Shown, project: &Path) -> Result<(), Unheld> {
     holds(project)?;
-    show_those_in(shown, project, LANES, |_| true);
-    let own = build_in(shown, &project.join(BUILDS));
-    let its = |build: &Path| own.as_deref().is_none_or(|own| whole::whole(build).is_ok_and(|at| at == own));
-    show_those_in(shown, project, BUILDS, its);
+    [LANES, BUILDS].iter().for_each(|all| show_its_own(shown, project, all));
     Ok(())
 }
 
-/// The checkout in `builds` that the program works in, or in a folder of.
-pub(super) fn build_in(shown: &Shown, builds: &Path) -> Option<PathBuf> {
-    let builds = is_folder(builds).then(|| whole::whole(builds).ok())??;
-    shown.work().ancestors().find(|dir| dir.parent() == Some(&*builds)).map(Path::to_path_buf)
+/// The worktree in the folder `all` that the program works in, or in a folder of.
+pub(super) fn worktree_in(shown: &Shown, all: &Path) -> Option<PathBuf> {
+    let all = is_folder(all).then(|| whole::whole(all).ok())??;
+    shown.work().ancestors().find(|dir| dir.parent() == Some(&*all)).map(Path::to_path_buf)
 }
 
-/// Shows the worktrees in the folder `all` of `project`, which is only read; each
-/// that is there and is `its` is given back on top of it, but for the file that
-/// says where its repository is. One with no such file yet is being made: the
-/// file, once there, would be the program's to change. So would one that is a
-/// link.
-fn show_those_in(shown: &mut Shown, project: &Path, all: &str, its: impl Fn(&Path) -> bool) {
+/// Shows the folder `all` of `project` to be read, and the worktree in it that
+/// the program works in given back on top of that, but for the file that says
+/// where its repository is. One with no such file yet is being made: the file,
+/// once there, would be the program's to change. So would one that is a link.
+fn show_its_own(shown: &mut Shown, project: &Path, all: &str) {
     shown.read_within(project, Path::new(all));
-    for entry in std::fs::read_dir(project.join(all)).into_iter().flatten().flatten() {
-        let (worktree, own) = (entry.path(), Path::new(all).join(entry.file_name()));
-        if is_folder(&worktree) && is_file(&worktree.join(".git")) && its(&worktree) {
-            shown.change_within(project, &own);
-            shown.read_within(project, &own.join(".git"));
-        }
+    let own = worktree_in(shown, &project.join(all));
+    let Some(own) = own.and_then(|own| Some(Path::new(all).join(own.file_name()?))) else { return };
+    let worktree = project.join(&own);
+    if is_folder(&worktree) && is_file(&worktree.join(".git")) {
+        shown.change_within(project, &own);
+        shown.read_within(project, &own.join(".git"));
     }
 }

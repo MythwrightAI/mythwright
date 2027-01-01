@@ -32,6 +32,9 @@ pub(crate) fn held() -> Option<Walls> {
     }
 }
 
+/// What a worktree's own settings say in these tests.
+pub(crate) const THEIRS: &str = "the tea is in the blue tin";
+
 /// A project of a test's own, a repository with a worktree for each of `lanes`.
 pub(crate) struct Project(pub(crate) PathBuf);
 
@@ -77,6 +80,13 @@ impl Project {
 
     pub(crate) fn part(&self, lane: &str) -> PathBuf {
         self.0.join(".git/worktrees").join(lane)
+    }
+
+    /// Gives the worktree of `lane` settings of its own, which say [`THEIRS`]. They are covered in every wall: of a
+    /// worktree that a program does not work in, all that is laid by itself.
+    pub(crate) fn settles(&self, lane: &str) {
+        std::fs::write(self.part(lane).join("config.worktree"), format!("[shop]\n\tsaid = {THEIRS}\n"))
+            .unwrap();
     }
 
     /// The plan of a wall for a program that may write to the repository, working in `lane`, which leaves its mark.
@@ -134,6 +144,7 @@ async fn a_command_whose_start_lost_a_cards_worktree_is_started_again_and_one_th
     let rig = between(here).await;
     let project =
         Project::at(&rig.dir, &["shop-1", "shop-2", "shop-3", "shop-4", "shop-5", "shop-6", "shop-7"]);
+    (1..=7).for_each(|lane| project.settles(&format!("shop-{lane}")));
     let goes = |lane: usize, when: &str| {
         let (part, lane) =
             (project.part(&format!("shop-{lane}")), project.0.join(format!(".lanes/shop-{lane}")));
@@ -158,8 +169,8 @@ async fn a_command_whose_start_lost_a_cards_worktree_is_started_again_and_one_th
     }
     let run = command(&rig, json!({ "run": "echo began >> began", "ok_codes": [0, 1] })).await;
     let why = step(&run, "one").error.as_deref().unwrap();
-    // The first of what it was to be shown of that worktree: the file in it that says where its repository is.
-    assert!(why.contains(&format!("`{}`", project.0.join(".lanes/shop-6").display())), "{why}");
+    // What it was to be shown of that worktree: its part, whose settings are covered.
+    assert!(why.contains(&format!("`{}`", project.part("shop-6").display())), "{why}");
     assert!(why.contains("It was tried 4 times"), "{why}");
     assert_eq!(began(), 1);
 
@@ -191,6 +202,7 @@ fn start(args: &[OsString], script: &str) -> (Option<i32>, String) {
 fn a_start_refused_for_a_worktree_that_went_names_it_and_leaves_nothing_of_it_behind() {
     let Some(walls) = held() else { return };
     let project = Project::with(&["shop-1", "shop-2"]);
+    project.settles("shop-2");
     let (shown, marked) = project.planned("shop-1");
     let args = walls.held(&shown).unwrap();
     project.git(&["worktree", "remove", "--force", ".lanes/shop-2"]);
@@ -219,6 +231,7 @@ fn a_start_refused_for_a_worktree_that_went_names_it_and_leaves_nothing_of_it_be
 fn a_program_that_began_and_says_what_the_holder_would_is_never_taken_for_one_that_did_not() {
     let Some(walls) = held() else { return };
     let project = Project::with(&["shop-1", "shop-2"]);
+    project.settles("shop-2");
     let (shown, marked) = project.planned("shop-1");
     let args = walls.held(&shown).unwrap();
     let lost = project.part("shop-2").join("commondir");
@@ -273,6 +286,7 @@ fn a_start_whose_wall_was_not_whole_with_nothing_gone_was_raced_and_no_private_p
 fn passing_over_what_went_would_start_nothing_and_puts_no_empty_part_of_it_back() {
     let Some(walls) = held() else { return };
     let project = Project::with(&["shop-1", "shop-2"]);
+    project.settles("shop-2");
     let (shown, _marked) = project.planned("shop-1");
     let args = walls.held(&shown).unwrap();
     project.git(&["worktree", "remove", "--force", ".lanes/shop-2"]);
@@ -314,12 +328,13 @@ fn a_worktree_half_taken_away_as_the_wall_is_planned_is_only_read_and_is_not_put
     }
     assert!(!part.join("config.worktree").exists());
 
-    // Gone altogether before the start, it is refused, and nothing of it is made again.
+    // Gone altogether before the start, which shows nothing of it by itself, it is in nobody's way, and nothing of
+    // it is made again.
     let (shown, marked) = project.planned("shop-1");
     let args = walls.held(&shown).unwrap();
     std::fs::remove_dir_all(&part).unwrap();
     let (code, said) = start(&args, "exit 0");
-    assert_eq!(marked.refused(code, &said), Some(Refused::Gone(part.clone())), "{said}");
+    assert_eq!((code, marked.refused(code, &said)), (Some(0), None), "{said}");
     assert!(!part.exists());
 }
 

@@ -181,9 +181,12 @@ async fn a_command_cannot_change_where_git_is_led_in_a_build_checked_out_while_i
     let tries = [leads("dev"), leads("review"), changes(&build("stays").join(".git"))].concat();
     assert_eq!(could_after(&rig, &project, both, &tries).await, [""; 0]);
 
-    // One that was there is a command's to write in, as it was; and git outside goes on as it did.
+    // One that was there is written in by a command that is started in it, and by no other; and git outside goes on as
+    // it did.
     let writes = [("a build written".to_string(), "echo built > .builds/stays/built".to_string())];
-    assert_eq!(could_after(&rig, &project, || (), &writes).await, ["a build written"]);
+    assert_eq!(could_after(&rig, &project, || (), &writes).await, [""; 0]);
+    let run = command(&rig, json!({ "run": "echo built > built", "cwd": ".builds/stays" })).await;
+    assert_eq!(step(&run, "one").error, None);
     ["dev", "review", "stays"].iter().for_each(|name| checks_out(&project, name));
     assert_eq!(project.git(&["status", "--porcelain", "--", ".builds"]), "");
 }

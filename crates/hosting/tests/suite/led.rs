@@ -71,7 +71,7 @@ async fn a_lane_left_from_where_the_project_was_before_stops_nobody_else_and_com
     let gone = other.0.join("gone/.git/worktrees/shop-1");
     for to in [other.part("shop-1"), gone] {
         std::fs::write(lane(&shop, "shop-1").join(".git"), format!("gitdir: {}\n", to.display())).unwrap();
-        let run = command(&rig, json!({ "run": "echo built > .lanes/shop-2/built" })).await;
+        let run = command(&rig, json!({ "run": "echo built > built", "cwd": ".lanes/shop-2" })).await;
         assert_eq!(step(&run, "one").error, None);
         assert_eq!(unheld(&shop, &shop.0), None);
         assert_eq!(unheld(&shop, &lane(&shop, "shop-2")), None);

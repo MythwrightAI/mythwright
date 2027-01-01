@@ -201,8 +201,15 @@ What it may do with the project's repository is said of the agent, with
            committed for it when its work is done
   commit   it may commit its own work: in a card's worktree, on the card's
            branch and not on the project's own
-  write    all of it: branches, tags, merges; but no worktree is its to
-           make or take away, which the factory does
+  write    all of it: branches, tags, merges, other cards' branches too; but
+           it commits only where it works, in the project or in its card's
+           worktree, and no worktree is its to make or take away, which the
+           factory does
+
+Leave a branch alone that another card's worktree is on. Renamed from behind
+a wall, it is gone for that worktree, which only reads as much to whoever
+renamed it: nothing is committed there until the branch is put back, and the
+card says with which command.
 
 Whichever it is, the repository's settings and hooks are not the agent's to
 change: git runs them for whoever asks next, and the factory asks with no
@@ -272,8 +279,9 @@ Makefile, a test) runs in them. Such a command is shown the system and the
 path to read, the toolchains found as the factory started (rustup's and
 cargo's homes, nvm's and where node was installed, and the like, each
 where it is), its project's folder to change (its repository but the
-settings and hooks git runs, and the worktrees of cards and builds that are
-there as it starts: one made after that it reads, until it is started again),
+settings and hooks git runs; and of the worktrees of cards and builds the one
+it works in, while it reads the others: to change one, start the command with
+that worktree as its `cwd`, since a `cd` inside it does not help),
 and a home of its own, where a build keeps its caches; and nothing of the
 factory's data folder, the home of whoever runs the daemon or `~/.config`
 there: the installation's secret signs in as the owner. It reaches the

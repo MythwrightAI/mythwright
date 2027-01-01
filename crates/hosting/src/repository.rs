@@ -19,9 +19,10 @@
 //!   the worktree's own state, new objects, and the branch it is on with
 //!   those named beside it; the project's own branch is not its to move.
 //!   In the project itself it is the branches, and nothing else.
-//! - `write`: all of it, but what git would run. The list of worktrees is
-//!   not its to add to or take from: what git would run in one that is made
-//!   while the program works is held only by all of the list being held.
+//! - `write`: all of it, but what git would run and what is of another
+//!   worktree than the one it works in. The list of worktrees is not its to
+//!   add to or take from: what git would run in one that is made while the
+//!   program works is held only by all of the list being held.
 //!
 //! What git goes by can be held only where it is a file or a folder of the
 //! project's own. A link stays in what the program may change, and whoever
@@ -45,9 +46,9 @@ mod seen;
 mod worktrees;
 
 use seen::{A_PATH, Seen, said_in};
-pub use seen::{is_file, is_folder};
-use worktrees::build_in;
+pub use seen::{is_file, is_folder, log_of};
 pub(crate) use worktrees::show_worktrees;
+use worktrees::worktree_in;
 pub use worktrees::{behind_a_link, show_apart, show_whole};
 
 /// How much of its project's repository an agent's program may change.
@@ -853,7 +854,7 @@ pub fn show(shown: &mut Shown, git: Git, project: &Path, lane: Option<&Path>) ->
                 unheld = Some(Unheld { only: Only::Repository, why });
             }
         }
-        (Git::Commit | Git::Write, _) => match shows_all(shown, git, project) {
+        (Git::Commit | Git::Write, _) => match shows_all(shown, git, project, lane) {
             Ok(()) => {}
             // Where what git goes by cannot be held, all of it is only read.
             Err(why) => {
@@ -872,7 +873,7 @@ const NO_BRANCHES: [&str; 5] = [PARTS, "refs/tags", "refs/remotes", "packed-refs
 /// Shows the repository of `project` to a program that may change it: all of it,
 /// or its branches alone. Nothing is shown, and it is said why, where what is not
 /// its to change cannot be held.
-fn shows_all(shown: &mut Shown, git: Git, project: &Path) -> Result<(), Unheld> {
+fn shows_all(shown: &mut Shown, git: Git, project: &Path, lane: Option<&Path>) -> Result<(), Unheld> {
     let its = Path::new(".git");
     holds(&project.join(its))?;
     let kept = NO_BRANCHES.map(|kept| its.join(kept));
@@ -883,46 +884,47 @@ fn shows_all(shown: &mut Shown, git: Git, project: &Path) -> Result<(), Unheld> 
     shown.change_within(project, its);
     as_it_is(shown, project);
     match git {
-        Git::Write => show_parts(shown, project),
+        Git::Write => show_parts(shown, project, lane),
         _ => kept.iter().for_each(|kept| shown.read_within(project, kept)),
     }
     Ok(())
 }
 
 /// Shows the folder of the worktrees' parts of `project`'s repository, to a
-/// program that may write all of that.
-fn show_parts(shown: &mut Shown, project: &Path) {
-    // A sibling build can be removed and replaced between planning
-    // the wall and starting bwrap. Even a complete pair of files
-    // seen here need not exist then. Give a build its own entry
-    // alone, including when it runs from a subfolder.
-    let build = build_in(shown, &project.join(BUILDS));
-    let own = build.and_then(|build| own_part(&build, &project.join(".git")));
+/// program that may write all else of that: the part of the worktree it works
+/// in, or in a folder of, is its to change, and it reads the others. That is
+/// one in the project's folders for them, or else `lane`.
+fn show_parts(shown: &mut Shown, project: &Path, lane: Option<&Path>) {
+    let build = worktree_in(shown, &project.join(BUILDS));
+    let at = build.clone().or_else(|| worktree_in(shown, &project.join(LANES)));
+    let own = at.as_deref().or(lane).and_then(|at| own_part(at, &project.join(".git")));
+    // One that is half made, or half taken away, is only read, and so is one
+    // with a link in the place of what git goes by.
     let parts = Path::new(".git").join(PARTS);
-    if let Some(own) = own.filter(|own| part_holds(own).is_ok()) {
-        let own = parts.join(own.file_name().unwrap_or_default());
+    let within = |part: &Path| parts.join(part.file_name().unwrap_or_default());
+    let own = own.filter(|own| part_holds(own).is_ok()).as_deref().map(within);
+    if build.is_some() && own.is_some() {
+        // Any other build can be made anew just as this one starts: it is shown none.
         shown.private(project, &parts);
-        shown.change_within(project, &own);
-        return part_as_it_is(shown, project, &own);
-    }
-    // The folder itself is only read, so that the part of a
-    // worktree made while the program runs is too, and each part
-    // that is there now is given back on top of it.
-    shown.read_within(project, &parts);
-    let there = inside(&project.join(&parts)).filter(|part| is_folder(part) && !part.ends_with(KEPT));
-    for at in there {
-        let part = parts.join(at.file_name().unwrap_or_default());
-        // One that is half made, or half taken away, is only read,
-        // whole. Nothing else here would refuse the start once it
-        // is gone, and its settings alone, shut, would have the
-        // wall's holder make its folder again, with an empty file
-        // in it and nothing that says whose it is. So is one with a
-        // link in the place of what git goes by.
-        if part_holds(&at).is_ok() {
-            shown.change_within(project, &part);
-            part_as_it_is(shown, project, &part);
-        } else {
+    } else {
+        // The folder itself is only read, and so is the part of a worktree
+        // made while the program runs. Git looks there for the branches in use.
+        shown.read_within(project, &parts);
+        // A worktree's own settings are nobody else's to read, and few have any.
+        // An empty file is none: the wall of whoever works there leaves one, so
+        // that nearly every lane has it, and a start would again cost more with
+        // each. The part is shown again with them: once it is gone that refuses
+        // the start, and no holder is asked to lay something in what is not there.
+        let says = |file: PathBuf| file.symlink_metadata().is_ok_and(|is| is.is_file() && is.len() > 0);
+        let has_settings = |part: &PathBuf| says(part.join("config.worktree")) && part_holds(part).is_ok();
+        let there = inside(&project.join(&parts)).filter(|part| is_folder(part) && has_settings(part));
+        for part in there.map(|part| within(&part)).filter(|part| Some(part) != own.as_ref()) {
             shown.read_within(project, &part);
+            shown.shut_within(project, &part.join("config.worktree"));
         }
+    }
+    if let Some(own) = own {
+        shown.change_within(project, &own);
+        part_as_it_is(shown, project, &own);
     }
 }

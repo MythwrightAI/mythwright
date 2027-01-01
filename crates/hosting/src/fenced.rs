@@ -26,9 +26,9 @@
 //!   setting adds (`kernel::fenced`: folders to read and to change), the
 //!   project's folder to change (its repository but what git would run,
 //!   which the daemon and the owner's terminal run with no wall, and the
-//!   worktrees of cards and builds that are there as it starts, or its own
-//!   build's alone; one made later it reads; and none can be made where it
-//!   has none, `crate::without`), a home of
+//!   worktrees of cards and builds, of which it may change the one it works
+//!   in, if any, and reads the others; and none can be made where it has
+//!   none, `crate::without`), a home of
 //!   its own where the home of whoever runs the daemon is, and nothing of
 //!   the data folder, that home or the settings home. The network is the
 //!   device's, as today. Which folder it says that it works in (`cwd`) shows

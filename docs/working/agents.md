@@ -944,10 +944,26 @@ the origin against changes by programs running as the owner.
     A build in `.builds` is on no branch, and is given none.
 - That holds for a worktree made while the program runs too. A wall says what
   is so of a folder as it is planned, so the folder is held and not each file
-  in it: `.git/worktrees` is only read, and each worktree's part that is there
-  is given back on top of it. For a command `.lanes` and `.builds` are held the
-  same way (`repository::show_worktrees`), so a lane or a build made later is
-  there to read. One that works in a build changes that build alone.
+  in it: `.git/worktrees` is only read, and the part of the one worktree the
+  program works in is given back on top of it (`show_parts`). For a command
+  `.lanes` and `.builds` are held the same way (`repository::show_worktrees`).
+  Every other lane, build and part is there to read, made before or later.
+  - **So what is laid does not grow with the worktrees** (card 2024). The holder
+    reads all that is mounted for each thing it lays: with every worktree given
+    back, 160 of them took seconds. `ownlane.rs` counts it with 2 and with 20.
+  - Two things are still laid for each worktree that has them: a folder a table
+    keeps private, and a `config.worktree` that says something, which is covered
+    in every part but the program's own. An empty one is passed over: covering
+    the program's own leaves one there, so nearly every lane has it.
+  - Git still renames a branch that another worktree is on, and then cannot write
+    that one's `HEAD`. A commit there would have no parent. So `place.keep`
+    refuses it and says how the branch is put back (`places::gone`).
+    - A card with a worktree and no branch is not taken for one with no work:
+      `place.merge` is `stuck` and `place.gather` fails, each with that sentence.
+    - `place.merge` replays no branch that shares no commit with the project's.
+      Merged, squashed or gathered, git refuses such a branch itself.
+  - Git's upkeep cannot write the other worktrees' logs: it says so, packs all
+    the same and leaves no `gc.log`. The factory's own trims them.
   - `git worktree add`, `remove` and `prune` are refused behind a wall. The
     daemon does those (`places`), and the program's brief says so.
   - What is laid on a folder or a file goes when somebody outside takes that
@@ -1075,8 +1091,9 @@ the origin against changes by programs running as the owner.
 - `std/lane-round` still commits what an agent left uncommitted. A merge an
   agent's work needs is begun for it outside the wall and ended by that commit
   (`place.merge` with `bring`, `fleet.md`).
-- A wall names each worktree's files when it is planned and is held a moment
-  later. One taken away in between is not there to be opened, and nothing is
+- A wall names what it shows when it is planned and is held a moment later: the
+  files of the program's own worktree, and the part of each that has settings of
+  its own. One taken away in between is not there to be opened, and nothing is
   laid or run. The start is then made again with a new plan, up to three times
   (`hosting::wall::refused::AGAIN`) and with no wait. So is one whose wall was
   not whole with nothing gone: another program was changing something in a
@@ -1098,8 +1115,8 @@ the origin against changes by programs running as the owner.
 - Never pass over a missing path instead (`--ro-bind-try`). What was to be held
   would then not be, and the program would start all the same. Shutting
   `config.worktree` has the holder make the folder it is in, which it can no
-  longer do in `.git/worktrees`, and it starts nothing. A worktree already half
-  taken away as the wall is planned is shown whole to be read.
+  longer do in `.git/worktrees`, and it starts nothing. Of another worktree half
+  taken away as the wall is planned nothing is laid, and it is there to read.
 - An agent gets another service's key by being handed a secret the factory
   keeps (`agents::keys`, the slot's `secrets`), read at turn start and
   scrubbed from output (`Keys::unsaid`). The application never says what such

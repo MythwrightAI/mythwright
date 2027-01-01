@@ -69,7 +69,10 @@ pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
     let seen = seen_of(args)?;
     let head = format!("refs/heads/{branch}");
     if seen.is_none() && !it.ask(&it.project, &["rev-parse", "--verify", "--quiet", &head]).await?.ok() {
-        return came("nothing", "", "");
+        return match it.branch_lost(&it.item, &branch).await? {
+            Some(why) => came("stuck", "", &why),
+            None => came("nothing", "", ""),
+        };
     }
     let _own = it.own_turn().await?;
     let style = Style::of(text(args, "as").as_deref())?;
@@ -106,6 +109,12 @@ pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
         };
         if let Some((said, why)) = way {
             return came("stuck", &said, &why);
+        }
+        // Merged or squashed, git itself refuses one that has nothing of the project's in it.
+        if style == Style::Rebase
+            && let Some(why) = it.shares_none(&what).await?
+        {
+            return came("stuck", "", &why);
         }
         // Where the project's branch is before the item's work goes in: what
         // follows it up later reads only what came after (`place.follows`).

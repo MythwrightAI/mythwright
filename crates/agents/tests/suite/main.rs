@@ -8,6 +8,7 @@ mod bare;
 #[path = "../../../hosting/tests/suite/behind.rs"]
 pub mod behind;
 mod branches;
+mod branchgone;
 mod briefed;
 mod came;
 mod cardasked;

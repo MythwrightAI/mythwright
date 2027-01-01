@@ -84,6 +84,10 @@ impl Landing {
         std::fs::write(project.join(".lanes/.gitignore"), "*\n").unwrap();
         for card in 1..=6 {
             git(&project, &["worktree", "add", "--quiet", "--detach", &format!(".lanes/shop-{card}")]);
+            // With settings of its own, which are covered in every wall: of a worktree the agent does not work in, all
+            // that is laid by itself, and so all whose going refuses a start.
+            let settings = project.join(format!(".git/worktrees/shop-{card}/config.worktree"));
+            std::fs::write(settings, "[shop]\n\tsaid = theirs\n").unwrap();
         }
         let writes = SlotSpec { name: "builder".into(), git: Some("write".into()), ..SlotSpec::default() };
         walled.rig.agents.ensure(writes, &ada()).await.unwrap();

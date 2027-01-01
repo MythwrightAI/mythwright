@@ -97,9 +97,15 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
             Some(branch) => {
                 wanted.push(Gathered { what: branch.clone(), branch, item: Some(other) });
             }
-            // Worked in the project itself, or never worked: nothing of its
-            // own to gather.
-            None => nothing.push(other),
+            None => {
+                let branch = it.named_branch(&other).await?;
+                if let Some(why) = it.branch_lost(&other, &branch).await? {
+                    return Err(ActionError::new(format!("{other} could not be gathered: {why}")));
+                }
+                // Worked in the project itself, or never worked: nothing of its
+                // own to gather.
+                nothing.push(other)
+            }
         }
     }
     for named in handed(args, "branches") {

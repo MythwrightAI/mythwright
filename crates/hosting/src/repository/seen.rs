@@ -100,6 +100,13 @@ pub(crate) fn said_in(folder: &Path, name: &str, most: usize) -> io::Result<Resu
     Err(io::Error::other("something else was put in its place each time it was opened"))
 }
 
+/// What the log of where a worktree has been at says, kept in `own`, its own folder
+/// of the repository's; nothing where there is none, or another thing in its place.
+pub fn log_of(own: &Path) -> Option<String> {
+    let said = said_in(&own.join("logs"), "HEAD", usize::MAX).ok()?.ok()?;
+    Some(String::from_utf8_lossy(&said).into_owned())
+}
+
 /// The first link on the way to `within` from the top of `folder`, its own place
 /// included, said from there; nothing where there is none as far as it goes.
 pub(crate) fn a_link_to(folder: &Path, within: &Path) -> Option<PathBuf> {

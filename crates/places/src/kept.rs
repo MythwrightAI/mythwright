@@ -1,9 +1,9 @@
 //! What whoever worked an item left, kept as a commit on its branch
 //! (`place.keep`): the end of a merge begun for them where one is under
-//! way, but never with a clash left unsaid (`clashed`), a marker git
-//! left (`merged::marked`), a repository made in there that nobody said
-//! is to be one (`inside`), or a file that a filter was to change and did
-//! not (`filtered`).
+//! way, but never on a branch that is gone (`gone`), nor with a clash left
+//! unsaid (`clashed`), a marker git left (`merged::marked`), a repository
+//! made in there that nobody said is to be one (`inside`), or a file that a
+//! filter was to change and did not (`filtered`).
 
 use kernel::Fields;
 use runner::{ActionError, ActionResult};
@@ -32,6 +32,10 @@ pub(super) async fn keep(it: &Place, args: &Fields) -> ActionResult {
     }
     if dir == it.place() {
         it.unlocked(&at).await?;
+    }
+    // Whoever did the work may not be let to put that right, so it is not theirs to be asked for.
+    if let Some(why) = it.branch_gone(&at, &dir).await? {
+        return Err(ActionError::new(why));
     }
     let unkept = |why: String, said: &str, named: bool| {
         if !flag(args, "unkept_ok", false) {
