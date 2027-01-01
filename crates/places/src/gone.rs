@@ -29,7 +29,8 @@ impl Place {
     /// turned off, and what they hold runs out. Anywhere else only the log
     /// tells it from a repository that waits for its first commit.
     pub(crate) async fn branch_gone(&self, at: &Path, dir: &str) -> Result<Option<String>, ActionError> {
-        if self.ask(at, &["rev-parse", "--verify", "--quiet", "HEAD"]).await?.ok() {
+        // 1 is that there is none. Where git cannot read the repository at all, what comes next says why.
+        if !self.ask(at, &["rev-parse", "--verify", "--quiet", "HEAD"]).await?.is(1) {
             return Ok(None);
         }
         let own = self.does(at, &["rev-parse", "--absolute-git-dir"]).await?;
