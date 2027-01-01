@@ -16,7 +16,8 @@ use crate::sync::{ROUND, redeclared};
 pub(crate) const TAKES: [&str; 3] = ["blueprints:run", "records:write", "projects:write"];
 
 /// What came of asking for a round: begun (its instance and run), or not,
-/// one being under way already (its instance's id and key).
+/// one, or what connects the file, being under way already (its instance's
+/// id and key).
 pub enum Began {
     Round(Value),
     Busy(String, String),
@@ -100,11 +101,39 @@ impl Connects {
         Ok(self.going(project).await?.into_iter().filter(|one| one.key.starts_with(&mine)).collect())
     }
 
+    /// What of the pipeline of row `id` of `project`, which reads the file
+    /// at `path`, is under way: a round of it, or what connects that file
+    /// and has kept this pipeline ([`Connects::keeps`]), which has read it
+    /// and is known to have only once it has ended; its instance's id and
+    /// key. And how many rounds there have been: the connecting is none.
+    pub(crate) async fn under_way(
+        &self,
+        project: &str,
+        id: &str,
+        path: &str,
+    ) -> Result<(Option<(String, String)>, usize)> {
+        let mine = format!("{ROUND}{id}-");
+        let (rounds, others): (Vec<_>, Vec<_>) =
+            self.going(project).await?.into_iter().partition(|one| one.key.starts_with(&mine));
+        let named = |one: &runner::ProcessInfo| (one.id.clone(), one.key.clone());
+        let mut busy = rounds.iter().find(|one| one.status.is_live()).map(named);
+        for one in others.iter().filter(|one| one.status.is_live()) {
+            if busy.is_some() {
+                break;
+            }
+            if self.keeps(one, id, path).await? {
+                busy = Some(named(one));
+            }
+        }
+        Ok((busy, rounds.len()))
+    }
+
     /// Begins a round of the pipeline of `row`, as `by`, begun for `began`
     /// (`asked`: Sync now; `every`, `at` or `watch`: by itself) and saying
     /// `late` where it was due while the factory was stopped; or nothing,
-    /// a round of it being under way. The row's turn is held from the look
-    /// to the begun, so that a Sync now and a time come at once begin one.
+    /// a round of it, or what connects its file, being under way. The
+    /// row's turn is held from the look to the begun, so that a Sync now
+    /// and a time come at once begin one.
     pub(crate) async fn begin(
         &self,
         project: &str,
@@ -114,15 +143,15 @@ impl Connects {
         (began, late): (&str, &str),
     ) -> Result<Began> {
         let _turn = self.studio.collections.changing(&row.id).await;
-        let rounds = self.rounds(project, &row.id).await?;
-        if let Some(busy) = rounds.iter().find(|one| one.status.is_live()) {
-            return Ok(Began::Busy(busy.id.clone(), busy.key.clone()));
-        }
         let path = contract.source.path.clone();
+        let (busy, rounds) = self.under_way(project, &row.id, &path).await?;
+        if let Some((id, key)) = busy {
+            return Ok(Began::Busy(id, key));
+        }
         let private = self.studio.projects.takes_to_read(project, &path).is_some();
         let mut asked = Apply::new(BLUEPRINT, by.clone());
         asked.project = Some(project.to_string());
-        asked.key = Some(format!("{ROUND}{}-{}", row.id, rounds.len() + 1));
+        asked.key = Some(format!("{ROUND}{}-{}", row.id, rounds + 1));
         asked.environment = Some(String::new());
         for (param, value) in [
             ("project", json!(project)),

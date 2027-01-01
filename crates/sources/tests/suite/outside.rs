@@ -21,6 +21,22 @@ const PATH: &str = "data/customers.csv";
 /// An instance nobody has.
 const NOBODYS: &str = "in_nobodys";
 
+/// A setting of a stand-in's: whatever it is handed, and nothing where it is handed none.
+pub(crate) fn setting(name: &str) -> Setting {
+    Setting {
+        name: name.into(),
+        kind: "any".into(),
+        default: Some(Value::Null),
+        sentence: String::new(),
+        label: String::new(),
+        choices: Vec::new(),
+        optional: false,
+        offers: None,
+        offers_in: Vec::new(),
+        words: Default::default(),
+    }
+}
+
 /// As far as `std/connect` comes with no agent: the file read, the floor guessed, and the wait for whoever asked. What
 /// ships is JavaScript, which the API suite plays.
 struct Connecting(Meta);
@@ -28,22 +44,10 @@ struct Connecting(Meta);
 impl Connecting {
     fn new() -> Connecting {
         let takes = ["project", "path", "names_only", "agent", "sync", "when", "pipeline"];
-        let setting = |name: &&str| Setting {
-            name: name.to_string(),
-            kind: "any".into(),
-            default: Some(Value::Null),
-            sentence: String::new(),
-            label: String::new(),
-            choices: Vec::new(),
-            optional: false,
-            offers: None,
-            offers_in: Vec::new(),
-            words: Default::default(),
-        };
         Connecting(Meta {
             name: BLUEPRINT.into(),
             version: "1".into(),
-            takes: takes.iter().map(setting).collect(),
+            takes: takes.iter().map(|name| setting(name)).collect(),
             does: vec!["source.read".into(), "connect.floor".into()],
             ends: vec!["ok".into()],
             ..Meta::default()

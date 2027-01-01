@@ -297,6 +297,25 @@ impl Connects {
         }
     }
 
+    /// Whether `one`, which has not ended, connects the file at `path` and is keeping the pipeline of row `id` of it.
+    /// Known by its step `kept`, and not by the file alone: it may wait days for a person before that, and a pipeline
+    /// set up by hand on the same file meanwhile waits for none of it. From the step's beginning, since the row it
+    /// writes is heard before the step is written as done; once it is done, by the row it gave. And only while its run
+    /// goes on: that over, what it read is known, whether or not it is said yet that it has ended.
+    pub(crate) async fn keeps(&self, one: &runner::ProcessInfo, id: &str, path: &str) -> Result<bool> {
+        let said = |key: &str| one.params.get(key).and_then(Value::as_str).unwrap_or_default();
+        if !said("pipeline").is_empty() || said("path") != path {
+            return Ok(false);
+        }
+        let run = self.main_run(&one.id).await?.filter(|run| run.status == RunStatus::Running);
+        let kept = run.as_ref().and_then(|run| run.steps.iter().find(|step| step.step == "kept"));
+        Ok(kept.is_some_and(|kept| match kept.status {
+            runner::StepStatus::Running => true,
+            runner::StepStatus::Ok => kept.output["id"] == json!(id),
+            _ => false,
+        }))
+    }
+
     /// Each file of `project` being connected, and each that ended in the
     /// last day, the latest first, as `by` may read them: those [`reads_whole`] lets. Of a project they do not open
     /// there is none, as of one nobody has, and none is looked for.

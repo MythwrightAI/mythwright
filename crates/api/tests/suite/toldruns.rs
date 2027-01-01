@@ -346,7 +346,8 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
         1,
         "the run that connects a file, shown by `/api/connect` only to whoever `reads_whole` lets (the person \
          who asked, or whoever may read the file and the table it made) and as not there to anybody else, and \
-         read whole to decide it by the person who asked or one who holds `admin`",
+         read whole to decide it by the person who asked or one who holds `admin`; and by what begins a round of \
+         the file, for whether it is still keeping its pipeline (`keeps`), handed to nobody",
     ),
     (
         "crates/sources/src/door.rs",

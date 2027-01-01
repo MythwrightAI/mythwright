@@ -3742,6 +3742,14 @@ Nothing ships 1, and `selfsynced` holds 2 to each part, waiting on what
 the factory says: written before it is followed, once it is followed,
 while its pipeline is paused, and while the factory is stopped.
 
+**What connects a file is under way as a round is (card 1282).**
+`std/connect` writes the pipeline's row (`kept`) before it ends, and that
+row starts `std/synced`, whose first look could come before the end. It
+knew of nothing read, and began a round for nothing. `sync.begin` and Sync
+now therefore count a connecting as under way, from the beginning of its
+step `kept` and for the row it gave alone (`Connects::under_way`, crate
+`sources`). No blueprint changed.
+
 ## As built: processes named for what they do, and keepers (card 901)
 
 From the council's question on what a pipeline is (P5, the owner's
