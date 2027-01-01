@@ -51,7 +51,8 @@ next release's notes when that is made.
   branch and then says that it could not tell the worktree.
   - The factory then commits and merges nothing of that card, and leaves every file
     as it is. It says which command puts the branch back: `git branch <name>
-    <commit>`, in the project's folder.
+    <commit>`, in the project's folder. Where git's log there no longer says which
+    commit it was, it says how to find it.
   - An agent that commits by itself may have made a commit with nothing before it
     by then. Such a branch is not merged, in any way, and it is said why.
   - An agent on `git: write` can still move, rename or delete the branch of another
@@ -301,7 +302,7 @@ next release's notes when that is made.
     point. First put right what stops the agents. Then take the column's row out
     with `mw record remove <project>-stages-<n>`, find it in `mw trash`, and give
     it back with `mw trash restore <id>`.
-  - A start takes longer: some 25 ms more for a command, and some 70 ms more for an
+  - A start takes longer: some 20 ms more for a command, and some 60 ms more for an
     agent. How many worktrees a project has no longer adds to that, but for those
     with git settings of their own and for folders a table keeps private.
   - An agent that keeps changing a folder it shares can still keep others from

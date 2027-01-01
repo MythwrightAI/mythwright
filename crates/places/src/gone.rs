@@ -23,8 +23,11 @@ const LINES: usize = 8;
 
 impl Place {
     /// Why nothing may be committed in the worktree at `at`, which is said as
-    /// `dir`: it is on a branch that is not there, and its log says what it was
-    /// at. Nothing where it is at a commit, or never was.
+    /// `dir`: it is on a branch that is not there. Nothing where it is at a
+    /// commit, or never was. An item's worktree is only ever made on a branch
+    /// that has one, so there it is missed whatever its log says: logs can be
+    /// turned off, and what they hold runs out. Anywhere else only the log
+    /// tells it from a repository that waits for its first commit.
     pub(crate) async fn branch_gone(&self, at: &Path, dir: &str) -> Result<Option<String>, ActionError> {
         if self.ask(at, &["rev-parse", "--verify", "--quiet", "HEAD"]).await?.ok() {
             return Ok(None);
@@ -41,14 +44,25 @@ impl Place {
                 break;
             }
         }
-        let Some(was) = was else { return Ok(None) };
+        let of_an_item = at.parent() == Some(self.project.join(UNDER).as_path()) && is_file(&at.join(".git"));
+        if was.is_none() && !of_an_item {
+            return Ok(None);
+        }
         let on = self.ask(at, &["symbolic-ref", "--quiet", "HEAD"]).await?;
         let on = on.out.trim().strip_prefix("refs/heads/").map_or_else(|| self.branch(), str::to_string);
+        let named = in_a_shell(&on);
+        let back = match was {
+            Some(was) => format!("Put the branch back in the project's folder (`git branch {named} {was}`)"),
+            None => format!(
+                "The log there does not say what it was at. In the project's folder, find the last commit of that \
+                 work (`git log --all`; a branch that was renamed has it under its other name) and put the branch \
+                 back at it (`git branch {named} <commit>`)"
+            ),
+        };
         Ok(Some(format!(
-            "`{dir}` is on the branch `{on}`, which is gone: it was renamed or deleted, and a commit made there now \
-             would have none of its work before it. Nothing was done, and every file there is as it was. Put the \
-             branch back in the project's folder (`git branch {} {was}`), and have this done again",
-            in_a_shell(&on)
+            "`{dir}` is on the branch `{on}`, which is not there: it was renamed or deleted, or begun with no commit. \
+             One made there now would have none of the work before it. Nothing was done, and every file there is as \
+             it was. {back}, and have this done again"
         )))
     }
 
@@ -69,7 +83,7 @@ impl Place {
             return Ok(None);
         }
         Ok(Some(format!(
-            "`{dir}` is not on its own branch `{branch}`, which is gone: it was renamed or deleted. Nothing was done, \
+            "`{dir}` is not on its own branch `{branch}`, which is not there: it was renamed or deleted. Nothing was done, \
              and every file there is as it was. Put the branch back where that worktree is now, in the project's \
              folder (`git -C {} checkout -B {}`), and have this done again",
             in_a_shell(&dir),

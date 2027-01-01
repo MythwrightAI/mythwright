@@ -64,7 +64,7 @@ async fn nothing_is_committed_where_a_cards_branch_is_gone_and_it_is_said_how_to
         let with =
             json!({ "item": "shop-1", "dir": ".lanes/shop-1", "by": "worker", "unkept_ok": unkept_ok });
         let why = asks(&rig, "place.keep", with).await.expect_err("it was kept");
-        assert!(why.contains("`.lanes/shop-1` is on the branch `lane/shop-1`, which is gone"), "{why}");
+        assert!(why.contains("`.lanes/shop-1` is on the branch `lane/shop-1`, which is not there"), "{why}");
         assert!(why.contains(&format!("`git branch lane/shop-1 {tip}`")), "{why}");
         is_left(&at);
         assert_eq!(git(&dir, &["branch", "--format=%(refname:short)"]), "main\nrenamed");
@@ -128,7 +128,10 @@ async fn a_card_whose_branch_went_after_its_last_commit_is_not_passed_over_as_on
         let both = json!({ "item": "shop-3", "items": ["shop-2", "shop-1"] });
         whys.push(asks(&rig, "place.gather", both.clone()).await.expect_err("it was gathered"));
         for why in &whys {
-            assert!(why.contains("`.lanes/shop-1`") && why.contains("`lane/shop-1`, which is gone"), "{why}");
+            assert!(
+                why.contains("`.lanes/shop-1`") && why.contains("`lane/shop-1`, which is not there"),
+                "{why}"
+            );
         }
         assert_eq!(is(), before);
 
@@ -146,12 +149,87 @@ async fn a_card_whose_branch_went_after_its_last_commit_is_not_passed_over_as_on
 }
 
 #[tokio::test]
+async fn a_cards_branch_that_is_gone_is_missed_also_where_the_log_says_nothing_of_it() {
+    // Logs can be turned off, and what they hold runs out.
+    for emptied in [true, false] {
+        let rig = Rig::new().await;
+        let dir = shop(&rig).await;
+        let (at, tip) = left(&rig, &dir, "shop-1").await;
+        ask(&rig, "place.make", json!({ "item": "shop-2" })).await;
+        renames(&dir, "shop-1");
+        let log = dir.join(".git/worktrees/shop-1/logs/HEAD");
+        match emptied {
+            true => std::fs::write(&log, "").unwrap(),
+            false => std::fs::remove_file(&log).unwrap(),
+        }
+        let keep = json!({ "item": "shop-1", "dir": ".lanes/shop-1", "by": "worker", "unkept_ok": true });
+        let mut whys = vec![asks(&rig, "place.keep", keep.clone()).await.expect_err("it was kept")];
+        for way in ["merge", "squash", "rebase"] {
+            let came = ask(&rig, "place.merge", json!({ "item": "shop-1", "as": way })).await;
+            assert_eq!(came["came"], "stuck", "{way}: {came}");
+            whys.push(came["why"].as_str().unwrap().to_string());
+        }
+        let gather = json!({ "item": "shop-2", "items": ["shop-1"] });
+        whys.push(asks(&rig, "place.gather", gather).await.expect_err("it was gathered"));
+        for why in &whys {
+            assert!(
+                why.contains("`.lanes/shop-1` is on the branch `lane/shop-1`, which is not there"),
+                "{why}"
+            );
+            // No commit is named that nobody knows, and it is said where to look for it.
+            assert!(why.contains("`git branch lane/shop-1 <commit>`") && !why.contains(&tip), "{why}");
+        }
+        is_left(&at);
+        assert_eq!(git(&dir, &["branch", "--format=%(refname:short)"]), "lane/shop-2\nmain\nrenamed");
+
+        // Found and put back, it is kept as ever.
+        git(&dir, &["branch", "lane/shop-1", "renamed"]);
+        assert_eq!(ask(&rig, "place.keep", keep).await["committed"], true);
+        assert_eq!(git(&at, &["rev-parse", "HEAD~1"]), tip);
+    }
+}
+
+#[tokio::test]
+async fn a_branch_begun_with_no_commit_in_a_cards_worktree_is_not_said_to_have_been_renamed() {
+    let rig = Rig::new().await;
+    let dir = shop(&rig).await;
+    let (at, tip) = left(&rig, &dir, "shop-1").await;
+    git(&at, &["checkout", "--quiet", "--orphan", "anew"]);
+    let with = json!({ "item": "shop-1", "dir": ".lanes/shop-1", "by": "worker" });
+    let why = asks(&rig, "place.keep", with).await.expect_err("it was kept");
+    assert!(why.contains("is on the branch `anew`, which is not there"), "{why}");
+    assert!(
+        why.contains("or begun with no commit") && why.contains(&format!("`git branch anew {tip}`")),
+        "{why}"
+    );
+    is_left(&at);
+}
+
+#[tokio::test]
 async fn a_repository_with_no_commit_yet_is_given_its_first() {
+    // Its `.git` a folder, and a file that leads to one, as that of a submodule is: a card's worktree is known by
+    // where it is, and not by that.
+    for apart in [false, true] {
+        is_given_its_first(apart).await;
+    }
+}
+
+async fn is_given_its_first(apart: bool) {
     let rig = Rig::new().await;
     rig.studio.projects.create("Shop", None, &crate::ada()).await.unwrap();
     let dir = rig.studio.projects.dir_of("shop").unwrap();
     std::fs::create_dir_all(&dir).unwrap();
-    git(&dir, &["init", "--quiet", "-b", "main"]);
+    let kept = rig.dir.join("kept-apart.git");
+    let to = format!("--separate-git-dir={}", kept.display());
+    git(
+        &dir,
+        &if apart {
+            vec!["init", "--quiet", "-b", "main", &to]
+        } else {
+            vec!["init", "--quiet", "-b", "main"]
+        },
+    );
+    assert_eq!(dir.join(".git").is_file(), apart);
     git(&dir, &["config", "user.name", "Ada"]);
     git(&dir, &["config", "user.email", "ada@example.com"]);
     std::fs::write(dir.join("LIST.md"), "one\n").unwrap();

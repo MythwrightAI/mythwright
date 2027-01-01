@@ -958,7 +958,8 @@ the origin against changes by programs running as the owner.
     filled after the wall was planned can be read by the program behind it.
   - Git still renames a branch that another worktree is on, and then cannot write
     that one's `HEAD`. A commit there would have no parent. So `place.keep`
-    refuses it and says how the branch is put back (`places::gone`).
+    refuses it and says how the branch is put back (`places::gone`). In a card's
+    worktree it does so whatever git's log says, which may be off or have run out.
     - A card with a worktree and no branch is not taken for one with no work:
       `place.merge` is `stuck` and `place.gather` fails, each with that sentence.
     - `place.merge` replays no branch that shares no commit with the project's.
