@@ -70,7 +70,7 @@ pub mod words;
 pub mod work;
 pub mod working;
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use behaviour::Shipped;
 
@@ -351,9 +351,14 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(conducts::was()));
 }
 
-/// Every behaviour that ships.
+/// Every behaviour that ships. They are made once a process, and whoever asks is handed the same ones: each is what it
+/// says of itself and functions, and keeps nothing. Each node of a process made them anew, and as there came to be
+/// more of them that was a twentieth of what a start takes of the processor (card 2004).
 pub fn shipped() -> Shipped {
-    let mut shipped = Shipped::new();
-    register(&mut shipped);
-    shipped
+    static MADE: LazyLock<Shipped> = LazyLock::new(|| {
+        let mut shipped = Shipped::new();
+        register(&mut shipped);
+        shipped
+    });
+    MADE.clone()
 }

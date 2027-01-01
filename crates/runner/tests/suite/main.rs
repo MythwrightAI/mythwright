@@ -535,6 +535,8 @@ impl Rig {
         let shared = Arc::new(Shared::default());
         let engine = Engine::new(journal.clone(), logs.clone(), registry(&shared)).await.unwrap();
         behaved::install(&engine);
+        // Every table it has is made: the next is a copy of it.
+        journal.db().made().unwrap();
         let (stopping, project, starting) = (0, None, None);
         Rig { stopping, engine, clock, journal, shared, logs, dir, order, project, starting }
     }
@@ -545,8 +547,10 @@ impl Rig {
     async fn opened(dir: &std::path::Path, clock: &ManualClock, order: &Arc<Order>) -> Journal {
         // A conductor is stopped here by its journal being shut, never
         // by the power going: nothing waits for the disk, which was
-        // most of what a play took (`journal::disk`).
-        let db = journal::Db::open_unwaited(&dir.join("journal.db")).unwrap();
+        // most of what a play took (`journal::disk`). One made anew is a
+        // copy of the first, made by the same steps and held to them
+        // (`journal::template`), as a node's of the API suite is.
+        let db = journal::Db::open_made(&dir.join("journal.db"), journal::Made::Copied).unwrap();
         let journal = Journal::open(db, Arc::new(clock.clone()), "test-device").await.unwrap();
         journal.orders_by(order.clone());
         journal.keeps_projects_in(dir.join("journals")).await.unwrap();

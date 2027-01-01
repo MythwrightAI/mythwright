@@ -211,7 +211,19 @@ clean_dev_s = 300
 # node, and a debug build's check of each event against a copy of all.
 # Each is done once a process now; no test was taken out or made to hold
 # less. docs/build-times.md, *Where the API's suite's time was on 2026-12-14*.
-test_run_s = 575
+#
+# Raised on 2027-01-01, from 575 to 800, at 765.2 s (the API's suite
+# 581.8 s, the command line's 55.7 s, the agents' 38.9 s, the runner's
+# 37.6 s), at a load of 3 as it began (card 2004). The Rust is 16.3%
+# longer than at the last figure (357,011 to 415,363 lines). About half of
+# the growth is tests that are new. Much of the rest is work the daemon
+# does itself now: where cards move it asks git twice as often, and a node
+# starts a little dearer. The runner's suite was slowed by its own rig,
+# which is mended, and so are behaviours made anew by each node. What is
+# owed: the branches listed only when one can have moved (card 2019), and
+# this lowered to what that leaves. docs/build-times.md, *Why the same
+# tests take longer than on 2026-12-14*.
+test_run_s = 800
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean
 # build, so the count is watched: the gate says it on every run. It is a

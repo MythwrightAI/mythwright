@@ -3,7 +3,7 @@
 //! what a failed asking does. Stopped anywhere, each is played
 //! ([`crate::plays`], `asked`).
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use behaviour::{Behaviour, Behaviours, Failed, Hears, Meta, Setting, Shipped, View};
 use runner::{Engine, RunStatus};
@@ -358,7 +358,9 @@ pub(crate) fn add(shipped: &mut Shipped, meta: Meta, next: fn(&View) -> Value) {
 
 /// Hands `engine` the behaviours of this suite, as the node hands its own.
 pub fn install(engine: &Engine) {
-    let found: Arc<dyn Behaviours> = Arc::new(crate::named::Kept(loans::WithLocal(behaviours())));
+    // Made once for all of them: each is a `meta` and a function, and a play makes a conductor for each of its plays.
+    static SUITES: LazyLock<Shipped> = LazyLock::new(behaviours);
+    let found: Arc<dyn Behaviours> = Arc::new(crate::named::Kept(loans::WithLocal(SUITES.clone())));
     engine.set_behaviours(found);
     engine.set_compared(crate::plays::compared::stand_in());
     crate::plays::steps::elsewhere(engine);

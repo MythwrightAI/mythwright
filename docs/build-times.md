@@ -634,6 +634,56 @@ daemon gains the same once per start: three clients' roots and every text
 it loads. What is left is the behaviours' own work: running JavaScript
 (each call a fresh instance) and the journal's databases.
 
+## Why the same tests take longer than on 2026-12-14, measured 2026-12-31
+
+Every test took 796 s where it had taken 529 s, on the same eight processors
+(card 2004). About half of the 267 s are tests that are new. The rest are the
+same tests: the API's same plays took 42% longer, and the runner's 14%.
+
+**How it was counted.** A few lines put into both sources for the trial read the
+processor time of a thread and of the process (`/proc`). They counted each
+question to a database, each step, each start and each git. They were taken out
+again. No sampler was loaded: a lane may not call a C compiler.
+
+**The runner's suite: its own rig, and not the runner.** The same plays took 131 s
+of the processor in two of its modules then, and 154 s now.
+
+- Each play made every stand-in behaviour of the suite anew, and there are more
+  of them now: 16.5 s then, 27.5 s now. They are made once a process.
+- Each play ran every step of its journal: 10.5 s then, 12.6 s now. It is a copy
+  now, as the API suite's are (`journal::template`), which takes 0.1 s.
+- The conductor itself took the same, within a second or two.
+
+The whole suite, eight tests at once, went from 31.9 s (twice) to 25.5 s.
+
+**The API's suite: the daemon does more.** What grew is spread over many things.
+
+| Processor time, a run of each | December 14 | December 31 | Mended |
+|---|---|---|---|
+| 40 nodes started and stopped | 2.2, 2.2 s | 2.8, 2.7 s | 2.5, 2.6 s |
+| One with a project, started 40 times | 8.5, 8.6 s | 10.2, 10.1 s | 10.3, 10.3 s |
+| A card moved out of review, 30 plays | 42.6, 45.1 s | 53.4, 54.2 s | 55.2 s |
+| A file connected, 43 plays, no card | 21.0, 18.8 s | 26.5, 30.6 s | |
+| A card's round, 5 plays | 7.0, 6.3 s | 8.9, 9.5 s | |
+
+- **Git is half of it where there are cards.** Those 30 plays asked git 1,920
+  times then and 3,813 times now. The gits took 5.1 s and take 8.9 s, and the
+  steps that start them 1.2 s more.
+- The largest single asker is new: the branches are listed (`git for-each-ref`)
+  each time the repository says anything of it changed, 893 times in 30 plays.
+- **A start is the other.** One with a project takes 41 ms of the processor more,
+  213 ms then and 254 ms now, and 59 of them are in that scenario.
+- The databases are asked a tenth more often. Each answer takes what it did.
+
+**What was mended there.** The Rust behaviours that ship were made anew by each
+node, 0.4 ms then and 3.4 ms now. They are made once a process. That shows in a
+bare start, and is lost in the noise of a scenario.
+
+**What was not.** The rest is the daemon's own work and not the tests'. Listing the
+branches once where they are listed twice took the 893 to 690, and showed in no
+run's time, so it was taken out. Each node still builds its router anew, 14 ms of
+a bare start then and now.
+
 ## The offline gate on four processors, 2026-12-14
 
 The owner's run of the offline gate took 944.5 s on a machine of fewer
