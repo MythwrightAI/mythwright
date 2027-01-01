@@ -10,7 +10,7 @@ use std::time::Duration;
 use agents::Agents;
 use behaviour::{ActionSpec, Among, Behaviour, Behaviours, Failed, Hears, Meta};
 use journal::{Db, EventQuery, Journal, Logs};
-use kernel::{BoxFut, Event, Fields, ManualClock, Principal};
+use kernel::{BoxFut, ErrorKind, Event, Fields, ManualClock, Principal};
 use runner::{
     Action, ActionCx, ActionError, ActionResult, Apply, Engine, Hold, How, ProcessFilter, ProcessInfo,
     Registry, RunStatus, Stands,
@@ -331,8 +331,9 @@ impl Rig {
         kept.into_iter().map(|(key, why)| format!("{key} {why}\n")).collect()
     }
 
-    async fn stop(&self, project: &str) {
-        let hold = Hold {
+    /// A stop, as its owner presses it.
+    fn holding(&self) -> Hold {
+        Hold {
             stands: Stands::Holding,
             how: How::Terminate,
             since: 0,
@@ -341,10 +342,33 @@ impl Rig {
             through: None,
             until: None,
             keeps_services: false,
-        };
-        soon("a stop to be answered", self.engine.hold(project, hold)).await.unwrap();
+        }
+    }
+
+    async fn stop(&self, project: &str) {
+        soon("a stop to be answered", self.engine.hold(project, self.holding())).await.unwrap();
         let held = self.engine.until_held(project, |stands| stands == Some(Stands::Held));
         soon("the work to be stopped", held).await;
+    }
+
+    /// Whether the suite is played with every project kept in the factory's own journal (`PROJECT_JOURNALS=one`), as a
+    /// factory from before keeps them: the work of `project` is run with the factory's then, and cannot be stopped by
+    /// itself. Checked here where it is so: a stop is refused in the sentence that says what to do, and nothing of it is
+    /// changed.
+    async fn stop_is_refused(&self, project: &str) -> bool {
+        if journal::apart() != Some(false) {
+            return false;
+        }
+        let before = self.stands(project).await;
+        let hold = self.engine.hold(project, self.holding());
+        let refused = soon("a stop to be refused", hold).await.expect_err("one project's work is stopped");
+        let says = format!("the work of `{project}` cannot be stopped by itself");
+        let way_out = format!("(`{} apart`)", brand::CLI);
+        assert_eq!(refused.kind, ErrorKind::Conflict, "{refused}");
+        assert!(refused.message.contains(&says) && refused.message.contains(&way_out), "{refused}");
+        assert!(self.engine.hold_of(project).is_none(), "it is held all the same");
+        assert_eq!(self.stands(project).await, before);
+        true
     }
 
     /// Has the work of `project` go on, and waits until it does.
@@ -658,6 +682,15 @@ async fn a_fleet_whose_projects_work_is_stopped_is_arranged_once_as_the_work_goe
     let mut rig = rig().await;
     let arrangement = rig.fleet("Shop").await;
     let now = rig.stands("shop").await;
+    if rig.stop_is_refused("shop").await {
+        // Its work is on all the while, so it is arranged as the daemon starts, as any other.
+        rig.started_again(&older()).await;
+        assert_ne!(rig.stands("shop").await, now);
+        rig.taken_up(&["shop"]).await;
+        assert_eq!(rig.stands("shop").await, now);
+        assert_eq!(rig.runs(&arrangement).await, [RunStatus::Ok, RunStatus::Ok]);
+        return rig.end().await;
+    }
     rig.stop("shop").await;
     rig.started_again(&older()).await;
     let before = rig.stands("shop").await;
@@ -682,6 +715,9 @@ async fn a_stop_pressed_while_a_fleet_is_arranged_as_its_work_goes_on_does_not_w
     let mut rig = rig().await;
     let arrangement = rig.fleet("Shop").await;
     let now = rig.stands("shop").await;
+    if rig.stop_is_refused("shop").await {
+        return rig.end().await;
+    }
     rig.stop("shop").await;
     rig.started_again(&older()).await;
     rig.taken_up(&[]).await;
