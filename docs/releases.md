@@ -263,6 +263,12 @@ next release's notes when that is made.
   - **They no longer start either on a system that lets a program make one wall
     and none within it.** The system has to be told to allow it
     (`mw help wall`). `mw status` and the agent's turn say which of the two it is.
+  - **Look at this before some 50 cards wait in one column.** While no agent
+    starts, each card fails at once. After about 50 the column takes no card any
+    more, not even a new one once agents start again. 0.5.3 stops at the same
+    point. First put right what stops the agents. Then take the column's row out
+    with `mw record remove <project>-stages-<n>`, find it in `mw trash`, and give
+    it back with `mw trash restore <id>`.
   - A start takes longer: some 20 ms more, and about three times as long in a
     project with many cards' worktrees.
   - An agent that keeps changing a folder it shares can still keep others from
