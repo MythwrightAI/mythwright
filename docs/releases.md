@@ -37,8 +37,15 @@ next release's notes when that is made.
   - **an agent on `git: write`** no longer commits in a card's worktree from there;
   - **a terminal behind a wall,** opened by somebody who is not the owner, only
     reads them too.
-  - **The way on is the same for each:** start it with that worktree as the folder
-    it works in (`cwd: .lanes/<card>`). A `cd` inside the command does not help.
+  - **The way on is to start it in that worktree.** A `cd` inside the command does
+    not help.
+    - A `shell` step or a service of your own blueprint says it: `cwd: .lanes/<card>`.
+    - A check of a stage works in the card's worktree already, unless its row says
+      `in = "project"`.
+    - An `after` always starts in the project's folder and cannot be given another.
+      Have a step of a blueprint of your own do what it did in a worktree.
+    - An agent that works a card is started in the card's worktree already. A
+      terminal is opened in the folder you choose for it.
 - **Renaming a branch that another card's worktree is on leaves that worktree
   without its branch,** when a program behind a wall does it. Git renames the
   branch and then says that it could not tell the worktree.
@@ -295,7 +302,8 @@ next release's notes when that is made.
     with `mw record remove <project>-stages-<n>`, find it in `mw trash`, and give
     it back with `mw trash restore <id>`.
   - A start takes longer: some 25 ms more for a command, and some 70 ms more for an
-    agent. How many worktrees a project has no longer adds to what is laid for it.
+    agent. How many worktrees a project has no longer adds to that, but for those
+    with git settings of their own and for folders a table keeps private.
   - An agent that keeps changing a folder it shares can still keep others from
     starting there. They are tried four times, and then say so.
 - **Security: a git repository inside a card's worktree can no longer have the

@@ -280,8 +280,9 @@ path to read, the toolchains found as the factory started (rustup's and
 cargo's homes, nvm's and where node was installed, and the like, each
 where it is), its project's folder to change (its repository but the
 settings and hooks git runs; and of the worktrees of cards and builds the one
-it works in, while it reads the others: to change one, start the command with
-that worktree as its `cwd`, since a `cd` inside it does not help),
+it works in, while it reads the others: to change one, have a step or a
+service start with that worktree as its `cwd`, since a `cd` inside a command
+does not help, and an `after` always starts in the project's folder),
 and a home of its own, where a build keeps its caches; and nothing of the
 factory's data folder, the home of whoever runs the daemon or `~/.config`
 there: the installation's secret signs in as the owner. It reaches the

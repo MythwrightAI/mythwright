@@ -954,7 +954,8 @@ the origin against changes by programs running as the owner.
   - Two things are still laid for each worktree that has them: a folder a table
     keeps private, and a `config.worktree` that says something, which is covered
     in every part but the program's own. An empty one is passed over: covering
-    the program's own leaves one there, so nearly every lane has it.
+    the program's own leaves one there, so nearly every lane has it. One that is
+    filled after the wall was planned can be read by the program behind it.
   - Git still renames a branch that another worktree is on, and then cannot write
     that one's `HEAD`. A commit there would have no parent. So `place.keep`
     refuses it and says how the branch is put back (`places::gone`).
