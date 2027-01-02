@@ -280,12 +280,25 @@ struct Asked {
     steps: u64,
 }
 
+/// The steps each journal's database has taken, by the journal's name.
+type Steps = BTreeMap<String, Arc<AtomicU64>>;
+
+/// One asking, for whoever reads why two differ: what each journal's database
+/// did for it, what was found, by its kind and by the table a row is of, and how
+/// often a project's files were looked over meanwhile (`Studio::watch_runs`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Once {
+    did: BTreeMap<String, Asked>,
+    found: BTreeMap<String, usize>,
+    looks: usize,
+}
+
 /// Has every journal's database count its own steps from here on.
-async fn stepping(rig: &Rig) -> Arc<AtomicU64> {
-    let steps = Arc::new(AtomicU64::new(0));
-    for db in rig.node().app.journal.dbs() {
-        let counted = steps.clone();
-        let told = db.call(move |connection| {
+async fn stepping(rig: &Rig) -> Steps {
+    let mut steps = Steps::new();
+    for journal in rig.node().app.journal.every() {
+        let counted = steps.entry(journal.name().to_string()).or_default().clone();
+        let told = journal.db().call(move |connection| {
             connection.progress_handler(
                 1,
                 Some(move || {
@@ -300,18 +313,48 @@ async fn stepping(rig: &Rig) -> Arc<AtomicU64> {
 }
 
 /// What a keystroke asked of the databases: the least of five, since what
-/// the factory does beside it in that moment (a timer's write) only adds.
-async fn asked_of(rig: &Rig, steps: &AtomicU64, asked: &str) -> Asked {
-    let journal = &rig.node().app.journal;
-    let done = || journal.dbs().iter().map(|db| db.done()).sum::<u64>();
-    let mut least = Asked { done: u64::MAX, steps: u64::MAX };
+/// the factory does beside it in that moment (a timer's write) only adds;
+/// and each of the five.
+async fn asked_of(rig: &Rig, steps: &Steps, asked: &str) -> (Asked, Vec<Once>) {
+    let journals = rig.node().app.journal.every();
+    let projects = &rig.node().app.studio.projects;
+    let now = || -> BTreeMap<String, Asked> {
+        let one = |journal: &journal::Journal| {
+            let name = journal.name().to_string();
+            let steps = steps[&name].load(Ordering::Relaxed);
+            (name, Asked { done: journal.db().done(), steps })
+        };
+        journals.iter().map(one).collect()
+    };
+    let (mut least, mut all) = (Asked { done: u64::MAX, steps: u64::MAX }, Vec::new());
     for _ in 0..5 {
-        let (was, stepped) = (done(), steps.load(Ordering::Relaxed));
-        searched(rig, asked).await;
-        let now = Asked { done: done() - was, steps: steps.load(Ordering::Relaxed) - stepped };
-        least = Asked { done: least.done.min(now.done), steps: least.steps.min(now.steps) };
+        let (was, looked) = (now(), projects.walks());
+        let answer = searched(rig, asked).await;
+        let did: BTreeMap<String, Asked> = now()
+            .into_iter()
+            .map(|(name, is)| {
+                let Asked { done, steps } = was[&name];
+                (name, Asked { done: is.done - done, steps: is.steps - steps })
+            })
+            .collect();
+        least = Asked {
+            done: least.done.min(did.values().map(|one| one.done).sum()),
+            steps: least.steps.min(did.values().map(|one| one.steps).sum()),
+        };
+        let mut found = BTreeMap::new();
+        for hit in answer["hits"].as_array().unwrap() {
+            let said = |value: &Value| value.as_str().unwrap_or("-").to_string();
+            let of = format!(
+                "{} {}/{}",
+                said(&hit["kind"]),
+                said(&hit["link"]["at"]),
+                said(&hit["link"]["table"])
+            );
+            *found.entry(of).or_default() += 1;
+        }
+        all.push(Once { did, found, looks: projects.walks() - looked });
     }
-    least
+    (least, all)
 }
 
 /// What `[keystroke]` of `build-budget.toml` allows, by name.
@@ -346,16 +389,20 @@ async fn a_keystroke_asks_the_databases_no_more_beside_many_runs_than_beside_few
     let rig = Rig::new().await;
     seeded(&rig, 8, 25).await;
     let steps = stepping(&rig).await;
+    // Each run that ends has its project's files looked over (`Studio::watch_runs`), one after the other and after
+    // the run has said all it says: on a busy machine those looks go on beside every one of the five askings.
+    crate::simulation::rested(&rig).await;
     let mut few = BTreeMap::new();
     for (name, asked) in TYPED {
         few.insert(name, asked_of(&rig, &steps, asked).await);
     }
     more_runs(&rig, 300).await;
+    crate::simulation::rested(&rig).await;
     let allowed = budget();
     let mut over = Vec::new();
     for (name, asked) in TYPED {
-        let many = asked_of(&rig, &steps, asked).await;
-        let was = few[name];
+        let (many, each) = asked_of(&rig, &steps, asked).await;
+        let (was, each_was) = &few[name];
         println!(
             "`{asked}`: {} pieces of work and {} steps beside few runs, {} and {} beside 300 more",
             was.done, was.steps, many.done, many.steps
@@ -363,10 +410,20 @@ async fn a_keystroke_asks_the_databases_no_more_beside_many_runs_than_beside_few
         // The pieces of work are held exactly; the steps within a few, since a way that gathers commits (JOURNAL_GATHERS=all)
         // moves a handful of SQLite steps between runs (8 of about 5,000 in train 191's ways), where reading the runs
         // would add thousands.
-        assert_eq!(
-            many.done, was.done,
-            "`{asked}` asks the databases more the more runs there are: {many:?} against {was:?}"
-        );
+        if many.done != was.done {
+            // Whether it was something passing is known by asking on: it comes back to what it was, or it never does.
+            let (mut nth, mut later) = (0, many);
+            while later.done != was.done && nth < 100 {
+                nth += 1;
+                later = asked_of(&rig, &steps, asked).await.0;
+            }
+            panic!(
+                "`{asked}` asks the databases more the more runs there are: {many:?} against {was:?}\n\
+                 beside few, each of the five: {each_was:#?}\n\
+                 beside many, each of the five: {each:#?}\n\
+                 asked on {nth} times five: {later:?}"
+            );
+        }
         assert!(
             many.steps.abs_diff(was.steps) <= was.steps / 100,
             "`{asked}` takes more steps the more runs there are: {many:?} against {was:?}"
