@@ -147,7 +147,13 @@ async fn a_card_worked_merged_and_cleared_leaves_the_settings_as_a_running_progr
         let cleared = ask(&rig, "place.clear", json!({ "item": item, "discard": true })).await;
         assert_eq!(cleared["came"], "cleared", "{cleared}");
         assert_eq!(branches(&dir), ["main"]);
-        assert!(std::fs::read_dir(dir.join(".git/lanes")).is_ok_and(|names| names.count() == 0));
+        // A wall makes the folder; where the system holds none, it may be missing.
+        let names = match std::fs::read_dir(dir.join(".git/lanes")) {
+            Ok(names) => names.map(|name| name.unwrap().file_name()).collect::<Vec<_>>(),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+            Err(err) => panic!("`.git/lanes` could not be read: {err}"),
+        };
+        assert!(names.is_empty(), "{item}: still in `.git/lanes`: {names:?}");
         held.still("place.clear, thrown away");
     }
 }
