@@ -13,7 +13,7 @@
 use behaviour::View;
 use serde_json::{Value, json};
 
-use crate::stepped::{Stands, Steps, ended, meta, number, one_of, takes};
+use crate::stepped::{ACTIVATES_WORDS, Stands, Steps, ended, meta, naming, number, one_of, takes, wording};
 
 pub const NAME: &str = "std/role";
 /// What it is for, in a sentence: shown where blueprints are listed.
@@ -93,6 +93,7 @@ pub fn behaviour() -> Stands {
             "A channel each is in to say there what it is asked there; none, if empty.",
         ),
         ("signins", "list", list(), "What each draws its sign-in from, in order."),
+        ("environment", "text", text(""), "The project environment each works under. If empty, the role's."),
         (
             "activates",
             "list",
@@ -100,7 +101,9 @@ pub fn behaviour() -> Stands {
             "The blueprints each activates beyond the hard rules: `usual` for those that ship for every agent, `none` alone for nothing. If empty, the usual.",
         ),
     ]);
+    let takes = crate::agent::access_and_queue(takes);
     let takes = one_of(takes, "leave", &["finish", "now"]);
+    let takes = wording(naming(takes, "activates"), "activates", "activates", ACTIVATES_WORDS);
     let mut meta =
         meta(NAME, VERSION, DESCRIPTION, takes, &["text.put", "agent.stop"], &["agents", "blueprints"]);
     // Kept as it goes, as its text: how many it brought up is kept.
@@ -150,7 +153,7 @@ fn brought(steps: &mut Steps) -> Option<usize> {
             "permission": a("permission"), "holds": a("holds"), "wall": a("wall"), "reads": a("reads"),
             "changes": a("changes"), "git": a("git"), "secrets": a("secrets"), "outlives": a("outlives"),
             "web": a("web"), "commands": a("commands"), "steps": a("steps"), "on_stop": a("on_stop"), "order": a("order"), "adapter": a("adapter"), "model": a("model"), "joins": a("channel"),
-            "reports": a("reports"), "signins": a("signins"), "activates": a("activates"),
+            "reports": a("reports"), "signins": a("signins"), "environment": a("environment"), "activates": a("activates"),
         });
         let called = json!({ "blueprint": crate::agent::NAME, "as": names[nth], "with": with });
         steps.must(&format!("each-{nth}"), "call", called)

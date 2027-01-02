@@ -84,7 +84,7 @@ version:
 | Field | What it says | Checked at load |
 |---|---|---|
 | `name`, `version` | What it is called and which meaning this is. A script's version is its content's hash unless it says one | A version is one text: loading other text under a version is refused |
-| `takes` | Its settings: each a name, a kind (`text`, `number`, `flag`, `list`, `table`), a default, a sentence and the words a person reads it as (`label`, card 1572; its name where none) | Kinds known; every default fits |
+| `takes` | Its settings: each a name, a kind (`text`, `number`, `flag`, `list`, `table`), a default, a sentence and the words a person reads it as (`label`, card 1572; its name where none); one whose words are blueprints it has begun says `offers: "blueprints"` (card 1865); one handed rows whole says which of their cells do, `offers_in: ["does"]` (card 1892); words said there for something else are listed, `words: { does: ["work"] }` | Kinds known; every default fits; `offers` is a word known, `offers_in` a list of names, `words` a list for the setting or a cell. A version named in either is asked for whoever hands it (security.md) |
 | `takes_more` | That it may be handed settings beside those it names, and is shown only those it names (below) | A flag |
 | `hears` | For a behaviour that stands (a stage, a keeper): what it is begun for, each `{ on, where, turn }` (a topic, plain equalities on the event's fields, the key it takes turns by) | Topics are events the program emits; `where` is equalities only |
 | `does` | The actions it may decide, by name; one written `"code.run?"` it uses only where it is here (`Meta::optional`) | Each is an action of the registry, but for one it uses only where it is; the principal it will run as holds what each needs; what one it uses only where it is takes is granted by the rest of what it holds (`Engine::needs_of`), since it may come after whoever loaded it vouched; deciding one not here fails that decision with `behaviour::not_here` |
@@ -761,9 +761,13 @@ tests see its merge and those before it, never one after it; a merge
 after one that broke the tests and was kept still fails them, as before.
 Version 1 is kept registered, without the hold, for instances begun
 under it (`MergeEach::unheld`), and so are the texts' versions it stood
-in for then (`std/merge@6`, `std/pass-by-hand@5`); a row from before the
-merge cells now starts `std/merge@7` and `std/pass-by-hand@6`, which
-hold. `std/merge-train@1` merges a card passed by hand as version 1
+in for then (`std/merge@6`, `std/pass-by-hand@5`). Version 2 holds, and
+stood in as `std/merge@7` and `std/pass-by-hand@6`. Version 3 also takes
+`seen`, the commit whoever passed the card looked at (`fleet.md`, *Reviews
+and councils*); a row from before the merge cells now starts it as
+`std/merge@8` and `std/pass-by-hand@7`. **Not raced**: with no `seen`,
+version 3 decides what 2 decided, and with one, 2 refuses it. The train's is
+`std/merge-train@3`, on the keeper it had. `std/merge-train@1` merges a card passed by hand as version 1
 does. Raced first: the API suite's `mergeheld.rs` races `@1` against
 `@2` per card on cards merged one after another, where version 1 was
 right, and every card comes to the same; and holds the fault itself,
@@ -3032,7 +3036,9 @@ version, by key. `GET /api/projects/{id}/blueprints` gives each behaviour
 each instance its version and `from`; the client's Behaviours page says
 "This project's own" beside the version and, where new work runs another
 than what runs now, which. `GET /api/blueprints/{name}?project=p` says
-`finds` too, and each kept version the projects that run it.
+`finds` too, and each kept version the projects that run it, of those
+whoever asks opens ([security.md](security.md) says which versions are
+there for whom).
 
 **Forking a behaviour that ships in Rust: no JavaScript copy** (core
 behaviour can be changed in JavaScript without one). A copy of
@@ -3204,7 +3210,7 @@ is in scope.
 | `wait` for a duration, an event (`where`, `timeout`, `after`, `scope`, `say`), or for what it started to end (`ended`) | The runner's own `wait`, with the same arguments | same |
 | A handler on an event, with `for:` (plain equalities, `${params}`, `${instance}`, `${target}`) | Meta `hears: [{ name, on, where }]` | same |
 | A handler's `when` | Its run's first answer: one that ends at once having decided nothing begins no run (`Engine::passes_by`) | same |
-| A handler's `scope` (`project`, `fleet`, `own`, `target`) | `hears[].scope`; a scope that is none is refused at load | same (refusal closed by 7d05f011) |
+| A handler's `scope` (`project`, `fleet`, `own`, `target`) | `hears[].scope`; a scope that is none is refused at load | same (refusal closed by 7d05f011); and `tree`, which no text had (decision 0052) |
 | A handler at a time of day (`at`) | `hears[].at`, which may name a setting | same |
 | A handler on a timer (`every`) | `hears` says no `every`; the runner has the timer (`TriggerSource::Every`) | **closed**: `hears[].every`; played by `plays::meta::handlers_that_go_by_the_clock…` |
 | A handler on what an action gives when it changes (`poll`) | `hears[].poll: { every, do, with }` | same |
@@ -3519,7 +3525,7 @@ holds from the next card (`docs/fleet.md`, *Which cards it is for*).
 - **Which stages.** Two cells of `stages` (`only`, `skip`) and two
   fields of a card (`skips`, `through`), read by `deciding::passing`
   through the action `item.passes`; `docs/working/fleet.md` says where.
-- **Versions.** `std/working` 23 (18 to 22 kept), `std/reviewing` 21 (18
+- **Versions.** `std/working` 24 (18 to 23 kept), `std/reviewing` 21 (18
   to 20 kept), `std/planning` 8 (7 kept) and `std/board` 26 (16 to 25
   kept, 25 being card 1032's kind hierarchy). Each earlier version is the same behaviour under its number.
 - **Not raced.** A stage with nothing said decides what it did, with no
@@ -3716,8 +3722,8 @@ a round with `first` (`sync.begin`: begun only where the file is other
 than the last round read, and not said to be late). 1 is answered by what
 ships now (`behaviours::WAS`): an instance of 1 is already active and
 following, follows again on `system.started` as 2 does, and never hears
-its first moment again. **The race** (`syncedraced.rs`, 1 as it last
-shipped kept as `raced/synced1.js`): a file connected and written at once,
+its first moment again. **The race** (run as 2 was built, 1 as it last
+shipped loaded as the factory's own): a file connected and written at once,
 written once it is followed, written while paused and resumed, and written
 while the factory was stopped. 2 began a round for each, each `synced`;
 1 began none for the first and the third, its rounds the same as 2's
@@ -3726,6 +3732,23 @@ stopped. Crowded 40 at once on two processors, 0 failed. The tests:
 `selfsynced`'s file written as its following begins (on 1, 2 failed of
 80; on 2, 0 of 160) and written before it began (36 of 40 failed on 1; 0
 of 80 on 2).
+
+The race is no longer in the suite (card 1163): this is its record. It
+took each part to be over once nothing had been said for 400 ms with no
+run under way, a guess at the machine and nothing the factory says. It
+failed once, with a journal for each project: 2's first part was read
+with no round begun. It did not fail again in 168 runs crowded harder.
+Nothing ships 1, and `selfsynced` holds 2 to each part, waiting on what
+the factory says: written before it is followed, once it is followed,
+while its pipeline is paused, and while the factory is stopped.
+
+**What connects a file is under way as a round is (card 1282).**
+`std/connect` writes the pipeline's row (`kept`) before it ends, and that
+row starts `std/synced`, whose first look could come before the end. It
+knew of nothing read, and began a round for nothing. `sync.begin` and Sync
+now therefore count a connecting as under way, from the beginning of its
+step `kept` and for the row it gave alone (`Connects::under_way`, crate
+`sources`). No blueprint changed.
 
 ## As built: processes named for what they do, and keepers (card 901)
 
@@ -3763,8 +3786,8 @@ begun under 2 to what 2 decided. **Not raced**: given the same row, 3
 decides what 2 did, step for step, and only the words it is handed
 differ; a 2 cannot be handed `row` (a setting it does not name is
 refused), so there is no same work to race them on. The race of 2
-against 1 (`syncedraced.rs`) hands 1 its row as 3's keeper hands it, and
-still holds.
+against 1, while it was in the suite, handed 1 its row as 3's keeper
+hands it, and held.
 
 ### A table kept to its last days (card 887)
 
@@ -4228,3 +4251,74 @@ Each may be answered otherwise later:
    `notion-pages`: their blueprints as behaviours and settings, their
    manifests' expressions as fixed blanks and tables), and only then
    `reader` and `blueprint`'s reading of texts.
+
+## Keeping work moving (`std/keep-moving`)
+
+The watcher is off by default. Enabling it can spend paid agent usage.
+Replace `<application>` with the application project ID and run this once:
+
+```sh
+mw record add <application> reminders title=Watcher find=watcher on=true
+```
+
+Keep the returned record ID. Use `mw record set <id> on=false` to stop wakes and
+`mw record set <id> on=true` to resume. The watcher needs exactly one `find=watcher`
+row with its switch on. Missing or duplicate switches leave it off.
+
+The switch's own `asks` is the most it asks in a day, over every rule and project: add `asks=20`
+to the command above, or set it later. A day begins at midnight UTC. With none, there is no limit.
+Once it is reached the owner is told once that day, and what still waits is asked about the next.
+
+The factory conductor keeps the timer running even while off, checking every 15 minutes.
+The next round takes up the switch. While off, the watcher skips mentions, sends no
+requests or notices and returns no cards. Existing cards retain their age.
+Each queued turn or delivered outside request sends the factory owner a `wake` inbox
+line naming the agent and the work. Escalations remain separate.
+
+Use the owner's full session to edit the application project's `reminders` rows or apply its
+`keep-moving` settings file. The next round reads the new rules. Automatic file following lacks
+the authority to apply them.
+
+Each row keeps who wrote it last (`written_by`), who is asked about at every round
+(`Settings::rules`, `crates/settings/src/reminders.rs`). A row is used where it is one that ships,
+unchanged, or where its writer may still direct the watcher. Any other is held back.
+A rule also asks no agent that opens a project its writer does not. The same holds for whoever
+turned the watcher on, and for whoever wrote the prompt. What such an agent owes is told to a
+person once, without naming the agent.
+
+An upgrade guards a table from before: its switch goes off, and rows changed before have no
+writer, so they are held. The owner's inbox says so once, names them and gives the command that
+turns the watcher on. Turned on with rows still held, the next round names them again.
+Read each, then run `mw settings apply <application> keep-moving` as the owner, or save one row
+as it is. Whoever saves a row stands for it from then.
+
+Save `prompts/keep-moving.md` through the application project's file editor. Only the exact text
+saved by an authorized writer replaces the shipped prompt. Load a replacement blueprint by hand
+with the same authority. It can queue and return only the steps the shipped planner permits.
+
+Each enabled work rule (`on`) names a column or `mention` in `find`. Set `ask` to `assignee`, `named`,
+a project role or an explicit `agent:name`. The prompt uses `work` for what is asked.
+The first ask waits `minutes` (60), the next waits `every` (15). After `asks` (two), the next
+round returns a stalled Doing card or tells `tell` once.
+
+A card is put back to Ready as often as its rule's `returns` says: once, as it ships. After that
+`tell` is told and the card stays where it is. With 0 it is never put back. The count is the card's,
+kept over its visits, and begins anew once a person moves the card by hand (a key counts as its maker).
+A card put back is begun again by a worker. That is a new piece of paid work, which the limit for
+a day does not count.
+
+An agent is asked only about what is the agent's to do. `activity.read` asks each card's path
+(`Agents::waits`) and gives the blueprint one word of it, `waits`, or nothing. A card that waits is
+not asked about or put back, and no time is counted: left for a person, waiting for an answer, a press
+or a place, behind another card, or of a project whose work is stopped. A card whose path cannot be
+asked is `unknown`, and counts as waiting. A mention waits while its agent's project is stopped.
+The hour begins with the first round that finds the wait over, so up to 15 minutes after it was.
+Otherwise it begins with the card's last edit (`Item::edited`). What the factory keeps on a card for
+itself, such as `taken`, is written too and is no edit.
+`turn.queue` and `board.return` ask the same again, and refuse a card that has come to wait since.
+
+The default recipient is the project's creator where that was a person, otherwise the factory owner.
+An outside agent receives its request in its inbox. If the assignee of a Doing card has no inbox
+access, the watcher records the attempt as `undelivered`. It counts toward the limit for returning
+the card to Ready. Read `stalls` by agent and place for each attempt and its outcome.
+Decision 0058 describes the grant and its limits.

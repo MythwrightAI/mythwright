@@ -124,7 +124,7 @@ async fn looked_again(rig: &mut Rig) -> u64 {
     rig.restart().await;
     rig.event("run.finished", move |event| {
         event.seq > before
-            && event.data["blueprint"] == "std/working@23"
+            && event.data["blueprint"] == "std/working@27"
             && event.data["flow"] == "on.started"
     })
     .await;
@@ -225,10 +225,20 @@ async fn a_move_written_with_nobody_told_is_said_late_before_a_stage_looking_tak
     moved_and_not_said(&rig, &id, "ready").await;
 
     // The stage of `ready` looks at its column, as it does as it comes up
-    // and hears its pool say that it is listening.
+    // and hears its pool say that it is listening: its own pool, of its
+    // tree, whose word alone it takes (card 1645).
+    let all = rig.read("/api/processes?live=true&project=shop").await;
+    let mut pool = None;
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@11") {
+        let id = one["id"].as_str().unwrap();
+        if rig.read(&format!("/api/processes/{id}")).await["instance"]["params"]["name"] == "shop/ready" {
+            pool = Some(id.to_string());
+        }
+    }
+    let pool = pool.expect("the stage of ready has its pool");
     let journal = rig.node().app.engine.journal().of(Some("shop"));
     let listening = json!({ "pool": "shop/ready", "held": [], "waiting": [] });
-    journal.emit("pool.listening", kernel::Source::default(), listening).await.unwrap();
+    journal.emit("pool.listening", kernel::Source::process(&pool), listening).await.unwrap();
 
     // The card is taken up, and its move to ready was said before that,
     // late, once.
@@ -491,12 +501,10 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
     // A turn comes for the card first, as a second does for a card that
     // was said to be due twice: the wrong way round, the turn before
     // anything has heard of the sending back. Its worker has the card.
-    let turn = format!(
-        "blueprint: a-turn\nsteps:\n  one:\n    do: emit\n    with: {{ topic: pool.granted, pool: shop/ready, \
-         to: \"key:{id}\", as: {id}, waited: false }}\n"
-    );
-    let said = rig.send("/api/apply", json!({ "project": "shop", "source": turn, "wait": true })).await;
-    assert_eq!(said["finished"]["status"], "ok", "{said}");
+    // The turn is asked of the stage, which asks its pool, and the pool
+    // gives it: a place said to be given by anything else is not taken
+    // (card 1645, `forged.rs`), which is how this turn once came.
+    rig.send("/api/emit/stage.again", json!({ "project": "shop", "stage": "ready", "card": id })).await;
     let thread = format!("lane:{id}");
     let asked = |after: u64| {
         let thread = thread.clone();
@@ -529,7 +537,7 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
     let turns = std::sync::atomic::AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
         let go =
-            event.seq > again && event.data["blueprint"] == "std/working@23" && event.data["flow"] == "on.go";
+            event.seq > again && event.data["blueprint"] == "std/working@27" && event.data["flow"] == "on.go";
         go && turns.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })
     .await;
@@ -541,7 +549,7 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
 /// The flow of `std/cards` that ends, after `mark`, as `flow`.
 async fn cards_ran(rig: &Rig, mark: u64, flow: &'static str) -> u64 {
     let ran = rig.event("run.finished", move |event| {
-        event.seq > mark && event.data["blueprint"] == "std/cards@9" && event.data["flow"] == flow
+        event.seq > mark && event.data["blueprint"] == "std/cards@10" && event.data["flow"] == flow
     });
     ran.await.seq
 }
@@ -591,7 +599,7 @@ async fn coming_up(name: &str, store: &str) {
     let live = live["instances"].as_array().cloned().unwrap_or_default();
     let cards = live
         .iter()
-        .find(|one| one["blueprint"] == "std/cards@9")
+        .find(|one| one["blueprint"] == "std/cards@10")
         .expect("the board's cards are looked after");
     rig.send(&format!("/api/processes/{}/stop", cards["id"].as_str().unwrap()), json!({})).await;
 
@@ -614,7 +622,8 @@ async fn coming_up(name: &str, store: &str) {
         assert!(said_moved_to(&rig, "ready").await.is_empty());
     }
     let journal = rig.node().app.journal.clone();
-    journal.shut_after(|event| event.topic == "instance.started" && event.data["blueprint"] == "std/cards@9");
+    journal
+        .shut_after(|event| event.topic == "instance.started" && event.data["blueprint"] == "std/cards@10");
     let apply = json!({ "blueprint": "std/cards", "project": "shop", "params": { "project": "shop" } });
     // Whoever asks anything of a journal that has shut may never be answered.
     tokio::select! {

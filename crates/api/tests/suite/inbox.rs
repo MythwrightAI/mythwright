@@ -241,6 +241,7 @@ async fn somebody_named_in_a_channel_finds_it_in_their_inbox_which_nobody_else_r
         parts: None,
         agent: None,
         noticed: None,
+        project: None,
     };
     let told = keeper.tell(build("run_1/tell")).await.unwrap().unwrap();
     assert_eq!(keeper.tell(build("run_1/tell")).await.unwrap(), None, "the same telling done twice");
@@ -463,6 +464,8 @@ async fn a_factory_from_before_starts_on_this_program_with_a_box_for_everybody_a
             "DROP TABLE inbox;
              DROP TABLE notice_kinds;
              DROP TABLE notice_choices;
+             DROP TABLE inbox_tabs;
+             DROP TABLE notice_messages;
              DELETE FROM schema_versions WHERE namespace = 'inbox';
              DELETE FROM events WHERE topic LIKE 'inbox.%';",
         )
@@ -519,6 +522,7 @@ async fn a_key_that_only_changes_a_box_has_each_change_made_and_answered_and_one
             parts: None,
             agent: None,
             noticed: None,
+            project: None,
         };
         keeper.tell(tell).await.unwrap().unwrap().id
     };

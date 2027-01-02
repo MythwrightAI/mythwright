@@ -187,7 +187,10 @@ impl Board {
         }
         if let Some(assignee) = changes.assignee.filter(|assignee| *assignee != was.assignee) {
             // Asked of the giving alone: a card that names somebody already is changed in its other cells.
-            if let (Some(to), Some(gives)) = (&assignee, self.gives.get()) {
+            // An agent whoever gives it is not shown is a name nobody has, of which nothing is asked.
+            if let (Some(to), Some(gives)) = (&assignee, self.gives.get())
+                && !crate::assigned::hidden(&self.journal, to, by).await?
+            {
                 gives(was.project.clone(), to.clone()).await?;
             }
             card.assignee = assignee;
@@ -229,6 +232,11 @@ impl Board {
         }
         if changed.is_empty() {
             return Ok(Some(was));
+        }
+        super::rounds::may_count(by, through, id, changed.iter())?;
+        // Said by a person, how often it was sent back is what they say: what the board counted beside it begins anew.
+        if through.is_none() && changed.iter().any(|name| name == super::rounds::ROUNDS) {
+            card.put_back.clear();
         }
         let mut data = Card::read(card.data()).data();
         crate::fields::stamp(&board, &mut data, &changed, by, false)?;

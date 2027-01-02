@@ -75,7 +75,7 @@ pub fn answers() {
 /// instead. Asked before anything is started, so that a factory inside a
 /// program that is not the factory's own is told at once, and not by
 /// what it started never ending.
-pub(crate) fn own() -> Result<&'static Path, String> {
+pub fn own() -> Result<&'static Path, String> {
     if !ANSWERS.load(Ordering::Relaxed) {
         return Err(format!(
             "this factory is inside a program that is not its own (a test's), which cannot be started again as \
@@ -158,8 +158,9 @@ impl Asked {
 
     /// The same read back, with the program and its arguments: `None`
     /// for words no daemon wrote.
-    fn read(words: &[OsString]) -> Option<(Asked, &[OsString])> {
+    fn read(words: &[OsString]) -> Option<(Asked, Option<u64>, &[OsString])> {
         let mut asked = Asked::default();
+        let mut limit = None;
         let mut words = words;
         loop {
             match words {
@@ -167,7 +168,7 @@ impl Asked {
                     // A script is one word, and nothing after it.
                     let fits = if asked.script { program.len() == 1 } else { !program.is_empty() };
                     let whole = !asked.exit.as_os_str().is_empty() && fits;
-                    return whole.then_some((asked, program));
+                    return whole.then_some((asked, limit, program));
                 }
                 [script, rest @ ..] if script == SCRIPT => {
                     asked.script = true;
@@ -175,6 +176,9 @@ impl Asked {
                 }
                 [flag, value, rest @ ..] => {
                     match flag.to_str()? {
+                        "--output-bytes" => {
+                            limit = Some(value.to_str()?.parse::<u64>().ok().filter(|n| *n > 0)?)
+                        }
                         "--exit" => asked.exit = value.into(),
                         "--told" => asked.told = Some(value.into()),
                         "--reads" => asked.reads = Some(value.into()),
@@ -204,8 +208,21 @@ impl Asked {
 /// Its environment, where it runs and where its output goes are the
 /// program's, and are whoever calls this to say.
 pub fn command(own: &Path, asked: &Asked, program: &[impl AsRef<OsStr>]) -> tokio::process::Command {
+    with_limit(own, asked, program, None)
+}
+
+pub(crate) fn with_limit(
+    own: &Path,
+    asked: &Asked,
+    program: &[impl AsRef<OsStr>],
+    limit: Option<u64>,
+) -> tokio::process::Command {
     let mut command = tokio::process::Command::new(own);
-    command.args(asked.words()).args(program);
+    let mut words = asked.words();
+    if let Some(limit) = limit {
+        words.splice(1..1, ["--output-bytes".into(), limit.to_string().into()]);
+    }
+    command.args(words).args(program);
     command.stdin(if asked.told.is_some() { Stdio::piped() } else { Stdio::null() });
     crate::group::leads(command.as_std_mut());
     command
@@ -260,7 +277,11 @@ pub(crate) fn unstarted(err: &std::io::Error) -> i32 {
 
 /// Passes on what a program prints, a line at a time, without what it
 /// was handed.
-fn pass(from: impl Read, mut to: impl Write, unsaid: &Unsaid) {
+fn pass(mut from: impl Read, mut to: impl Write, unsaid: &Unsaid) {
+    if unsaid.is_empty() {
+        let _ = std::io::copy(&mut from, &mut to);
+        return;
+    }
     let mut from = BufReader::new(from);
     let mut line = Vec::new();
     while from.read_until(b'\n', &mut line).is_ok_and(|read| read > 0) {
@@ -268,6 +289,22 @@ fn pass(from: impl Read, mut to: impl Write, unsaid: &Unsaid) {
         let _ = to.write_all(said.as_bytes()).and_then(|()| to.flush());
         line.clear();
     }
+}
+
+pub(crate) fn outputs(
+    exit: &Path,
+    limit: Option<u64>,
+) -> std::io::Result<Option<(crate::retained::Output, crate::retained::Output)>> {
+    limit
+        .map(|limit| {
+            let open = |ext: &str| {
+                let path = exit.with_extension(ext);
+                crate::retained::Output::open(path.clone(), limit)
+                    .map_err(|err| std::io::Error::new(err.kind(), format!("{}: {err}", path.display())))
+            };
+            Ok((open("out")?, open("err")?))
+        })
+        .transpose()
 }
 
 /// Begins passing on what `child` prints, where it was started to print
@@ -298,8 +335,10 @@ pub(crate) fn say(exit: &Path, code: i32) {
     let mut beside = exit.as_os_str().to_owned();
     beside.push(".saying");
     let beside = PathBuf::from(beside);
-    if std::fs::write(&beside, code.to_string()).and_then(|()| std::fs::rename(&beside, exit)).is_err() {
-        let _ = std::fs::write(exit, code.to_string());
+    if std::fs::write(&beside, code.to_string()).and_then(|()| std::fs::rename(&beside, exit)).is_err()
+        && let Err(err) = std::fs::write(exit, code.to_string())
+    {
+        eprintln!("could not write the exit code to {}: {err}", exit.display());
     }
 }
 
@@ -361,7 +400,19 @@ fn stopped(_exit: &Path) {}
 /// first, and then the program with its arguments. What comes back is
 /// the code this process ends with: the program's own.
 pub fn wraps(words: &[OsString]) -> i32 {
-    let Some((asked, program)) = Asked::read(words) else {
+    // Not a wrapper then, but what becomes the holder of a wall.
+    if words.first().is_some_and(|word| word == crate::wall::opens::FLAG) {
+        return crate::wall::opens::becomes(&words[1..]);
+    }
+    #[cfg(unix)]
+    if words.first().is_some_and(|word| word == crate::terminal::FLAG) {
+        let _stays = stays();
+        return crate::terminal::run(&words[1..]).unwrap_or_else(|err| {
+            eprintln!("The terminal could not run its shell: {err}");
+            126
+        });
+    }
+    let Some((asked, limit, program)) = Asked::read(words) else {
         eprintln!("`{WRAPS}` is how this program starts another for itself, and is not a command to give it");
         return 2;
     };
@@ -382,7 +433,8 @@ pub fn wraps(words: &[OsString]) -> i32 {
         // Which process this is, before anything else: with the moment it
         // began, which the daemon writes down, it is what a later daemon
         // finds the program by.
-        if std::fs::write(told, std::process::id().to_string()).is_err() {
+        if let Err(err) = std::fs::write(told, std::process::id().to_string()) {
+            eprintln!("could not write the wrapper's process number to {}: {err}", told.display());
             return 2;
         }
         // Nothing is started until the daemon has written that down and
@@ -415,19 +467,35 @@ pub fn wraps(words: &[OsString]) -> i32 {
         }
     };
     let file = command.get_program().to_owned();
-    if !unsaid.is_empty() {
+    if limit.is_some() || !unsaid.is_empty() {
         command.stdout(Stdio::piped()).stderr(Stdio::piped());
     }
-    let reads = asked.reads.as_ref().map(File::open).transpose();
-    let started = reads.and_then(|reads| {
-        if let Some(reads) = reads {
-            command.stdin(reads);
+    let outputs = match outputs(&asked.exit, limit) {
+        Ok(outputs) => outputs,
+        Err(why) => {
+            eprintln!("Could not open command output: {why}");
+            say(&asked.exit, 126);
+            return 126;
         }
-        start(&mut command)
-    });
-    let code = match started {
+    };
+    if let Some(path) = &asked.reads {
+        match File::open(path) {
+            Ok(input) => {
+                command.stdin(input);
+            }
+            Err(err) => {
+                eprintln!("could not read the program's input from {}: {err}", path.display());
+                say(&asked.exit, 126);
+                return 126;
+            }
+        }
+    }
+    let code = match start(&mut command) {
         Ok(mut child) => {
-            let passing = passing(&mut child, &unsaid, std::io::stdout(), std::io::stderr());
+            let passing = match outputs {
+                Some((out, err)) => passing(&mut child, &unsaid, out, err),
+                None => passing(&mut child, &unsaid, std::io::stdout(), std::io::stderr()),
+            };
             let ended = how(child.wait());
             // Before it is said to be over, what it said last is where
             // it is read: by this, or by whatever it left holding its

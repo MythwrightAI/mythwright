@@ -15,17 +15,21 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             if title.is_empty() {
                 return Err("missing the card's title".into());
             }
-            let mut body = json!({ "title": title, "body": args.value("body"), "status": args.value("status"), "labels": args.values("label") });
+            let details = crate::records::board_body(args)?;
+            let mut body = json!({ "title": title, "body": details, "status": args.value("status"), "labels": args.values("label") });
             // What else its board keeps of a card, as `record set` takes it.
             body["fields"] = json!(match args.values("field") {
                 given if given.is_empty() => serde_json::Map::new(),
-                given => crate::records::held_by(client, project, "board", &given, None).await?,
+                given =>
+                    crate::records::held_by(client, project, "board", &given, None, args.has("literal"))
+                        .await?,
             });
             let card = client.post(&format!("/api/board/{project}/items"), body).await?;
             show(client, &card, || {
                 format!("added {} to {}: {}", text(&card, "id"), text(&card, "status"), text(&card, "title"))
             });
         }
+        Some("decide") => return commanded::answered::board_decide(client, args).await,
         Some("cost") => return crate::spent::cost(client, args).await,
         Some("activity") => return crate::analysed::board(client, args).await,
         Some("across" | "elsewhere" | "column" | "file") => {
@@ -97,10 +101,8 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
         // called and says, and whatever else its board keeps of a card.
         Some("set") => {
             let id = args.need(2, "the card")?;
-            let mut pairs = Vec::new();
-            while let Some(pair) = args.word(3 + pairs.len()) {
-                pairs.push(pair);
-            }
+            let words = crate::records::assignments(args, 3)?;
+            let pairs: Vec<_> = words.iter().map(String::as_str).collect();
             if pairs.is_empty() {
                 return Err(
                     "missing what it holds: one or more of `field=value`, as in `after=shop-1,shop-2`".into(),
@@ -141,7 +143,10 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
                         change.insert(name.to_string(), json!(value));
                     }
                     "labels" => {
-                        change.insert(name.to_string(), Value::Array(crate::records::between_commas(value)));
+                        change.insert(
+                            name.to_string(),
+                            kernel::text::field_list(name, value, "list", args.has("literal"))?,
+                        );
                     }
                     // One label more, whole, after those it has.
                     "labels+" => {
@@ -156,8 +161,15 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             // made what its field keeps, as `record set` makes them.
             if let (false, Some(was)) = (more.is_empty(), &was) {
                 let (project, collection) = (text(was, "project"), text(was, "collection"));
-                let fields =
-                    crate::records::held_by(client, project, collection, &more, Some(&was["data"])).await?;
+                let fields = crate::records::held_by(
+                    client,
+                    project,
+                    collection,
+                    &more,
+                    Some(&was["data"]),
+                    args.has("literal"),
+                )
+                .await?;
                 change.insert("fields".to_string(), Value::Object(fields));
             }
             let path = format!("/api/board/items/{id}");
@@ -170,8 +182,10 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             // say; and how many more rounds than its stage allows it is given.
             let mut change =
                 json!({ "status": column, "note": args.value("note"), "give": args.value("give") });
-            // Moved to the last column, why it is closed, and what it duplicates: said only where given.
-            for (flag, field) in [("closed-as", "closed_as"), ("duplicate-of", "duplicate_of")] {
+            // Moved to the last column, why it is closed, and what it duplicates; and the commit of its branch that
+            // was looked at, which it is moved only while its branch is at: each said only where given.
+            let flags = [("closed-as", "closed_as"), ("duplicate-of", "duplicate_of"), ("seen", "seen")];
+            for (flag, field) in flags {
                 args.value(flag).inspect(|said| change[field] = json!(said));
             }
             let card =
@@ -256,6 +270,9 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
 }
 
 pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
+    if args.word(1) == Some("review") {
+        return crate::pairing::review(client, args).await;
+    }
     match args.word(1) {
         None | Some("list") => {
             let agents = client.get("/api/agents").await?;
@@ -345,6 +362,12 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                             },
                             // The blueprints it activates beyond the hard rules (card 1204).
                             crate::activated::said(agent),
+                            if agent["needs_model"] == true {
+                                "needs a model".into()
+                            } else {
+                                text(agent, "model").into()
+                            },
+                            text(agent, "permission_mode").into(),
                         ]
                     })
                     .collect();
@@ -393,9 +416,23 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                     (true, None) => "behind its wall",
                     (false, _) => "with no wall",
                 };
+                // By name alone: what your own settings of that program say, and this agent does not go by.
+                let left: Vec<String> = list(&tried["left_out"])
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(|key| format!("`{key}`"))
+                    .collect();
+                let left = match left.is_empty() {
+                    true => String::new(),
+                    false => format!(
+                        "\nOf the settings of whoever runs the daemon, {name} is not handed {} (`{} help commands`).",
+                        left.join(", "),
+                        brand::CLI
+                    ),
+                };
                 match tried["ok"] == true {
                     true => format!(
-                        "`{program}` started {wall} and answered: it offers {} models. No prompt was sent.",
+                        "`{program}` started {wall} and answered: it offers {} models. No prompt was sent.{left}",
                         tried["models"]
                     ),
                     false => format!(
@@ -429,6 +466,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                 None => format!("{name} works in no project from its next piece of work"),
             });
         }
+        Some("root") => return crate::pairing::root(client, args).await,
         Some("invite") => return crate::external::invite(client, args).await,
         Some("join") => return crate::external::join(client, args).await,
         Some("leave") => return crate::external::leave(client, args).await,
@@ -600,9 +638,15 @@ pub async fn emit(client: &Client, args: &Args) -> Result<(), String> {
     }
     let asked = if asked.is_empty() { String::new() } else { format!("?{}", asked.join("&")) };
     let said = client.post(&format!("/api/emit/{}{asked}", encode(topic)), Value::Object(data)).await?;
-    show(client, &said, || match said["operation"].as_str() {
-        Some(operation) => format!("said {} ({}), operation {operation}", text(&said, "topic"), said["seq"]),
-        None => format!("said {} ({})", text(&said, "topic"), said["seq"]),
+    show(client, &said, || {
+        let mut line = format!("said {} ({})", text(&said, "topic"), said["seq"]);
+        if let Some(operation) = said["operation"].as_str() {
+            line += &format!(", operation {operation}");
+        }
+        if let Some(unplaced) = said["unplaced"].as_str() {
+            line += &format!("\n{unplaced}.");
+        }
+        line
     });
     Ok(())
 }

@@ -13,7 +13,9 @@
 //! no project's files, so what an entry names is looked at by whoever
 //! shows it, as the one who looks may read it, and one that names
 //! something gone, or kept from them, is said to be so and never left
-//! out (`agents::docs`).
+//! out (`agents::docs`). The text itself names a project, so somebody who
+//! does not open that project is handed what the entry is listed as in its
+//! place ([`Kept::listed`]), which is taken away as the text is.
 //!
 //! **Whose.** The list is the channel's, the same for everybody in it,
 //! and kept with it: a row of `channel_docs` an entry, taken into the
@@ -26,9 +28,11 @@
 //! route asks it before it asks this.
 //!
 //! **One write.** Each change and what is said of it (`channel.docs`,
-//! with what was done and the entry) are one write, said as anything of
+//! with what was done) are one write, said as anything of
 //! the channel is: to whoever may read channels, and of one kept to its
-//! members to its members alone. One added that is there already, and
+//! members to its members alone. Which entry it was is not said, as not all
+//! who hear it open its project: whoever shows the list reads it again,
+//! as they may read it. One added that is there already, and
 //! one taken away that is not, write nothing and say nothing.
 
 use kernel::{Error, Principal, Result, Source};
@@ -155,7 +159,16 @@ pub struct Kept {
     pub by: String,
     /// When, in milliseconds.
     pub added: i64,
+    /// What it is called to somebody who may not be told what it names
+    /// ([`LISTED`]): it says nothing of that, and takes the entry away as
+    /// `doc` does.
+    #[serde(skip)]
+    pub listed: String,
 }
+
+/// An entry as [`Kept::listed`] says it, read from its row: which row, and when it was added, so that one said before
+/// the entry was taken away never means another written since.
+const LISTED: &str = "'kept:' || rowid || '-' || added";
 
 impl Kept {
     /// What it names.
@@ -164,10 +177,10 @@ impl Kept {
     }
 }
 
-/// What is said of a change to a channel's documents.
-fn said_of(channel: &Channel, doc: &str, did: &str, by: &Principal) -> serde_json::Value {
+/// What is said of a change to a channel's documents: not which it was.
+fn said_of(channel: &Channel, did: &str, by: &Principal) -> serde_json::Value {
     let mut data = json!({
-        "channel": channel.id, "name": channel.name, "doc": doc, "did": did, "by": by.actor(), "by_name": by.name,
+        "channel": channel.id, "name": channel.name, "did": did, "by": by.actor(), "by_name": by.name,
     });
     for (key, said) in [("title", channel.title.as_deref()), ("project", channel.project.as_deref())] {
         if let Some(said) = said {
@@ -178,10 +191,12 @@ fn said_of(channel: &Channel, doc: &str, did: &str, by: &Principal) -> serde_jso
 }
 
 fn read_kept(connection: &rusqlite::Connection, channel: &str) -> rusqlite::Result<Vec<Kept>> {
-    let mut statement = connection
-        .prepare("SELECT doc, by, added FROM channel_docs WHERE channel = ?1 ORDER BY added, rowid")?;
-    let rows = statement
-        .query_map([channel], |row| Ok(Kept { doc: row.get(0)?, by: row.get(1)?, added: row.get(2)? }))?;
+    let mut statement = connection.prepare(&format!(
+        "SELECT doc, by, added, {LISTED} FROM channel_docs WHERE channel = ?1 ORDER BY added, rowid"
+    ))?;
+    let rows = statement.query_map([channel], |row| {
+        Ok(Kept { doc: row.get(0)?, by: row.get(1)?, added: row.get(2)?, listed: row.get(3)? })
+    })?;
     rows.collect()
 }
 
@@ -199,8 +214,9 @@ impl Channels {
         self.change_doc(reader, channel, doc.key(), true, by).await
     }
 
-    /// Takes the entry said as `doc` from the documents of the channel
-    /// `reader` is leave to write in, as `by`. Whether it was there.
+    /// Takes the entry said as `doc`, or listed as it ([`Kept::listed`]),
+    /// from the documents of the channel `reader` is leave to write in, as
+    /// `by`. Whether it was there.
     pub async fn remove_doc(
         &self,
         reader: &Reader,
@@ -245,13 +261,15 @@ impl Channels {
                         rusqlite::params![row.id, doc, by_now.actor(), now],
                     )?
                 }
-                false => transaction
-                    .execute("DELETE FROM channel_docs WHERE channel = ?1 AND doc = ?2", rusqlite::params![row.id, doc])?,
+                false => transaction.execute(
+                    &format!("DELETE FROM channel_docs WHERE channel = ?1 AND (doc = ?2 OR {LISTED} = ?2)"),
+                    rusqlite::params![row.id, doc],
+                )?,
             };
             if changed == 1 {
                 let source = Source::actor(by_now.actor()).taking(row.takes(&[]).as_deref());
                 let did = if add { "added" } else { "removed" };
-                writing.say_here("channel.docs", source, said_of(&row, &doc, did, &by_now))?;
+                writing.say_here("channel.docs", source, said_of(&row, did, &by_now))?;
             }
             Ok(Some(changed == 1))
         });

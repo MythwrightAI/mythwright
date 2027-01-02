@@ -5,8 +5,11 @@ mod apart;
 mod arranging;
 mod attaching;
 mod automated;
+mod begins;
 mod bounded;
+mod byplace;
 mod cards;
+mod caughtup;
 mod change;
 mod closing;
 mod collab;
@@ -20,21 +23,27 @@ mod documents;
 mod earlier;
 mod first;
 mod forms;
+mod hidden;
+mod hiddenrows;
 mod hues;
+mod inbox;
 mod inside;
 mod laid;
 mod looked;
 mod members;
 mod models;
 mod ordered;
+mod ownchannels;
 mod pageparts;
 mod pages;
 mod parts;
+mod passed;
 mod picked;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
 mod pressed;
 mod projects;
+mod putback;
 mod queried;
 mod records;
 mod redeclared;
@@ -43,6 +52,7 @@ mod retaining;
 mod reworded;
 mod rows;
 mod search;
+mod sentviews;
 mod shown;
 mod shownon;
 mod stamped;
@@ -54,6 +64,8 @@ mod synced;
 mod takes;
 mod trashed;
 mod tried;
+mod unopened;
+mod whereto;
 mod whose;
 mod windowed;
 mod workspaces;
@@ -125,6 +137,19 @@ impl Rig {
     pub async fn new() -> Rig {
         let clock = ManualClock::new();
         let journal = Journal::memory(Arc::new(clock.clone())).await.unwrap();
+        Rig::on(journal, clock).await
+    }
+
+    /// The same, with each project's journal its own, as a daemon keeps
+    /// them. A test of that asks [`one_journal`] first.
+    pub async fn with_journals_apart() -> Rig {
+        let clock = ManualClock::new();
+        let journal = Journal::memory(Arc::new(clock.clone())).await.unwrap();
+        journal.keeps_projects_in_memory().await.unwrap();
+        Rig::on(journal, clock).await
+    }
+
+    async fn on(journal: Journal, clock: ManualClock) -> Rig {
         let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
             .join(format!("studio-{}", &kernel::id::secret()[..12]));
         std::fs::create_dir_all(&dir).unwrap();

@@ -23,6 +23,7 @@ mod child;
 mod comparing;
 pub mod copy;
 mod current;
+mod declared;
 pub mod deepest;
 mod door;
 mod downgraded;
@@ -94,12 +95,14 @@ pub use action::{
     Action, ActionCx, ActionError, ActionResult, Brought, FailureKind, Registry, RemoteCall, check_args,
 };
 pub use comparing::{Chosen, Compared, Start, Starts};
+pub use declared::WhoseNamed;
 pub use downgraded::Downgraded;
 pub use elsewhere::Placed;
 pub use engine::{Applied, Apply, Engine, Remote, StopHook, WorkdirUse, WorkdirUses, Workdirs};
 pub use holding::{AROUND, AroundHold, AtWork, Hold, How, InHand, Stands};
 pub use owed::{Keeping, OWN as PASSED_ON};
 pub use quieted::Quieted;
+pub use reach::Refused;
 pub use runs::delivery::PLACES_KEPT;
 pub use runs::held::{BESIDE as WRITTEN_BESIDE, Quiet, holds};
 pub use runs::sink::Forward;

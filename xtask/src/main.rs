@@ -45,8 +45,9 @@
 //!                              profile, larger and slower to start, for a
 //!                              machine that installs all day; --help says
 //!                              each
-//! cargo xtask reinstall [--at DIR] [--profile NAME] [--no-build]
-//!                              a factory of its own installed again and
+//! cargo xtask reinstall [--at DIR] [--profile NAME] [--no-build] [--from PROGRAM]
+//!                              a factory of its own installed again (over
+//!                              an older PROGRAM, where one is named) and
 //!                              started again while agents work behind
 //!                              walls and a card's round is mid-way; fails
 //!                              unless every turn is taken up and every
@@ -115,6 +116,7 @@ mod rating;
 mod rating_repo;
 #[cfg(target_os = "linux")]
 mod reinstalling;
+mod release_keys;
 mod rename;
 mod repo;
 mod searchcosts;
@@ -223,7 +225,7 @@ fn main() -> ExitCode {
         },
         _ => {
             eprintln!(
-                "usage: cargo xtask <check [--fast] [--changed | --changed-since REV] [--only GATE] [--nightly] | build-times [--clean] | crate-costs [--rebuild-top N] [--emit] [--last] [--levels] | search-costs [--last] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--fast | --profile NAME] [--desktop] [--client DIR] [--to DIR] [--bin DIR] [--link] [--no-build] [--help] | package [--client DIR] [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
+                "usage: cargo xtask <check [--fast] [--changed | --changed-since REV] [--only GATE] [--nightly] | build-times [--clean] | crate-costs [--rebuild-top N] [--emit] [--last] [--levels] | search-costs [--last] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--fast | --profile NAME] [--desktop] [--client DIR] [--to DIR] [--bin DIR] [--link] [--no-build] [--help] | package [--client DIR] [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] [--from PROGRAM] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
             );
             ExitCode::from(2)
         }

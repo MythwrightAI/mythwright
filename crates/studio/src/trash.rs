@@ -115,6 +115,9 @@ impl Collections {
             let Some(keeper) = keeper else {
                 self.remove_saying(collection, record, say).await?;
                 // What was attached to it goes with it, as it would from the Trash.
+                if collection.name == crate::board::BOARD {
+                    self.forget_card_answers(&record.id).await?;
+                }
                 self.forget_attached(&collection.project, &record.id).await?;
                 return Ok(Gone::default());
             };
@@ -278,7 +281,16 @@ impl Collections {
             }
         }
         for one in std::iter::once(&mut record).chain(&mut with) {
+            // As old as it was, so that what goes by age (a table's keep, a sync's last round) reads it as it did;
+            // and a stamp of its own, so that no ask of it from before stands again.
+            one.updated = crate::whole::changed_at(one.updated, one.updated);
             one.data.retain(|name, _| collection.field_or_page(name).is_some());
+            if crate::declared::keeps_writer(&collection) {
+                collection.may_change(by)?;
+                crate::fields::may_give(&collection, &one.data, by)?;
+                self.check_row(&collection, &mut one.data, None, by).await?;
+                one.written_by = Some(crate::whole::editor(&collection, by));
+            }
         }
         // Back in its place, or after the last of what it is shown with.
         let column = record.data.get(crate::board::COLUMN).and_then(Value::as_str).map(str::to_string);
@@ -295,7 +307,7 @@ impl Collections {
             ),
         };
         record.position = back_at(record.position, taken, highest);
-        let actor = by.actor();
+        let actor = crate::whole::editor(&collection, by);
         let said = if collection.name == crate::board::BOARD {
             let title = record.data.get("title").cloned().unwrap_or(Value::Null);
             let data = json!({

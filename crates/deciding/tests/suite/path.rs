@@ -571,6 +571,7 @@ fn turn(nth: i64, agent: &str, does: Does, begun: u64) -> Turn {
         sent: 0,
         wrote: 0,
         cost_usd: 0.0,
+        model: Some("quill".into()),
         cost_said: false,
         asked: 0,
         nth,
@@ -658,4 +659,36 @@ fn each_turn_is_said_on_the_stay_it_was_taken_in_and_an_answer_on_the_stay_it_wa
         named(&[&["turn-7"], &[], &["turn-1"], &["turn-2", "turn-8", "turn-9"], &["turn-3"], &["turn-10"]])
     );
     assert_eq!(stays[5].turns[0]["does"], "answers");
+}
+
+#[test]
+fn a_review_left_for_a_person_does_not_start_another_review() {
+    let cases = [json!({"why": "No verdict."}), json!({"rounds": 2, "words": "Sent back twice."})];
+    let paths = cases.map(|data| {
+        let mut asked =
+            Ahead { status: "review".into(), sent: data["rounds"].as_i64().unwrap_or(0), ..board() };
+        let mut said = history();
+        said.push(line(12, "card.left", "conductor", data));
+        let past = been(&asked.columns, &said, &asked.status, "", &[]);
+        asked.left = past.last().unwrap().went == "left";
+        ahead(&asked)
+    });
+    assert_eq!(paths.each_ref().map(|steps| steps[0].kind), [Kind::Person.word(); 2]);
+    for steps in paths {
+        assert!(steps[0].main && steps[0].here && steps[0].who.is_empty());
+        assert_eq!(steps[0].rule, "shop-stages-2");
+        assert_eq!((steps[1].on, steps[1].column.as_str()), (On::Person.word(), "staging"));
+        assert!(steps.iter().all(|step| step.on != On::Fail.word()));
+    }
+}
+
+#[test]
+fn doing_without_a_worker_waits_for_the_role() {
+    let mut asked = board();
+    asked.status = "doing".into();
+    asked.taken = "ready".into();
+    asked.roles.insert("worker".into(), 0);
+    let next = &ahead(&asked)[0];
+    assert_eq!(next.who, "");
+    assert_eq!(next.says, "waits: nobody is in the worker role");
 }

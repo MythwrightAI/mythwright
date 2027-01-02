@@ -38,6 +38,22 @@ reviews, segments and its tables) is in `fleet.md`.
 - A test that waits for a card to reach `doing` to know work began is
   waiting for its round (see `fleet.md`).
 
+## Questions in a card's details
+
+A fenced `decide` block asks the question above it, with the same choices
+and answer rules as a message. A choice can include a Markdown picture,
+such as `A ![Cover](a.png)`. Use `name: cover` to keep the block's id
+when editing the question.
+
+`mw board decide shop-1` lists the questions, answers and history.
+`mw board decide shop-1 cover 2` chooses the second option.
+An agent may comment with `mw board decide shop-1 cover --comment "Try B"`
+even when only people may choose.
+
+The factory journal keeps each answer in `card_decided` with its
+`board.item.decided` event and the author's inbox line. Choosing leaves
+the details, column and review unchanged.
+
 ## A column's colour
 
 - A board's column is drawn in the colour of its `status` option, as any
@@ -283,6 +299,25 @@ reviews, segments and its tables) is in `fleet.md`.
   `POST /api/processes/{id}/apply` with `params`, each over what it had),
   read from the next comment; beside them it takes `history` (30) and
   `comments` (40), how much of a card an agent asked on it is shown.
+- `std/cards` says its events by its own word (`cards::SAYS`), whoever
+  began the board (decision 0060, `runner::declared`). An event it comes to
+  say is added there, or a board begun by a small key is silent about it.
+  - Only of the project's own board: applied by its name with no key, and
+    started by nothing. A second one, or one under another key alone, is
+    silent unless whoever applied it holds `emit`.
+  - Applied by hand, or with a setting somebody changed by hand, it says
+    only what they may. So a small key that changes `follows` silences its
+    board until the board is applied again.
+  - Refused, it says so on the card and on those that wait on it, once, with
+    what mends it (`cards::tell`, from version 10), and its run fails. The
+    part of a second board writes nothing on a card.
+  - An answer is said before its question is taken off the card (from
+    version 10), so one that is refused leaves the question standing.
+  - 10 was raced against 9 (the API suite's `cardsraced.rs`) on a card that is
+    freed, one that is answered and one that a person passes. The rows, the
+    events, the histories and what the worker was told are the same, in as many
+    runs and steps. Only the order differs: 10 says `card.freed` and
+    `card.answered` before it empties the row, and 9 after.
 - A new thing a card can do starts as a handler in `std/cards` that says
   `turn` by the card. What the handler decides is a block
   (`studio::cards`: `board.came`, `board.said`, `board.waits`,
@@ -298,6 +333,12 @@ reviews, segments and its tables) is in `fleet.md`.
   at again (`after.again`) is told nothing is left only if it says it
   waits; one asked (`after.asked`) is always answered, so two cards
   finished at once free a card that names both exactly once.
+- As the daemon starts, what a silent board left is found by the rows
+  (`studio::unsaid`, once a start for each project). A card that says it
+  waits and names nobody any more is looked at again (`work::cards::held`).
+  One in Ready that names cards, says nothing of a wait and was taken by
+  nobody is asked for (`after.asked`). A stage told twice that a card may
+  begin begins it once.
 - A card counts how many times it was sent back from review (`rounds`,
   counted by `std/cards` on the move and kept on the card). Whatever caps
   a loop between agents reads that and ends by leaving the card to a
@@ -308,13 +349,50 @@ reviews, segments and its tables) is in `fleet.md`.
   to be brought up to date (`fleet.md`, *Reviews and councils*), which
   has a cap of its own. Something new that sends a card back and is no
   verdict says `uncounted`, and is bounded where it is kept.
+- **An agent's own move has a card worked again no more often than its
+  stage's `rounds` with its own `given`** (card 1992). `review.owed` alone
+  asked it before, so an agent that moved a left card had it worked with
+  no end. An agent's own move is one it makes itself, from outside too, or
+  a step that carries its decision (`decided`); a stage's own step is not,
+  whoever applied it.
+  - The board refuses it in `Board::may_move` and in the move
+    (`board/rounds.rs`), by `work::putback::PutBack::asked`, with cases.
+    Only an agent's own move reads the project's rows for that.
+  - What it goes by is `put_back`, a model field only the board writes, in
+    the write of the move itself. So a second move is asked by the first
+    one, before `std/cards` has heard of either.
+  - `put_back` is a list of lines in the order things came to be. One for
+    each column says how often the card was taken back from it, and
+    whether an agent did that last (`2 agent review`). One says how often
+    an agent had it worked again before it was looked over (`1 again`).
+  - `rounds` of the row is read too, for a card from before `put_back`:
+    in the column it is looked over in, and past it while `put_back` has
+    no line for that column. Before that column it is not read: in the
+    last round a card may have, it equals the number and nothing is wrong.
+  - A card put back before it was looked over is said `uncounted`, so its
+    first review is still asked for. `came` heeds that by hand too.
+  - An agent's own change of `rounds` is refused (`Board::change`). A
+    person's clears `put_back`, which would outlive what they said.
+  - An automation that sets `rounds` is refused where an agent wrote any
+    of its cells, as it is saved and again before it acts
+    (`Board::may_set`). A person's acts.
+  - A card its board frees (`FREED_BY`) is asked as an agent's own move
+    where `put_back` says anything of it.
+  - A card an agent routes back while it rides a merge train is asked and
+    counted at the route (`Board::routed`), in one write with
+    `card.routed`. Past the number the route is refused and nothing said.
+  - Until the card is moved its line says so (`2 routed review`). The
+    train's own move back counts nothing more. A move another way, or a
+    later route, takes back what was counted.
+  - Not held: a step that carries no decision counts as a stage's,
+    whoever applied the blueprint it is of.
 - **One card is given more rounds than its stage allows by a move that
   says so** (card 485): `give` of the move, through every door (the
   route's `give`, `mw board move --give N`, the bot's `board move`,
   `give` of `board.move`, *Send back* in the drawer where its rounds are
   used up, and a person's Fail of a card a message lists, `told::press`
   over `Board::rounds_lacked`: as many as it lacks to go round once more;
-  an agent's Fail gives none). Only a person may give more rounds. The board refuses a positive
+  an agent's Fail gives none, and is refused past the limit). Only a person may give more rounds. The board refuses a positive
   `give` from an agent or a step carrying an agent's decision, before writing any accompanying edit. The board
   writes, in the move's write, how many it was given all told and the
   words it was last sent back with (`given`, `sent`: model fields only
@@ -591,6 +669,11 @@ reviews, segments and its tables) is in `fleet.md`.
   (`by_hand`, `std/pass-by-hand`; `fleet.md`, *Reviews and councils*).
   Nothing in the client or `mw` merges: the move is the pass, whichever
   door makes it.
+- **Handing back a log.** Give the result and mark the lines that show it when attaching a check to a card.
+  For example, `mw record attach shop-1 check.log --says "717 passed, none failed" --mark 446="A still adds a row"`.
+  Read it with `mw attachment <id> --marked`, open a fold with `--lines 440-450`, or omit both for the raw log.
+  Ask on any line with `mw record comment shop-1 --line <id>:446 "@worker Why did this change?"`.
+  The agent sees the neighbouring lines and answers under the question. Use the same line with `--resolve` or `--reopen`.
 - **A card in review reads as a pull request** (card 921; the owner, 2026-12-04). At the top of a card's Details
   (`views/cardwork.tsx`, cut up by the classic client's `src/worked.ts` with its cases): where it waits on a person (the review route's
   `person`: in the column its stage reviews, with nobody of the role or no seat; or left there for a person), *Waiting on
@@ -629,7 +712,12 @@ reviews, segments and its tables) is in `fleet.md`.
   `POST /api/board/items/{id}/approve` (`told::approve`), the act Pass is. Where the stage that looks the card over hands
   what passes on (its row's `pass`), the card goes there in the write of the approval; where none does and an inbox line
   of whoever approves still asks about it, what that line's part says follows; else it stays. An agent approves no work
-  of its own by it.
+  of its own by it. Where the project has a stage that looks cards over and the card is in the column of none, it is
+  refused, naming its column (`told::Stage::waits`).
+- **A decision may name the commit that was looked at** (`seen`, the diff's `worked.head`; `kernel::looked`): Approve,
+  the move of a card, and Pass and Fail from a line. The route reads where the branch is (`places::worked::tip`), and the
+  write holds the two together (`Approval::still`, `Looked::holds`). Elsewhere, it is 409 with `seen` and `now` beside the
+  sentence and nothing written (`reviewed::later`). Naming one takes `projects:read`, as the diff does.
 - **History says one act in one line** (`kernel::worded`, `did` on `board.item.moved`): "Ada approved it, and it went to
   done", and "Ada sent it back to doing" with her words, for Send back (`sent_back` of the route) and for Fail. Approved
   with nothing to follow, it says where that leaves the card ("and it stays in review"); given more rounds, how many
@@ -744,7 +832,21 @@ reviews, segments and its tables) is in `fleet.md`.
   answer and a card left for a person as branches beside it. A column no
   rule moves cards out of waits for a person, who is expected to move it
   to the next column. A loop back is a step of its own and is not
-  followed further. Nothing is guessed from what happened before.
+  followed further. Where this stay already says `went: left`, the review
+  step is `person` and names no reviewer. A later stay starts afresh.
+- Why it waits now is a value, `deciding::path::Waits`, given as the
+  path's `waits`; the first step's `says` is `Waits::says` and is written
+  nowhere else, so the two cannot differ. A new reason is a variant there,
+  a word of `Why`, its place in the order (`path/standing.rs`) and a row
+  of the table in `docs/fleet.md`. `deciding/tests/suite/waits.rs` has a
+  case for each word and for each pair that can hold at once.
+- What the rules and the card do not say of it is read by
+  `agents::standing` as the path is asked for: the project's stop
+  (`engine.hold_of`), the cards it is behind and whether the reader may
+  read them, what is to be pressed, and its column's pool. Nothing is
+  kept, so work started again changes the field with no write to a card.
+  `Ahead.stopped` is one agent stopped; the project's stop is
+  `Facts.halted`.
 - What a card says of how it is worked (its review policy and asks, the
   fields of `deciding::path::TRIED`) may be given in the query and is
   tried over it, nothing written: the Stages tab asks again as one of
@@ -761,7 +863,9 @@ reviews, segments and its tables) is in `fleet.md`.
   its agent said on the card) and a pulse while it is live; else the
   agents whose queue it waits in and how many of their turns are ahead;
   else whoever it is given to (an agent the factory does not start, or a
-  person) and the last thing they said on it. The path is read again as a
+  person) and the last thing they said on it. Leaving Doing clears the
+  path’s `now.holder` until a new assignment or a return to Doing. The
+  card keeps its assignee for a send-back. The path is read again as a
   turn on the card is queued, begun or ended; between readings the turns
   are the page's fold of `agent.turn.*` (`replying.ts`), the steps are
   followed from `agent.output` by the card its `thread` names, and how
@@ -822,8 +926,8 @@ reviews, segments and its tables) is in `fleet.md`.
   out from the cards.
 
 - **A card's measures as it is done** (card 915). A turn on a card says the card as it finishes
-  (`card` of `agent.turn.finished`, by its conversation: `deciding::spent::card_in`), and a card that comes to its
-  board's last column says what it came to, once (`cards.measured`, `std/cards@9` over the action `board.measures`
+  (`card` of `agent.turn.finished`, by its conversation: `agents::holding::card_in`), and a card that comes to its
+  board's last column says what it came to, once (`cards.measured`, `std/cards` from version 9, over the action `board.measures`
   in `agents::timeline`): what its turns cost and took (`board cost`'s `spent`), its rounds, how often it was sent
   back and how often that was a verdict (`verdicts`, also in `board times`: a move back whose note begins `Not a
   verdict:` is none), its time in each column and from added to done (`board times`). Whoever may read the board
@@ -870,7 +974,8 @@ reviews, segments and its tables) is in `fleet.md`.
   `mw board holding`): each turn not over whose conversation names a card
   (`heldIn`'s words), waiting in its agent's queue or in hand. A turn is
   queued, begun and ended in the same write that says so
-  (`agent.turn.queued` carries its `thread` as `.started` does), so the
+  (`agent.turn.queued`, `.started` and `.finished` each carry its `card`,
+  as `working` and `waiting` of `GET /api/agents` do), so the
   page reads it once and follows those events (the classic client's `src/holding.ts`), and a
   daemon started again reads the turns it took up. Nothing is kept for it
   and no behaviour changes. Work done for a card that is no agent's turn
@@ -978,8 +1083,13 @@ reviews, segments and its tables) is in `fleet.md`.
   kinds`), and said in the board's settings file (`settings::file::KINDS`,
   `[[kinds]]`). People see *type*; the code and the API keep *kind*. A
   card's `kind` is a `record` of `kinds`, empty allowed. **Nothing in the
-  daemon or the client treats a kind specially** but the board's
-  hierarchy, below: a kind is what the board's people make of it.
+  daemon or the client treats a kind specially** unless a setting names it.
+- The usual project's **Finish epics** row in `segments` names Epic in
+  `finish_parts`. Clear the cell or remove the row to turn it off.
+  The bot moves an unmoved parent from the first column to the last
+  when its last part arrives there (`studio::board::finishing`, card 1661).
+  A return leaves a line on the finished parent in the part's own write.
+  Startup checks recently written parts again alongside freed cards.
 - **A kind is read only where a setting names it**: a rule's `gives_to`
   and a stage's `only` and `skip` (`docs/working/fleet.md`, *Which cards a
   stage is for*), beside the hierarchy's `parents`. A line names a kind by
@@ -1207,6 +1317,18 @@ reviews, segments and its tables) is in `fleet.md`.
 
 ## Pools
 
+- A stage (`std/working` 25) withdraws a waiting request when the card
+  leaves its column or a change to `after` makes it wait. In `std/pool`
+  11, `pool.released` with `withdraw` names only a request. It leaves
+  any grant in hand, with the same checks on who may speak for the name.
+- At a grant, the stage reads the card and checks any dependencies with
+  `board.after`. If any remain, it gives back the grant and says
+  `after.asked`. The board records the wait and says `after.clear` when
+  the card can ask again, including for a retry still in Doing.
+- This also covers a grant from a queue kept across a restart and an
+  immediate grant at a stage without a pool. A round already under way
+  continues. A new request joins the queue under the pool's usual order.
+
 - A place in a pool (`std/pool`) is held by an instance and freed when the
   instance ends (the pool hears `instance.finished`). It asks with
   `wait … say:`, which emits the question once the wait is listening; an
@@ -1218,6 +1340,43 @@ reviews, segments and its tables) is in `fleet.md`.
   `std/working` that is `go`, whose steps before the round may all fail
   without failing the run, and whose last gives back what the round did
   not).
+- A name is bound to the instance that asked for it (card 1645, decision
+  0052): the pool keeps it (`owners`), and `pool.turn` takes the name asked
+  for again, or given back, only from that instance or something started
+  under it (the round and the work a stage calls; `Engine::is_within`).
+  Each place given by a name says whose it is (`for`), and `std/working`
+  takes no grant for another. Said by no instance, a place given back is
+  passed by, as an ask always was (`released` in `std/pool`).
+- An ask by a name another asked for is refused and said to the asker,
+  naming the holder (`pool.refused`). Once the name is free, each refused
+  it is told once (`pool.freed`), and `std/working` takes up that card
+  alone as due (`freed`): nothing is handed on, and no stage looks again
+  at its whole column (`forged.rs`).
+- Whoever asked by a name and is gone holds and waits for nothing: the
+  pool hears it end (`ended`), and `pool.turn` drops every name whose
+  asker is not there. So a stage stopped and brought back takes up what
+  the one before it left, and its giving back of those places finds them
+  free (`forged.rs`). If the runner cannot read whether an asker is
+  alive, it reports `instance.read_failed` and keeps the place.
+- Only an instance in the pool's tree can give back a held name kept
+  from before the pool recorded owners. Only one in that tree can ask
+  again and bind such a name, held or waiting (`nobodys`).
+- When the last instance refused a name ends, the pool drops the list
+  for that name even while the place is still held.
+- A place is taken only from the pool that gives it (card 1645, decision
+  0052). `std/working` hears `pool.granted` and `pool.listening` from its
+  own tree (`scope: tree`): its pool, or itself where it has none. A round
+  or a review started under a stage waits the same way
+  (`stage::place_waited`). A merge and `std/tests` start a pool of the
+  project's own, which is of no card's tree, and take the place from that
+  very instance (`event.source.instance`, `stage::place_waited_of`).
+  `std/pipeline` waits on its own pool, under it. A key that may say
+  `pool.granted` may still say it, and nothing here acts on it.
+- A round or review applied on its own names a pool only by what it is
+  called, and hears as it did: nothing the runner keeps says which instance
+  a name is. What a pool itself hears (`pool.asked`, `pool.released`) comes
+  from other trees by design: it is held not to a tree, but to the
+  instance that said it, as above.
 - A name asked again while holding a place waits for its next, as an
   instance does, on purpose: a card put back in its column while its round
   is still ending is taken up again. So a card said to be due twice gets a
@@ -1236,8 +1395,8 @@ reviews, segments and its tables) is in `fleet.md`.
   said once, when it asks, and kept by the pool (`abouts`,
   `pool::kept_about`).
 - A place is given only to an instance that exists (`pool.turn` drops
-  whoever is gone). A name asked `as` is written `key:<name>` and is never
-  gone, a restart included, until given back.
+  whoever is gone). A name asked `as` is written `key:<name>` and is gone,
+  a restart included, only when given back or when whoever asked for it is.
 - **A pool says when it is listening** (`pool.listening`, from a handler on
   its own `instance.active`, each time it is first there or carried over,
   with who holds and who waits), because a stage may ask before its pool
@@ -1375,9 +1534,11 @@ reviews, segments and its tables) is in `fleet.md`.
   the guide (`views/versionpanel.tsx`). A line is added only where pressing it does
   something.
 - A package carries the first-run notes (`FIRST-RUN.md`,
-  `package::notes`): `docs/first-run.md` as it stands under a head saying
-  how a command is typed on that system, with links to pages the package
-  lacks left as words. The text is not rewritten per system.
+  `package::notes`): the page `package::walk` names, which is
+  `docs/first-ten-minutes.md` with no client in the package and
+  `docs/first-run.md` with one. It stands under a head saying how a command
+  is typed on that system, with links left as words. So the walk as commands
+  names no other page by its file and sends nobody to a window (`systems.rs`).
 - Forgetting a project stops nothing of what was applied for it and is not
   refused for what runs (a project can be let go and taken up again with
   its fleet); only the factory's own, its conductor and keeper, go with it

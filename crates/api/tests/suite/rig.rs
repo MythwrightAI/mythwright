@@ -38,7 +38,7 @@ impl Drop for Rig {
         ended_with(&self.dir);
         let _ = std::fs::remove_dir_all(&self.dir);
         // A node that is put away without being stopped gives back what
-        // it held as it is let go of (`Drop for Node`): the suite starts
+        // it held as it is let go of (`Drop for Begun`): the suite starts
         // hundreds.
         if let Some(node) = &self.node {
             held(node);
@@ -110,7 +110,21 @@ pub use crate::standin::{Listening, hold, let_go, pass};
 /// suite, and found by what cargo says of where.
 pub const STANDIN: &str = env!("CARGO_BIN_EXE_api-standin");
 
+/// Walls as the system's own program holds them, made by the stand-in in the
+/// place of the factory's program, which this one is not. The one way this
+/// suite has of them, where a node is not told that it holds the usual ones.
+pub fn system_walls() -> api::Walls {
+    hosting::wall::opens::opened_by(std::path::Path::new(STANDIN));
+    held_here::as_said(api::Walls::system())
+}
+
+/// Where the system's walls may not be passed over (`crates/hosting/standin/walls.rs`).
+#[path = "../../../hosting/standin/walls.rs"]
+mod held_here;
+
 pub(crate) fn config(dir: &std::path::Path) -> Config {
+    // A test may have its node hold the usual walls.
+    system_walls();
     Config {
         listen: SocketAddr::from(([127, 0, 0, 1], 0)),
         device: Some("test-device".into()),
@@ -152,6 +166,10 @@ impl Rig {
         std::fs::create_dir_all(&dir).unwrap();
         let mut config = config(&dir);
         change(&mut config, &dir);
+        Self::configured(config, dir).await
+    }
+
+    async fn configured(config: Config, dir: PathBuf) -> Rig {
         let node = in_time("a node to start", Node::start(config.clone())).await.unwrap();
         Rig { url: node.url(), node: Some(node), dir, token: String::new(), config, client: crate::client() }
     }
@@ -396,7 +414,12 @@ impl Rig {
     /// and the factory's own the other. So are those of everything the
     /// rig hands over. The number an event has in its journal, which is
     /// what the node itself answers with, is [`Rig::number`] of that.
-    pub async fn event(&self, topic: &str, wanted: impl Fn(&Event) -> bool) -> Arc<Event> {
+    pub async fn event(&self, topic: &str, wanted: impl Fn(&Event) -> bool + Sync) -> Arc<Event> {
+        self.wait_for_event(topic, &wanted).await
+    }
+
+    // Share the wait and its diagnostics across the many different predicates in this suite.
+    async fn wait_for_event(&self, topic: &str, wanted: &(dyn Fn(&Event) -> bool + Sync)) -> Arc<Event> {
         let mut follow = self.follow(topic);
         let waited = tokio::time::timeout(PATIENCE, async {
             loop {

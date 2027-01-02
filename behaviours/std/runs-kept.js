@@ -26,9 +26,9 @@ var meta = {
   description: "Packs the runs that ended before the days a project keeps them whole into its archive, each night at its time of day, then deletes through the Trash those that ended before the days it keeps them, and sends to the Trash the rows of its tables past their keep.",
   labels: ["keeper"],
   takes: [
-    { name: "project", kind: "text", default: "", sentence: "The project whose runs it keeps, by its id; empty for the runs of nobody's." },
-    { name: "at", kind: "text", default: "03:00 UTC", sentence: "The time of day it packs at, with its zone, whose days are counted and name the parts: `03:00 Europe/Zagreb`." },
-    { name: "within", kind: "number", default: 60, sentence: "For how many minutes a night at most." },
+    { name: "project", label: "Project", kind: "text", default: "", sentence: "The project whose runs it keeps, by its id; empty for the runs of nobody's." },
+    { name: "at", label: "Time of day", kind: "text", default: "03:00 UTC", sentence: "The time of day it packs at, with its zone, whose days are counted and name the parts: `03:00 Europe/Zagreb`." },
+    { name: "within", label: "Time limit", kind: "number", default: 60, sentence: "For how many minutes a night at most." },
   ],
   hears: [{ name: "night", at: "${params.at}" }],
   does: ["runs.pack", "runs.delete", "fill.expire"],

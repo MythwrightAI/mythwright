@@ -110,8 +110,41 @@ impl Board {
                 return Err(failed);
             }
         };
+        if !settled.contains(project) {
+            self.unasked(project).await?;
+        }
         settled.insert(project.to_string());
         Ok(late)
+    }
+
+    /// Asks, once for a start, whether each card of Ready may begin that names cards it waits on, was taken by nobody
+    /// and says nothing of what it waits for (`after.asked`, as the stage that would begin it asks). A program from
+    /// before took what such a card said off it as it was free, and was then refused the word that it is (card 1806):
+    /// nothing on the row says it waits any more, so no other look finds it. Asked of one that was told already, its
+    /// stage hears twice that it may begin, and begins it once. One written since this start is no such card: what
+    /// wrote it is this program, which tells.
+    ///
+    /// One whose `after` was emptied as well says nothing at all, and is a card of Ready like any other: it is not
+    /// found here, and needs moving out of Ready and back.
+    async fn unasked(&self, project: &str) -> Result<()> {
+        let board = self.of(project).await?;
+        let Some(pair) = ::typed::depends::pair(&board.fields) else { return Ok(()) };
+        // A board that keeps neither cannot say which of its cards were told.
+        if ["waiting", "taken"].iter().any(|kept| board.field(kept).is_none()) {
+            return Ok(());
+        }
+        let stopped = self.stopped_about().await?;
+        let ready = self.collections.in_column(&board, ::typed::depends::FREED_TO).await?;
+        for record in ready.into_iter().filter(|record| record.updated <= stopped) {
+            let says =
+                |field: &str| record.data.get(field).and_then(Value::as_str).is_some_and(|it| !it.is_empty());
+            let names = !crate::across::named(record.data.get(&pair.by)).is_empty();
+            if names && !says("waiting") && !says("taken") {
+                let data = json!({ "card": record.id, "project": project });
+                self.journal.emit("after.asked", Source::actor("system"), data).await?;
+            }
+        }
+        Ok(())
     }
 
     /// The look itself, however often it is asked for.
@@ -143,6 +176,7 @@ impl Board {
             let moved = crate::board::item(card.clone());
             self.tell_elsewhere(&moved.project, &waiting).await;
             if last.as_ref() == Some(&moved.status) {
+                self.finish_parents(&moved).await?;
                 for (_, id) in &waiting {
                     self.free(id, Some(card.updated), crate::board::FREED_DONE).await?;
                 }

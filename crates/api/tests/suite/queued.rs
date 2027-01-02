@@ -27,8 +27,8 @@ const WAITING: usize = 300;
 const POOL: &str = "shop/many";
 
 /// What asks the pool for a place, once for each of so many names, each as
-/// a name of its own: a place asked as a name is held until it is given
-/// back, whatever becomes of what asked.
+/// a name of its own, and stands: a place asked as a name is held until it
+/// is given back, or until what asked for it is gone (card 1645).
 const ASKERS: &str = "\
 blueprint: askers
 params:
@@ -38,6 +38,11 @@ steps:
     for_each: ${params.count}
     do: emit
     with: { topic: pool.asked, pool: shop/many, as: \"w-${item}\", about: \"w-${item}\" }
+on:
+  never:
+    event: askers.never
+    steps:
+      heard: { do: emit, with: { topic: askers.heard } }
 ";
 
 async fn the_pool(rig: &Rig, limit: u64) {

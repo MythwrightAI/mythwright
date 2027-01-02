@@ -57,7 +57,7 @@ fn repo() -> PathBuf {
 /// A text kept by its version: what it is called, its version, where it
 /// is, what it comes to, and the file it is written down in.
 #[derive(Clone, Debug, PartialEq)]
-struct Shipped {
+pub(super) struct Shipped {
     name: String,
     version: String,
     from: String,
@@ -79,10 +79,15 @@ fn mark(text: &str, words: &BTreeMap<String, String>) -> String {
 
 /// `text` as it loads, unless its version is its hash: what it is
 /// called, its version and the words files its meta names.
-fn read(text: &str, from: &str) -> Option<(String, String, Vec<String>)> {
+fn read(
+    text: &str,
+    from: &str,
+    inspect: &mut impl FnMut(&behaviour::Meta),
+) -> Option<(String, String, Vec<String>)> {
     let loaded = modules::script(text, modules::script::FUEL)
         .unwrap_or_else(|why| panic!("{from} does not load: {why}"));
     let meta = loaded.meta();
+    inspect(meta);
     (meta.version != modules::hash(text.as_bytes())[..16])
         .then(|| (meta.name.clone(), meta.version.clone(), meta.words.clone()))
 }
@@ -102,7 +107,7 @@ fn packages() -> Vec<PathBuf> {
 }
 
 /// Every text that ships and is kept by the version its meta says.
-fn shipped() -> Vec<Shipped> {
+pub(super) fn shipped(mut inspect: impl FnMut(&behaviour::Meta)) -> Vec<Shipped> {
     let mut all = Vec::new();
     for folder in packages() {
         let within = folder.strip_prefix(repo()).unwrap_or(&folder).to_string_lossy().replace('\\', "/");
@@ -114,7 +119,7 @@ fn shipped() -> Vec<Shipped> {
         let words = agents::brought::words_of(&package.files);
         for (name, text) in &package.behaviours {
             let from = format!("{within}: {name}");
-            let Some((called, version, reads)) = read(text, &from) else { continue };
+            let Some((called, version, reads)) = read(text, &from, &mut inspect) else { continue };
             assert_eq!(&called, name, "{from} calls itself `{called}`");
             let read: BTreeMap<String, String> =
                 reads.iter().filter_map(|file| Some((file.clone(), words.get(file)?.clone()))).collect();
@@ -125,7 +130,7 @@ fn shipped() -> Vec<Shipped> {
     for example in api::examples::OFFERED {
         for (file, text) in example.files {
             let from = format!("examples/{}/{file}", example.name);
-            if let Some((name, version, _)) = read(text, &from) {
+            if let Some((name, version, _)) = read(text, &from, &mut inspect) {
                 let (mark, kept_in) = (mark(text, &BTreeMap::new()), KEPT.to_string());
                 all.push(Shipped { name, version, from, mark, kept_in });
             }
@@ -261,7 +266,7 @@ fn held(shipped: &[Shipped], kept: &Kept) -> Found {
 /// The gate.
 #[test]
 fn the_texts_that_ship_under_a_version_are_the_texts_that_version_was_written_down_with() {
-    let shipped = shipped();
+    let shipped = shipped(|_| {});
     assert!(
         shipped.len() >= 9,
         "only {} texts that say a version were found: is this still where they are?",

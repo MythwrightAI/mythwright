@@ -19,11 +19,11 @@ var meta = {
   version: "3",
   description: "Does the same thing on each device of a list, one at a time, and stops at the first where it fails.",
   takes: [
-    { name: "devices", kind: "list", sentence: "Device names, in the order to go." },
-    { name: "run", kind: "text", sentence: "The command to run on each device." },
-    { name: "check", kind: "text", default: "", sentence: "A command that must succeed afterwards; none if empty." },
+    { name: "devices", label: "Devices", kind: "list", sentence: "Device names, in the order to go." },
+    { name: "run", label: "Command", kind: "text", sentence: "The command to run on each device." },
+    { name: "check", label: "Check", kind: "text", default: "", sentence: "A command that must succeed afterwards; none if empty." },
     {
-      name: "settle", kind: "text", default: "0s",
+      name: "settle", label: "Time to settle", kind: "text", default: "0s",
       sentence: "How long to leave a device before moving on to the next.",
     },
   ],

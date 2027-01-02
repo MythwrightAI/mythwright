@@ -38,10 +38,45 @@ struct Said<'a> {
 }
 
 impl Agents {
+    /// A step can resume long after its caller lost the right to set up
+    /// a slot. The runner already checks what the process held at apply.
+    pub(crate) async fn may_bring_now(&self, cx: &runner::ActionCx) -> Result<()> {
+        use kernel::PrincipalKind;
+        let by = cx.principal();
+        if by.kind == PrincipalKind::System
+            || (by.kind == PrincipalKind::Bot && by.id.starts_with("conductor:"))
+        {
+            return Ok(());
+        }
+        let actor = by.key.as_ref().map_or_else(|| by.actor(), |key| format!("key:{key}"));
+        if self.inner.studio.identity.holder(&actor).await?.is_some_and(|now| now.can("agents:write")) {
+            return Ok(());
+        }
+        // A failed child may be gone by the time the person reads the
+        // refusal. Reapply the process that set up the team or interview.
+        let mut process = cx.engine().process(cx.process()).await?;
+        while let Some(parent) = &process.parent {
+            if kernel::text::unversioned(&process.behaviour) == deciding::setups::FLEET_SHIPS {
+                break;
+            }
+            process = cx.engine().process(parent).await?;
+        }
+        Err(Error::denied(format!(
+            "`{actor}`, who started this process, does not currently hold `agents:write` in this factory. Somebody who does can read its blueprint and its parameters, and then run `{} apply --process {} --force`, which runs all of it again in their name.",
+            brand::CLI,
+            process.id
+        )))
+    }
+
     /// Creates a slot, or brings an existing one in line with `spec`, and
-    /// issues it a fresh credential.
+    /// sees that an agent this factory starts has a credential that holds
+    /// what its slot says.
+    ///
+    /// An agent from outside is only brought in line, and is issued none:
+    /// what the credential it has may do is changed where it is, and one
+    /// that was stopped has none until it is invited again.
     pub async fn ensure(&self, spec: SlotSpec, by: &Principal) -> Result<Slot> {
-        self.brought(spec, by, false).await
+        self.brought(spec, by, false, None, None).await
     }
 
     /// Changes what an agent that is there holds, and nothing else of it:
@@ -53,7 +88,7 @@ impl Agents {
     /// it has in hand as in its next.
     pub async fn give(&self, name: &str, scopes: Vec<String>, by: &Principal) -> Result<Slot> {
         let spec = SlotSpec { name: name.to_string(), scopes: Some(scopes), ..SlotSpec::default() };
-        self.brought(spec, by, true).await
+        self.brought(spec, by, true, None, None).await
     }
 
     /// Whether `spec` could be brought about by `by` as things stand,
@@ -63,12 +98,26 @@ impl Agents {
         self.said(spec, by, standing, false).await.map(drop)
     }
 
+    /// Resolve once before applying the blueprint so it keeps the same choices as the slot.
+    pub async fn resolved(&self, spec: &mut SlotSpec, by: &Principal) -> Result<()> {
+        if let Ready::Slot(said) = self.said(spec.clone(), by, false, false).await? {
+            spec.model = said.slot.model;
+            spec.permission_mode = Some(said.slot.permission_mode);
+            spec.adapter = Some(said.slot.adapter);
+        }
+        Ok(())
+    }
+
     /// What `spec` would make of the slot that is there, held to what `by`
     /// holds as `ensure` holds it, with nothing written; nothing, of one
     /// this factory does not start.
     pub async fn would_be(&self, spec: SlotSpec, by: &Principal) -> Result<Option<Slot>> {
         // Not held for the turn at choosing: nothing is written, and a start asks it of every agent
         // while their workers choose (`setup::followed`), behind each of whom it waited (card 862).
+        // Of one from outside there is nothing to say, whoever asks.
+        if self.find(&kernel::text::slug(&spec.name)).await?.is_some_and(|slot| slot.external()) {
+            return Ok(None);
+        }
         Ok(match self.said(spec, by, true, false).await? {
             Ready::Slot(said) => Some(said.slot),
             Ready::Outside(..) => None,
@@ -98,7 +147,14 @@ impl Agents {
     }
 
     /// `standing`: only one that is there, left in or stopped as it is.
-    async fn brought(&self, spec: SlotSpec, by: &Principal, standing: bool) -> Result<Slot> {
+    pub(crate) async fn brought(
+        &self,
+        spec: SlotSpec,
+        by: &Principal,
+        standing: bool,
+        entering: Option<environments::rules::Entering<'_>>,
+        instance: Option<&str>,
+    ) -> Result<Slot> {
         let Said { slot, existing, into, channel, turn } = match self.said(spec, by, standing, true).await? {
             Ready::Slot(said) => *said,
             Ready::Outside(outside, _held) => {
@@ -112,7 +168,7 @@ impl Agents {
         // (`environments::kept::remove`), which looks at the agents that
         // work under it holding the same turn.
         let environs = match self.inner.environs.get() {
-            Some(held) => held.holding(slot.project.as_deref(), &slot.environment, None).await?,
+            Some(held) => held.holding(slot.project.as_deref(), &slot.environment, entering).await?,
             None => None,
         };
         self.write_slot(slot.clone(), by).await?;
@@ -138,6 +194,12 @@ impl Agents {
             json!({ "slot": name, "adapter": slot.adapter, "project": slot.project, "wall": slot.wall });
         if !slot.role.is_empty() {
             data["role"] = json!(slot.role);
+        }
+        if let Some(old) = existing {
+            data["changed"] = json!(Self::program_changes(&old, &slot));
+            if let Some(instance) = instance {
+                data["instance"] = json!(instance);
+            }
         }
         let _ = self.inner.journal.emit(topic, Source::actor(by.actor()), data).await;
         Ok(slot)
@@ -186,7 +248,11 @@ impl Agents {
             self.not_the_speakers(&name)?;
         }
         // One this factory does not start is said of by another way, and
-        // nothing below is said of it (`crate::external`).
+        // nothing below is said of it (`crate::external`): of one that is
+        // there, only by whoever opens the project it is in now.
+        if let Some(slot) = &existing {
+            crate::external::may_change(slot, by)?;
+        }
         if existing.as_ref().is_some_and(Slot::external) || spec.adapter.as_deref() == Some(EXTERNAL) {
             return Ok(Ready::Outside(Box::new((name, spec, existing, into)), turn));
         }
@@ -211,7 +277,7 @@ impl Agents {
         }
         // A mode is said in its program's own words (`plan`, `acceptEdits`), or as the factory's word it stands for
         // (`read`, `edit`, `full`), which every row written before says; it is kept as that word (card 918).
-        let mut said_mode = spec.permission_mode.clone();
+        let mut said_mode = spec.permission_mode.clone().filter(|mode| !mode.trim().is_empty());
         if let Some(asked) = said_mode.clone() {
             let (title, modes) = match self.inner.extensions.lock().expect("agents lock").get(&adapter) {
                 Some(package) => (
@@ -318,10 +384,18 @@ impl Agents {
         let keep = |new: Option<String>, old: fn(&Slot) -> Option<String>| {
             new.or_else(|| existing.as_ref().and_then(old))
         };
+        let prior = existing.as_ref().filter(|_| !moved);
+        let model = match spec.model.as_deref().map(str::trim) {
+            Some(id) if crate::models::named(id) => Some(id.to_owned()),
+            _ if prior.is_some() => {
+                prior.and_then(|slot| slot.model.clone()).filter(|id| crate::models::named(id))
+            }
+            _ => Some(self.default_model(&adapter).await?),
+        };
         let slot = Slot {
             name: name.clone(),
             adapter,
-            model: keep(spec.model, |slot| slot.model.clone()).filter(|model| !model.is_empty()),
+            model,
             project: project.clone(),
             instructions: keep(spec.instructions, |slot| Some(slot.instructions.clone())).unwrap_or_default(),
             scopes: wanted,
@@ -406,6 +480,17 @@ impl Agents {
     /// A new one opens no more than `by`, who makes it (card 1517); what
     /// one that is there opens is not touched here.
     pub(crate) async fn write_slot(&self, row: Slot, by: &Principal) -> Result<()> {
+        self.write_slot_with(row, by, |_, _| Ok(())).await
+    }
+
+    /// A new invitation ends the old place in the slot write, and so does another project, whichever door writes it
+    /// (`move_to`, `said_of_external`). Ordinary edits keep it.
+    pub(crate) async fn write_slot_with(
+        &self,
+        row: Slot,
+        by: &Principal,
+        also: impl FnOnce(&mut journal::Writing<'_>, &str) -> rusqlite::Result<()> + Send + 'static,
+    ) -> Result<()> {
         let (name, outside, outlives) = (row.name.clone(), row.external(), row.outlives);
         self.inner.queues.is(&name, kernel::queues::Order::kept(&row.order), row.active);
         let membered = self.inner.studio.identity.membered().clone();
@@ -479,8 +564,10 @@ impl Agents {
                     if let Some(now) = now {
                         membered.name_on(writing, now, &member, &source)?;
                     }
+                    // The key a person let it in with was for the project it leaves, and never works again.
+                    studio::projects::local::end(writing, &row.name)?;
                 }
-                Ok(())
+                also(writing, &row.name)
             })
             .await?;
         // Once its row says so: what answers whether an agent is of a
@@ -489,5 +576,27 @@ impl Agents {
         // And what a stop does to its program from now: a turn in hand too.
         self.inner.outliving.is(&name, outlives);
         Ok(())
+    }
+}
+
+impl Agents {
+    /// The program settings changed by an update. History names the fields without disclosing their values.
+    pub fn program_changes(slot: &Slot, would: &Slot) -> Vec<&'static str> {
+        [
+            ("adapter", slot.adapter != would.adapter),
+            ("model", slot.model != would.model),
+            ("steps", slot.steps != would.steps),
+            ("permission", slot.permission_mode != would.permission_mode),
+            ("wall", slot.wall != would.wall),
+            ("reads", slot.reads != would.reads),
+            ("changes", slot.changes != would.changes),
+            ("git", slot.git != would.git),
+            ("outlives", slot.outlives != would.outlives),
+            ("web", slot.web != would.web),
+            ("commands", slot.commands != would.commands),
+        ]
+        .into_iter()
+        .filter_map(|(name, differs)| differs.then_some(name))
+        .collect()
     }
 }

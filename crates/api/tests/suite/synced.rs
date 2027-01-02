@@ -295,6 +295,55 @@ async fn a_changed_shape_writes_nothing_until_the_next_version_is_approved_and_t
     assert_eq!(same["came"], "same", "{same}");
 }
 
+/// `std/connect` as it ships, with one wait more: what connects a file goes on past the row it keeps only once
+/// `test.told` is said. Loaded as the factory's own, at a version of its own.
+async fn held_past_its_row(rig: &Rig) {
+    let (_, ships) = behaviours::SCRIPTS.iter().find(|(name, _)| *name == "std/connect").unwrap();
+    let (version, told) = ("version: \"3\",", "  if (!s.need(\"told\", \"inbox.tell\", { to: \"applier\"");
+    let first = ships.find(told).filter(|_| ships.matches(version).count() == 1);
+    let (before, after) =
+        ships.split_at(first.expect("std/connect tells whoever asked once its row is kept"));
+    // Its own cases are of `in_c1`, and say nothing of the wait.
+    let held =
+        "  if (me !== \"in_c1\" && !s.need(\"held\", \"wait\", { event: \"test.told\" })) return s.answer();";
+    let source = format!("{}{held}\n{after}", before.replace(version, "version: \"3-held\","));
+    let loaded = rig.send("/api/blueprints", json!({ "source": source })).await;
+    assert_eq!(loaded["version"], "3-held", "{loaded}");
+}
+
+#[tokio::test]
+async fn a_round_asked_for_before_the_connecting_has_ended_asks_neither_an_agent_nor_the_person_again() {
+    let rig = shop("api-synced-connecting", true).await;
+    held_past_its_row(&rig).await;
+    let body = json!({ "project": "shop", "path": "data/customers.csv", "sync": true });
+    let id = rig.send("/api/connect", body).await["instance"].as_str().unwrap().to_string();
+    waiting(&rig, &id).await;
+    rig.send(&format!("/api/connect/{id}"), json!({ "approve": true })).await;
+    let own = id.clone();
+    rig.event("step.waiting", move |event: &Event| {
+        event.source.instance.as_deref() == Some(own.as_str()) && event.source.step.as_deref() == Some("held")
+    })
+    .await;
+
+    // Its row is there, and it has not ended. A round begun now knew none of the columns the contract was approved
+    // with: each was new, an agent was asked for the next version, and the person to approve it.
+    let (status, said) = rig.post("/api/fills/shop/Clients/sync", json!({})).await;
+    let asked = match said["instance"].as_str() {
+        Some(round) => {
+            let shown = waits_at(&rig, round, "decided").await;
+            json!([shown["agent"], shown["asks"], shown["reshaped"]])
+        }
+        None => Value::Null,
+    };
+    assert_eq!((status, asked), (StatusCode::CONFLICT, Value::Null), "{said}");
+    assert!(said.to_string().contains("a round of Clients is under way already: it ends first"), "{said}");
+
+    rig.send("/api/emit/test.told", json!({ "project": "shop" })).await;
+    assert_eq!(ended(&rig, &id).await.data["ended"], "loaded");
+    let same = came(&rig, &sync(&rig, "Clients").await).await;
+    assert_eq!(same["came"], "same", "{same}");
+}
+
 #[tokio::test]
 async fn a_file_connected_once_is_kept_in_sync_by_a_field_no_two_rows_share_and_what_cannot_be_synced_is_refused()
  {

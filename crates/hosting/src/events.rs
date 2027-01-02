@@ -10,7 +10,17 @@ pub fn events() -> Vec<EventSpec> {
     let router = |topic: &str, summary: &str| {
         EventSpec::new(topic, summary).field("router", String, "the router's name")
     };
+    let terminal = |topic: &str, summary: &str| {
+        EventSpec::new(topic, summary)
+            .field("terminal", String, "which terminal")
+            .field("session", String, "the opening session's public identifier")
+            .maybe("project", String, "the project it opened in")
+            .field("folder", String, "the starting folder")
+            .field("walled", Bool, "whether the shell ran behind a wall")
+    };
     let all = vec![
+        terminal("terminal.opened","A person opened a terminal."),
+        terminal("terminal.closed","A terminal ended.").field("reason",String,"why it ended"),
         service("service.started", "A service's program was started.")
             .maybe("pid", Int, "the program's process")
             .maybe("port", Int, "the port it was told to listen on"),
@@ -64,7 +74,11 @@ pub fn events() -> Vec<EventSpec> {
              `usual` or `none`, for everything together and for each thing it starts.",
         )
         .field("all", String, "for everything the factory starts")
-        .field("each", String, "for each thing it starts, with what that starts"),
+        .field("each", String, "for each thing it starts, with what that starts")
+        .field("on_failure", String, "whether to refuse new work or warn"),
+        EventSpec::new("memory.unheld", "A memory limit could not be verified.")
+            .field("reason", String, "what failed and why")
+            .field("on_failure", String, "whether to refuse new work or warn"),
         EventSpec::new(
             "memory.ended",
             "A program the factory started was ended for lack of memory: what it was started for went past its \
@@ -72,6 +86,7 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("part", String, "what it was started for: `turn`, `step`, `service` or `program`")
         .field("name", String, "whose it was: the agent, the step, the service")
+        .maybe("turn",String,"the turn whose program was ended")
         .maybe("project", String, "its project, where it was for one")
         .field("said", String, "what was ended, why, and what to do about it, as a sentence"),
         EventSpec::new("system.degraded", "Something this device does less well than it could.")
@@ -96,6 +111,8 @@ pub fn events() -> Vec<EventSpec> {
     behaviour::events::heard(
         all,
         &[
+            // Each source takes its opener or admin through own_by.
+            ("terminal", behaviour::events::ANYONE),
             ("service", "fleet:read"),
             ("router", "fleet:read"),
             ("system.degraded", "fleet:read"),
@@ -105,6 +122,7 @@ pub fn events() -> Vec<EventSpec> {
             // Whose program it was, of any project.
             ("system.memory", "admin"),
             ("memory.ended", "admin"),
+            ("memory.unheld", "admin"),
             ("device.sample", "fleet:read"),
             // That there is one, by name, is known to whoever may use them.
             ("secret", "secrets:use"),

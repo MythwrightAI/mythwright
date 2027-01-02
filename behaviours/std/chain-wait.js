@@ -20,16 +20,17 @@
 
 var meta = {
   name: "std/chain-wait",
-  version: 6,
+  version: 7,
   description: "Acts on the next rung of the chain for a card that waits on somebody, each time it is said to wait and each time a rung's time is over.",
   takes: [
-    { name: "project", kind: "text", sentence: "The project it works in." },
-    { name: "item", kind: "text", sentence: "The card." },
-    { name: "topic", kind: "text", sentence: "What said there is a wait." },
-    { name: "said", kind: "table", default: {}, sentence: "What that carried." },
-    { name: "due", kind: "number", default: -1, sentence: "For a time that came: which rung it came for; -1 for a wait that is begun." },
+    { name: "project", label: "Project", kind: "text", sentence: "The project it works in." },
+    { name: "item", label: "Card", kind: "text", sentence: "The card." },
+    { name: "topic", label: "Topic", kind: "text", sentence: "What said there is a wait." },
+    { name: "said", label: "Event data", kind: "table", default: {}, sentence: "What that carried." },
+    { name: "visit", label: "Visit", kind: "number", default: -1, sentence: "The move count when the timer began." },
+    { name: "due", label: "Due", kind: "number", default: -1, sentence: "For a time that came: which rung it came for; -1 for a wait that is begun." },
     {
-      name: "asking", kind: "text", default: "",
+      name: "asking", label: "Card round", kind: "text", default: "",
       sentence: "Which asking this is, in a word of whatever calls this: an agent that looks is given the turn it had, where this is called again after a restart.",
     },
   ],
@@ -40,6 +41,30 @@ var meta = {
   holds: ["inbox", "records", "board", "agents", "blueprints"],
   ends: ["on"],
   cases: [
+    {
+      name: "back in review at the same rung, the timer for move four is spent",
+      view: {
+        about: { project: "shop", item: "shop-1", topic: "card.waits", said: { kind: "review" }, due: 1, visit: 4 },
+        done: [{ key: "card", do: "board.get", status: "ended", output: {
+          status: "review", moves: 7, more: { rung: ["review", "7", "1"] },
+        } }],
+      },
+      answer: { end: "on", said: { later: false, up: false, after: "", next: 0 } },
+    },
+    {
+      name: "a move between reading and claiming the rung prevents the tell and the timer",
+      view: {
+        about: { project: "shop", item: "shop-1", topic: "card.waits", said: { kind: "review" }, due: 1, visit: 4 },
+        done: [
+          { key: "card", do: "board.get", status: "ended", output: { status: "review", moves: 4, more: { rung: ["review", "4", "1"] } } },
+          { key: "rows", do: "rows.read", status: "ended", output: { rows: [] } },
+          { key: "said_on", do: "record.said", status: "ended", output: { worked: [] } },
+          { key: "next", do: "chain.next", status: "ended", output: { came: "acts", does: "tell", keep: ["review", 4, 2], later: true, after: "4h", next: 2 } },
+          { key: "kept", do: "board.update", status: "ended", output: { unchanged: true } },
+        ],
+      },
+      answer: { end: "on", said: { later: false, up: false, after: "", next: 0 } },
+    },
     {
       name: "a card not found has no rung act, and nothing after",
       view: {
@@ -53,15 +78,15 @@ var meta = {
       view: {
         about: { project: "shop", item: "shop-1", topic: "card.waits", said: {}, due: -1, asking: "" },
         done: [
-          { key: "card", do: "board.get", status: "ended", output: { status: "review", labels: [], moved: [], more: {} } },
+          { key: "card", do: "board.get", status: "ended", output: { status: "review", labels: [], moves: 4, moved: ["doing", "agent", "", "4"], more: {} } },
           { key: "rows", do: "rows.read", status: "ended", output: { rows: [] } },
           { key: "said_on", do: "record.said", status: "ended", output: { worked: [] } },
-          { key: "next", do: "chain.next", status: "ended", output: { came: "acts", does: "tell", who: ["@grace"], says: "It waits.", kind: "review", keep: [1], later: true, after: "4h", next: 2 } },
-          { key: "tell", do: "inbox.tell", status: "ended", output: {} },
+          { key: "next", do: "chain.next", status: "ended", output: { came: "acts", does: "tell", who: ["@grace"], says: "It waits.", kind: "review", keep: ["review", 4, 2], later: true, after: "4h", next: 2 } },
           { key: "kept", do: "board.update", status: "ended", output: {} },
+          { key: "tell", do: "inbox.tell", status: "ended", output: {} },
         ],
       },
-      answer: { end: "on", said: { later: true, up: false, after: "4h", next: 2 } },
+      answer: { end: "on", said: { visit: 4, later: true, up: false, after: "4h", next: 2 } },
     },
   ],
 };
@@ -150,7 +175,10 @@ function looked(s, about, card, said, next) {
       break;
     case "answer":
       // The question comes off the card, and the answer is said as the agent's.
-      s.need("unasked", "board.update", { id: about.item, fields: { question: "" } });
+      var cleared = s.need("unasked", "board.update", {
+        id: about.item, fields: { question: "" }, was: { moved: card.moved },
+      });
+      if (cleared.unchanged) return {};
       s.need("answered", "emit", {
         topic: "card.answered", card: about.item, project: about.project, asker: or((nowOut.more || {}).asker, null),
         body: or(decided.note, null), by: by,
@@ -160,43 +188,52 @@ function looked(s, about, card, said, next) {
   return decided;
 }
 
+function finished() {
+  return { end: "on", said: { later: false, up: false, after: "", next: 0 } };
+}
+
 function next(view) {
   var s = new Steps(view);
   var about = view.about || {};
   try {
     var card = s.may("card", "board.get", { id: about.item });
-    var rung = {};
+    if (!ok(card)) return finished();
+    var it = card.output || {};
+    if (about.due >= 0 && about.visit !== it.moves) return finished();
     var decided = {};
-    var kept = null;
-    if (ok(card)) {
-      var it = card.output || {};
-      var rows = s.need("rows", "rows.read", { project: about.project, collection: "chain" });
-      var said = s.may("said_on", "record.said", { id: about.item, since: ["card.worked", "card.asked"] });
-      rung = s.need("next", "chain.next", {
-        rows: rows.rows, topic: about.topic, said: about.said, item: about.item, column: or(it.status, null),
-        labels: or(it.labels, []), moved: or(it.moved, []), kept: or((it.more || {}).rung, []), due: about.due,
-        worked: or(out(said).worked, []), project: about.project,
-      });
-      var acts = or(rung.came, "") === "acts";
-      if (acts && rung.does === "tell") {
-        s.need("tell", "inbox.tell", { to: or(rung.who, null), says: or(rung.says, null), why: or(rung.kind, null), about: about.item });
-      }
-      if (acts && rung.does === "review") {
-        // As one of its stage's role would; what it decides is the stage's
-        // to act on, and is said as the agent's.
-        s.need("review", "emit", {
-          topic: "review.due", card: about.item, project: about.project, stage: or(rung.column, null), again: true,
-          by: or(rung.agent, null),
-        });
-      }
-      if (acts && rung.does === "look") decided = looked(s, about, it, said, rung);
-      // Where on the chain it is, kept on the card.
-      if (acts) kept = s.may("kept", "board.update", { id: about.item, fields: { rung: or(rung.keep, null) } });
+    var rows = s.need("rows", "rows.read", { project: about.project, collection: "chain" });
+    var said = s.may("said_on", "record.said", { id: about.item, since: ["card.worked", "card.asked"] });
+    var rung = s.need("next", "chain.next", {
+      rows: rows.rows, topic: about.topic, said: about.said, item: about.item, column: or(it.status, null),
+      labels: or(it.labels, []), moved: or(it.moved, []), kept: or((it.more || {}).rung, []), due: about.due,
+      worked: or(out(said).worked, []), project: about.project,
+    });
+    if (rung.came !== "acts" && rung.came !== "waiting") return finished();
+    // The chain serializes waits per card. Check the visit under the board
+    // lock, allowing a retry after this very write survived a stop.
+    var kept = s.may("kept", "board.update", {
+      id: about.item, fields: { rung: rung.keep },
+      was: { moved: or(it.moved, []) },
+    });
+    if (!ok(kept) || out(kept).unchanged) return finished();
+    var acts = rung.came === "acts";
+    if (acts && rung.does === "tell") {
+      s.need("tell", "inbox.tell", { to: or(rung.who, null), says: or(rung.says, null), why: or(rung.kind, null), about: about.item });
     }
+    if (acts && rung.does === "review") {
+      // As one of its stage's role would; what it decides is the stage's
+      // to act on, and is said as the agent's.
+      s.need("review", "emit", {
+        topic: "review.due", card: about.item, project: about.project, stage: or(rung.column, null), again: true,
+        by: or(rung.agent, null),
+      });
+    }
+    if (acts && rung.does === "look") decided = looked(s, about, it, said, rung);
     return {
       end: "on",
       said: {
-        later: ok(kept) && truthy(or(rung.later, false)),
+        visit: it.moves,
+        later: or(rung.later, false),
         up: or(decided.later, false),
         after: or(decided.after, or(rung.after, "")),
         next: or(rung.next, 0),
@@ -206,11 +243,4 @@ function next(view) {
     if (e === WAIT) return { do: s.decided };
     throw e;
   }
-}
-
-// `null`, `false`, `0`, `""`, `[]` and `{}` are false, as a text's `when` has them.
-function truthy(value) {
-  if (Array.isArray(value)) return value.length > 0;
-  if (value !== null && typeof value === "object") return Object.keys(value).length > 0;
-  return !!value;
 }

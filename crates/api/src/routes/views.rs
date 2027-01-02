@@ -24,7 +24,7 @@ pub(super) fn routes() -> Router<App> {
     Router::new()
         .route("/collections/{project}/{name}/views", get(listed).post(save))
         .route("/collections/{project}/{name}/views/{view}", delete(remove))
-        .route("/collections/{project}/{name}/views/{view}/share", post(share))
+        .route("/collections/{project}/{name}/views/{view}/share", post(share).delete(unshare))
         .route("/collections/{project}/{name}/views/{view}/draft", put(draft_keep).delete(draft_forget))
         .route("/collections/{project}/{name}/views/{view}/draft/save", post(draft_save))
 }
@@ -149,6 +149,17 @@ async fn share(
         found.cloned().ok_or_else(|| Error::not_found(format!("`{name}` has no view called `{view}`")))?;
     let saving = Saving { was: None, share: true };
     let kept = app.studio.collections.save_view(&project, &name, found, &saving, &who).await?;
+    Ok(Json(one(&app, kept, &who).await?))
+}
+
+/// Makes a view private again without replacing it.
+async fn unshare(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((project, name, view)): Path<(String, String, String)>,
+) -> ApiResult<Json<Value>> {
+    readable(&app, &project, &name, &who).await?;
+    let kept = app.studio.collections.unshare_view(&project, &name, &view, &who).await?;
     Ok(Json(one(&app, kept, &who).await?))
 }
 

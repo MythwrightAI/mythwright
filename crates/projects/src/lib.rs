@@ -37,12 +37,14 @@ pub use kernel::given::{put_in_place, real, resolve};
 pub use kernel::walked::{Entry, MAX_ENTRIES};
 pub use kernel::walked::{IGNORED_DIRS, entry, stamp_now, walk};
 pub mod aliases;
+mod claimed;
 mod closed;
 pub mod copied;
 mod created;
 pub mod events;
 mod first;
 mod listed;
+pub mod local;
 mod made;
 pub mod moving;
 pub mod named;
@@ -69,6 +71,7 @@ pub struct Given {
     /// row and said as it is made, beside who asked (card 1462).
     pub through: Option<String>,
 }
+mod twice;
 mod using;
 mod writable;
 mod writing;
@@ -81,6 +84,7 @@ pub use newid::{Changed, Noted};
 pub use placed::{Forgetting, Placed, Placing};
 pub use renamed::{LONGEST_NAME, named};
 pub use roots::Roots;
+pub use twice::Twice;
 pub use under::Place;
 pub use using::Use;
 
@@ -199,6 +203,7 @@ pub trait Holdings: Send + Sync {
 #[derive(Clone)]
 pub struct Projects {
     pub(crate) journal: Journal,
+    walks: Arc<std::sync::atomic::AtomicUsize>,
     /// Where new projects are created unless a path is given.
     pub(crate) root: PathBuf,
     /// Project directories, for the lookups that cannot wait on the database.
@@ -230,6 +235,8 @@ pub struct Projects {
     /// The application project, whose files are the factory's own parts, which `files:write` alone never writes
     /// (`writable`).
     pub(crate) parts: Arc<Mutex<Option<String>>>,
+    /// The ids and folders projects are being made or given back with just now (`claimed`).
+    pub(crate) under_way: claimed::UnderWay,
 }
 
 pub const PROJECT: &str = "id, name, path, brownfield, created, trusted, made_by, made_through";
@@ -267,6 +274,7 @@ impl Projects {
         // says so to the journal next (`studio::apart::makes`), before any
         // project can be added.
         let projects = Projects {
+            walks: Arc::default(),
             journal,
             root: root.into(),
             dirs: Arc::default(),
@@ -281,6 +289,7 @@ impl Projects {
             copies_moves: Arc::default(),
             aliases: Arc::default(),
             parts: Arc::default(),
+            under_way: Arc::default(),
         };
         projects.load_aliases().await?;
         for project in projects.list().await? {
@@ -366,6 +375,14 @@ impl Projects {
     /// Where a project's files are, without touching the database.
     pub fn dir_of(&self, id: &str) -> Option<PathBuf> {
         self.dirs.lock().expect("projects lock").get(id).cloned()
+    }
+
+    /// The project whose folder `path` is in, if it is in any's: `path` is said
+    /// with no link in it.
+    pub fn that_holds(&self, path: &Path) -> Option<String> {
+        let dirs = self.dirs.lock().expect("projects lock");
+        let whole = |dir: &PathBuf| kernel::whole::whole(dir).unwrap_or_else(|_| dir.clone());
+        dirs.iter().find(|(_, dir)| path.starts_with(whole(dir))).map(|(id, _)| id.clone())
     }
 
     pub(crate) fn dir(&self, id: &str) -> Result<PathBuf> {
@@ -476,6 +493,7 @@ impl Projects {
             }
             let moved = forgetting(writing, &lookup, &forgetter, trashed.is_none())?;
             entry.map(|entry| crate::trashed::put_project(writing, entry, moved)).transpose()?;
+            local::trashed(writing, &lookup)?;
             writing.transaction().execute("DELETE FROM projects WHERE id = ?1", [&lookup])?;
             // And where it was drawn, and what was drawn under it is at the top (`under`).
             crate::under::forgotten(writing.transaction(), &lookup)?;
@@ -729,6 +747,17 @@ impl Projects {
             .map(|_| ())
     }
 
+    /// Full project walks for scans and search since opening this factory.
+    pub fn walks(&self) -> usize {
+        self.walks.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    pub async fn stamps(&self, id: &str) -> Result<BTreeMap<String, (i64, u64)>> {
+        let roots = self.roots(id)?;
+        self.walks.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        blocking(move || Ok(roots.stamps())).await
+    }
+
     /// Finds what changed in a project's files since the last look, and
     /// announces it. Cheap when nothing changed: one walk of the directory
     /// and no writes.
@@ -739,8 +768,7 @@ impl Projects {
     pub(crate) async fn snapshot(&self, id: &str, announce: bool) -> Result<Vec<Change>> {
         // Walked where it is: never half way through being moved, when a walk finds nothing.
         let _use = self.briefly(id, "a look over its files").await;
-        let dir = self.roots(id)?;
-        let now: BTreeMap<String, (i64, u64)> = blocking(move || Ok(dir.stamps())).await?;
+        let now = self.stamps(id).await?;
         let project = id.to_string();
         let (seen, dir, writing) = (now.clone(), self.roots(id)?, self.writing.clone());
         let changes: Vec<(Change, Option<(i64, u64)>)> = self

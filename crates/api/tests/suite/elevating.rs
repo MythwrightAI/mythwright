@@ -38,8 +38,8 @@ impl Rig {
         if let Some(elevated) = elevated {
             request = request.header("x-elevate", elevated);
         }
-        if let Some(body) = body {
-            request = request.json(&body);
+        if let Some(body) = &body {
+            request = request.json(body);
         }
         // A node that never answers is a test that says so and which
         // request it was, not one that waits for ever and its gate with
@@ -61,7 +61,18 @@ impl Rig {
                     held.join("\n  ")
                 ),
             };
-            panic!("timed out waiting for: the node's answer to {method} {path}{held}")
+            // Setting up a play applies both the board and the fleet.
+            // Name the blueprint without printing its parameters.
+            let applying = match (path, body.as_ref().and_then(|b| b.get("blueprint"))) {
+                ("/api/apply", Some(Value::String(name))) => format!(" ({name})"),
+                _ => String::new(),
+            };
+            let load =
+                hosting::measured::load().map_or_else(|| "unavailable".to_owned(), |n| format!("{n:.2}"));
+            panic!(
+                "timed out waiting for: the node's answer to {method} {path}{applying}\n\
+                 one-minute load average: {load}{held}"
+            )
         };
         (status, serde_json::from_str(&text).unwrap_or(Value::String(text)))
     }

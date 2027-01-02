@@ -13,9 +13,11 @@
 //! are files of its shell. Nothing holds a wall on Windows.
 #![cfg(unix)]
 
+mod package;
+
 use std::path::{Path, PathBuf};
 
-use agents::{Extension, SlotSpec, TurnInfo, TurnRequest};
+use agents::{SlotSpec, TurnInfo, TurnRequest};
 use hosting::Walls;
 use kernel::{ErrorKind, Principal, PrincipalKind};
 
@@ -26,19 +28,21 @@ fn executable(path: &Path, text: &str) {
     crate::program(path, text);
 }
 
-/// Something to hold walls with that writes down what it is told to show
-/// and starts the command as it is, and where it writes it.
+/// Something to hold walls with that writes down what it is told to show,
+/// leaves the mark of a wall that is whole, and starts the command as it is;
+/// and where it writes it.
 pub(crate) fn stand_in() -> (Walls, PathBuf) {
     let dir =
         PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("holder-{}", &kernel::id::secret()[..12]));
     let told = dir.join("told");
     let script = format!(
         "#!/bin/sh\nfor word in \"$@\"; do printf '%s\\n' \"$word\"; done > {told}.$$\nmv {told}.$$ {told}\n\
-         while [ \"$1\" != \"--\" ]; do shift; done\nshift\nexec \"$@\"\n",
+         while [ \"$1\" != \"--\" ]; do\n  [ \"$3\" = /.wall ] && mkdir \"$2/whole\"\n  shift\ndone\nshift\n\
+         exec \"$@\"\n",
         told = told.display()
     );
     executable(&dir.join("holder"), &script);
-    (Walls::Held(dir.join("holder")), told)
+    (Walls::Told(dir.join("holder")), told)
 }
 
 /// The agent's program: it writes down what it was started with, where it
@@ -53,7 +57,8 @@ asked=$(cat)
 { env > "HERE/env"; printf '%s\n' "$*" > "HERE/args"; } 2>/dev/null
 case "$asked" in *crash*) echo "cannot find my settings" >&2; exit 3 ;; esac
 case "$asked" in *spent*) echo "You have hit your spend limit. It resets at 5pm." >&2; exit 1 ;; esac
-said=$(sh -c "$(printf '%s\n' "$asked" | tail -n 1)" 2>&1 | sed 's/\\/\\\\/g; s/"/\\"/g' | awk 'NR>1{printf "\\n"} {printf "%s", $0}')
+case "$asked" in *plainly) sh -c "$(printf '%s\n' "$asked" | tail -n 1)"; exit $? ;; esac
+said=$(sh -c "$(printf '%s\n' "$asked" | tail -n 1)" standin "$@" 2>&1 | sed 's/\\/\\\\/g; s/"/\\"/g' | awk 'NR>1{printf "\\n"} {printf "%s", $0}')
 printf '{"text":"%s"}\n' "$said"
 "#;
 
@@ -66,6 +71,9 @@ agent:
   args:
     - ["--about", "${ turn.system }"]
     - ["--own", "${ turn.cli_path }"]
+    - ["--reads", "${ json(turn.reads) }", "--changes", "${ json(turn.changes) }"]
+    - each: ${ turn.lane_git }
+      args: ["--bind", "${ item }", "${ item }"]
     - when: ${ turn.web == true }
       args: ["--looks-things-up"]
   input: ${ turn.prompt }
@@ -78,6 +86,7 @@ agent:
       answer: ${ line.models != null }
       list: ${ line.models }
       id: ${ model.key }
+      default: ${ model.key == "quick" }
   signin:
     key: STANDIN_KEY
     folder: STANDIN_FOLDER
@@ -130,6 +139,14 @@ impl Walled {
         };
         let turn = self.rig.agents.enqueue(request).await.unwrap();
         soon("the turn to end", self.rig.agents.wait(&turn)).await.unwrap()
+    }
+
+    /// Has the agent `name` be on `full`: one held to its commands can make
+    /// nothing at the names its program goes by (`heldhome.rs`), and this can.
+    pub(crate) async fn on_full(&self, name: &str) {
+        let full =
+            SlotSpec { name: name.into(), permission_mode: Some("full".into()), ..SlotSpec::default() };
+        self.rig.agents.ensure(full, &ada()).await.unwrap();
     }
 
     pub(crate) fn env(&self) -> String {
@@ -295,6 +312,7 @@ async fn letting_an_agent_use_the_web_unasked_takes_shell_and_is_off_for_one_fro
     assert_eq!(turn.status, "done", "{:?}", turn.error);
     let about = std::fs::read_to_string(walled.here.join("args")).unwrap();
     assert!(about.contains("--looks-things-up"), "{about}");
+    assert!(about.contains("--reads [] --changes []"), "{about}");
 
     // Saying something else of one that may is not turning anything on,
     // and turning it off takes no more than changing the agent.
@@ -333,81 +351,6 @@ async fn what_an_agent_is_shown_is_written_from_the_top_or_from_the_home_and_nev
     assert!(rig.agents.slot("builder").await.is_err());
 }
 
-#[test]
-fn a_package_says_what_its_program_needs_behind_a_wall_and_is_told_what_is_wrong_with_how_it_said_it() {
-    let said = Extension::load(&MANIFEST.replace("PROGRAM", "standin")).unwrap();
-    assert_eq!(said.wall.beside, [".."]);
-    assert_eq!(said.wall.keeps, [".standin", ".standin.json"]);
-    // One that says nothing needs nothing more than any program does.
-    let plain = MANIFEST.replace("PROGRAM", "standin");
-    let plain = plain.split("  wall:").next().unwrap();
-    assert_eq!(Extension::load(plain).unwrap().wall, Default::default());
-
-    let wrong = |wall: &str| -> String {
-        let manifest = format!("{plain}  wall:\n{wall}");
-        Extension::load(&manifest).err().expect("a manifest that is wrong").join("; ")
-    };
-    let said = wrong("    keeps: [\"/etc\"]\n");
-    assert!(
-        said.contains("agent.wall.keeps")
-            && said.contains("`/etc` is not a folder or file written from the home"),
-        "{said}"
-    );
-    let said = wrong("    keeps: [\"../elsewhere\"]\n");
-    assert!(said.contains("`../elsewhere` is not"), "{said}");
-    let said = wrong("    beside: [\"/usr\"]\n");
-    assert!(
-        said.contains("agent.wall.beside") && said.contains("written from where the program's file is"),
-        "{said}"
-    );
-    let said = wrong("    keeps: .standin\n");
-    assert!(said.contains("agent.wall.keeps") && said.contains("must be a list"), "{said}");
-    let said = wrong("    shows: [\".standin\"]\n");
-    assert!(said.contains("has no `shows`; there are: beside, keeps, signin, instructions"), "{said}");
-
-    // Which of what it keeps is its sign-in: one of them, or within one.
-    let told = format!("{plain}  wall:\n    keeps: [\".standin\", \".standin.json\"]\n");
-    let within = format!("{told}    signin: [\".standin/auth\", \".standin.json\"]\n");
-    assert_eq!(Extension::load(&within).unwrap().wall.signin, [".standin/auth", ".standin.json"]);
-    assert!(Extension::load(&told).unwrap().wall.signin.is_empty(), "one that says none has none");
-    let said = wrong("    keeps: [\".standin\"]\n    signin: [\".elsewhere/auth\", \".standin-two\"]\n");
-    assert!(
-        said.contains("agent.wall.signin") && said.contains("`.elsewhere/auth` is not one of `keeps`"),
-        "{said}"
-    );
-    assert!(
-        said.contains("`.standin-two` is not one of `keeps`"),
-        "a name that only begins as one does: {said}"
-    );
-    let said = wrong("    keeps: [\".standin\"]\n    signin: [\".standin/../.ssh\"]\n");
-    assert!(
-        said.contains("agent.wall.signin") && said.contains("`.standin/../.ssh` is not a folder or file"),
-        "{said}"
-    );
-    let said = wrong("    keeps: [\".standin\"]\n    signin: [\"/etc/passwd\"]\n");
-    assert!(
-        said.contains("agent.wall.signin") && said.contains("`/etc/passwd` is not a folder or file"),
-        "{said}"
-    );
-
-    // The file its program reads as its standing instructions: one,
-    // written from the home, and none of its sign-in.
-    let named = format!("{told}    instructions: \".standin/brief.md\"\n");
-    assert_eq!(Extension::load(&named).unwrap().wall.instructions.as_deref(), Some(".standin/brief.md"));
-    assert_eq!(Extension::load(&told).unwrap().wall.instructions, None, "one that says none has none");
-    for wrongly in ["\"/etc/motd\"", "\"../brief.md\"", "\"\"", "[\".standin/brief.md\"]"] {
-        let said = wrong(&format!("    keeps: [\".standin\"]\n    instructions: {wrongly}\n"));
-        assert!(
-            said.contains("agent.wall.instructions") && said.contains("is not a file written from the home"),
-            "{wrongly}: {said}"
-        );
-    }
-    let said = wrong(
-        "    keeps: [\".standin\"]\n    signin: [\".standin/auth\"]\n    instructions: \".standin/auth/brief.md\"\n",
-    );
-    assert!(said.contains("agent.wall.instructions") && said.contains("is of the sign-in"), "{said}");
-}
-
 #[tokio::test]
 async fn an_agents_program_is_started_behind_a_wall_that_shows_its_work_and_what_is_its_own() {
     let (walls, told) = stand_in();
@@ -417,9 +360,12 @@ async fn an_agents_program_is_started_behind_a_wall_that_shows_its_work_and_what
     std::fs::create_dir_all(walled.home.join(".toolchain")).unwrap();
     std::fs::write(walled.home.join(".toolchain/credentials.toml"), "a token").unwrap();
     std::fs::create_dir_all(rig.dir.join("cache")).unwrap();
+    let file = walled.home.join("one file");
+    std::fs::write(&file, "one").unwrap();
+    std::os::unix::fs::symlink(&file, walled.home.join("link")).unwrap();
     let more = SlotSpec {
         name: "builder".into(),
-        reads: Some(vec!["~/.toolchain".into(), "~/.nothing-there".into()]),
+        reads: Some(vec!["~/.toolchain".into(), "~/link".into(), "~/.nothing-there".into()]),
         changes: Some(vec![rig.dir.join("cache").to_string_lossy().into_owned()]),
         ..SlotSpec::default()
     };
@@ -485,6 +431,10 @@ async fn an_agents_program_is_started_behind_a_wall_that_shows_its_work_and_what
     // And it is told that it works behind one.
     let about = std::fs::read_to_string(walled.here.join("args")).unwrap();
     assert!(about.contains("Your program works behind a wall") && about.contains("do not commit"), "{about}");
+    assert!(shows(&told, "--ro-bind", &file));
+    let reads = serde_json::json!([walled.home.join(".toolchain"), file]);
+    let changes = serde_json::json!([rig.dir.join("cache")]);
+    assert!(about.contains(&format!("--reads {reads} --changes {changes}")), "{about}");
     // What its package is told is the factory's own command is in the
     // folder it is shown to read, which is where its `PATH` begins: the
     // path it is told is the one its program finds.
@@ -583,7 +533,12 @@ async fn an_agent_whose_wall_cannot_be_held_is_not_started_and_one_told_to_work_
 
     // Told to work with none, it is started as everything was before
     // there were walls: seeing the device, and handed on what the daemon has.
-    let open = SlotSpec { name: "builder".into(), wall: Some(false), ..SlotSpec::default() };
+    let open = SlotSpec {
+        name: "builder".into(),
+        wall: Some(false),
+        reads: Some(vec!["~/.standin".into()]),
+        ..SlotSpec::default()
+    };
     rig.agents.ensure(open, &ada()).await.unwrap();
     let turn = walled.does("builder", "echo started > started; echo done", None).await;
     assert_eq!((turn.status.as_str(), turn.reply.as_str()), ("done", "done"), "{:?}", turn.error);
@@ -591,6 +546,7 @@ async fn an_agent_whose_wall_cannot_be_held_is_not_started_and_one_told_to_work_
     assert!(walled.env().lines().any(|line| line.starts_with("CARGO_MANIFEST_DIR=")));
     let about = std::fs::read_to_string(walled.here.join("args")).unwrap();
     assert!(!about.contains("behind a wall"), "{about}");
+    assert!(about.contains("--reads [] --changes []"), "{about}");
 }
 
 #[tokio::test]
@@ -617,8 +573,34 @@ async fn a_program_behind_a_wall_that_says_why_it_failed_is_said_so_alone_and_no
 }
 
 #[tokio::test]
+async fn behind_a_real_wall_a_folder_to_read_cannot_be_written_and_its_credentials_are_hidden() {
+    let walls = crate::system_walls();
+    if let Err(why) = walls.can() {
+        println!("skipped: this system holds no wall ({why})");
+        return;
+    }
+    let walled = Walled::holding(walls).await;
+    let shared = walled.home.join("shared");
+    std::fs::create_dir(&shared).unwrap();
+    std::fs::write(shared.join("one"), "visible\n").unwrap();
+    std::fs::write(shared.join("credentials.toml"), "a token").unwrap();
+    let more =
+        SlotSpec { name: "builder".into(), reads: Some(vec!["~/shared".into()]), ..SlotSpec::default() };
+    walled.rig.agents.ensure(more, &ada()).await.unwrap();
+    let tries = [
+        r#"cd "$HOME/shared" && ls one && cat one"#,
+        "test ! -s credentials.toml && echo hidden",
+        "(echo two > new) 2>/dev/null || echo refused",
+    ];
+    let turn = walled.does("builder", &tries.join("; "), None).await;
+    assert_eq!(turn.status, "done", "{:?}", turn.error);
+    assert_eq!(turn.reply, "one\nvisible\nhidden\nrefused");
+    assert!(!shared.join("new").exists());
+}
+
+#[tokio::test]
 async fn behind_a_real_wall_an_agent_acts_on_its_work_and_finds_nothing_of_the_factorys_or_the_persons() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;
@@ -695,7 +677,12 @@ async fn an_agents_program_is_tried_as_a_turn_would_start_it_without_being_given
     assert!(!walled.here.join("env").exists());
 
     // With no wall it is tried with none, and said to have been.
-    let open = SlotSpec { name: "builder".into(), wall: Some(false), ..SlotSpec::default() };
+    let open = SlotSpec {
+        name: "builder".into(),
+        wall: Some(false),
+        reads: Some(vec!["~/.standin".into()]),
+        ..SlotSpec::default()
+    };
     rig.agents.ensure(open, &ada()).await.unwrap();
     let tried = rig.agents.try_program("builder", &ada()).await.unwrap();
     assert!(!tried.walled, "{tried:?}");
@@ -722,7 +709,7 @@ async fn an_agents_program_is_tried_as_a_turn_would_start_it_without_being_given
 
 #[tokio::test]
 async fn a_program_that_lacks_something_behind_its_wall_says_so_when_tried_and_answers_once_it_is_shown_it() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;
@@ -850,7 +837,7 @@ async fn what_a_table_keeps_private_is_hidden_behind_the_wall_of_an_agent_that_d
     assert!(!hidden(&said, &project.join(".git")), "{said:#?}");
     assert!(shows(&said, "--ro-bind", &project.join(".git")), "{said:#?}");
     // Once it does, its history would show what the wall hides: it is not there either.
-    crate::repositories::git(&project, &["add", "-f", "notes/days/2026-11-14.md"]);
+    crate::gitted::git(&project, &["add", "-f", "notes/days/2026-11-14.md"]);
     walled.does("builder", "echo done", None).await;
     let said = words(&told);
     assert!(hidden(&said, &project.join(".git")), "{said:#?}");
@@ -873,7 +860,7 @@ async fn what_a_table_keeps_private_is_hidden_behind_the_wall_of_an_agent_that_d
 
 #[tokio::test]
 async fn behind_a_real_wall_an_agent_reads_nothing_of_what_a_table_of_its_project_keeps_from_it() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;

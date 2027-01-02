@@ -23,12 +23,12 @@ use behaviour::{Meta, View};
 use serde_json::{Value, json};
 
 use crate::stage::{Handler, handler, heard};
-use crate::stepped::{Did, Stands, Steps, answered, ended, number, shown, takes};
+use crate::stepped::{Did, Stands, Steps, answered, ended, naming, number, shown, takes};
 
 pub const NAME: &str = "std/arrangement";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "Brings a project's fleet to what its settings say: its roles, its stages and what each does with a card.";
-pub const VERSION: &str = "23";
+pub const VERSION: &str = "24";
 
 /// What an agent that plans is told beside what its row says: how a plan
 /// is written so that its tickets become cards (`std/plan`).
@@ -85,9 +85,10 @@ pub fn behaviour() -> Stands {
     let holds = ["fleet", "channels", "board", "agents", "blueprints", "shell", "records", "projects"];
     let meta = Meta {
         name: NAME.into(),
+        requires: vec!["agents:write".into()],
         version: VERSION.into(),
         description: DESCRIPTION.into(),
-        takes: takes(&all),
+        takes: naming(naming(takes(&all), "review"), "proposal"),
         hears: heard_by().iter().map(Handler::hears).collect(),
         does: does.iter().map(|one| one.to_string()).collect(),
         holds: holds.iter().map(|one| one.to_string()).collect(),
@@ -99,10 +100,12 @@ pub fn behaviour() -> Stands {
 
 /// The same under the version before it counted the external agents of a review's role among those who look (22):
 /// a fleet arranged under it goes on under what it is now, and counts them the next time it is arranged.
-pub fn was() -> Stands {
-    let mut was = behaviour();
-    was.meta.version = "22".into();
-    was
+pub fn was() -> [Stands; 2] {
+    ["22", "23"].map(|version| {
+        let mut was = behaviour();
+        was.meta.version = version.into();
+        was
+    })
 }
 
 /// What is next for `view`.
@@ -133,13 +136,14 @@ fn agents_asked(steps: &Steps) -> Value {
     json!({
         "project": steps.about("project"),
         "collection": "agents",
+        "written_with": "agents:write",
         "had": kept_or(steps, "groups", json!([])),
         "once": "title",
         "adding": "count",
         "fill": {
             "role": { "slug_of": "title" }, "count": 1, "rank": 0, "permission": "edit", "wall": "on",
             "git": "read", "outlives": "off", "web": "off", "steps": "off", "on_stop": "fail",
-            "order": "oldest", "prompt": "", "activates": [],
+            "order": "oldest", "prompt": "", "activates": [], "signins": [], "environment": "",
         },
         "giving": {
             "known": { "by": "again", "true": { "like": "id" }, "otherwise": { "like": "title" } },
@@ -251,6 +255,8 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
     // Each row is so many agents of one role.
     steps.in_turn(rows.len(), |steps, nth| {
         let item = &rows[nth];
+        // A table keeps choices as slugs. The agent's settings use underscores.
+        let queue_word = |field: &str| shown(&item[field]).replace('-', "_");
         let instructions = format!("{}\n\n{}\n", shown(&item["told"]), shown(&item["also"]));
         let with = json!({
             "role": item["role"], "name": format!("{project}-{}", shown(&item["known"])),
@@ -258,7 +264,9 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
             "permission": item["permission"], "holds": item["holds"], "wall": item["wall"],
             "reads": item["reads"], "changes": item["changes"], "git": item["git"],
             "secrets": item["secrets"], "outlives": item["outlives"], "web": item["web"],
-            "commands": item["commands"], "steps": item["steps"], "on_stop": item["on_stop"], "order": item["order"], "activates": item["activates"], "channel": item["hears"], "reports": steps.about("channel"), "instructions": instructions,
+            "signins": item["signins"], "environment": item["environment"],
+            "commands": item["commands"], "steps": item["steps"], "on_stop": queue_word("on_stop"), "order": queue_word("order"),
+            "activates": item["activates"], "channel": item["hears"], "reports": steps.about("channel"), "instructions": instructions,
             "prompt": item["prompt"],
         });
         let called = json!({ "blueprint": crate::role::NAME, "as": format!("role-{}", shown(&item["id"])), "with": with });
@@ -302,14 +310,17 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
     stops(steps, "another", &named("nor"), true)?;
     let channel = steps.about("channel");
     let by_hand = stages.or("/gathered/merged_by_hand", Value::Null);
-    // The board alone reads `unsaid`. Carrying even its empty default through every step of every round costs a
-    // copy for each (card 1669).
+    // The board alone reads finish_parts and unsaid. Carrying even their empty defaults
+    // through every step of every round costs a copy for each (cards 1661, 1669).
     let mut laid = list(&segments, "/rows");
-    for row in &mut laid {
-        if let Some(cells) = row.as_object_mut() {
+    laid.retain_mut(|row| {
+        let cells = row.as_object_mut();
+        let finish = cells.and_then(|cells| {
             cells.remove("unsaid");
-        }
-    }
+            cells.remove("finish_parts")
+        });
+        finish.is_none_or(|kind| shown(&kind).is_empty()) || !shown(&row["stage"]).is_empty()
+    });
     steps.in_turn(staged.len(), |steps, nth| {
         let item = &staged[nth];
         let with = json!({

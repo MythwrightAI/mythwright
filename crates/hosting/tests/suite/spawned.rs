@@ -45,6 +45,12 @@ const STARTED: &[(&str, usize, For, &str)] = &[
         "a service's health check written for a shell",
     ),
     (
+        "crates/hosting/src/terminal/unix.rs",
+        2,
+        For::Project(&["proc::clean(&mut command)", "held.dress(&mut command)"]),
+        "the terminal wrapper starts with a clean environment for the owner or a wall for anyone else, and the login shell inherits it",
+    ),
+    (
         "crates/extensions/src/performed.rs",
         1,
         For::Project(&["hosting::clean_keeping(&mut command, &extension.variables)"]),
@@ -77,7 +83,21 @@ const STARTED: &[(&str, usize, For, &str)] = &[
         For::Agent,
         "an agent's turn's program, and asking it its models",
     ),
-    ("crates/hosting/src/wall.rs", 1, For::Factory, "tries whether a wall can be held"),
+    ("crates/hosting/src/wall/tried.rs", 1, For::Factory, "tries whether a wall can be held"),
+    (
+        "crates/hosting/src/wall/opens.rs",
+        1,
+        For::Caller,
+        "what holds a wall, which this program becomes once it has opened what is to be shown: with the \
+         environment it was itself started with, by whoever starts a program behind that wall",
+    ),
+    (
+        "crates/hosting/src/written.rs",
+        1,
+        For::Factory,
+        "the wall the daemon's git writes behind: started with the git `kernel::git` made and what that was \
+         told, and tried with the version asked of git",
+    ),
     (
         "crates/hosting/src/memory.rs",
         2,
@@ -88,9 +108,16 @@ const STARTED: &[(&str, usize, For, &str)] = &[
     ("crates/ran/src/running.rs", 1, For::Factory, "asks the system the name of its GPU"),
     (
         "crates/kernel/src/git.rs",
+        2,
+        For::Factory,
+        "the daemon's git: no hook, no program of the repository's, the author's variables removed; and git asked \
+         which version it is, of no repository",
+    ),
+    (
+        "crates/places/src/asking.rs",
         1,
         For::Factory,
-        "the daemon's git: no hook, no program of the repository's, the author's variables removed",
+        "what a test has asked in git's place for its version, which nothing outside a test sets",
     ),
     (
         "crates/cli/src/serve.rs",
@@ -112,10 +139,10 @@ const STARTED: &[(&str, usize, For, &str)] = &[
     ),
     (
         "crates/cli/src/installed.rs",
-        3,
+        4,
         For::Person,
-        "`install` on Windows, at the person's terminal: `reg.exe` reading and writing their own `Path`, and \
-         PowerShell telling the programs that are open that it changed",
+        "`install` starts the checked program to install itself for the person at the terminal. On Windows, \
+         `reg.exe` reads and writes their own `Path` and PowerShell tells open programs that it changed",
     ),
     ("crates/commanded/src/shown.rs", 2, For::Person, "the terminal's echo, off and on again"),
     ("crates/commanded/src/signins.rs", 1, For::Person, "the terminal, as a sign-in is pasted"),

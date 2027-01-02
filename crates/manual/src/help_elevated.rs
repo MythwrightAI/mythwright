@@ -5,6 +5,38 @@
 pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     Some(match name {
+        "terminals" => format!(
+            "{cli} terminals
+{cli} terminals close <id>
+
+`{cli} terminals` lists your open terminals by id, project and starting
+folder. To end one, use its id from the first column with
+`{cli} terminals close <id>`. Use your own signed-in session with `shell`.
+
+If you lose the opening page, you can still list and close its terminals
+from another session. The sign-in supplied inside the shell cannot do this.
+
+Start a terminal on a signed-in client page in a project you can access.
+You need `shell` and, by default, elevated access each time you open one
+(`elevated:terminal`, see `{cli} help elevate`). One confirmation covers
+every terminal you open while it lasts.
+
+The factory can accept one proof per session. The usual limit is eight
+open terminals per session.
+
+On Unix the daemon starts a login shell in the project or a folder you
+choose. Only the owner runs without a wall. Everyone else needs a working
+wall and a folder inside the project. The shell has `{cli}` on its path,
+signed in as you for this terminal alone, without your elevated access.
+
+The opening page alone can type, resize or read its terminal stream.
+Reconnecting takes the same session and page key. By default the page has
+30 seconds to reconnect, and a terminal closes after 30 minutes without
+input or output. A warning comes one minute before the idle limit.
+
+Ending elevation leaves the shell running. Exiting the shell, losing
+`shell`, ending the opening session or stopping the daemon ends it."
+        ),
         "elevate" | "elevations" => format!(
             "{cli} elevate [<code>] [--end]
 {cli} elevations [--all] [--limit N]

@@ -32,7 +32,7 @@ async fn a_project_is_set_up_by_std_project_applied_for_it_with_a_row_of_its_own
     assert_eq!(library["instance"]["params"]["folder"], "notes", "{library}");
     assert!(library["instance"]["parent"].is_null(), "{library}");
     // What set it up is `std/project`, applied once, whose run gave out what came of each, and which is over.
-    let set_up = of(&rig, "shop", "std/project@5").await;
+    let set_up = of(&rig, "shop", "std/project@6").await;
     assert_eq!(set_up.len(), 1, "{set_up:?}");
     assert_ne!(set_up[0]["status"], "active", "{set_up:?}");
     let live = rig.read("/api/processes?project=shop&live=true").await;
@@ -174,7 +174,7 @@ async fn a_setup_with_a_row_of_its_own_gives_somebody_who_may_not_apply_the_proj
         ) && left.ends_with(&format!("`{} apply std/docs --project lab`", brand::CLI)),
         "{made}"
     );
-    assert_eq!(of(&rig, "lab", "std/project@5").await, Vec::<Value>::new());
+    assert_eq!(of(&rig, "lab", "std/project@6").await, Vec::<Value>::new());
     assert_eq!(of(&rig, "lab", "std/docs").await, Vec::<Value>::new());
     // And a row whose behaviour is not there is left out with why, the rest given.
     let asked =
@@ -205,12 +205,12 @@ async fn a_project_made_with_what_ships_runs_no_text_and_writes_no_fleet_text_in
     let texts: Vec<&&str> = named.iter().filter(|name| !name.contains('@')).collect();
     assert!(texts.is_empty(), "texts run in a new project: {texts:?} of {named:?}");
     for ships in [
-        "std/project@5",
-        "std/board@28",
-        "std/cards@9",
-        "std/fleet@39",
-        "std/arrangement@23",
-        "std/pool@10",
+        "std/project@6",
+        "std/board@29",
+        "std/cards@10",
+        "std/fleet@40",
+        "std/arrangement@24",
+        "std/pool@11",
         "std/role@7",
         "std/agent@3",
         "std/docs@3",

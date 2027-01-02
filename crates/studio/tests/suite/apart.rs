@@ -39,11 +39,13 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         // A line of somebody's inbox they saved, by the line.
         "saved_lines" => "kept.line",
         // Which tellings raised a line, by the line.
-        "inbox_raised" => "kept.line",
+        "inbox_raised" | "notice_messages" => "kept.line",
+        "inbox_tabs" => "kept.owner",
         // So are its discussions, and what it offers of them.
         "discussing" | "discussions" => "(SELECT name FROM channels WHERE id = kept.channel)",
         "messages" => "kept.body",
         "attachments" => "kept.name",
+        "card_decided" => "kept.card",
         "record_history" | "record_earlier" => "kept.record",
         "sessions" => "kept.token",
         "invites" => "kept.code",

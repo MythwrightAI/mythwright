@@ -4,8 +4,7 @@
 //! and one this factory does not start given what it holds and its
 //! project in one request; each answered with what the change comes to
 //! for the work it has in hand (`said`). And a fleet's row whose model
-//! and what it is told are emptied says nothing, which its agents take
-//! as none: the provider's usual model, and nothing told of its own.
+//! and instructions are emptied resolves its program’s named model.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -24,7 +23,7 @@ fn said(answer: &Value) -> &str {
 }
 
 #[tokio::test]
-async fn an_agent_added_by_hand_is_set_up_again_whole_and_what_it_is_told_and_its_model_are_emptied_there() {
+async fn an_agent_added_by_hand_keeps_its_named_model_when_its_instructions_are_emptied() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let first = json!({ "name": "helper", "project": "shop", "instructions": "Be brief.", "model": "small" });
@@ -39,7 +38,7 @@ async fn an_agent_added_by_hand_is_set_up_again_whole_and_what_it_is_told_and_it
     });
     let body = json!({ "name": "helper", "project": "shop", "params": params });
     let changed = rig.send("/api/agents", body.clone()).await;
-    assert_eq!((&changed["instructions"], &changed["model"]), (&json!(""), &Value::Null), "{changed}");
+    assert_eq!((&changed["instructions"], &changed["model"]), (&json!(""), &json!("small")), "{changed}");
     assert_eq!(
         (&changed["permission_mode"], &changed["scopes"]),
         (&json!("read"), &json!(["board:read", "search"]))
@@ -53,12 +52,12 @@ async fn an_agent_added_by_hand_is_set_up_again_whole_and_what_it_is_told_and_it
         "{words}"
     );
     let listed = listed(&rig, "helper").await;
-    assert_eq!((&listed["instructions"], &listed["model"]), (&json!(""), &Value::Null), "{listed}");
+    assert_eq!((&listed["instructions"], &listed["model"]), (&json!(""), &json!("small")), "{listed}");
     let text = rig.read(&format!("/api/processes/{}", listed["instance"].as_str().unwrap())).await;
     let instance = if text["instance"].is_object() { &text["instance"] } else { &text };
     assert_eq!(
         (&instance["params"]["instructions"], &instance["params"]["model"]),
-        (&json!(""), &json!("")),
+        (&json!(""), &json!("small")),
         "{text}"
     );
 
@@ -109,7 +108,7 @@ async fn an_agent_this_factory_does_not_start_is_given_what_it_holds_and_its_pro
 }
 
 #[tokio::test]
-async fn a_fleet_rows_model_and_what_it_is_told_emptied_say_nothing_and_its_agent_goes_by_the_usual() {
+async fn an_emptied_fleet_model_is_resolved_and_its_instructions_are_cleared() {
     let (rig, _at) = crate::fleets::rig().await;
     crate::fleets::shop(&rig, json!({})).await;
     let id = crate::fleets::row(&rig, "agents", "worker").await;
@@ -128,6 +127,7 @@ async fn a_fleet_rows_model_and_what_it_is_told_emptied_say_nothing_and_its_agen
         ));
     }
     assert_eq!(seen[0], (json!("big"), "Work slowly.".to_string()), "what the row said: {seen:?}");
-    // Emptied, the row says nothing: the provider's usual model and nothing of its own to be told, never what it said before.
-    assert_eq!(seen[1], (Value::Null, String::new()), "what the row says once emptied: {seen:?}");
+    let row = rig.read(&path).await;
+    assert_eq!(row["data"]["model"], "writer", "{row}");
+    assert_eq!(seen[1], (json!("writer"), String::new()), "what the row says once emptied: {seen:?}");
 }

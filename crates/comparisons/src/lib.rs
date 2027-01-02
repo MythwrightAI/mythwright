@@ -94,7 +94,7 @@ impl Comparisons {
     /// crate's is handed an engine and nothing else: the same memory as
     /// what was attached, so that what it starts is what a start is
     /// answered from.
-    pub(crate) fn of(engine: &Engine) -> kernel::Result<Comparisons> {
+    pub fn of(engine: &Engine) -> kernel::Result<Comparisons> {
         let kept = engine.compared_kept().and_then(|kept| kept.downcast::<compared::Kept>().ok());
         let kept = kept.ok_or_else(|| {
             kernel::Error::unavailable(

@@ -32,7 +32,7 @@ async fn what_a_blueprint_says_is_said_by_the_factorys_bot_and_which_blueprint_i
     // In the project's channel, the project's conductor.
     assert_eq!(up["author"], "conductor:shop", "{up}");
     assert_eq!(up["author_name"], "Shop conductor", "{up}");
-    assert_eq!(up["said_by"]["blueprint"], "std/fleet@39", "{up}");
+    assert_eq!(up["said_by"]["blueprint"], "std/fleet@40", "{up}");
     assert_eq!(up["said_by"]["step"], "up", "{up}");
     for part in ["instance", "run"] {
         assert!(up["said_by"][part].as_str().is_some_and(|id| !id.is_empty()), "{up}");
@@ -54,14 +54,15 @@ async fn a_row_given_a_cell_the_fleet_refuses_is_one_message_that_names_the_row_
     let (rig, _at) = rig().await;
     shop(&rig, json!({})).await;
     // A list written as text in a cell, as somebody did: one path, and not a path.
-    write(&rig, "agents", "worker", json!({ "reads": ["[\"~/elsewhere/tools\"]"] })).await;
+    crate::outnumbered::old_reads(&rig, r#"["~/elsewhere/tools"]"#).await;
+    write(&rig, "agents", "worker", json!({"count": 2})).await;
     let refused = rig
         .event("channel.message", |event| {
             event.data["body"].as_str().unwrap_or_default().contains("cannot be among")
         })
         .await;
     let body = refused.data["body"].as_str().unwrap();
-    assert!(body.contains("`worker`") && body.contains("`agents`") && body.contains("`reads`"), "{body}");
+    assert!(body.contains("`worker`") && body.contains("`agents`") && body.contains("`count`"), "{body}");
     assert!(body.contains("a folder or a file is written from the top"), "{body}");
     // The names of steps inside the behaviours are what it is opened for.
     assert!(!body.contains("step `"), "{body}");
@@ -78,7 +79,8 @@ async fn a_row_given_a_cell_the_fleet_refuses_is_one_message_that_names_the_row_
         .collect();
     assert_eq!(of_it.len(), 1, "{of_it:#?}");
     // A row added that the fleet cannot take is said the same way, as new.
-    let tester = json!({ "title": "tester", "role": "tester", "reads": ["tools/of/ours"] });
+    crate::outnumbered::old_reads(&rig, "tools/of/ours").await;
+    let tester = json!({ "title": "tester", "role": "tester" });
     rig.send("/api/collections/shop/agents/records", json!({ "fields": tester })).await;
     let added = rig
         .event("channel.message", |event| {
@@ -117,7 +119,7 @@ async fn a_factory_from_before_speaks_as_the_bot_with_nothing_applied_again_and_
         })
         .await;
     assert_eq!(now.data["author"], "conductor:shop", "{}", now.data);
-    assert_eq!(now.data["said_by"]["blueprint"], "std/arrangement@23", "{}", now.data);
+    assert_eq!(now.data["said_by"]["blueprint"], "std/arrangement@24", "{}", now.data);
     let said = messages(&rig).await;
     let old = said.iter().find(|message| message["body"] == "The fleet is as it was.").unwrap();
     assert_eq!((old["author"].as_str(), old["author_name"].as_str()), (Some("system"), Some("std/fleet")));

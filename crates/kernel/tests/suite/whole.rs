@@ -182,7 +182,7 @@ fn one_whole_path_is_asked_whether_it_is_under_another() {
 
 /// Every file of Rust under a `src` folder below `dir`, from the top of
 /// the repository.
-fn sources(dir: &Path, top: &Path, found: &mut Vec<String>) {
+pub(crate) fn sources(dir: &Path, top: &Path, found: &mut Vec<String>) {
     for entry in std::fs::read_dir(dir).unwrap().flatten() {
         let (path, name) = (entry.path(), entry.file_name().to_string_lossy().into_owned());
         if path.is_dir() && !["target", "tests", "node_modules"].contains(&name.as_str()) {

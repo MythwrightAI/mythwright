@@ -59,7 +59,7 @@ fn package(at: &Path) -> String {
         json!(done),
     ];
     format!(
-        "extension: minded\ntitle: Minded\ndescription: Not a real agent.\nagent:\n  program: {program}\n  \
+        "extension: minded\ntitle: Minded\ndescription: Not a real agent.\nagent:\n  models:\n    list:\n      - {{ id: quick, default: true }}\n  program: {program}\n  \
          args:\n    - [\"swallow\"]\n{mapped}    - [{rest}]\n  input: ${{ turn.prompt }}\n  output:\n    \
          - when: ${{ event.text != null }}\n      reply: ${{ event.text }}\n    \
          - when: ${{ event.refused != null }}\n      each: ${{ event.refused }}\n      refused: ${{ item }}\n",
@@ -73,7 +73,7 @@ fn package(at: &Path) -> String {
 fn approves() -> String {
     let approves = json!({ "text": "It does what the card asks.\nDECISION: approve" }).to_string();
     format!(
-        "extension: looker\ntitle: Looker\ndescription: Not a real agent.\nagent:\n  program: {program}\n  \
+        "extension: looker\ntitle: Looker\ndescription: Not a real agent.\nagent:\n  models:\n    list:\n      - {{ id: quick, default: true }}\n  program: {program}\n  \
          args:\n    - [\"swallow\", \"say\", {approves}]\n  input: ${{ turn.prompt }}\n  output:\n    \
          - when: ${{ event.text != null }}\n      reply: ${{ event.text }}\n",
         program = json!(crate::STANDIN),

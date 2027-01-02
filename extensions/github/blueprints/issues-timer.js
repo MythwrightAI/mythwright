@@ -9,10 +9,10 @@
 
 var meta = {
   name: "github/issues-timer",
-  version: "4",
+  version: "5",
   description: "Asks GitHub once a minute which issues changed, for a factory GitHub cannot reach, and has the issues blueprint look when any did.",
   takes: [
-    { name: "key", kind: "text", default: "", sentence: "A secret the factory keeps that the program acts as at GitHub. Left empty, the program acts as whoever is signed in to it on this device." },
+    { name: "key", label: "Secret name", kind: "text", default: "", sentence: "A secret the factory keeps that the program acts as at GitHub. Left empty, the program acts as whoever is signed in to it on this device." },
   ],
   env: { GH_TOKEN: { secret: "${params.key}" } },
   hears: [{ name: "asked", poll: { every: "1m", do: "github.changed" } }],

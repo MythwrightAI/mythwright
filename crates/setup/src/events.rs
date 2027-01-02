@@ -31,6 +31,17 @@ pub fn events() -> Vec<EventSpec> {
         .field("file", String, "the project's file")
         .field("says", String, "the sentence said where the project reports"),
         EventSpec::new(
+            "project.fleet_left",
+            "A fleet an upgrade left on older stages was not arranged again: whoever holds it may not do all that takes, or it was refused, and it goes on as it was; or its arranging failed. Said at each start it is so; its channel is told once for each reason. Neither is told why a run failed, nor what the holder lacks.",
+        )
+        .field("project", String, "the project")
+        .field("fleet", String, "the fleet, by its instance's id: what somebody applies again to arrange it")
+        .field("why", String, "which of these it was, in a sentence")
+        .maybe("run", String, "the run that failed, which says why to whoever may read it; nothing where none began")
+        .field("moved", List, "the stages moved to this version before it failed, or moving once what they have in hand is done, by title")
+        .field("left", List, "the older stages that were not, by title; both are empty where nothing was applied")
+        .field("says", String, "the sentence said where the project reports, with what to do"),
+        EventSpec::new(
             "project.begin.step",
             "One of a new project's first steps was done, as somebody asked at a door or a process asked: a project begun from a brief, its interview started, its team proposed or applied, its workspace set up, or its building started.",
         )
@@ -39,11 +50,12 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who asked, as an actor: the step is theirs"),
         EventSpec::new(
             "agent.slot.set_again",
-            "As the daemon started, an agent's slot said otherwise of what its program may do than the instance that brings it up was applied with, and that instance was applied again as it is, so that its turns are started as it says.",
+            "At startup or after a fleet row changed, the factory reapplied the agent’s settings because its slot differed.",
         )
         .field("slot", String, "the agent's name")
         .field("instance", String, "the instance that brings it up, applied again")
-        .field("differed", List, "what the slot said otherwise: `permission`, `wall`, `reads`, `changes`, `git`, `outlives`, `web`")
+        .field("differed", List, "the program settings that differed, by name")
+        .maybe("row", String, "the fleet row whose change set the agent back to its settings")
         .maybe("project", String, "the project its agent is in, where it is in one")
         .maybe("run", String, "how the run that set it again ended")
         .maybe("error", String, "why it could not be applied again, where it could not; the slot is as it was"),
@@ -54,6 +66,7 @@ pub fn events() -> Vec<EventSpec> {
             ("project.setup.saved", "projects:read"),
             ("project.setup.removed", "projects:read"),
             ("project.text_retired", "projects:read"),
+            ("project.fleet_left", "projects:read"),
             ("project.begin.step", "projects:read"),
             ("agent.slot.set_again", "agents:read"),
         ],

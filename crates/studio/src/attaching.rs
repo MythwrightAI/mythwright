@@ -31,7 +31,12 @@ use crate::collections::{Collection, Collections, Record, Say, Store};
 use crate::records::Records;
 use crate::trash::{Kind, Trashed};
 
-pub use windowed::attached::{ATTACHED, Attached, DETACHED, MOST, PREFIX, attached_ids, is_of_a_record, put};
+mod logs;
+pub use logs::Notes;
+pub(crate) use logs::target;
+pub use windowed::attached::{
+    ATTACHED, Attached, DETACHED, Log, MOST, Mark, PREFIX, attached_ids, is_of_a_record, put,
+};
 use windowed::attached::{COLUMNS, read};
 
 /// Whose each file attached to a record is, all at once, in every journal that keeps records (`storage` asks it
@@ -201,13 +206,16 @@ impl Collections {
 
 impl Records {
     /// The record `id` and its table, for `by`, who is told nothing of
-    /// one where they may neither read nor change that kind of record.
+    /// one where they may neither read nor change that kind of record,
+    /// and is told that there is none where they do not open where it is:
+    /// something attached is named by an id of its own, which the layer
+    /// before the routes holds to no record.
     async fn found(&self, id: &str, by: &Principal) -> Result<(Collection, Record)> {
         let read = ["board:read", "board:write", "records:read", "records:write"];
         if !read.iter().any(|scope| by.can(scope)) {
             by.require("records:read")?;
         }
-        self.collections.record(id).await
+        self.collections.record_opened(id, by).await
     }
 
     /// What is said of something attached, as what is said of its record is.
@@ -240,9 +248,30 @@ impl Records {
         by: &Principal,
         through: Option<&Through>,
     ) -> Result<Attached> {
+        self.attach_log(id, (name, media), bytes, by, through, Notes::default()).await
+    }
+
+    /// The record `id` and its table, where `by` may attach something to it
+    /// now: what is asked before anything is read of the file that is to be
+    /// attached, so that a record they are not shown is refused as one that
+    /// is not there, whatever file they name.
+    pub async fn may_attach(&self, id: &str, by: &Principal) -> Result<(Collection, Record)> {
         let (collection, record) = self.found(id, by).await?;
         collection.may_change(by)?;
         ::typed::models::not_held(&collection, &record.id, &record.data)?;
+        Ok((collection, record))
+    }
+
+    pub async fn attach_log(
+        &self,
+        id: &str,
+        (name, media): (&str, Option<&str>),
+        bytes: Vec<u8>,
+        by: &Principal,
+        through: Option<&Through>,
+        notes: Notes,
+    ) -> Result<Attached> {
+        let (collection, record) = self.may_attach(id, by).await?;
         if bytes.is_empty() {
             return Err(Error::invalid("there is nothing in that file to attach"));
         }
@@ -278,6 +307,7 @@ impl Records {
             },
             who: by.name.clone(),
             at: journal.now_ms(),
+            log: notes.index(&bytes)?,
         };
         let file = collections.attached_in()?.join(&attached.id);
         std::fs::write(&file, bytes)?;
@@ -286,7 +316,11 @@ impl Records {
         let (row, project) = (attached.clone(), collection.project.clone());
         let written = collections.rows(&collection.project).write(move |writing| {
             put(writing, &project, &row)?;
-            writing.say("record.attached", say.source, say.data)
+            writing.say("record.attached", say.source.clone(), say.data.clone())?;
+            for mark in row.log.iter().flat_map(|log| &log.marks) {
+                logs::announce(writing, &say, mark, false)?;
+            }
+            Ok(())
         });
         if let Err(error) = written.await {
             let _ = std::fs::remove_file(&file);

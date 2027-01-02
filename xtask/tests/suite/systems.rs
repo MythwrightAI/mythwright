@@ -249,6 +249,34 @@ fn a_nightly_is_of_a_day_written_as_one_and_nothing_else_is_taken_for_one() {
     }
 }
 
+/// A package as the release workflow makes one: on the system it is for, with no client and no window beside it.
+fn released(system: System) -> About<'static> {
+    About { window: false, client: false, ..about(system) }
+}
+
+/// The programs and scripts a page says are run from the folder it is in, each once, in the order of their names.
+fn run_from_here(system: System, page: &str) -> Vec<String> {
+    let here = if system == System::Windows { ".\\" } else { "./" };
+    let mut named: Vec<String> = page
+        .match_indices(here)
+        .map(|(at, _)| {
+            page[at + here.len()..]
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || ".-_".contains(*c))
+                .collect()
+        })
+        .collect();
+    named.sort();
+    named.dedup();
+    named
+}
+
+/// Whether a page speaks of a window: the word, and not the system's name, which its folder's name has small.
+fn speaks_of_a_window(page: &str) -> bool {
+    page.to_lowercase().replace("windows", "").contains("window")
+}
+
+/// A package made here from a checkout with a client and its window beside it.
 fn about(system: System) -> About<'static> {
     About {
         display: "Sample",
@@ -261,6 +289,7 @@ fn about(system: System) -> About<'static> {
         built_on: "Some System 1",
         elsewhere: None,
         window: true,
+        client: true,
         nightly: false,
         address: "http://127.0.0.1:7700",
     }
@@ -368,9 +397,78 @@ fn the_page_of_each_system_names_that_systems_commands_paths_and_needs_and_no_ot
         for another in of_another(system) {
             assert!(!page.contains(another), "`{another}` is not {}'s:\n{page}", system.called());
         }
-        // As it is released, it says nothing of being anything else.
+        // Made on the system it is for, it says nothing of being anything else.
         assert!(!page.contains("not a release") && !page.contains("for trying"), "{page}");
         assert!(page.contains("A preview"), "{page}");
+        // And the one with no client in it is as much that system's own.
+        let page = package::readme(&released(system));
+        for another in of_another(system) {
+            assert!(!page.contains(another), "`{another}` is not {}'s:\n{page}", system.called());
+        }
+    }
+}
+
+#[test]
+fn a_package_as_the_release_workflow_makes_it_passes_for_a_release_and_speaks_of_no_window_and_no_menu() {
+    for (system, command) in [(System::Linux, "sm"), (System::Macos, "sm"), (System::Windows, "sm.exe")] {
+        let page = package::readme(&released(system));
+        assert!(!page.contains("not a release") && !page.contains("for trying"), "{page}");
+        // The one program in the folder, and none that is not there.
+        assert_eq!(run_from_here(system, &page), [command], "{page}");
+        for absent in ["sample.exe", "sm desktop", "sm.exe desktop", "menu.sh", "WebKitGTK", "WebView2"] {
+            assert!(!page.contains(absent), "`{absent}` in\n{page}");
+        }
+        assert!(!speaks_of_a_window(&page), "{page}");
+        // What was put together of parts reads as sentences do: a space or a line after each full stop.
+        assert!(!page.contains(".It ") && !page.contains(".Every") && !page.contains(".What"), "{page}");
+        // What it needs of the system is said all the same.
+        assert!(page.contains("\n## What it needs\n"), "{page}");
+    }
+    let linux = package::readme(&released(System::Linux));
+    assert!(
+        linux.contains("The daemon and the command need nothing beyond the system's C library."),
+        "{linux}"
+    );
+    // And what a fleet and an agent behind a wall need beside it, and where the step is for a system that lets no
+    // wall be held, with a window in the folder and with none.
+    for page in [linux, package::readme(&about(System::Linux))] {
+        for needed in ["A fleet needs `git`", "`/usr/bin/bwrap`", "`./sm help wall`"] {
+            assert!(page.contains(needed), "`{needed}` in\n{page}");
+        }
+    }
+    let windows = package::readme(&released(System::Windows));
+    assert!(windows.contains(".\\sm.exe status\n") && windows.contains("VCRUNTIME140.dll"), "{windows}");
+}
+
+#[test]
+fn a_package_that_holds_the_window_says_how_it_is_started_and_what_it_needs_and_passes_for_a_release() {
+    let cases: [(System, &[&str], &[&str]); 3] = [
+        (
+            System::Linux,
+            &["menu.sh", "sample", "sm"],
+            &["## What the window needs", "WebKitGTK 4.1", "## In the desktop's menu", "./menu.sh remove"],
+        ),
+        (System::Macos, &["sample", "sm"], &["`./sample` is the window", "not\nthe window"]),
+        (
+            System::Windows,
+            &["sm.exe"],
+            &[
+                "`sample.exe` is the window",
+                "`sm desktop` opens the window",
+                "| The window | Microsoft's WebView2",
+            ],
+        ),
+    ];
+    for (system, programs, wanted) in cases {
+        // Whether or not the client was built beside it too.
+        for client in [true, false] {
+            let page = package::readme(&About { client, ..about(system) });
+            assert_eq!(run_from_here(system, &page), programs, "{page}");
+            for wanted in wanted {
+                assert!(page.contains(wanted), "`{wanted}` in\n{page}");
+            }
+            assert!(!page.contains("not a release") && !page.contains("for trying"), "{page}");
+        }
     }
 }
 
@@ -421,12 +519,11 @@ fn each_systems_page_names_the_notes_of_the_first_run_and_they_say_how_a_command
 
 #[test]
 fn the_notes_a_package_carries_are_the_sources_own_with_no_link_to_a_page_it_does_not_hold() {
-    let source = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/first-run.md"),
-    )
-    .expect("the notes of the first run are in the repository");
-    for system in [System::Linux, System::Macos, System::Windows] {
-        let notes = package::notes(&source, &about(system));
+    // With a client in it and with none: each is another page of the source.
+    let cases = ALL.map(|system| [about(system), released(system)]).into_iter().flatten();
+    for about in cases {
+        let source = the_walk(&about);
+        let notes = package::notes(&source, &about);
         for (at, _) in notes.match_indices("](") {
             let to = &notes[at + 2..];
             assert!(
@@ -436,16 +533,83 @@ fn the_notes_a_package_carries_are_the_sources_own_with_no_link_to_a_page_it_doe
             );
         }
         // Every line of the source's is there as it was, but for the lines a
-        // link was on and the block of settings at its head, which says the
-        // page is public and is about the file.
-        let read = source
-            .strip_prefix("---\n")
-            .and_then(|after| after.split_once("\n---\n"))
-            .map_or(source.as_str(), |(_, rest)| rest);
-        assert!(!notes.contains("public: true"), "{notes}");
-        let kept = read.lines().filter(|line| !line.contains("](")).all(|line| notes.contains(line));
-        assert!(kept, "a line of the source's notes is not in the package's");
-        assert!(notes.contains("## 9. An experiment: two ways of asking"), "{notes}");
+        // link was on and what its head says of the file, that it is public.
+        let read = source.strip_prefix("<!-- public -->\n").unwrap_or(&source);
+        // A link's words may begin on the line before.
+        let begun = |line: &str| line.rfind('[').is_some_and(|at| !line[at..].contains(']'));
+        for line in read.lines().filter(|line| !line.contains("](") && !begun(line)) {
+            assert!(notes.contains(line), "`{line}` of the source's notes is not in the package's");
+        }
+        let last = if about.client {
+            "## 9. An experiment: two ways of asking"
+        } else {
+            "## Two ways, side by side"
+        };
+        assert!(notes.contains(last), "{notes}");
+    }
+}
+
+/// The page of the real source that the notes of a package are.
+fn the_walk(about: &About) -> String {
+    let page = package::walk(about.client);
+    std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(page))
+        .unwrap_or_else(|err| panic!("{page}: {err}"))
+}
+
+#[test]
+fn the_notes_have_one_heading_and_nothing_of_what_the_file_says_of_itself_whichever_page_they_are() {
+    for system in ALL {
+        for about in [about(system), released(system)] {
+            let notes = package::notes(&the_walk(&about), &about);
+            // Of the first level, and outside the blocks of commands, where `#` begins a remark.
+            let mut inside = false;
+            let headings: Vec<&str> = notes
+                .lines()
+                .filter(|line| {
+                    inside ^= line.starts_with("```");
+                    !inside && line.starts_with("# ")
+                })
+                .collect();
+            assert_eq!(headings.len(), 1, "{headings:?}");
+            assert!(notes.starts_with(headings[0]), "{notes}");
+            assert!(!notes.contains("<!--"), "{notes}");
+            // Under it, which page of the source it is.
+            let head = notes.split("\n\n").nth(1).unwrap();
+            assert!(head.contains(&format!("`{}`", package::walk(about.client))), "{head}");
+        }
+    }
+    // An older source says that it is public in a block of settings.
+    let notes = package::notes("---\npublic: true\n---\n\n# A walk\n\nIts words.\n", &about(System::Linux));
+    assert!(notes.starts_with("# A walk\n\n> ") && notes.ends_with("\n\nIts words.\n"), "{notes}");
+    assert!(!notes.contains("public: true"), "{notes}");
+}
+
+#[test]
+fn a_package_with_no_client_walks_through_it_as_commands_and_sends_nobody_to_what_is_not_in_the_folder() {
+    for system in ALL {
+        let about = released(system);
+        let notes = package::notes(&the_walk(&about), &about);
+        let (_, walk) = notes.split_once("\n\n> ").and_then(|(_, rest)| rest.split_once("\n\n")).unwrap();
+        for absent in ["mw open", "mw desktop", "browser", ".md", "](", "step 9"] {
+            assert!(!walk.contains(absent), "`{absent}` in\n{walk}");
+        }
+        assert!(!speaks_of_a_window(walk), "{walk}");
+        for wanted in
+            ["mw board move shop-1 ready", "mw compare show prompts", "Everything here is done with"]
+        {
+            assert!(walk.contains(wanted), "`{wanted}` in\n{walk}");
+        }
+        // And the page beside it says what is walked through there, and no more.
+        let page = package::readme(&about);
+        assert!(
+            page.contains("is the longer walk: a card taken by an agent,\nwhat a project starts with"),
+            "{page}"
+        );
+        assert!(!page.contains("second\ndevice") && !page.contains("the first hour"), "{page}");
+        // With a client in the folder it is the hour in the client, second device and all.
+        let page = package::readme(&self::about(system));
+        assert!(page.contains("is the longer walk: the first hour, a card taken\nby an agent"), "{page}");
+        assert!(page.contains("and a second\ndevice."), "{page}");
     }
 }
 
@@ -486,53 +650,70 @@ fn a_page_says_which_mac_a_package_is_for() {
 }
 
 #[test]
-fn a_package_built_somewhere_else_or_without_the_window_says_so_on_its_page() {
-    // Built on Linux for Windows, without the window: what is made here to
-    // be tried there.
-    let tried =
-        package::readme(&About { elsewhere: Some(System::Linux), window: false, ..about(System::Windows) });
-    for wanted in [
-        "**This one is not a release.**",
-        "It was built on Linux for Windows",
-        "it is for trying Sample on Windows, and is never what is released",
-        "It was made without the window's program: there is no `sample.exe` in this folder.",
-        ".\\sm.exe up\n",
-    ] {
-        assert!(tried.contains(wanted), "`{wanted}` in\n{tried}");
+fn a_package_built_on_another_system_than_it_is_for_says_on_its_page_that_it_is_no_release_window_or_not() {
+    // What is built where: Linux builds for both others, and either for Linux.
+    let cases = [
+        (System::Windows, System::Linux),
+        (System::Linux, System::Macos),
+        (System::Linux, System::Windows),
+        (System::Macos, System::Windows),
+    ];
+    for (on, system) in cases {
+        for (window, client) in [(false, false), (true, true)] {
+            let page = package::readme(&About { elsewhere: Some(on), window, client, ..about(system) });
+            for wanted in [
+                "**This one is not a release.**".to_string(),
+                format!("It was built on {} for {}", on.called(), system.called()),
+                format!("it is for trying Sample on {}, and is never what is released", system.called()),
+            ] {
+                assert!(page.contains(&wanted), "`{wanted}` in\n{page}");
+            }
+            // The window is spoken of where it is there, and only there.
+            assert_eq!(speaks_of_a_window(&page), window, "{page}");
+        }
     }
-    // Nothing is said of what the window needs, or of what a program
-    // built on Windows itself would need.
-    for gone in ["WebView2", "is the window", "VCRUNTIME140.dll"] {
-        assert!(!tried.contains(gone), "`{gone}` in\n{tried}");
-    }
-    for system in [System::Linux, System::Macos] {
-        let page = package::readme(&About { elsewhere: Some(System::Windows), ..about(system) });
-        assert!(page.contains(&format!("It was built on Windows for {}", system.called())), "{page}");
-        let page = package::readme(&About { window: false, ..about(system) });
-        assert!(page.contains("It was made without the window's program: there is no `sample`"), "{page}");
-    }
-    let linux = package::readme(&About { window: false, ..about(System::Linux) });
-    assert!(linux.contains("no `sample` and no `menu.sh` in this folder"), "{linux}");
-    let macos = package::readme(&About { window: false, ..about(System::Macos) });
-    assert!(!macos.contains("is the window"), "{macos}");
+    // Nothing is said there of what a program built on Windows itself would need.
+    let tried = package::readme(&About { elsewhere: Some(System::Linux), ..released(System::Windows) });
+    assert!(!tried.contains("VCRUNTIME140.dll") && tried.contains(".\\sm.exe up\n"), "{tried}");
 }
 
 /// The product ships no client (decision 0050), and a package carries one only where one was built beside it:
-/// so its page promises a browser, signed in, only if the package includes a client, and says the commands that
-/// do the first things for one without, in the system's own way of typing them.
+/// so its page promises a browser, signed in, only where the package holds a client, and says for one without
+/// where a client comes from and the commands that do the first things, in the system's own way of typing them.
 #[test]
 fn a_packages_page_promises_a_client_only_if_it_carries_one_and_says_the_commands_for_one_without() {
     for system in ALL {
-        let page = package::readme(&about(system));
         let command = if system == System::Windows { ".\\sm.exe" } else { "./sm" };
-        assert!(page.contains("If this package includes a client (a folder `ui` here)"), "{page}");
-        for without in ["status` says so", "project create shop`", "board shop`", "help` lists every command"]
-        {
-            assert!(page.contains(&format!("`{command} {without}")), "`{command} {without}` in\n{page}");
+        // A client may be there with no window (`--no-window`).
+        let with = package::readme(&About { window: false, ..about(system) });
+        let without = package::readme(&released(system));
+        for wanted in [
+            &format!("The client is the folder `ui` here: `{command} open` opens it signed in"),
+            "**Setup Guide**",
+            "in your browser, at http://127.0.0.1:7700",
+            "Its programs and its\nclient are built from other people's libraries",
+        ] {
+            assert!(with.contains(wanted), "`{wanted}` in\n{with}");
+            assert!(!without.contains(wanted), "`{wanted}` in\n{without}");
         }
-        // Nobody registers, on any system: the first start makes the owner.
-        assert!(page.contains("Nobody registers") && !page.contains("**Register**"), "{page}");
-        // What stops what a daemon hosts is a command there is.
-        assert!(page.contains(&format!("`{command} processes`")) && !page.contains("instances`"), "{page}");
+        assert!(!speaks_of_a_window(&with), "{with}");
+        assert!(!without.contains(&format!("{command} open")) && !without.contains("`ui`"), "{without}");
+        let one =
+            format!("A client is a program of its own, put beside the factory (`{command} help client`).");
+        assert_eq!((without.matches(&one).count(), with.matches(&one).count()), (1, 0), "{without}");
+        for said in ["project create shop`", "board shop`"] {
+            assert!(without.contains(&format!("`{command} {said}")), "`{command} {said}` in\n{without}");
+        }
+        for page in [&with, &without] {
+            assert!(page.contains(&format!("`{command} help` lists every command")), "{page}");
+            assert!(page.contains("built from other people's libraries as well:"), "{page}");
+            // Nobody registers, on any system: the first start makes the owner.
+            assert!(page.contains("Nobody registers") && !page.contains("**Register**"), "{page}");
+            // What stops what a daemon hosts is a command there is.
+            assert!(
+                page.contains(&format!("`{command} processes`")) && !page.contains("instances`"),
+                "{page}"
+            );
+        }
     }
 }

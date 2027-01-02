@@ -28,7 +28,7 @@ impl IntoResponse for ApiError {
         let status = match self.0.kind {
             ErrorKind::NotFound => StatusCode::NOT_FOUND,
             ErrorKind::Invalid => StatusCode::BAD_REQUEST,
-            ErrorKind::Denied | ErrorKind::Elevate => StatusCode::FORBIDDEN,
+            ErrorKind::Denied | ErrorKind::Elevate | ErrorKind::InboxClosed => StatusCode::FORBIDDEN,
             ErrorKind::Unauthenticated => StatusCode::UNAUTHORIZED,
             ErrorKind::Conflict => StatusCode::CONFLICT,
             ErrorKind::Unavailable => StatusCode::SERVICE_UNAVAILABLE,
@@ -96,7 +96,7 @@ pub async fn measure(State(app): State<App>, mut request: Request, next: Next) -
     };
     // The event stream is open for as long as someone is watching; its
     // "duration" is not a response time.
-    if route != "/api/events" {
+    if route != "/api/events" && route != "/api/terminals/stream" {
         let labels =
             [("route", route.as_str()), ("method", method.as_str()), ("status", class), ("caller", who)];
         app.journal.measure(

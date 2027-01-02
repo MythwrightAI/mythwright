@@ -123,10 +123,18 @@ pub fn built(repo: &Repo, scope: &Scope) -> Result<Vec<Program>, Vec<String>> {
 
 fn build(repo: &Repo, scope: &Scope) -> Result<Vec<Program>, Vec<String>> {
     let Some(packages) = scope.package_args() else { return Ok(Vec::new()) };
-    let output = Command::new("cargo")
+    let mut cargo = Command::new("cargo");
+    cargo.args(["test", "--no-run", "--message-format=json-render-diagnostics"]);
+    if cfg!(target_os = "linux") && (packages.is_empty() || packages.iter().any(|name| name == "api")) {
+        // Cargo lends spare jobs to LLVM even when only one compiler is
+        // running. Limit this build step alone, leaving test execution and
+        // the other gates at the requested parallelism.
+        cargo.arg("--jobs=1");
+        crate::cratecosts::watch_suite(repo, &mut cargo).map_err(|why| vec![why])?;
+    }
+    let output = cargo
         // What is built is said for a program to read; what is wrong with
         // the code is still said as it is to a person.
-        .args(["test", "--no-run", "--message-format=json-render-diagnostics"])
         .args(&packages)
         .current_dir(&repo.root)
         .output()

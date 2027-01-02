@@ -138,6 +138,8 @@ pub(crate) const SCHEMA: &[&str] = &[
     crate::savedlines::STEP,
     crate::raised::STEP,
     crate::notices::INBOXED,
+    crate::tabs::STEP,
+    crate::threads::STEP,
 ];
 
 /// What kind of thing a line is.
@@ -168,6 +170,7 @@ pub enum Kind {
     Given,
     /// A page's question was answered (`topics::decided`): about `<page>#<block>`, opening the page, in words of its own;
     /// or, `why` `message`, a question of a message (`crate::decided`): about `<message>#<block>`, opening the channel.
+    /// A card uses its id as the place and `card` as the reason.
     Decided,
     /// Its owner was added to a channel (`why` `added`, about the channel) or invited to one that asks first (`why`
     /// `invited`, about the invitation, which they accept or decline), or an invitation they made was declined or
@@ -192,7 +195,14 @@ impl Kind {
         }
     }
 
-    fn parse(kept: &str) -> Kind {
+    /// Whether a line of this kind, there for `why`, is of the channel it opens: told of only while its owner opens
+    /// that channel's place. An invitation to one is, for it leads nowhere until they do.
+    pub(crate) fn of_channel(self, why: &str) -> bool {
+        matches!(self, Kind::Named | Kind::Message | Kind::Invited)
+            || self == Kind::Decided && why == "message"
+    }
+
+    pub(crate) fn parse(kept: &str) -> Kind {
         match kept {
             "message" => Kind::Message,
             "told" => Kind::Told,
@@ -236,7 +246,7 @@ pub struct Line {
     /// each a mapping with a `kind` (`kernel::parts`), as they were last
     /// told. Nothing, for a line of something said, or one told without.
     /// Handed out without the cards a part kept (`kernel::parts::shown`).
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "parts_shown")]
+    #[serde(skip_serializing_if = "none_shown", serialize_with = "parts_shown")]
     pub parts: Option<serde_json::Value>,
     /// Whose words it hands on, where a behaviour's telling says they are
     /// an agent's: the agent, by its name, as it was when it was told
@@ -245,11 +255,13 @@ pub struct Line {
     /// before this was kept.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub agent: Option<String>,
-    /// The project a notice is of, where it is of one.
+    /// The project a notice, or a line about an ask, is of, where it is of one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project: Option<String>,
     /// How many times it was told.
     pub count: u32,
+    #[serde(rename = "new", skip_serializing_if = "Option::is_none")]
+    pub fresh: Option<u32>,
     /// When it was first told, and when it was last.
     pub created: i64,
     pub raised: i64,
@@ -257,6 +269,11 @@ pub struct Line {
     pub read: Option<i64>,
     /// When its owner put it away.
     pub away: Option<i64>,
+}
+
+/// Whether none of a line's parts are handed out.
+fn none_shown(parts: &Option<serde_json::Value>) -> bool {
+    parts.as_ref().map(kernel::parts::shown).unwrap_or_default().is_null()
 }
 
 fn parts_shown<S: serde::Serializer>(
@@ -288,6 +305,8 @@ pub struct Tell {
     pub agent: Option<String>,
     /// Of a notice: its project and what hearing its event takes.
     pub noticed: Option<crate::noticing::Noticed>,
+    /// Of a line about an ask: its project, without which it is not told, and hidden (`Memory::delivers`).
+    pub project: Option<String>,
 }
 
 impl Tell {
@@ -306,6 +325,7 @@ impl Tell {
             parts: None,
             agent: None,
             noticed: None,
+            project: None,
         }
     }
 
@@ -340,11 +360,12 @@ impl Tell {
             parts: None,
             agent: None,
             noticed: None,
+            project: None,
         }
     }
 }
 
-pub(crate) const LINE: &str = "id, owner, kind, about, place, came_from, why, says, said_by, count, created, raised, read, away, parts, agent, project";
+pub(crate) const LINE: &str = "id, owner, kind, about, place, came_from, why, says, said_by, count, created, raised, read, away, parts, agent, project, fresh";
 
 pub(crate) fn read_line(row: &rusqlite::Row<'_>) -> rusqlite::Result<Line> {
     Ok(Line {
@@ -365,6 +386,7 @@ pub(crate) fn read_line(row: &rusqlite::Row<'_>) -> rusqlite::Result<Line> {
         parts: row.get::<_, Option<String>>(14)?.and_then(|kept| serde_json::from_str(&kept).ok()),
         agent: row.get(15)?,
         project: row.get(16)?,
+        fresh: (row.get::<_, String>(2)? == "notice").then(|| row.get(17)).transpose()?,
     })
 }
 
@@ -382,19 +404,13 @@ pub(crate) fn tells(of: &str, actor: &str, held: &[String]) -> Option<bool> {
 }
 
 /// Whether an actor can own a box: a person or an agent.
-pub(crate) fn owns(actor: &str) -> bool {
+pub fn owns(actor: &str) -> bool {
     matches!(kind_of(actor), "user" | "agent") && actor.contains(':')
 }
 
-/// Which of these lines of `owner`'s are passed over for whoever holds
-/// `held`: a line of something said whose message is gone, which says
-/// nothing any more, or whose channel they do not read as things
-/// stand, which is to them a channel that is not there. Such a line is
-/// not listed, not counted and not found by its id, and is as it was
-/// when they come to read the channel again. Asked of the channel by
-/// the one question every reading of it asks ([`crate::kept`]). The
-/// message of a line of somebody named is what it is about; of a line
-/// of a conversation, the one that raised it last.
+/// Lines to omit from the list and count while their subject is hidden.
+/// A missing message or a channel the owner cannot read is hidden even
+/// when asked for by id. A conversation uses its latest message.
 pub(crate) fn passed_over(
     connection: &rusqlite::Connection,
     memory: &Memory,
@@ -403,14 +419,10 @@ pub(crate) fn passed_over(
     lines: &[String],
 ) -> rusqlite::Result<HashSet<String>> {
     // A notice of what they may no longer read, or hear of.
-    let mut over = crate::noticing::passed_over(connection, memory, owner, held, lines)?;
-    // A line of something said on a record its owner may no longer read
-    // as things stand, or that no table there is owns, is passed over the
-    // same way, and so is one of a page they follow (a record too), and
-    // one of a card given to them or of a page answered: asked of what keeps records, which knows what reading
-    // each takes now ([`crate::commented`]). With nothing said of that,
-    // none is.
-    if let Some(records) = memory.records.get() {
+    let Some(access) = memory.access(owner, held) else { return Ok(lines.iter().cloned().collect()) };
+    let mut over = crate::noticing::passed_over(connection, &access, lines)?;
+    over.extend(access.asks_closed(connection, lines)?);
+    if memory.records.get().is_some() {
         let mut of_record = connection.prepare(
             "SELECT place FROM inbox WHERE id = ?1 AND (kind IN ('commented', 'followed', 'given')
              OR (kind = 'decided' AND why <> 'message'))",
@@ -419,7 +431,7 @@ pub(crate) fn passed_over(
             let Some(record) = optional(of_record.query_row([id], |row| row.get::<_, String>(0)))? else {
                 continue;
             };
-            if !records.takes(&record).is_some_and(|takes| crate::commented::reads(held, &takes)) {
+            if !access.reads_record(&record) {
                 over.insert(id.clone());
             }
         }
@@ -431,35 +443,31 @@ pub(crate) fn passed_over(
         let Some(place) = optional(of_thing.query_row([id], |row| row.get::<_, String>(0)))? else {
             continue;
         };
-        if !crate::following::reads_thing(connection, memory, owner, held, &place)? {
+        if !crate::following::reads_thing(connection, &access, &place)? {
             over.insert(id.clone());
         }
     }
     let mut of_line = connection.prepare(
-        "SELECT c.kept, EXISTS (SELECT 1 FROM channel_members AS within
-                                WHERE within.channel = c.id AND within.member = i.owner)
+        "SELECT c.kept, c.id, c.conversation, i.kind = 'invited' AND i.why = 'invited',
+                EXISTS (SELECT 1 FROM channel_members AS within
+                        WHERE within.channel = c.id AND within.member = i.owner)
          FROM inbox i
          LEFT JOIN messages m ON m.id = CASE i.kind WHEN 'named' THEN i.about ELSE i.said_by END
-         LEFT JOIN channels c ON c.id = m.channel
-         WHERE i.id = ?1 AND i.kind IN ('named', 'message')
-         UNION ALL
-         -- That they were added to a channel (card 278), or that an invitation they made there was declined or
-         -- withdrawn (card 1349): a line of it, as one of something said there is.
-         SELECT c.kept, EXISTS (SELECT 1 FROM channel_members AS within WHERE within.channel = c.id AND within.member = i.owner)
-         FROM inbox i LEFT JOIN channels c ON c.id = i.place
-         WHERE i.id = ?1 AND i.kind = 'invited' AND i.why IN ('added', 'declined', 'withdrawn')
-         UNION ALL
-         -- A question of a message answered (card 1372): a line of it, as one of something said there is.
-         SELECT c.kept, EXISTS (SELECT 1 FROM channel_members AS within WHERE within.channel = c.id AND within.member = i.owner)
-         FROM inbox i LEFT JOIN channels c ON c.id = i.place
-         WHERE i.id = ?1 AND i.kind = 'decided' AND i.why = 'message'",
+         LEFT JOIN channels c ON c.id = CASE WHEN i.kind IN ('named','message') THEN m.channel ELSE i.place END
+         WHERE i.id = ?1 AND (i.kind IN ('named', 'message', 'invited')
+                              OR (i.kind = 'decided' AND i.why = 'message'))",
     )?;
     for id in lines {
-        let found: Option<(Option<bool>, bool)> =
-            optional(of_line.query_row([id], |row| Ok((row.get(0)?, row.get(1)?))))?;
-        // No row: it is no line of something said, and is never passed over.
-        let Some((kept, member)) = found else { continue };
-        if !kept.is_some_and(|kept| memory.reads_as(kept, member, owner, held)) {
+        let visible = optional(of_line.query_row([id], |row| {
+            let kept: Option<bool> = row.get(0)?;
+            // One that is not there any more is nobody's.
+            let Some(channel) = row.get::<_, Option<String>>(1)? else { return Ok(false) };
+            let (conversation, invited, member): (bool, bool, bool) = (row.get(2)?, row.get(3)?, row.get(4)?);
+            // An invitation that waits precedes being in the channel, and never opening its place.
+            Ok(access.opens_channel(&channel, conversation)
+                && (invited || kept.is_some_and(|kept| memory.reads_as(kept, member, owner, held))))
+        }))?;
+        if visible == Some(false) {
             over.insert(id.clone());
         }
     }
@@ -511,6 +519,20 @@ pub(crate) fn line_of(
 /// answers.
 pub(crate) fn no_line(id: &str) -> Error {
     Error::not_found(format!("there is no line `{id}` in your inbox"))
+}
+
+/// Only a line whose delivery required read access can reveal that access was lost.
+pub(crate) fn closed(line: &Line) -> Error {
+    let checked = match line.kind {
+        Kind::Following => kernel::following::of_key(&line.place).is_some_and(|(kind, _)| kind != "channel"),
+        Kind::Commented | Kind::Followed => true,
+        _ => false,
+    };
+    if checked {
+        Error::new(kernel::ErrorKind::InboxClosed, "What this line is about is no longer open to you.")
+    } else {
+        no_line(&line.id)
+    }
 }
 
 /// The keeper of every box.
@@ -592,10 +614,25 @@ impl Inbox {
         lines: &[String],
         place: Option<&str>,
     ) -> rusqlite::Result<()> {
+        self.said_in(writing, topic, owner, lines, place, None)
+    }
+
+    /// The same, of lines of what was said in `channel`, which are told of as the channel is.
+    pub(crate) fn said_in(
+        &self,
+        writing: &mut Writing<'_>,
+        topic: &str,
+        owner: &str,
+        lines: &[String],
+        place: Option<&str>,
+        channel: Option<&str>,
+    ) -> rusqlite::Result<()> {
         let unread = self.waiting(writing.transaction(), owner)?;
         let mut data = json!({ "owner": owner, "lines": lines, "unread": unread });
-        if let Some(place) = place {
-            data["place"] = json!(place);
+        for (key, said) in [("place", place), ("channel", channel)] {
+            if let Some(said) = said {
+                data[key] = json!(said);
+            }
         }
         writing.say_here(topic, Source::actor(owner).taking(Some(&takes(owner))), data).map(|_| ())
     }
@@ -626,6 +663,9 @@ impl Inbox {
             return Ok(None);
         }
         let transaction = writing.transaction();
+        if !self.memory.delivers(tell) {
+            return Ok(None);
+        }
         // What is said in a channel puts nothing in a box while it is
         // archived, and raises no line there is of it: nothing is said
         // there, and whoever comes into one is told nothing of it.
@@ -637,6 +677,11 @@ impl Inbox {
         // its index says, word for word.
         let found = |row: &rusqlite::Row<'_>| Ok((row.get(0)?, row.get(1)?));
         let there: Option<(String, Option<String>)> = optional(match tell.about.is_empty() {
+            false if tell.kind == Kind::Notice => transaction.query_row(
+                "SELECT id, said_by FROM inbox WHERE owner=?1 AND kind='notice' AND about=?2 AND ifnull(project,'')=?3",
+                params![tell.owner, tell.about, tell.noticed.as_ref().and_then(|n|n.project.as_deref()).unwrap_or_default()],
+                found,
+            ),
             false => transaction.query_row(
                 "SELECT id, said_by FROM inbox
                  WHERE owner = ?1 AND kind = ?2 AND about = ?3 AND why = ?4 AND about <> ''",
@@ -655,6 +700,7 @@ impl Inbox {
             return Ok(None);
         }
         let noticed = tell.noticed.clone().unwrap_or_default();
+        let project = tell.project.as_ref().or(noticed.project.as_ref());
         let parts = tell.parts.as_ref().map(serde_json::Value::to_string);
         let id = match there {
             // This very telling, done twice: told once, whatever raised
@@ -680,7 +726,7 @@ impl Inbox {
                         now,
                         parts,
                         tell.agent,
-                        noticed.project,
+                        project,
                         noticed.takes,
                         noticed.hears
                     ],
@@ -692,7 +738,7 @@ impl Inbox {
                 transaction.execute(
                     &format!(
                         "INSERT INTO inbox ({LINE}, takes, hears)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1, ?10, ?10, NULL, NULL, ?11, ?12, ?13, ?14, ?15)"
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1, ?10, ?10, NULL, NULL, ?11, ?12, ?13, 0, ?14, ?15)"
                     ),
                     params![
                         id,
@@ -707,7 +753,7 @@ impl Inbox {
                         now,
                         parts,
                         tell.agent,
-                        noticed.project,
+                        project,
                         noticed.takes,
                         noticed.hears
                     ],
@@ -715,18 +761,11 @@ impl Inbox {
                 id
             }
         };
+        if tell.kind == Kind::Notice {
+            crate::threads::append(transaction, &id, now)?;
+        }
         let line = line_of(transaction, &tell.owner, &id)?.ok_or(rusqlite::Error::QueryReturnedNoRows)?;
-        let unread = self.waiting(transaction, &line.owner)?;
-        let data = json!({
-            "owner": line.owner,
-            "line": line.id,
-            "kind": line.kind,
-            "place": line.place,
-            "about": line.about,
-            "count": line.count,
-            "unread": unread,
-        });
-        writing.say_here("inbox.told", Source::actor(&line.from).taking(Some(&takes(&line.owner))), data)?;
+        self.announce(writing, &line)?;
         Ok(Some(line))
     }
 
@@ -736,20 +775,7 @@ impl Inbox {
     pub async fn list(&self, by: &Principal, all: bool) -> Result<Vec<Line>> {
         by.require(READ)?;
         let (owner, held, memory) = (by.actor(), by.scopes.clone(), self.memory.clone());
-        self.journal
-            .db()
-            .call(move |connection| {
-                // Each way says what its index says, word for word.
-                let which = if all { "" } else { "AND away IS NULL" };
-                let mut statement = connection.prepare(&format!(
-                    "SELECT {LINE} FROM inbox WHERE owner = ?1 {which} ORDER BY raised DESC, rowid DESC LIMIT {MOST}"
-                ))?;
-                let lines: Vec<Line> = statement.query_map([&owner], read_line)?.collect::<rusqlite::Result<_>>()?;
-                let ids: Vec<String> = lines.iter().map(|line| line.id.clone()).collect();
-                let over = passed_over(connection, &memory, &owner, &held, &ids)?;
-                Ok(lines.into_iter().filter(|line| !over.contains(&line.id)).collect())
-            })
-            .await
+        self.journal.db().call(move |connection| listed(connection, &memory, &owner, &held, all, None)).await
     }
 
     /// How many lines wait unread in `by`'s own box, of those they are
@@ -763,16 +789,14 @@ impl Inbox {
 
     /// The line `id` of `owner`'s box as the write under way finds it,
     /// for whoever holds `held`: nothing for one that is passed over.
-    fn theirs(
+    pub(crate) fn theirs(
         &self,
         connection: &rusqlite::Connection,
         owner: &str,
         held: &[String],
         id: &str,
     ) -> rusqlite::Result<Option<Line>> {
-        let Some(line) = line_of(connection, owner, id)? else { return Ok(None) };
-        let over = passed_over(connection, &self.memory, owner, held, std::slice::from_ref(&line.id))?;
-        Ok(over.is_empty().then_some(line))
+        Ok(self.lookup(connection, owner, held, id, false)?.ok())
     }
 
     /// Says that `by` read the line `id` of their own box. One that was
@@ -787,8 +811,9 @@ impl Inbox {
             if line.read.is_none() {
                 writing
                     .transaction()
-                    .execute("UPDATE inbox SET read = ?2 WHERE id = ?1", params![line.id, now])?;
+                    .execute("UPDATE inbox SET read = ?2, fresh=0 WHERE id = ?1", params![line.id, now])?;
                 line.read = Some(now);
+                line.fresh = line.fresh.map(|_| 0);
                 inbox.said_of(
                     writing,
                     "inbox.read",
@@ -800,17 +825,6 @@ impl Inbox {
             Ok(Some(line))
         });
         wrote.await?.0.ok_or_else(|| no_line(id))
-    }
-
-    /// The line `id` of `by`'s own box as they may read things now, put
-    /// away or not: one that is passed over, or is somebody else's,
-    /// answers as one that is not there.
-    pub async fn one(&self, by: &Principal, id: &str) -> Result<Line> {
-        by.require(READ)?;
-        let (inbox, owner, held, lookup) = (self.clone(), by.actor(), by.scopes.clone(), id.to_string());
-        let found =
-            self.journal.db().call(move |connection| inbox.theirs(connection, &owner, &held, &lookup));
-        found.await?.ok_or_else(|| no_line(id))
     }
 
     /// Says that `by` would have the line `id` of their own box wait
@@ -825,8 +839,11 @@ impl Inbox {
             let found = inbox.theirs(writing.transaction(), &owner, &held, &lookup)?;
             let Some(mut line) = found else { return Ok(None) };
             if line.read.is_some() {
-                writing.transaction().execute("UPDATE inbox SET read = NULL WHERE id = ?1", [&line.id])?;
+                writing
+                    .transaction()
+                    .execute("UPDATE inbox SET read = NULL, fresh=1 WHERE id = ?1", [&line.id])?;
                 line.read = None;
+                line.fresh = line.fresh.map(|_| 1);
                 inbox.said_of(
                     writing,
                     "inbox.unread",
@@ -838,37 +855,6 @@ impl Inbox {
             Ok(Some(line))
         });
         wrote.await?.0.ok_or_else(|| no_line(id))
-    }
-
-    /// Says that `by` read every line of their own box that opens
-    /// `place`, or with no place every line there is: those they are
-    /// shown. How many were unread until now; where none was, nothing
-    /// is written or said.
-    pub async fn read_in(&self, by: &Principal, place: Option<&str>) -> Result<usize> {
-        by.require(WRITE)?;
-        let (inbox, owner, held) = (self.clone(), by.actor(), by.scopes.clone());
-        let (place, now) = (place.map(str::to_string), self.journal.now_ms());
-        let wrote = self.journal.write(move |writing| {
-            let transaction = writing.transaction();
-            let mut unread = transaction.prepare(
-                "SELECT id FROM inbox WHERE owner = ?1 AND read IS NULL AND (?2 IS NULL OR place = ?2)
-                 ORDER BY rowid",
-            )?;
-            let lines: Vec<String> = unread
-                .query_map(params![owner, place], |row| row.get(0))?
-                .collect::<rusqlite::Result<_>>()?;
-            let over = passed_over(transaction, &inbox.memory, &owner, &held, &lines)?;
-            let lines: Vec<String> = lines.into_iter().filter(|id| !over.contains(id)).collect();
-            let mut mark = transaction.prepare("UPDATE inbox SET read = ?2 WHERE id = ?1")?;
-            for id in &lines {
-                mark.execute(params![id, now])?;
-            }
-            if !lines.is_empty() {
-                inbox.said_of(writing, "inbox.read", &owner, &lines, place.as_deref())?;
-            }
-            Ok(lines.len())
-        });
-        Ok(wrote.await?.0)
     }
 
     /// Puts the line `id` of `by`'s own box away: it is listed no longer
@@ -885,8 +871,9 @@ impl Inbox {
             if line.away.is_none() {
                 writing
                     .transaction()
-                    .execute("UPDATE inbox SET away = ?2 WHERE id = ?1", params![line.id, now])?;
+                    .execute("UPDATE inbox SET away = ?2, fresh=0 WHERE id = ?1", params![line.id, now])?;
                 line.away = Some(now);
+                line.fresh = line.fresh.map(|_| 0);
                 inbox.said_of(
                     writing,
                     "inbox.away",
@@ -900,77 +887,12 @@ impl Inbox {
         wrote.await?.0.ok_or_else(|| no_line(id))
     }
 
-    /// Takes away every line that opens `place`, in the write that takes
-    /// the place away and before anything of the place is gone, and
-    /// tells each owner which of theirs went: of the lines they were
-    /// shown, so that somebody the place was kept from is told nothing
-    /// of it going. How many lines went.
-    pub(crate) fn forget_place(&self, writing: &mut Writing<'_>, place: &str) -> rusqlite::Result<usize> {
-        let transaction = writing.transaction();
-        let mut of_place =
-            transaction.prepare("SELECT owner, id FROM inbox WHERE place = ?1 ORDER BY owner, rowid")?;
-        let found: Vec<(String, String)> = of_place
-            .query_map([place], |row| Ok((row.get(0)?, row.get(1)?)))?
-            .collect::<rusqlite::Result<_>>()?;
-        if found.is_empty() {
-            return Ok(0);
-        }
-        let mut owners: Vec<(String, Vec<String>)> = Vec::new();
-        for (owner, id) in &found {
-            match owners.last_mut() {
-                Some((last, lines)) if last == owner => lines.push(id.clone()),
-                _ => owners.push((owner.clone(), vec![id.clone()])),
-            }
-        }
-        // Which of them each owner was shown, asked while the place is
-        // still there to be asked of.
-        for (owner, lines) in &mut owners {
-            let held = self.held(transaction, owner)?;
-            let over = passed_over(transaction, &self.memory, owner, &held, lines)?;
-            lines.retain(|id| !over.contains(id));
-        }
-        crate::raised::forget(transaction, "place = ?1", place)?;
-        transaction.execute("DELETE FROM inbox WHERE place = ?1", [place])?;
-        for (owner, lines) in owners.iter().filter(|(_, lines)| !lines.is_empty()) {
-            self.said_of(writing, "inbox.away", owner, lines, Some(place))?;
-        }
-        Ok(found.len())
-    }
-
-    /// Takes away the lines of the comment said on `record` at `seq`, which
-    /// was deleted: those of whom it named, that of whoever follows the
-    /// record where it is all the line was raised for, and what waits for a
-    /// digest of it. Each owner is told which of theirs went. How many lines.
-    pub async fn forget_comment(&self, record: &str, seq: u64) -> Result<usize> {
-        let (inbox, record, seq) = (self.clone(), record.to_string(), seq as i64);
-        let wrote = self.journal.write(move |writing| {
-            let transaction = writing.transaction();
-            let found: Vec<(String, String)> = transaction
-                .prepare(
-                    "SELECT owner, id FROM inbox WHERE place = ?1
-                       AND ((kind = 'commented' AND about = CAST(?2 AS TEXT))
-                            OR (kind = 'followed' AND said_by = CAST(?2 AS TEXT) AND count = 1))",
-                )?
-                .query_map(params![record, seq], |row| Ok((row.get(0)?, row.get(1)?)))?
-                .collect::<rusqlite::Result<_>>()?;
-            transaction
-                .execute("DELETE FROM follow_changes WHERE record = ?1 AND seq = ?2", params![record, seq])?;
-            for (owner, id) in &found {
-                transaction.execute("DELETE FROM saved_lines WHERE line = ?1", [id])?;
-                crate::raised::forget(transaction, "id = ?1", id)?;
-                transaction.execute("DELETE FROM inbox WHERE id = ?1", [id])?;
-                inbox.said_of(writing, "inbox.away", owner, std::slice::from_ref(id), Some(&record))?;
-            }
-            Ok(found.len())
-        });
-        Ok(wrote.await?.0)
-    }
-
     /// Takes away the box that was `owner`'s, in the write that takes
     /// its owner away for good, so that nobody later called the same
     /// finds it. Nobody is told: whose it was is gone. How many lines
     /// went.
     pub fn forget_owner(writing: &Writing<'_>, owner: &str) -> rusqlite::Result<usize> {
+        writing.transaction().execute("DELETE FROM inbox_tabs WHERE owner = ?1", [owner])?;
         writing.transaction().execute("DELETE FROM saved_lines WHERE owner = ?1", [owner])?;
         crate::raised::forget(writing.transaction(), "owner = ?1", owner)?;
         writing.transaction().execute("DELETE FROM inbox WHERE owner = ?1", [owner])
@@ -982,8 +904,12 @@ impl Inbox {
     pub(crate) fn told_back(&self, writing: &mut Writing<'_>, owner: &str, id: &str) -> rusqlite::Result<()> {
         let transaction = writing.transaction();
         let Some(line) = line_of(transaction, owner, id)? else { return Ok(()) };
-        let unread = self.waiting(transaction, &line.owner)?;
-        let data = json!({
+        self.announce(writing, &line)
+    }
+
+    fn announce(&self, writing: &mut Writing<'_>, line: &Line) -> rusqlite::Result<()> {
+        let unread = self.waiting(writing.transaction(), &line.owner)?;
+        let mut data = json!({
             "owner": line.owner,
             "line": line.id,
             "kind": line.kind,
@@ -992,7 +918,40 @@ impl Inbox {
             "count": line.count,
             "unread": unread,
         });
+        if line.kind.of_channel(&line.why) {
+            data["channel"] = json!(line.place);
+        }
         writing.say_here("inbox.told", Source::actor(&line.from).taking(Some(&takes(&line.owner))), data)?;
         Ok(())
     }
+}
+
+pub(crate) fn listed(
+    connection: &rusqlite::Connection,
+    memory: &Memory,
+    owner: &str,
+    held: &[String],
+    all: bool,
+    filter: Option<(&crate::tabs::Tabs, crate::tabs::Tab)>,
+) -> rusqlite::Result<Vec<Line>> {
+    // Each way says what its index says, word for word.
+    let which = if all { "" } else { "AND away IS NULL" };
+    let mut statement = connection.prepare(&format!(
+        "SELECT {LINE} FROM inbox WHERE owner = ?1 {which} ORDER BY raised DESC, rowid DESC"
+    ))?;
+    let mut rows = statement.query([owner])?;
+    let mut lines = Vec::new();
+    while lines.len() < MOST
+        && let Some(row) = rows.next()?
+    {
+        if let Some((tabs, which)) = filter
+            && tabs.of(row)? != Some(which)
+        {
+            continue;
+        }
+        lines.push(read_line(row)?);
+    }
+    let ids: Vec<String> = lines.iter().map(|line| line.id.clone()).collect();
+    let over = passed_over(connection, memory, owner, held, &ids)?;
+    Ok(lines.into_iter().filter(|line| !over.contains(&line.id)).collect())
 }

@@ -2,21 +2,22 @@
 // is asked to start with (a board, a library and a fleet, as the factory's
 // conductor offers it), ready for a first card. One step, `project.begin`,
 // as whoever applied this: what adding a project with `set_up` does. The
-// project is called what it is asked, and is refused, saying which project
-// has it, where that is taken (card 1462). Once it is added the factory's conductor gives it its own
-// conductor, which takes up what it was set up with.
+// project is called what it is asked, and is refused where that is taken,
+// saying which project has it only to whoever opens that one (card 1462).
+// Once it is added the factory's conductor gives it its own conductor,
+// which takes up what it was set up with.
 
 var meta = {
   name: "std/starter",
-  version: "1",
+  version: "2",
   description: "Starts a project with a board, a library and a fleet, as whoever takes it, ready for a first card.",
   takes: [
     {
-      name: "name", kind: "text", default: "My first project",
-      sentence: "What the project is called; refused, saying which project has it, where that is taken.",
+      name: "name", label: "Name", kind: "text", default: "My first project",
+      sentence: "What the project is called; refused where that is taken, saying which project has it only to whoever opens that one.",
     },
     {
-      name: "set_up", kind: "list", default: ["board", "docs", "fleet"],
+      name: "set_up", label: "Set up", kind: "list", default: ["board", "docs", "fleet"], offers_in: ["blueprint"],
       sentence: "What it starts with, by the names of what a project may be set up with (`mw project create --help`).",
     },
   ],

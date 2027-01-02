@@ -82,7 +82,7 @@ async fn the_first_run_story_from_a_terminal() {
     // The fleet that ships, and what it keeps: its roles, and the pools that say how many cards are worked
     // and reviewed at once.
     let alive = rig.run(&["processes"]).await.ok();
-    for one in ["std/fleet@39", "std/arrangement@23", "std/role@7", "std/working@23", "std/pool@10"] {
+    for one in ["std/fleet@40", "std/arrangement@24", "std/role@7", "std/working@27", "std/pool@11"] {
         assert!(
             alive.lines().any(|line| line.contains(&format!("  {one} ")) && line.contains("active")),
             "{alive}"
@@ -103,7 +103,7 @@ async fn the_first_run_story_from_a_terminal() {
     // it was is on the message for whoever asks for all of it.
     let all = rig.run(&["read", "riverside-shop", "--json"]).await.ok();
     assert!(
-        all.contains("\"blueprint\": \"std/fleet@39\"")
+        all.contains("\"blueprint\": \"std/fleet@40\"")
             && all.contains("\"author\": \"conductor:riverside-shop\""),
         "{all}"
     );
@@ -883,4 +883,22 @@ async fn how_many_threads_do_the_work_is_a_number_from_one_up() {
     rig.run(&["status", "--workers", "2"]).await.ok();
     let told = rig.run_with(&[(&brand::env_var("WORKERS"), "3".to_string())], &["status"]).await;
     assert_eq!(told.code, 0, "{}", told.err);
+}
+
+#[tokio::test]
+async fn agent_list_names_models_and_permissions() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["agent", "add", "first", "--adapter", "builtin"]).await.ok();
+    rig.run(&["agent", "add", "second", "--model", "quill", "--permission", "read"]).await.ok();
+    let list = rig.run(&["agent", "list"]).await.ok();
+    assert!(
+        list.lines().any(|line| line.contains("first")
+            && line.matches("builtin").count() == 2
+            && line.contains("edit")),
+        "{list}"
+    );
+    assert!(
+        list.lines().any(|line| line.contains("second") && line.contains("quill") && line.contains("read")),
+        "{list}"
+    );
 }

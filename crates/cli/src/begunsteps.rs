@@ -22,7 +22,17 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
         Some("brief") => {
             let name = named(2, "the project's name")?;
-            let begun = step("project.brief", json!({ "name": name, "brief": args.value("brief") })).await?;
+            let brief = args.value("brief");
+            if args.has("brief") && brief.is_none_or(|body| body.trim().is_empty()) {
+                return Err("give `--brief` some text or leave it out".into());
+            }
+            let begun = step("project.brief", json!({ "name": name, "brief": brief })).await?;
+            if brief.is_some() && text(&begun, "page").is_empty() {
+                return Err(format!(
+                    "project `{}` was begun but its Brief page was not saved",
+                    text(&begun, "id")
+                ));
+            }
             show(client, &begun, || {
                 format!(
                     "begun from its brief: {} (its channel {}, no team yet)",

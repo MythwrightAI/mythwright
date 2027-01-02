@@ -120,7 +120,7 @@ async fn a_card_waiting_on_one_that_is_taken_away_or_whose_plan_is_changed_or_wh
     let before = rig.mark();
     let all = rig.read("/api/processes").await;
     let was =
-        all["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/board@28").unwrap();
+        all["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/board@29").unwrap();
     rig.send(&format!("/api/processes/{}/stop", was["id"].as_str().unwrap()), json!({})).await;
     let again = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", again).await["finished"]["status"], "ok");
@@ -176,4 +176,20 @@ async fn another_projects_pool_saying_that_something_waits_begins_nothing_for_th
         journal.emit("pool.waiting", Source::default(), waiting("shop", "order-7")).await.unwrap().seq;
     over(&rig, stranger).await;
     assert!(said_of(&rig, "card.waiting", "order-7").await.is_empty());
+}
+
+#[tokio::test]
+async fn queued_pool_notice_arriving_after_withdrawal_cannot_hide_a_dependency() {
+    let rig = Rig::new().await;
+    board(&rig).await;
+    let floor = add(&rig, "Lay the floor", &[]).await;
+    let shelves = add(&rig, "Put the shelves up", &[&floor]).await;
+    say(&rig, "after.asked", &shelves).await;
+    rig.event("card.waiting", |_| true).await;
+    let late = json!({ "project": "shop", "pool": "shop/ready", "about": shelves, "limit": 1 });
+    let seq = rig.node().app.journal.emit("pool.waiting", Source::default(), late).await.unwrap().seq;
+    over(&rig, seq).await;
+    assert_eq!(card(&rig, &shelves).await["more"]["waiting"], format!("after {floor}, not done yet"));
+    move_card(&rig, &floor, "done", None).await;
+    rig.event("after.clear", move |e| e.data["card"] == shelves).await;
 }

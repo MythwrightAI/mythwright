@@ -394,6 +394,7 @@ impl Hosting {
         self.hand_over(&spec.secrets, &mut env)?;
         let walled = self.walled(spec.walled.as_ref(), cwd, &env).map_err(kernel::Error::unavailable)?;
         Ok(Launch {
+            output_bytes: None,
             script: spec.run.clone(),
             // A program that cannot say where it is leaves nothing to
             // start, and the launch says so.
@@ -647,7 +648,13 @@ impl Hosting {
             Said::Event { topic, data } => Some((topic, data)),
             Said::Wrong(why) => {
                 let told = format!("not taken: {why}");
-                self.inner.logs.append("services", &service.name, journal.now_ms(), 's', &told);
+                self.inner.logs.append_service(
+                    &service.name,
+                    service.project.as_deref(),
+                    journal.now_ms(),
+                    's',
+                    &told,
+                );
                 None
             }
         }
@@ -684,8 +691,14 @@ impl Hosting {
             let relay = |tails: &mut [Tail; 2], flush: bool| {
                 let mut events = Vec::new();
                 for tail in tails.iter_mut() {
-                    tail.read(flush, &mut |stream, line| {
-                        self.inner.logs.append("services", &service.name, journal.now_ms(), stream, line);
+                    tail.read(flush, &mut |stream, line, _| {
+                        self.inner.logs.append_service(
+                            &service.name,
+                            service.project.as_deref(),
+                            journal.now_ms(),
+                            stream,
+                            line,
+                        );
                         let data = json!({ "service": service.name, "stream": stream, "text": line });
                         said_in.emit_ephemeral("log.line", Source::process(&service.process), data);
                         if let Some(event) = self.take(&service, line) {

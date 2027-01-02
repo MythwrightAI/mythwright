@@ -34,9 +34,9 @@ var meta = {
   version: 2,
   description: "A table of a project's own, rows written by hand and columns added by whoever looks at it.",
   takes: [
-    { name: "name", kind: "text", says: "What the table is called, as the project, its address and the command line know it." },
-    { name: "title", kind: "text", default: "", says: "What it is called for people, where that is other than its name." },
-    { name: "layout", kind: "text", default: "table", says: "How its rows are first laid out: table, list or gallery." },
+    { name: "name", label: "Name", kind: "text", says: "What the table is called, as the project, its address and the command line know it." },
+    { name: "title", label: "Title", kind: "text", default: "", says: "What it is called for people, where that is other than its name." },
+    { name: "layout", label: "Layout", choices: LAYOUTS, kind: "text", default: "table", says: "How its rows are first laid out: table, list or gallery." },
   ],
   does: ["collection.ensure"],
   ends: ["on"],

@@ -4,6 +4,7 @@
 //! it came soon and names one of the files with one of the words. A table
 //! of cases, and what a manifest that says it wrongly is told.
 
+use extensions::retried::Cause;
 use extensions::{Extension, Failure};
 
 /// A manifest of a program there is not, saying `retry` under `agent`.
@@ -55,7 +56,7 @@ fn a_failure_is_tried_again_where_it_came_soon_and_names_one_of_its_files_as_unr
         ("nothing said", failure("", ""), 10, None),
     ];
     for (said, failed, took, file) in cases {
-        assert_eq!(retry.met(&failed, took), file, "{said}");
+        assert_eq!(retry.met(&failed, took), file.map(|name| Cause::File(name.into())), "{said}");
     }
 }
 
@@ -84,4 +85,17 @@ fn a_package_that_says_nothing_of_it_never_tries_again_and_one_that_says_it_wron
         let wrong = Extension::load(&manifest(retry)).err().unwrap_or_else(|| panic!("{retry} was taken"));
         assert!(wrong.iter().any(|one| one.contains(wanted)), "{retry}: {wrong:#?}");
     }
+}
+
+#[test]
+fn a_renewal_failure_needs_no_file_and_can_come_long_after_startup() {
+    let rules = "  retry:\n    renewal: [\"Could not renew\"]\n    files: [a.json]\n    says: [empty]\n";
+    let retry = Extension::load(&manifest(rules)).unwrap().retry.unwrap();
+    let expired = failure("session expired: could not renew", "");
+    assert_eq!(retry.met(&expired, 10_000), Some(Cause::Renewal));
+    assert_eq!(retry.met(&expired, 2_760_118), Some(Cause::Renewal));
+    assert_eq!(retry.met(&failure("", "COULD NOT RENEW"), 1), Some(Cause::Renewal));
+    assert_eq!(retry.met(&failure("session expired", ""), 1), None);
+    assert_eq!(retry.met(&failure("empty a.json", ""), 1), Some(Cause::File("a.json".into())));
+    assert!(Extension::load(&manifest("  retry:\n    renewal: []\n")).is_err());
 }

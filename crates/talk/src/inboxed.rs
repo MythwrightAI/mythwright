@@ -162,6 +162,10 @@ pub(crate) fn tell_of(
             _ => false,
         };
         for actor in within.iter().filter(|actor| **actor != message.author).filter(boxed) {
+            if crate::threads::answer(writing, inbox, actor, message)? {
+                told += 1;
+                continue;
+            }
             let tell = Tell::conversed(actor, &channel.id, &message.id, &message.author);
             told += usize::from(inbox.tell_in(writing, &tell, message.created)?.is_some());
         }
@@ -238,6 +242,75 @@ pub(crate) fn message_of(line: &Line) -> Option<&str> {
     }
 }
 
+impl Inbox {
+    /// Put away the original requests, preserving any later telling of the result.
+    /// Only announce lines the owner can still see, as when a place is forgotten.
+    pub async fn finish_telling(&self, said_by: &str, about: &str, owners: &[String]) -> Result<()> {
+        use rusqlite::{OptionalExtension, params};
+        let (said_by, about, owners) = (said_by.to_string(), about.to_string(), owners.to_vec());
+        let (inbox, now) = (self.clone(), self.journal.now_ms());
+        self.journal
+            .write(move |writing| {
+                for owner in owners {
+                    let db = writing.transaction();
+                    let id: Option<String> = db
+                        .query_row(
+                            "SELECT id FROM inbox WHERE owner=?1 AND kind='told' AND about=?2
+                     AND said_by=?3 AND away IS NULL",
+                            params![owner, about, said_by],
+                            |row| row.get(0),
+                        )
+                        .optional()?;
+                    let Some(id) = id else { continue };
+                    let held = inbox.held(db, &owner)?;
+                    let shown = inbox.theirs(db, &owner, &held, &id)?;
+                    db.execute("UPDATE inbox SET away=?2, fresh=0 WHERE id=?1", params![id, now])?;
+                    if let Some(line) = shown {
+                        inbox.said_of(writing, "inbox.away", &owner, &[id], Some(&line.place))?;
+                    }
+                }
+                Ok(())
+            })
+            .await?;
+        Ok(())
+    }
+
+    /// Check ownership first, then what the caller can still read. A line
+    /// in another box is indistinguishable from a missing line.
+    pub async fn one(&self, by: &Principal, id: &str) -> Result<Line> {
+        by.require(crate::inbox::READ)?;
+        let (inbox, owner, held, id) = (self.clone(), by.actor(), by.scopes.clone(), id.to_string());
+        let direct = by.key.is_none();
+        self.journal.db().call(move |connection| inbox.lookup(connection, &owner, &held, &id, direct)).await?
+    }
+
+    pub(crate) fn lookup(
+        &self,
+        connection: &rusqlite::Connection,
+        owner: &str,
+        held: &[String],
+        id: &str,
+        direct: bool,
+    ) -> rusqlite::Result<Result<Line>> {
+        use crate::inbox::{closed, line_of, no_line, passed_over};
+
+        let Some(line) = line_of(connection, owner, id)? else { return Ok(Err(no_line(id))) };
+        let ids = std::slice::from_ref(&line.id);
+        if passed_over(connection, &self.memory, owner, held, ids)?.is_empty() {
+            return Ok(Ok(line));
+        }
+        // A key's past access is unknown. Even a direct session can hold
+        // less than its owner, so check the full account in this same read.
+        if direct {
+            let all = self.held(connection, owner)?;
+            if !passed_over(connection, &self.memory, owner, &all, ids)?.is_empty() {
+                return Ok(Err(closed(&line)));
+            }
+        }
+        Ok(Err(no_line(id)))
+    }
+}
+
 impl Channels {
     /// Says what answers who a word after an `@` names among the people
     /// with an account, for every keeper of these channels. Said once; a
@@ -257,9 +330,7 @@ impl Channels {
     }
 
     /// One line of `by`'s own box as they are shown it, put away or not:
-    /// one of something said that they no longer read, or whose message
-    /// is gone, answers as a line that is not there, as one that is
-    /// somebody else's does.
+    /// a hidden channel message or a missing message still answers as absent.
     pub async fn inbox_line(&self, by: &Principal, id: &str) -> Result<Shown> {
         let line = self.inbox.one(by, id).await?;
         let shown = self.shown_to(by, vec![line]).await?;

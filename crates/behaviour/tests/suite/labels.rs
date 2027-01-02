@@ -18,7 +18,9 @@ fn a_name_a_measurement_uses_for_itself_is_refused_with_what_is_taken() {
         assert!(message.contains("such as `variant` or `experiment`"), "{message}");
     }
     // What the product measures by today, each of which would be taken for a label.
-    for name in ["action", "step", "blueprint", "project", "flow", "handler", "slot", "kind", "route"] {
+    for name in
+        ["action", "step", "blueprint", "project", "flow", "handler", "slot", "kind", "model", "route"]
+    {
         assert!(TAKEN.contains(&name), "`{name}` is what a measurement says of itself");
     }
 }
@@ -68,4 +70,14 @@ fn labels_given_from_outside_are_held_to_what_a_name_and_a_value_are_held_to() {
     assert!(given(json!({ "step": "a" })).unwrap_err().contains("`step` cannot be a label"));
     assert!(given(json!({ "Which": "a" })).unwrap_err().contains("cannot be a label's name"));
     assert!(given(json!({ "variant": ["a"] })).unwrap_err().contains("must be text or a number"));
+}
+
+#[test]
+fn private_labels_stay_out_of_measurements() {
+    let labels = behaviour::Labels::from([
+        ("_shipped_only".into(), "loan".into()),
+        ("_internal".into(), "secret".into()),
+        ("group".into(), "public".into()),
+    ]);
+    assert_eq!(behaviour::labels::beside(&[], &labels), vec![("group", "public")]);
 }

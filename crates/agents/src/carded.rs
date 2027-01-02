@@ -18,10 +18,14 @@
 //! answers is the comment it was asked by (`<card>#<the number it was
 //! said at>`), which is what tells one asking from the next however often
 //! the comment is heard. An agent is asked only where it may read the
-//! card, and only by whoever holds what it holds (`external::may_give`):
-//! naming one gives it work, and nobody gets by an agent what they do not
-//! hold. What it does to the card it does with its own credential, as
-//! itself, and each change is said in the card's history as its own.
+//! card, and only by whoever opens every project it opens (decision 0012,
+//! `crate::askedby`) and holds what it holds (`external::may_give`): it
+//! answers with what it reads itself, naming one gives it work, and nobody
+//! gets by an agent what they may not read or do not hold. Whoever asks is
+//! whoever the comment's words are looked up as, whether they name it, reply
+//! to it or go on in the card's conversation. What it does to the card it
+//! does with its own credential, as itself, and each change is said in the
+//! card's history as its own.
 
 use behaviour::Labels;
 use kernel::talked::{Follows, Placed, Said, Speaker, Talk, says_stop, talk_as};
@@ -29,6 +33,7 @@ use kernel::{Event, Principal, PrincipalKind};
 use runner::ProcessFilter;
 use serde_json::{Map, Value, json};
 use studio::models::POLICY;
+use studio::records::Saying;
 
 use crate::together::Answer;
 use crate::{Agents, Slot, TurnInfo, TurnRequest, prompts};
@@ -78,6 +83,10 @@ pub(crate) struct Comment {
     pub by: String,
     /// Who said it, by name.
     pub who: String,
+    /// Whoever its words are looked up as: who said it, or, of a behaviour's step, who that runs as.
+    writer: String,
+    /// The agents its words name that its writer is not shown, which name nobody ([`Agents::names_nobody`]).
+    unshown: Vec<String>,
     pub body: String,
     /// Said through a behaviour's step.
     pub through: bool,
@@ -111,7 +120,18 @@ impl Comment {
         let (removed, gone) =
             (kernel::talked::removed(data), data.get(kernel::talked::GONE).is_some_and(|gone| gone == true));
         let through = !text("through").is_empty();
-        Comment { seq, by, who, body: text("body"), through, parent, naming, as_said, removed, gone }
+        let writer = actor.filter(|_| through).map_or_else(|| by.clone(), str::to_string);
+        let (body, unshown) = (text("body"), Vec::new());
+        Comment { seq, by, who, writer, unshown, body, through, parent, naming, as_said, removed, gone }
+    }
+
+    /// Every name its words say, as they were first said.
+    fn names(&self) -> Vec<String> {
+        match (self.speaker(), &self.as_said) {
+            (Speaker::Asking(_), _) => self.naming.clone(),
+            (_, Some((agents, _))) => agents.clone(),
+            _ => studio::channels::mentions(&self.body),
+        }
     }
 
     fn person(&self) -> bool {
@@ -132,18 +152,8 @@ impl Comment {
     /// (card 1169), credited to them; an agent's names only whom it names,
     /// so that two agents answering one another's comments go no further.
     fn said(&self, can_be_asked: &[String], replied: Option<&str>) -> Said {
-        let mut named: Vec<String> = match self.speaker() {
-            Speaker::Asking(_) => {
-                self.naming.iter().filter(|name| can_be_asked.contains(name)).cloned().collect()
-            }
-            _ => self
-                .as_said
-                .as_ref()
-                .map_or_else(|| studio::channels::mentions(&self.body), |(agents, _)| agents.clone())
-                .into_iter()
-                .filter(|name| can_be_asked.contains(name))
-                .collect(),
-        };
+        let mut named = self.names();
+        named.retain(|name| can_be_asked.contains(name) && !self.unshown.contains(name));
         let to = replied.and_then(|by| by.strip_prefix("agent:")).filter(|_| self.person());
         if let Some(to) = to.filter(|to| can_be_asked.iter().any(|one| one == to))
             && !named.iter().any(|one| one == to)
@@ -187,6 +197,49 @@ pub struct Followed {
 }
 
 impl Agents {
+    /// Put a worker's earlier answer on its card before the step fails.
+    /// Said through the step with nobody named, it neither answers a
+    /// question nor asks another agent, even when the words contain @names.
+    pub(crate) async fn before_failure(&self, cx: &runner::ActionCx, turn: &TurnInfo) -> kernel::Result<()> {
+        use deciding::chosen::{decision, without_decision};
+        use deciding::spent::{Does, card_in, does};
+
+        let Some(card) = card_in(&turn.thread) else { return Ok(()) };
+        if turn.kind != "task" || turn.kept.is_some() || does(&turn.thread, card) != Some(Does::Works) {
+            return Ok(());
+        }
+        let studio = &self.inner.studio;
+        let project = studio.board.get(card).await?.project;
+        if cx.project() != Some(project.as_str()) {
+            return Ok(());
+        }
+        let once = format!("failed turn {}", turn.id);
+        if studio.records.once_at(card, &once).await?.is_some()
+            || studio.left(cx, (&project, None), studio::records::COMMENTED).await?.is_some()
+        {
+            return Ok(());
+        }
+        let mut body = "Answered before its turn failed:".to_string();
+        let words = without_decision(&turn.reply, &turn.options);
+        if !words.is_empty() {
+            body.push_str("\n\n");
+            body.push_str(&words);
+        }
+        if let Some(choice) = decision(&turn.reply, &turn.options) {
+            body.push_str(&format!("\n\nIt had chosen: {choice}."));
+        }
+        let through = studio::board::Through {
+            behaviour: kernel::worded::bare(cx.behaviour()).to_string(),
+            source: cx.source(),
+            doing: Some(cx.doing().to_string()),
+            decided: Some(format!("agent:{}", turn.slot)),
+            ..Default::default()
+        };
+        let saying = Saying { once: Some(&once), ..Saying::plain(&body) };
+        studio.records.say_on(card, saying, cx.principal(), Some(&through)).await?;
+        Ok(())
+    }
+
     /// Decides which agents, if any, something said on a card is for, and
     /// queues a turn for each; says on the card why one named is not asked.
     pub(crate) async fn carded(&self, event: &Event) {
@@ -223,13 +276,17 @@ impl Agents {
             workspace: None,
             takes: event.source.takes.clone(),
         };
-        // One a person names that is not up to be asked is said so, and why (card 1245).
-        if speaker == Speaker::Person {
-            self.named_not_up(&slots, &saying).await;
-        }
         let said = self.comments(&id, &card.project, event.seq).await;
         let mut all = said.clone();
         all.push(newest.clone());
+        self.names_nobody(&id, &mut all, &slots).await;
+        // One a person names that is not up to be asked is said so, and why (card 1245).
+        if speaker == Speaker::Person {
+            let unshown = all.last().map(|newest| newest.unshown.clone()).unwrap_or_default();
+            let shown: Vec<Slot> =
+                slots.iter().filter(|slot| !unshown.contains(&slot.name)).cloned().collect();
+            self.named_not_up(&shown, &saying).await;
+        }
         let followed = self.followed(&card.project).await;
         // What the newest is heard with: the card's conversation, or its thread's.
         let placed = placed(&all);
@@ -262,6 +319,7 @@ impl Agents {
         }
         let reply_to = format!("{id}#{}", event.seq);
         let mut prompt: Option<Map<String, Value>> = None;
+        let began = self.inner.journal.now_ms();
         for name in &came.asked {
             // Heard a second time (after a restart), it starts no second turn.
             if self.has_turn_for(name, &reply_to).await {
@@ -275,13 +333,20 @@ impl Agents {
                 continue;
             }
             let agent = self.holding_now(slot).await;
-            if let Some(why) = self.not_asked(&card.project, &agent, &asker).await {
+            if let Some(mut why) = self.not_asked(&card.project, (slot, &agent), &asker).await {
                 let note = format!("{name} was not asked: {why}");
-                let _ = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
+                // Once on a card for the same asker and the same reason, however often they write there.
+                let once = format!("{}: {note}", asker.actor());
+                let records = &self.inner.studio.records;
+                if !matches!(records.once_at(&id, &once).await, Ok(Some(_))) {
+                    let saying = Saying { parent: Some(under), once: Some(&once), ..Saying::plain(&note) };
+                    let noted = records.say_on(&id, saying, &Principal::system(), None).await;
+                    why = self.why_said(name, began, &why, noted);
+                }
                 self.say_not_asked(&saying, slot, &why).await;
                 continue;
             }
-            let shown = match &prompt {
+            let mut shown = match &prompt {
                 Some(shown) => shown.clone(),
                 None => {
                     let shown = self.shown_on(&card, &said, &newest, (&came, &followed)).await;
@@ -289,12 +354,16 @@ impl Agents {
                     shown
                 }
             };
+            if let Some(context) = self.inner.studio.records.log_context(&id, &event.data, &agent).await {
+                shown.insert("newest".into(), Value::String(format!("{}\n\n{context}", newest.body)));
+            }
             let only = !kernel::members::may_change(kernel::members::of(&on, &agent.actor()), true).0;
             let words = match self.words_for(&card.project, (&agent, only), &asker, &came, shown) {
                 Ok(words) => words,
                 Err(why) => {
                     let note = format!("{name} was not asked: {why}");
-                    let _ = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
+                    let noted = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
+                    let why = self.why_said(name, began, &why, noted);
                     self.say_not_asked(&saying, slot, &why).await;
                     continue;
                 }
@@ -320,10 +389,35 @@ impl Agents {
             };
             if let Err(refused) = self.enqueue_named(request, &saying).await {
                 let note = format!("{name} was not asked: {}", refused.message);
-                let _ = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
-                self.say_not_asked(&saying, slot, &refused.message).await;
+                let noted = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
+                let why = self.why_said(name, began, &refused.message, noted);
+                self.say_not_asked(&saying, slot, &why).await;
             }
         }
+    }
+
+    /// Says of each of `said`, the comments of `card`, which agents its words name that its writer is not shown, each a
+    /// name nobody has to them (`crate::found`).
+    async fn names_nobody(&self, card: &str, said: &mut [Comment], slots: &[Slot]) {
+        // What a step says in an agent's name is no doing of the agent's (`studio::done::there`).
+        let itself = said.iter().filter(|one| !one.through);
+        let speakers: Vec<String> = itself.map(|one| one.by.clone()).collect();
+        let speakers: Vec<&str> = speakers.iter().map(String::as_str).collect();
+        // Read once for them all, where one of them needs it.
+        let history = Default::default();
+        for one in said {
+            let (names, writer) = (one.names(), one.writer.as_str());
+            one.unshown = self.unshown_on((card, &history), slots, (&names, writer), &speakers).await;
+        }
+    }
+
+    /// Why `slot` was not asked, as `agent.named` says it: `why`, and where the note of it could not be `said` on the
+    /// card, that too, since nobody reads it there (card 1948). Counted as an answer that could not be said is.
+    fn why_said<T>(&self, slot: &str, began: i64, why: &str, said: kernel::Result<T>) -> String {
+        let Err(unsaid) = said else { return why.to_string() };
+        self.counted(slot, began, false);
+        let (why, unsaid) = (why.trim_end_matches('.'), unsaid.message.trim_end_matches('.').to_string());
+        format!("{why}. The card does not say so, since that could not be written on it: {unsaid}")
     }
 
     /// Whoever an actor is now, where it is anybody.
@@ -364,10 +458,20 @@ impl Agents {
         }
     }
 
-    /// Why `agent` is not asked on a card of `project` by `asker`, if it is
-    /// not: it may not read the card, or whoever asked does not hold
-    /// what it holds.
-    async fn not_asked(&self, project: &str, agent: &Principal, asker: &Principal) -> Option<String> {
+    /// Why `slot`'s agent, holding what `agent` does, is not asked on a card of
+    /// `project` by `asker`, if it is not: whoever asked does not open every
+    /// project it opens (`may_be_asked`, asked first, since its refusal tells
+    /// nothing of the agent), it may not read the card, or they do not hold
+    /// what it holds, which is said by name only where they are shown it.
+    async fn not_asked(
+        &self,
+        project: &str,
+        (slot, agent): (&Slot, &Principal),
+        asker: &Principal,
+    ) -> Option<String> {
+        if let Err(refused) = self.may_be_asked(slot, &asker.actor()).await {
+            return Some(refused.message);
+        }
         match self.inner.studio.collections.get(project, studio::board::BOARD).await {
             Ok(board) => {
                 if let Err(refused) = board.may_read(agent) {
@@ -384,9 +488,10 @@ impl Agents {
             return None;
         }
         let beyond: Vec<String> = beyond.iter().map(|scope| format!("`{scope}`")).collect();
+        let shown = crate::found::shown_to(slot, asker);
+        let beyond = if shown { beyond.join(", ") } else { "something".to_string() };
         Some(format!(
-            "it holds {}, which {} does not, and an agent is asked only by whoever holds what it holds",
-            beyond.join(", "),
+            "it holds {beyond}, which {} does not, and an agent is asked only by whoever holds what it holds",
             asker.name
         ))
     }
@@ -470,7 +575,8 @@ impl Agents {
             .filter(|slot| slot.active && !slot.leaving && !slot.external())
             .map(|slot| slot.name.clone())
             .collect();
-        let said = self.comments(&card.id, &card.project, u64::MAX).await;
+        let mut said = self.comments(&card.id, &card.project, u64::MAX).await;
+        self.names_nobody(&card.id, &mut said, &slots).await;
         let followed = self.followed(&card.project).await;
         // The card's own conversation: a thread a person replied in is that thread's.
         let read: Vec<Said> =

@@ -211,7 +211,19 @@ clean_dev_s = 300
 # node, and a debug build's check of each event against a copy of all.
 # Each is done once a process now; no test was taken out or made to hold
 # less. docs/build-times.md, *Where the API's suite's time was on 2026-12-14*.
-test_run_s = 575
+#
+# Raised on 2027-01-01, from 575 to 800, at 765.2 s (the API's suite
+# 581.8 s, the command line's 55.7 s, the agents' 38.9 s, the runner's
+# 37.6 s), at a load of 3 as it began (card 2004). The Rust is 16.3%
+# longer than at the last figure (357,011 to 415,363 lines). About half of
+# the growth is tests that are new. Much of the rest is work the daemon
+# does itself now: where cards move it asks git twice as often, and a node
+# starts a little dearer. The runner's suite was slowed by its own rig,
+# which is mended, and so are behaviours made anew by each node. What is
+# owed: the branches listed only when one can have moved (card 2019), and
+# this lowered to what that leaves. docs/build-times.md, *Why the same
+# tests take longer than on 2026-12-14*.
+test_run_s = 800
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean
 # build, so the count is watched: the gate says it on every run. It is a
@@ -448,6 +460,17 @@ crate_rebuild_s = 20
 # `channelled`). Its test program took 6,375 MB, which is not held here.
 crate_peak_mb = 4500
 
+# The Linux gate's one-job build with immediate page release peaked at
+# 6,327 MiB in three runs on card 1657. Allow 329 MiB of variation and
+# leave 1,536 MiB under an 8 GiB hold for cargo and the rest of the gate.
+# Raised from 6,656 on 2026-12-27: with the security tests added since, a
+# hosted machine measured 6,866 MiB. 7,168 leaves 302 MiB of variation and
+# 1,024 MiB under the same hold. Splitting this program is what lowers it.
+# Raised from 7,168 on 2027-01-01: with the tests of 0.6.0 four hosted machines
+# measured 7,312 and 7,313 MiB. 7,424 leaves 111 MiB of variation and 768 MiB
+# under the same hold, so the next tests of any size wait for the split.
+api_test_peak_mb = 7424
+
 # What one card costs the factory, by the journal's own counts: the test
 # `what_a_card_costs_the_factory_is_held_to_its_budget` (the API suite's
 # `costed.rs`) works cards through the fleet that ships with stand-ins,
@@ -629,6 +652,40 @@ crate_peak_mb = 4500
 # bytes, where it was under 47890; the others stayed under their own, and no
 # event, run or write moved. Five in a hundred over, rounded up:
 # `council_decided` 50570.
+# 2026-12-26 (card 1685): the worker is told each round how to mark the lines
+# of a log that matter as it attaches it (`prompts/lane-round.md`, one
+# sentence), so that whoever reviews the card opens the log on them. It is 108
+# bytes as a step keeps it, kept three times a card: with the sentence taken
+# out and nothing else changed, each kind of card came to 324 decided bytes
+# fewer, the council card to 50541 where it comes to 50865 with it. No event,
+# run or write of a card's own moved; the other three stayed under their own.
+# Five in a hundred over, rounded up: `council_decided` 53410.
+# 2026-12-26 (card 1685): the same sentence is more bytes in the pages of
+# what a card writes, which the frames count. The test failed on
+# `council_frames` alone, 1400 over 1394, and then in 4 of 24 runs crowded
+# (four at once on two processors). The council card came to 1363 to 1400
+# frames (mean 1380.0) in those 24; to 1356 to 1391 (1373.8), none over, in
+# 24 beside them of the branch before these cards were joined; and to 1357 to
+# 1398 (1373.2), two over, in 24 of the same cards with the sentence taken
+# out, run after them on a quieter machine. So the sentence is some seven
+# frames of a council card, as of each other kind, and nothing else joined
+# with it moves them; 1394, as it was since 2026-11-23, sat inside the
+# spread with or without it. The writes of a card's own were 311 in every
+# run. Five in a hundred over the most seen: `council_frames` 1470; the
+# other kinds hold what was seen.
+# 2026-12-29 (card 1773): the worker is told each round that `measure` runs only the commands its slot names
+# (`prompts/lane-round.md`, a sentence), which is what tells an agent that it is no way round them. A plain card came
+# to 30909 decided bytes and the reviewed card to 30975, where they were under 30820 and 30890; no event, run or write
+# moved. Five in a hundred over, rounded up: `plain_decided` 32460, `behaved_decided` 32530.
+# 2026-12-31 (card 2014): the test failed now and then on two figures, on nothing a card does. In 80 runs crowded (four
+# at once on two processors) of `next` as it stood, 78 passed; one was over by `plain_frames` alone, 1042 over 1041, and
+# one by `council_events` alone, 351 over 350. 1041 was set over a plain card of 233 events, and one has come to 245
+# since card 1700: its frames were 997 to 1042 here, and 1049 at most in 80 runs of `next` before card 1925. The
+# most and the least of them can have the same writes, so what differs is where rows fall on the pages. The council
+# card at 351 has the run said above, the reviewing stage hearing a review of its own end with nothing decided
+# (`std/reviewing@24 on.ended`, four events); card 2015 takes that run away. The card with a command came to 1108
+# frames at most, which is all it was allowed, so it is raised with them. No other figure was over in any of the 160.
+# Five in a hundred over the most seen, rounded up: `plain_frames` 1102, `command_frames` 1164, `council_events` 369.
 [card]
 # Raised on 2026-12-09 (card 1245) for the factory's Agent requests: each turn a card's
 # round gives an agent is a row of the factory's table of every ask, made as it is
@@ -649,8 +706,8 @@ plain_runs = 27
 plain_done = 710
 plain_writes = 232
 plain_commits = 232
-plain_frames = 1041
-plain_decided = 30820
+plain_frames = 1102
+plain_decided = 32460
 command_events = 254
 command_stored = 78
 command_instances = 11
@@ -670,19 +727,21 @@ command_commits = 236
 # and page 1 (62 to 68, written as the file grows). The command card is the third card of the test, on a fuller
 # file, and splits more of the topic index than the plain card does (92 frames to 78, with four events more).
 # Five in a hundred over the most seen (1055), rounded up, as this file's rule says.
-command_frames = 1108
-# A row of `segments` says what a card must have to come into a column (`requires`, card 1669), a cell more of each row
-# the card's round is handed: 98 bytes more a card, 36334 to 36432. Five in a hundred over, rounded up.
-command_decided = 38260
-council_events = 350
+command_frames = 1164
+# A pool keeps who asked for each place it gives by name (decision 0052), so that nobody else can give it back or be
+# handed it: 311 bytes more a card, 36334 to 36645 with a command laid in and 30037 to 30348 without. No event, run or
+# write moved. Then a row of `segments` says what a card must have to come into a column (`requires`, card 1669), a cell
+# more of each row the card's round is handed: 36743. Five in a hundred over, rounded up.
+command_decided = 38590
+council_events = 369
 council_stored = 104
 council_instances = 11
 council_runs = 34
 council_done = 1000
 council_writes = 318
 council_commits = 318
-council_frames = 1394
-council_decided = 50570
+council_frames = 1470
+council_decided = 53410
 # A card reviewed by the behaviour `std/review@12` (Rust) in
 # place of the text `std/review`, measured last in the test, after the
 # other three: a card that late writes more pages whatever reviews it, so
@@ -716,7 +775,7 @@ behaved_done = 710
 behaved_writes = 233
 behaved_commits = 233
 behaved_frames = 1134
-behaved_decided = 30890
+behaved_decided = 32530
 
 # A factory at rest (card 956): four projects with their fleets and stand-in
 # agents, nothing asked of it, measured by the classic client's `scripts/restrate.mjs` from

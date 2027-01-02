@@ -38,6 +38,8 @@ mod meta;
 pub(crate) mod meets;
 // What a run's own decisions do.
 pub(crate) mod steps;
+// What a wait says that could not test what it heard.
+mod untested;
 // What a behaviour waits for.
 mod waits;
 // What a wait hears of the step decided beside it.
@@ -48,6 +50,8 @@ mod whose;
 mod turns;
 // Who looks after an instance, as it is made and taken up.
 pub(crate) mod supervised;
+// What a behaviour hears only of its own tree.
+mod tree;
 
 use behaviour::Shipped;
 
@@ -71,10 +75,12 @@ pub(crate) fn behaviours(shipped: &mut Shipped) {
     meets::behaviours(shipped);
     steps::behaviours(shipped);
     stopped::behaviours(shipped);
+    untested::behaviours(shipped);
     waits::behaviours(shipped);
     whose::behaviours(shipped);
     turns::behaviours(shipped);
     supervised::behaviours(shipped);
+    tree::behaviours(shipped);
 }
 
 fn status(found: &Found, instance: &str) -> Value {

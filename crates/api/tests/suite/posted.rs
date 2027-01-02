@@ -30,7 +30,7 @@ async fn write(rig: &Rig, path: &str, content: &str) {
 }
 
 /// Puts `holds` in `channel` as `token`, saying it is at `from` where that is said: what is kept.
-async fn attach(
+pub(crate) async fn attach(
     rig: &Rig,
     token: &str,
     channel: &str,
@@ -58,7 +58,7 @@ fn encoded(said: &str) -> String {
 }
 
 /// Says `body` in `channel` with `attached` as `token`: the message.
-async fn post(rig: &Rig, token: &str, channel: &str, attached: &Value) -> Value {
+pub(crate) async fn post(rig: &Rig, token: &str, channel: &str, attached: &Value) -> Value {
     let body = json!({ "body": "The distribution.", "attachments": [attached["id"]] });
     let path = format!("/api/channels/{channel}/messages");
     let (status, said) = rig.call(Method::POST, &path, Some(token), Some(body)).await;
@@ -76,7 +76,7 @@ async fn attached_as(rig: &Rig, token: &str, channel: &str, id: &str) -> Value {
 }
 
 /// The file of an attachment as `token` is handed it: how it went, and what it holds.
-async fn file(rig: &Rig, token: &str, id: &str) -> (StatusCode, String) {
+pub(crate) async fn file(rig: &Rig, token: &str, id: &str) -> (StatusCode, String) {
     let answer =
         rig.client.get(format!("{}/api/attachments/{id}", rig.url)).bearer_auth(token).send().await.unwrap();
     (answer.status(), answer.text().await.unwrap())
@@ -194,8 +194,9 @@ async fn a_copy_is_added_to_a_project_by_whoever_may_write_its_files_and_the_mes
     assert!(!rig.dir.join("data/attachments").join(&id).exists(), "the copy went");
     let said = rig.event("channel.attachment.placed", move |event| event.seq > mark).await;
     assert_eq!(
-        (said.data["message"].as_str(), said.data["path"].as_str()),
-        (Some(message.as_str()), Some("docs/brief.md"))
+        (said.data["message"].as_str(), said.data["file_name"].as_str(), said.data.get("path")),
+        (Some(message.as_str()), Some("brief.md"), None),
+        "where it is is read in the message, by whoever opens the project"
     );
     let seen = attached_as(&rig, &rig.token, "shop-talk", &message).await;
     assert_eq!(seen["file"]["path"], "docs/brief.md", "{seen}");

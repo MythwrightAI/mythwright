@@ -230,25 +230,22 @@ async fn a_card_out_of_rounds_failed_by_a_person_in_a_message_is_worked_again_wi
     let applied = rig.send("/api/apply", body).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 
-    // By an agent: it goes back given nothing, is worked, and is left again at once, its reviewer not asked.
+    // By an agent: refused as a move of its own is, with why, and the card is as it was (card 1992).
+    let before = given(&rig, "shop-worker-1").await.len();
     let theirs = line(&rig, &scout).await;
     let (status, said) = press(&rig, &scout, &theirs, 1, &id, "fail", "Count it again.").await;
-    assert_eq!(status, reqwest::StatusCode::OK, "{said}");
-    assert!(said.contains(r#""given":0"#), "{said}");
-    let its = id.clone();
-    let again =
-        rig.event("card.left", move |event| event.seq > left.seq && event.data["card"] == its.as_str()).await;
-    assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 1, "looked at no more: {again:?}");
-    assert_eq!(card(&rig, &id).await["given"], json!(0));
+    assert_eq!(status, reqwest::StatusCode::FORBIDDEN, "{said}");
+    assert!(said.contains("which is as often as Review allows: it waits for a person"), "{said}");
+    let is = card(&rig, &id).await;
+    assert_eq!((&is["status"], &is["given"]), (&json!("review"), &json!(0)));
 
     // By a person: given what it has not got, worked again told their words alone, and looked at once more.
-    let before = given(&rig, "shop-worker-1").await.len();
     let mine = line(&rig, &rig.token).await;
     let (status, said) = press(&rig, &rig.token, &mine, 1, &id, "fail", "The empty cart says nothing.").await;
     assert_eq!(status, reqwest::StatusCode::OK, "{said}");
-    assert!(said.contains(r#""given":2"#), "what it lacks, sent back past its limit by the agent: {said}");
+    assert!(said.contains(r#""given":1"#), "what it lacks: {said}");
     let its = id.clone();
-    rig.event("card.left", move |event| event.seq > again.seq && event.data["card"] == its.as_str()).await;
+    rig.event("card.left", move |event| event.seq > left.seq && event.data["card"] == its.as_str()).await;
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 2, "looked at once more");
     let worked = given(&rig, "shop-worker-1").await;
     assert!(

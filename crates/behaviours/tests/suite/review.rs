@@ -258,3 +258,26 @@ fn it_is_found_among_what_ships_by_its_name_and_version() {
     assert_eq!(found.meta().named(), "std/review@12");
     assert_eq!(found.meta().hears.len(), 6);
 }
+
+#[test]
+fn a_review_its_stage_started_takes_its_place_only_from_its_own_tree_and_one_applied_on_its_own_as_it_did() {
+    let ranked = ended("ranked", "board.get", json!({ "id": "shop-1", "status": "review", "ranked": {} }));
+    let mut view = View { about: about("shop/review"), ..view(active(), vec![ranked]) };
+    let place = |view: &View| {
+        let review = Review::default();
+        let answer = review.next(&view.to_value()).unwrap();
+        read(review.meta(), view, &answer).unwrap_or_else(|why| panic!("{why}: {answer}"));
+        let all = answer["do"].as_array().unwrap();
+        all.iter().find(|one| one["key"] == "place").unwrap_or_else(|| panic!("{answer}"))["with"].clone()
+    };
+    let alone = place(&view);
+    assert_eq!(alone["event"], "pool.granted");
+    assert_eq!(alone["where"], "event.data.to == instance.id");
+    assert_eq!(alone["say"]["pool"], "shop/review");
+    assert_eq!(alone.get("scope"), None, "{alone}");
+    // Its stage started it: the place is its stage's pool's to give, and nobody else's word is taken (card 1645).
+    view.instance.insert("parent".into(), json!("stage-1"));
+    let mut under = alone.clone();
+    under["scope"] = json!("tree");
+    assert_eq!(place(&view), under);
+}

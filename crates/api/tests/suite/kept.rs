@@ -599,7 +599,8 @@ async fn a_channel_kept_to_its_members_is_read_by_them_and_by_nobody_else_by_any
         reads_none(&format!("by Nell, having left, in {path}"), &answer, &marked);
     }
     // What is still hers to be told is that she joined and that she
-    // left, which name her; nothing that was said there.
+    // left, which name her, and that her own box had a line of the
+    // first; nothing that was said there.
     // (What her own handler said on of what it heard while she was in
     // it is hers, and is said as anything a behaviour says.)
     let (_, recent) = asked(rig, &nell.token, Method::GET, "/api/events/recent?limit=1000", None).await;
@@ -613,8 +614,12 @@ async fn a_channel_kept_to_its_members_is_read_by_them_and_by_nobody_else_by_any
         .filter(|event| event["data"]["channel"] == json!(channel))
         .collect();
     let topics: Vec<&str> = of_it.iter().map(|event| event["topic"].as_str().unwrap()).collect();
-    assert_eq!(topics, ["channel.left", "channel.joined"], "{of_it:?}");
-    assert!(of_it.iter().all(|event| event["data"]["member"] == json!(nell.actor)), "{of_it:?}");
+    assert_eq!(topics, ["channel.left", "inbox.told", "channel.joined"], "{of_it:?}");
+    let whose = |event: &Value| {
+        let named = if event["topic"] == "inbox.told" { "owner" } else { "member" };
+        event["data"][named].clone()
+    };
+    assert!(of_it.iter().all(|event| whose(event) == json!(nell.actor)), "{of_it:?}");
     rig.event("ears.heard", |event| event.data["body"] == "third-marker").await;
     let heard = rig.said(journal::EventQuery { topics: "ears.heard".into(), ..Default::default() }).await;
     assert!(heard.iter().all(|event| event.data["body"] != "now the rowan"), "her handler heard on");
@@ -832,7 +837,8 @@ async fn a_channel_from_before_is_open_as_it_always_was_and_kept_is_said_as_so_o
              ALTER TABLE slots DROP COLUMN program;
              ALTER TABLE slots DROP COLUMN grace;
              ALTER TABLE turns DROP COLUMN person;
-             UPDATE schema_versions SET version = version - 15 WHERE namespace = 'agents';",
+             ALTER TABLE turns DROP COLUMN plan;
+             UPDATE schema_versions SET version = 17 WHERE namespace = 'agents';",
         )
         .unwrap();
     drop(database);
@@ -917,6 +923,7 @@ fn where_the_node_reads_what_was_said_is_listed_with_why_nothing_kept_is_handed_
         "crates/folders/src/",
         "crates/places/src/",
         "crates/talk/src/",
+        "crates/told/src/waiting.rs",
     ];
     let lines: Vec<_> = lines_of(&["crates"])
         .into_iter()
@@ -928,6 +935,7 @@ fn where_the_node_reads_what_was_said_is_listed_with_why_nothing_kept_is_handed_
         ".read_within(",
         ".read_after(",
         "journal.read(",
+        "one.read(EventQuery",
         "journal.follow(",
     ];
     let wrong = held_to(&lines, &needles, |_| false, READS_WHAT_WAS_SAID);

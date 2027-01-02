@@ -199,16 +199,16 @@ fn add_in(
     (actor, name): (&str, &str),
     (by, by_name): (&str, &str),
     now: i64,
+    listens: bool,
 ) -> rusqlite::Result<bool> {
     let added = writing.transaction().execute(
-        "INSERT OR IGNORE INTO channel_members (channel, member, name, joined, listens) VALUES (?1, ?2, ?3, ?4, 1)",
-        params![channel.id, actor, name, now],
+        "INSERT OR IGNORE INTO channel_members (channel, member, name, joined, listens) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![channel.id, actor, name, now, listens],
     )?;
     if added == 0 {
         return Ok(false);
     }
-    let member =
-        crate::channels::Member { actor: actor.into(), name: name.into(), listens: true, manages: false };
+    let member = crate::channels::Member { actor: actor.into(), name: name.into(), listens, manages: false };
     let source = Source::actor(by).taking(channel.takes(&[actor]).as_deref());
     writing.say_here("channel.joined", source, joined_of(channel, &member))?;
     crate::inboxed::tell_joined(writing, inbox, channel, actor, now)?;
@@ -269,6 +269,7 @@ fn told(
         parts: None,
         agent: None,
         noticed: None,
+        project: None,
     }
 }
 
@@ -315,7 +316,8 @@ fn line_read(
     ))?;
     if let Some(line) = line {
         writing.transaction().execute("UPDATE inbox SET read = ?2 WHERE id = ?1", params![line, now])?;
-        inbox.said_of(writing, "inbox.read", &invitation.invitee, &[line], Some(&invitation.channel))?;
+        let channel = Some(invitation.channel.as_str());
+        inbox.said_in(writing, "inbox.read", &invitation.invitee, &[line], channel, channel)?;
     }
     Ok(())
 }
@@ -387,7 +389,7 @@ impl Channels {
         let wrote = self.journal.write(move |writing| {
             let them = (who.0.as_str(), who.1.as_str());
             if !row.asks_first {
-                add_in(writing, &inbox, &row, them, (&by_actor, &by_name), now)?;
+                add_in(writing, &inbox, &row, them, (&by_actor, &by_name), now, true)?;
                 return Ok(None);
             }
             let waiting = journal::optional(writing.transaction().query_row(
@@ -409,6 +411,24 @@ impl Channels {
         }
     }
 
+    /// What whoever adds `name` to `channel` is told where `name` does not open it now: in it or invited, they are
+    /// shown nothing of it until they open its project or its workspace, and whoever added them would wait on an
+    /// answer that cannot come. Nothing where they open it, or where the factory keeps no account of who opens what.
+    pub fn unopened_by(&self, channel: &Channel, actor: &str, name: &str) -> Option<String> {
+        let opens = self.journal.opens_now(actor)?;
+        if self.journal.opens_channel(&opens, &channel.id).unwrap_or_default() {
+            return None;
+        }
+        let of = match &channel.project {
+            Some(project) => format!("the project `{project}`, which they do not open"),
+            None => "a workspace they are not a member of".to_string(),
+        };
+        let called = called(channel);
+        Some(format!(
+            "{name} cannot open {called} yet: it is of {of}. They are told of this once they are let in"
+        ))
+    }
+
     /// The invitations of the channel `reader` is leave to read that wait, oldest first.
     pub async fn invitations(&self, reader: &Reader, channel: &str) -> Result<Vec<Invitation>> {
         let found = self.get(reader, channel).await?;
@@ -425,8 +445,8 @@ impl Channels {
             .await
     }
 
-    /// The invitation `id`, for its invitee and whoever reads its channel;
-    /// to anybody else, not there. Whoever made it reads it as one of those:
+    /// The invitation `id`, for its invitee, once they open the channel's
+    /// place, and whoever reads its channel; to anybody else, not there. Whoever made it reads it as one of those:
     /// it is the channel's once made (card 1349).
     pub async fn invitation(&self, id: &str, by: &Principal) -> Result<Invitation> {
         by.require(READ)?;
@@ -434,7 +454,9 @@ impl Channels {
         let invitation =
             self.journal.db().call(move |connection| invitation_of(connection, &lookup, now)).await?;
         let Some(invitation) = invitation else { return Err(missing(id)) };
-        if invitation.invitee == by.actor() || self.may_read(&invitation.channel, by).await.is_ok() {
+        let theirs = invitation.invitee == by.actor()
+            && self.journal.opens_channel(&by.opens, &invitation.channel).unwrap_or_default();
+        if theirs || self.may_read(&invitation.channel, by).await.is_ok() {
             return Ok(invitation);
         }
         Err(missing(id))
@@ -506,7 +528,7 @@ impl Channels {
             }
             if to == "accepted" {
                 let them = (invitation.invitee.as_str(), invitation.name.as_str());
-                add_in(writing, &inbox, &row, them, (&invitation.invitee, &invitation.name), now)?;
+                add_in(writing, &inbox, &row, them, (&invitation.invitee, &invitation.name), now, true)?;
             }
             let source = Source::actor(by_now.actor()).taking(row.takes(&[&invitation.invitee]).as_deref());
             let data =
@@ -539,6 +561,31 @@ pub struct Arrivals {
 }
 
 impl Arrivals {
+    /// Join an open channel under the membership turn held by the caller.
+    /// A local place hears addressed messages without becoming a listener.
+    pub fn place_in(
+        &self,
+        writing: &mut Writing<'_>,
+        id: &str,
+        project: &str,
+        name: &str,
+        by: &str,
+    ) -> rusqlite::Result<bool> {
+        let Some(channel) =
+            read_channels(writing.transaction(), "WHERE id=?1 AND project=?2 AND kept=0", &[id, project])?
+                .into_iter()
+                .next()
+        else {
+            return Ok(false);
+        };
+        let actor = format!("agent:{name}");
+        if add_in(writing, &self.inbox, &channel, (&actor, name), (by, by), writing.ts(), false)? {
+            let arrivals = Self { inbox: self.inbox.clone() };
+            writing.once_kept(move || arrivals.arrived(&actor, &[channel.id]));
+        }
+        Ok(true)
+    }
+
     /// The turn at changing who is in anything, for what changes it in
     /// another's write (`people::Arriving`): taken before that write, and
     /// kept until [`Arrivals::arrived`] is told.
@@ -569,7 +616,7 @@ impl Arrivals {
             };
             if channel.asks_first {
                 invite_in(writing, &self.inbox, &channel, (member, name), by, now)?;
-            } else if add_in(writing, &self.inbox, &channel, (member, name), by, now)? && channel.kept {
+            } else if add_in(writing, &self.inbox, &channel, (member, name), by, now, true)? && channel.kept {
                 kept.push(channel.id);
             }
         }

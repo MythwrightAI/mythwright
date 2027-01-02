@@ -12,7 +12,7 @@ var meta = {
   description: "Makes the environments a project starts with, dev and prod, each a named set of variables and secrets.",
   takes: [
     {
-      name: "names", kind: "list", default: ["dev", "prod"],
+      name: "names", label: "Names", kind: "list", default: ["dev", "prod"],
       sentence: "The environments the project is to have, each a name such as `staging`.",
     },
   ],

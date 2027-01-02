@@ -9,10 +9,10 @@ use std::time::Duration;
 
 use comparisons::{Compare, Way};
 use kernel::{ErrorKind, Principal, PrincipalKind};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::compared::{came, child, count, say};
-use crate::plan::{Plan, hearing, plan, plan_taking, step, tolerated};
+use crate::plan::{Plan, hearing, naming, plan, plan_taking, step, tolerated};
 use crate::{Rig, active, handled, user};
 
 /// What somebody applies: for each thing asked for it starts the work,
@@ -377,4 +377,87 @@ async fn a_count_reads_the_field_an_event_says_by_its_path() {
         }
     })
     .await;
+}
+
+#[tokio::test]
+async fn a_loaded_text_starts_none_with_a_way_that_its_own_project_does_not_find() {
+    let rig = Rig::new().await;
+    rig.plan(work());
+    rig.plan(naming(plan_taking("crew", &[("begins", json!([]))], Vec::new(), json!({})), "begins"));
+    rig.planned.add_for("shop", plan("shops", &["tone"], Vec::new(), json!({})));
+    // Why the step of a text applied by who opens everything started none: one somebody loaded, or one that ships.
+    let starts = async |loaded: bool, name: &str, of: &str, way: Value| {
+        let with = json!({ "name": name, "of": of, "ways": [way] });
+        let went = json!({ "why": "${ steps.start.error ?? '' }" });
+        let called = if loaded { "own-starts" } else { "starts" };
+        let text = plan(called, &[], vec![tolerated("start", "compare.start", with)], went);
+        if loaded {
+            rig.planned.add_for("yard", text.clone());
+        }
+        let request = runner::Apply { force: true, ..rig.request(text, json!({})) };
+        let applied = rig.engine.apply(request).await.unwrap();
+        let run = rig.engine.wait_run(applied.run.as_ref().unwrap()).await.unwrap();
+        run.outputs["why"].as_str().unwrap_or_default().to_string()
+    };
+    let ways = |version: &str| {
+        let named = format!("test/shops@{version}");
+        [
+            ("test/work", json!({ "name": "a", "blueprint": named })),
+            ("test/work", json!({ "name": "a", "blueprint": "test/shops", "version": version })),
+            ("test/crew", json!({ "name": "a", "with": { "begins": [named] } })),
+        ]
+    };
+    for ((of, hidden), (_, nobodys)) in ways("1").into_iter().zip(ways("9")) {
+        let hidden = starts(true, "tones", of, hidden).await;
+        assert!(hidden.contains("test/shops@1"), "{hidden}");
+        assert_eq!(hidden, starts(true, "tones", of, nobodys).await.replace("@9", "@1"));
+    }
+    // Nor by its name alone for the project that has it: a comparison is of the project its step is of, and no other.
+    let elsewhere = async |named: &str| {
+        let way = json!({ "name": "a", "blueprint": named });
+        let with = json!({ "name": "tones", "project": "shop", "of": "test/work", "ways": [way] });
+        let text = plan("own-starts", &[], vec![tolerated("start", "compare.start", with)], json!({}));
+        rig.planned.add_for("yard", text.clone());
+        let request = runner::Apply { force: true, ..rig.request(text, json!({})) };
+        let applied = rig.engine.apply(request).await.unwrap();
+        let run = rig.engine.wait_run(applied.run.as_ref().unwrap()).await.unwrap();
+        run.steps[0].error.clone().unwrap_or_default().replace(named, "<name>")
+    };
+    let hidden = elsewhere("test/shops").await;
+    assert!(!hidden.is_empty());
+    assert_eq!(hidden, elsewhere("test/nobodys").await);
+    assert!(rig.compared.comparisons(None).await.is_empty(), "nothing was started");
+
+    // A step of what ships names what a row says; and a loaded text, one that is hidden from nobody.
+    let shops = json!({ "name": "a", "blueprint": "test/shops@1" });
+    assert_eq!(starts(false, "ships", "test/work", shops).await, "");
+    let crew = json!({ "name": "a", "blueprint": "test/crew@1" });
+    assert_eq!(starts(true, "tones", "test/crew", crew).await, "");
+}
+
+#[tokio::test]
+async fn withdrawn_project_hides_comparisons_from_all_three_actions() {
+    let rig = Rig::new().await;
+    rig.plan(work());
+    let mut comparison = asked("tones", vec![tone("loud", 1)]);
+    comparison.project = Some("shop".into());
+    rig.compared.compare(comparison, &user()).await.unwrap();
+    rig.journal.opened_with(journal::Opened {
+        actor: Arc::new(|_| kernel::Opens::nothing()),
+        process: Arc::new(|_| None),
+    });
+    let steps = vec![
+        tolerated("end", "compare.end", json!({"name":"tones"})),
+        tolerated("share", "compare.share", json!({"name":"tones","shares":{"loud":2}})),
+        tolerated("went", "compare.went", json!({"name":"tones","thing":"one","way":"loud"})),
+    ];
+    let applied = rig.apply(plan("withdrawn", &[], steps, json!({})), json!({})).await;
+    let run = rig.engine.wait_run(&applied.run.unwrap()).await.unwrap();
+    assert_eq!(run.steps.len(), 3);
+    for step in run.steps {
+        assert!(
+            step.error.as_deref().unwrap_or_default().contains("there is no comparison called `tones`"),
+            "{step:?}"
+        );
+    }
 }

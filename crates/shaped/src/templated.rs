@@ -196,6 +196,14 @@ impl Shaped {
                 brand::CLI
             ))
         })?;
+        let mut saved = text.to_owned();
+        if template.model.is_none() {
+            let agents = &self.inner.agents;
+            let id = agents.default_model(&agents.default_adapter()).await?;
+            saved = format!("model = {}\n{text}", serde_json::json!(id));
+            templates::read(name, &saved).map_err(Error::invalid)?;
+        }
+        let text = saved.as_str();
         self.studio().projects.write(&application, &path_of(name), text, who).await?;
         self.vouched(name, text, who).await?;
         self.template(name)

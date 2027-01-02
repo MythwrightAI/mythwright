@@ -1,8 +1,8 @@
 # Blueprints, by example
 
-Where this page says *the client*, it means the classic client put
-beside the factory, and its pictures are of that client
-([install.md](install.md#a-client)). Everything here is done with `mw`.
+Where this page says *the client*, it means Mythwright client put
+beside the factory ([install.md](install.md#a-client)). Its pictures were
+taken in the client the releases up to 0.5.3 carried. Everything here is done with `mw`.
 
 Two things say how work goes:
 
@@ -138,9 +138,9 @@ function next(view) {
 ```sh
 mw blueprint load orders.js
 mw apply orders --project shop
-mw emit shop.paid order=o-17                 # said as you
+mw emit shop.paid project=shop order=o-17    # said as you, of the project
 mw key payments --scope emit:shop.paid       # a key that may say that one topic, and nothing else
-curl -X POST -H "Authorization: Bearer <key>" -d '{"order": "o-18"}' http://127.0.0.1:7700/api/emit/shop.paid
+curl -X POST -H "Authorization: Bearer <key>" -d '{"project": "shop", "order": "o-18"}' http://127.0.0.1:7700/api/emit/shop.paid
 ```
 
 Each time the event is sent, a card (*Pack order o-17*) is added to the

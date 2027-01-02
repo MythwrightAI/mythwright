@@ -1,13 +1,15 @@
 //! What whoever worked an item left, kept as a commit on its branch
 //! (`place.keep`): the end of a merge begun for them where one is under
-//! way, but never with a clash left unsaid (`clashed`) or a marker git
-//! left (`merged::marked`).
+//! way, but never on a branch that is gone (`gone`), nor with a clash left
+//! unsaid (`clashed`), a marker git left (`merged::marked`), a repository
+//! made in there that nobody said is to be one (`inside`), or a file that a
+//! filter was to change and did not (`filtered`).
 
 use kernel::Fields;
 use runner::{ActionError, ActionResult};
 use serde_json::json;
 
-use super::{Place, clashed, flag, merged, text};
+use super::{Place, clashed, flag, inside, merged, text};
 
 /// What the agent changed is kept as a commit on its branch, if it
 /// left any of it uncommitted. The commit is the agent's; whoever git is
@@ -30,6 +32,10 @@ pub(super) async fn keep(it: &Place, args: &Fields) -> ActionResult {
     }
     if dir == it.place() {
         it.unlocked(&at).await?;
+    }
+    // Whoever did the work may not be let to put that right, so it is not theirs to be asked for.
+    if let Some(why) = it.branch_gone(&at, &dir).await? {
+        return Err(ActionError::new(why));
     }
     let unkept = |why: String, said: &str, named: bool| {
         if !flag(args, "unkept_ok", false) {
@@ -54,13 +60,30 @@ pub(super) async fn keep(it: &Place, args: &Fields) -> ActionResult {
             return unkept(why, &said, true);
         }
     }
+    // A repository made in there would be kept as the commit it is at, and
+    // its files lost: whoever did the work says first what it is to be.
+    let inside = it.inside(&at, &placed.out).await?;
+    let undecided = it.undecided(&inside).await?;
+    if !undecided.is_empty() {
+        let (why, said) = inside::refused(&undecided);
+        return unkept(why, &said, true);
+    }
     // Everything the agent left is put forward; whether that is anything
     // is what git answers with: 1 is that there is something to commit.
-    it.does(&at, &["add", "-A"]).await?;
+    if let Err(said) = it.put_forward(&inside).await? {
+        return unkept(
+            said.lines().last().unwrap_or("git could not put it forward").to_string(),
+            &said,
+            true,
+        );
+    }
     // Nor with what git marked as conflicting still in it, which is theirs to put right.
     if merging && let Some((why, said)) = merged::marked(it, &at).await? {
         return unkept(why, &said, true);
     }
+    // Nor with a file as it is that a filter was to change, whoever put it forward or committed it: so it is asked
+    // where nothing is left to commit too.
+    it.all_went_through(&inside.top, merging).await?;
     let staged = it.ask(&at, &["diff", "--cached", "--quiet"]).await?;
     let committed = match staged.code {
         Some(0) if !merging => {

@@ -23,7 +23,10 @@ impl Place {
     /// tip. Asked under the item's own turn, before anything is removed.
     pub(crate) async fn unbranched(&self, place: &str) -> Result<Option<String>, ActionError> {
         let branch = self.branch();
-        let listed = self.read(&self.project, &["worktree", "list", "--porcelain"]).await?;
+        // With the list held: another item's place being made or taken away
+        // at the same moment is a worktree git cannot read, and the list
+        // with it.
+        let listed = self.worktrees().await?;
         if !listed.ok() {
             return Ok(Some(format!(
                 "the repository's worktrees could not be listed to see what {place} has checked out ({}); a \

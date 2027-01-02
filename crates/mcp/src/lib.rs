@@ -90,7 +90,8 @@ impl Door {
         format!(
             "A {product} factory is at {url}, and you act in it as its agent `{agent}`, with the one tool `{cli}`, \
              which runs one command of its command line as that agent. Call it with [\"help\"] first: it lists \
-             every command, and [\"help\", \"<command>\"] says one in full.",
+             every command, and [\"help\", \"<command>\"] says one in full. For several steps or work past the interval \
+             in `working after`, use `working set` and mark lines doing or done. Skip short answers.",
             product = brand::DISPLAY,
             url = self.url,
             agent = self.agent,
@@ -408,6 +409,9 @@ async fn called(door: &Door, arguments: &Value) -> (String, bool) {
 /// factory, and answers what it printed.
 async fn run(door: &Door, words: &[String], input: Option<String>) -> (String, bool) {
     let mut command = tokio::process::Command::new(&door.program);
+    if let Some(folder) = brand::config_override() {
+        command.env(brand::env_var("CONFIG"), folder);
+    }
     command.arg("--as").arg(&door.agent).arg("--url").arg(&door.url).args(words);
     // Who it acts as is said by the flags and nothing else.
     for name in ["TOKEN", "TOKEN_FILE", "AGENT", "URL", "PROFILE", "ENV"] {

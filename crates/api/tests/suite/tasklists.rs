@@ -21,7 +21,7 @@ use crate::{Rig, hold, let_go};
 fn package(words: &[&str]) -> String {
     let args: Vec<String> = words.iter().map(|word| json!(word).to_string()).collect();
     format!(
-        "extension: planner\ntitle: planner\ndescription: Not a real agent.\nagent:\n  program: {program}\n  \
+        "extension: planner\ntitle: planner\ndescription: Not a real agent.\nagent:\n  models:\n    list:\n      - {{ id: quick, default: true }}\n  program: {program}\n  \
          args:\n    - [{args}]\n  input: ${{ turn.prompt }}\n  output:\n    - when: ${{ event.plan != null }}\n      \
          plan:\n        tasks: ${{ event.plan }}\n        words: ${{ task.what }}\n        state: ${{ task.state }}\n    \
          - when: ${{ event.text != null }}\n      reply: ${{ event.text }}\n",
@@ -99,6 +99,41 @@ async fn a_workers_plan_is_said_whole_each_time_its_program_changes_it_and_its_r
     assert!(said.data["turn"].as_str().is_some_and(|turn| !turn.is_empty()), "{said:?}");
     assert_eq!(said.data["project"], "shop", "said of its project, as all said of its agent is");
 
+    assert_eq!(said.data["source"], "package");
+    // A page opened now, while its turn runs, reads which card it is on, and the list its program said, whole.
+    let agents = rig.read("/api/agents").await;
+    let worker =
+        agents["agents"].as_array().unwrap().iter().find(|one| one["name"] == "shop-worker-1").unwrap();
+    assert_eq!(
+        (&worker["working"]["turn"], &worker["working"]["card"]),
+        (&said.data["turn"], &json!(id)),
+        "{worker:#}"
+    );
+    let live = rig.read("/api/agents/shop-worker-1/working").await;
+    let path = rig.read(&format!("/api/board/items/{id}/path")).await;
+    for (place, lists) in [("its agent's", &live["working"]), ("its card's", &path["plans"])] {
+        assert_eq!(lists.as_array().map(Vec::len), Some(1), "{place}: {lists:#}");
+        assert_eq!(told(&lists[0]), told(&said.data), "{place}: {lists:#}");
+        assert_eq!(
+            (&lists[0]["turn"], &lists[0]["source"], &lists[0]["live"]),
+            (&said.data["turn"], &json!("package"), &json!(true)),
+            "{place}: {lists:#}"
+        );
+    }
+    let token = std::fs::read_to_string(rig.dir.join("data/slots/shop-worker-1/token")).unwrap();
+    let (status, manual) = rig
+        .call(
+            Method::POST,
+            "/api/agent/working",
+            Some(token.trim()),
+            Some(json!({"action":"doing","line":3})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{manual}");
+    assert_eq!(manual["plan"]["line"], "Run the tests, 3 of 3");
+    let changed = crate::soon("the agent changing its package list", seen.next()).await.unwrap();
+    assert_eq!(changed.data["source"], "agent");
+    assert_eq!(changed.data["turn"], said.data["turn"]);
     let_go("the worker at its first task", &first).await;
     let again = crate::soon("the worker's plan changed", seen.next()).await.unwrap();
     assert_eq!(
@@ -106,6 +141,7 @@ async fn a_workers_plan_is_said_whole_each_time_its_program_changes_it_and_its_r
         ["Read the card done", "Change the file doing", "Run the tests pending"],
         "the same plan said twice is said once, and a change is said whole"
     );
+    assert_eq!(again.data["source"], "package");
     assert_eq!(again.data["turn"], said.data["turn"]);
 }
 

@@ -3,15 +3,20 @@
 The README has the one route from source to a first card. This page has
 the rest: release packages, each system, a client, and which build to take.
 
+For a signed release, [check the first install](checking-a-release.md) before
+unpacking. Use [mw install](upgrading.md) for every subsequent update.
+
 **The package.** Each release has one for each system: a folder to
 unpack and run, with nothing to build. Its own `README.md` says how to
 start it, what it needs, where the data is kept and how to remove it all.
-`FIRST-RUN.md` beside it is the longer walkthrough ([first-run.md](first-run.md)).
+`FIRST-RUN.md` beside it is the longer walk: as commands
+([first-ten-minutes.md](first-ten-minutes.md)), or in the client where the
+package carries it ([first-run.md](first-run.md)).
 
-The releases up to 0.5.3 carry the classic client and the window, and
-what follows about a window and a browser is true of them. A package made
-from main (`cargo xtask package`) carries them only where the classic
-client is built beside the repository ([A client](#a-client)).
+A package made from main (`cargo xtask package`) carries the client and
+the window only where Mythwright client is built beside the repository
+([A client](#a-client)). The releases up to 0.5.3 carried the client the
+product served before it shipped none; it is no longer kept.
 
 The packages for Windows and macOS are made on those systems by the same
 workflow, and have been tried little or not at all. If a release has no
@@ -24,12 +29,77 @@ For Linux, the system it is tested on, download
 ```sh
 tar -xzf mythwright-*-linux-x86_64.tar.gz
 cd mythwright-*-linux-x86_64
-./mythwright                    # the window; or `./mw up &` and `./mw open` for a browser
+./mw up &                       # start the daemon and keep it running
+./mw status                     # what is running, and whether it serves a client
 ```
 
-The window needs WebKitGTK 4.1 from the system. In a package made with no
-client there is no window and nothing for a browser to open: `./mw up &`
-starts the daemon, and `./mw` does everything.
+`./mw` does everything. A package that carries the client opens it in a
+browser with `./mw open`, or in its window with `./mythwright`, which
+needs WebKitGTK 4.1 from the system.
+
+## The wall, on Linux
+
+An agent's program works behind a wall, which the system's own bubblewrap
+holds (`/usr/bin/bwrap`, its package `bubblewrap`). `mw status` says whether
+walls are held here, and what is missing where they are not. `mw help wall`
+says all of this too.
+
+**Which bubblewrap.** Have the newest your system offers, with its security
+updates. `bwrap --version` says which is there.
+
+- CVE-2026-87766 lets a link lead bubblewrap out to the device while it
+  makes a wall, and version 0.12.0 mends that.
+- A distribution may mend an older number, so a low number alone is no
+  proof of the fault.
+- Where your system has no mended one yet, the three walls that hold a
+  program, one inside another, are what holds. They were played on 0.11.1,
+  which has the fault, with programs that put such links in the way as others
+  started: in 5,000 starts of each kind no file of the person's was emptied,
+  made or shown.
+
+**Where the system will not let it.** `mw status` then says that
+`/usr/bin/bwrap` is here and the system would not let it. Ubuntu 24.04 is so
+as it is installed, and the reason given is `setting up uid map: Permission
+denied`.
+
+That system lets a program make a namespace of its own only where an
+AppArmor profile allows it, and has none for `bwrap`. This writes one and
+loads it, as root:
+
+```sh
+sudo tee /etc/apparmor.d/bwrap > /dev/null <<'END'
+abi <abi/4.0>,
+include <tunables/global>
+profile bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+}
+END
+sudo apparmor_parser -r /etc/apparmor.d/bwrap
+```
+
+Then start the factory again (`mw down`, then `mw up`): it looks once, as it
+starts. `mw status` then says that walls are held here.
+
+**Know what it gives away before you do it.** Ubuntu's restriction is there
+to protect the system's kernel. With this profile any program on the machine
+may get such a namespace through `bwrap`, as on Ubuntu 22.04.
+
+That is yours to choose: the factory never does this step, and never asks
+for root. Switching the restriction off for the whole machine gives away
+more, and is not needed.
+
+**Where Ubuntu's own profile for `bwrap` is loaded,** `mw status` says that
+the system lets `bwrap` hold one wall and no wall within a wall. That profile
+allows one, and a program here is held by three. Unload it and keep it from
+being loaded again, then write and load the one above in its place:
+
+```sh
+sudo ln -sf /etc/apparmor.d/bwrap-userns-restrict /etc/apparmor.d/disable/
+sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict
+```
+
+**You need both blocks, in either order:** after this one alone, no wall holds
+at all. Then start the factory again, as above.
 
 ## Windows
 
@@ -44,8 +114,9 @@ cd mythwright-<version>-windows-x86_64
 ```
 
 That copies the folder to `%LOCALAPPDATA%\Programs\mythwright` and puts
-`mw` on your own Path. Then, in any new PowerShell, `mw desktop` opens the
-window, and `mw up` and `mw open` start a factory and open it in a browser.
+`mw` on your own Path. Then, in any new PowerShell, `mw up` starts a
+factory. Where the package carries the client, `mw open` opens it in a
+browser and `mw desktop` in its window.
 
 - **Not signed**: Windows asks before it starts a program (**More info**,
   then **Run anyway**).
@@ -56,7 +127,7 @@ window, and `mw up` and `mw open` start a factory and open it in a browser.
 
 ## The window on Windows, onto a factory in WSL
 
-The window is the classic client's, and `mw desktop` starts it where it
+The window is Mythwright client's, and `mw desktop` starts it where it
 is installed. A Windows browser draws the client faster than the window
 does from inside WSL, which goes through WSLg's remoting. The window built
 for Windows draws it as the browser does. With the factory running in WSL, in
@@ -87,16 +158,17 @@ What the window needs on Windows:
   *Standalone Installer* of the WebView2 Runtime puts it there.
 - **`WebView2Loader.dll`** beside the window's program, to find that
   runtime. A package with the window carries it; a window built from
-  source, in the classic client's repository, finds it in its build folder
-  (`build/webview2-com-sys-*/out/x64/`).
+  source, in the client's repository, leaves it under its `target/` folder
+  (its `AGENTS.md` says where).
 
 ## macOS
 
 For a Mac with Apple silicon, download
 `mythwright-<version>-macos-aarch64.tar.gz`, unpack it and start it from
-Terminal (`./mw up &`, `./mw open`). None of the product has been run on
-macOS. Its programs are not signed or notarised (its `README.md` says how
-to let them run), the window is a plain program, and no wall is held.
+Terminal (`./mw up &`; `./mw open` where it carries the client). None of
+the product has been run on macOS. Its programs are not signed or
+notarised (its `README.md` says how to let them run), the window, where
+there is one, is a plain program, and no wall is held.
 
 ## From source
 
@@ -106,7 +178,10 @@ On any system (only Linux has been run), you need:
 - A C compiler (`cc`), which the database and the TLS library it is built
   from are compiled with.
 - Git, for a fleet to work cards. On Linux, bubblewrap (`bwrap`) for the
-  wall an agent's program works behind (`mw help wall`).
+  wall an agent's program works behind (`mw help wall`): one that knows
+  `--bind-fd` (0.10.0, or an older one with your system's security updates),
+  on a system that allows a wall within a wall. `mw status` says which is
+  missing, and [The wall, on Linux](#the-wall-on-linux) what to do.
 - For a client, the client's repository beside this one
   (`../mythwright-client`), with Node and `npm ci` done there once, and
   what its README asks beside it. Without it, `mw` does everything and
@@ -156,10 +231,8 @@ it. `cargo xtask install` and `cargo xtask package` build it there, where
 its `npm ci` has been done, and take it with them; `--client DIR` names
 another folder.
 
-The classic client is the one every release up to 0.5.3 carried, in a
-folder called `mythwright-classic-client`. While it is still used, it is
-installed by naming it: `cargo xtask install --client
-../mythwright-classic-client`.
+Mythwright client is the one client. The window, `mw desktop`, is built
+from its `desktop/` folder by `cargo xtask install --desktop`.
 
 Every route the API serves is sent by a named `mw` command, or listed
 in [api/headless.md](api/headless.md) with why not. The few

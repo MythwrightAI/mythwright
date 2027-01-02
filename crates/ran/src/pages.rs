@@ -41,7 +41,8 @@ impl Page {
 const LOOKED: usize = 2000;
 
 impl Ran {
-    /// The page `id` names, as `by` may read it.
+    /// The page `id` names, as `by` may read it: a document's only where they open its project, which is refused
+    /// otherwise as one that is not there.
     pub(crate) async fn page(&self, id: &str, by: &Principal) -> Result<Page> {
         if let Some(topic) = id.strip_prefix("topic:") {
             let record = self.inner.topics.find(topic, by).await?;
@@ -66,6 +67,7 @@ impl Ran {
         if let Some((project, path)) = id.strip_prefix("file:").and_then(|rest| rest.split_once(':')) {
             by.require("projects:read")?;
             let projects = &self.inner.studio.projects;
+            projects.dir_for(project, by)?;
             projects.may_read_path(project, path, by).await?;
             let text = projects.read(project, path).await?;
             let query = EventQuery {

@@ -3,7 +3,7 @@
 use crate::Rig;
 
 /// Sprints, and a board whose cards may each be in one.
-const PLAN: &str = r#"blueprint: plan
+pub(super) const PLAN: &str = r#"blueprint: plan
 permissions: [projects, board]
 steps:
   sprints:
@@ -101,7 +101,7 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
     let unknown = rig.run(&["record", "rename", "shop-sprints-1"]).await;
     assert!(
         unknown.err.contains(
-            "try list, add, show, named, set, batch, comment, attach, attachments, detach, title, kept, press, views, filter, share, draft or remove"
+            "try list, add, show, named, set, batch, comment, attach, attachments, detach, title, kept, press, views, filter, share, unshare, draft or remove"
         ),
         "{}",
         unknown.err
@@ -644,6 +644,17 @@ async fn a_tables_views_are_listed_with_who_sees_each_and_ones_own_is_shared_fro
         listed.split_whitespace().collect::<Vec<_>>().join(" ").contains("Soon table shared: everybody"),
         "{listed}"
     );
+    // Even the last shared view can go back to being the owner's alone.
+    for view in ["Soon", "Open"] {
+        rig.run(&["record", "unshare", "shop", "sprints", view]).await.ok();
+    }
+    let listed = rig.run(&["record", "views", "shop", "sprints"]).await.ok();
+    let lines: Vec<String> =
+        listed.lines().map(|line| line.split_whitespace().collect::<Vec<_>>().join(" ")).collect();
+    assert_eq!(
+        lines,
+        ["Soon table private: only you", "Open list private: only you changed by you, not saved"]
+    );
     let missing = rig.run(&["record", "share", "shop", "sprints", "Later"]).await;
     assert!(missing.err.contains("has no view called `Later`"), "{}", missing.err);
 }
@@ -761,4 +772,77 @@ async fn a_button_is_added_through_the_api_command_and_pressed_from_the_terminal
     assert!(shown.contains("open: false") || shown.contains("open = false"), "{shown}");
     let refused = rig.run(&["record", "press", "shop-sprints-1", "close", "second"]).await;
     assert!(refused.err.contains("say its number, counted from 1"), "{}", refused.err);
+}
+
+#[tokio::test]
+async fn a_view_changed_from_the_terminal_keeps_its_width_and_total_when_shown_as_a_table_again() {
+    use serde_json::{Value, json};
+
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let file = rig.dir.join("plan.bp");
+    std::fs::write(&file, PLAN).unwrap();
+    rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
+
+    let path = "/api/collections/shop/sprints/views";
+    let mut view = json!({"name": "Sizes", "widths": {"size": 120}, "figures": {"size": "sum"}});
+    for kind in ["table", "gallery", "list", "calendar", "table"] {
+        view["kind"] = json!(kind);
+        rig.run(&["api", "POST", path, "--body", &view.to_string()]).await.ok();
+        let read = rig.run(&["api", "GET", path]).await.ok();
+        let loaded: Value = serde_json::from_str(&read).unwrap();
+        let saved = &loaded["views"][0];
+        assert_eq!(saved["kind"], kind);
+        assert_eq!(saved["widths"]["size"], 120);
+        assert_eq!(saved["figures"]["size"], "sum");
+        view["widths"] = saved["widths"].clone();
+        view["figures"] = saved["figures"].clone();
+    }
+}
+
+#[tokio::test]
+async fn marked_log_and_raw_bytes_at_the_terminal() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let plan = rig.dir.join("plan.bp");
+    std::fs::write(&plan, PLAN).unwrap();
+    rig.run(&["apply", plan.to_str().unwrap(), "--project", "shop"]).await.ok();
+    rig.run(&["record", "add", "shop", "sprints", "title=November"]).await.ok();
+    let file = rig.dir.join("check.log");
+    let log = "before\nA\nB\nafter\nend";
+    std::fs::write(&file, log).unwrap();
+    let kept = rig
+        .run(&[
+            "record",
+            "attach",
+            "shop-sprints-1",
+            file.to_str().unwrap(),
+            "--mark",
+            "2-3=both rows",
+            "--mark",
+            "5=last",
+            "--says",
+            "two passed",
+        ])
+        .await
+        .ok();
+    let id = kept.split_whitespace().last().unwrap();
+    let shown = rig.run(&["attachment", id, "--marked"]).await.ok();
+    assert!(
+        shown.starts_with("two passed")
+            && shown.contains("2  A  — both rows")
+            && shown.contains("5  end  — last")
+            && !shown.contains("before"),
+        "{shown}"
+    );
+    assert_eq!(rig.run(&["attachment", id, "--lines", "3-4"]).await.ok(), "3  B\n4  after\n");
+    assert_eq!(rig.run(&["attachment", id]).await.ok(), log);
+    rig.run(&["attachment", "mark", id, "1", "setup"]).await.ok();
+    rig.run(&["attachment", "unmark", id, "2-3"]).await.ok();
+    let shown = rig.run(&["attachment", id, "--marked"]).await.ok();
+    assert!(shown.contains("setup") && !shown.contains("both rows"), "{shown}");
+    let line = format!("{id}:4");
+    rig.run(&["record", "comment", "shop-sprints-1", "--line", &line, "what came after?"]).await.ok();
+    rig.run(&["record", "comment", "shop-sprints-1", "--line", &line, "--resolve"]).await.ok();
+    rig.run(&["record", "comment", "shop-sprints-1", "--line", &line, "--reopen"]).await.ok();
 }

@@ -113,7 +113,9 @@ fn private(path: &Path) -> std::io::Result<File> {
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
-    options.open(path)
+    options
+        .open(path)
+        .map_err(|err| std::io::Error::new(err.kind(), format!("could not open {}: {err}", path.display())))
 }
 
 /// The command that starts `program` so, to be begun with [`begin`].
@@ -201,7 +203,6 @@ pub fn begin(
         Wraps::Program => {
             let child = command.spawn()?;
             KeptProgram::started(child, files)
-                .ok_or_else(|| std::io::Error::other("its wrapper ended before it could be followed"))
         }
         Wraps::Here => {
             let asked = files.asked(unsay);
@@ -216,8 +217,9 @@ pub fn begin(
                 asked.unsaid(said)
             };
             let (out, err, exit) = (files.path("out"), files.path("err"), files.path("exit"));
-            let started = crate::here::start(command.as_std_mut(), &asked, &out, &err, unsaid)?;
-            files.memory.place(started.pid);
+            let prepared = files.memory.prepare().map_err(std::io::Error::other)?;
+            let started = crate::here::start(command.as_std_mut(), &asked, &out, &err, unsaid, None)?;
+            prepared.place(started.pid);
             // By what a later factory in this process finds it.
             fs::write(files.path("pid"), started.pid.to_string())?;
             fs::write(files.path("at"), started.started.to_string())?;
@@ -263,26 +265,41 @@ pub struct KeptProgram {
 impl KeptProgram {
     /// What was just started with [`wrapper`]: the moment it began is
     /// written down, and only then is the wrapper told to start its
-    /// program. `None` where either could not be done, and then nothing
+    /// program. An error where either could not be done, and then nothing
     /// was started: the wrapper ends when the pipe it waits at is let go.
-    pub fn started(mut child: tokio::process::Child, files: &Files) -> Option<KeptProgram> {
-        let pid = child.id()?;
+    pub fn started(mut child: tokio::process::Child, files: &Files) -> std::io::Result<KeptProgram> {
+        // A wrapper that cannot write its pid can already be gone by
+        // the time we tell it to start. Its stderr was opened here.
+        let lost = || {
+            let why = fs::read_to_string(files.path("err")).unwrap_or_default();
+            match why.trim() {
+                "" => std::io::Error::other("its wrapper ended before it could be followed"),
+                why => std::io::Error::other(why.to_owned()),
+            }
+        };
+        let pid = child.id().ok_or_else(lost)?;
         let at = crate::proc::identity(pid).unwrap_or(0);
         // With its number, the moment it was started is what says a
         // process found later is this one and not another with its number.
-        fs::write(files.path("at"), at.to_string()).ok()?;
+        let path = files.path("at");
+        fs::write(&path, at.to_string()).map_err(|err| {
+            std::io::Error::new(err.kind(), format!("could not write {}: {err}", path.display()))
+        })?;
         // Held to its limits before it starts anything, which is in them then.
-        files.memory.place(pid);
+        files.memory.reserve(Some(pid)).map_err(std::io::Error::other)?.place(pid);
         // Said at once and not waited on: a word into a pipe nobody has
         // written to. Whatever stops the daemon between the two leaves the
         // pipe closed with nothing said.
-        let waits = child.stdin.take()?;
-        ours(&waits)?.write_all(format!("{}\n", crate::wrapped::GO).as_bytes()).ok()?;
+        let waits = child.stdin.take().ok_or_else(lost)?;
+        ours(&waits)
+            .ok_or_else(lost)?
+            .write_all(format!("{}\n", crate::wrapped::GO).as_bytes())
+            .map_err(|err| if err.kind() == std::io::ErrorKind::BrokenPipe { lost() } else { err })?;
         drop(waits);
         let (out, err, exit) = (files.path("out"), files.path("err"), files.path("exit"));
         // A wrapper, which this daemon may be asked to stop.
         crate::group::wrapped(pid, &exit);
-        Some(KeptProgram { proc: Proc::of(pid, at, out, err, exit, child), files: files.clone() })
+        Ok(KeptProgram { proc: Proc::of(pid, at, out, err, exit, child), files: files.clone() })
     }
 
     /// One an earlier daemon started under these files. `None` where it
@@ -386,7 +403,8 @@ impl KeptProgram {
     /// The end of what it printed on standard error, as text.
     pub fn errors(&self, most: usize) -> String {
         let bytes = fs::read(self.files.path("err")).unwrap_or_default();
-        String::from_utf8_lossy(&bytes[bytes.len().saturating_sub(most)..]).into_owned()
+        let said = String::from_utf8_lossy(&bytes[bytes.len().saturating_sub(most)..]);
+        crate::wall::apart::plain(&said).into_owned()
     }
 
     /// Told when it prints more or ends; looked for as well, where the

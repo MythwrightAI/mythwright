@@ -64,7 +64,9 @@ listed, read, put away and saved as any line (`{cli} inbox`, `inbox read`,
 the Inbox. Out of the box you are told the factory's own news (a new version
 of the program running, a part of the factory's own that waits on your word
 or could not be used, a package that could not be read), a deployment that
-failed, and a message that names you or replies to you. The work's news (a
+failed, what the factory tells you by itself (a program ended for lack of
+memory, runs deleted in the night), and a message that names you or replies
+to you. The work's news (a
 card added, a card come to Review or Done, a deployment ready, a card a
 merge train landed, a page or anything else you follow changed) is told you
 only once you turn it on: `{cli} inbox on card.review`, or What you are told
@@ -90,6 +92,33 @@ On unless you say otherwise:
   deploy.failed     a deployment failed                       to its members, whoever ran it too
   named             somebody names you in a channel
   replied           somebody replies to what you said
+
+What the factory tells by itself, on unless you say otherwise:
+
+  memory.ended      a program was ended for lack of memory    to the factory's owner
+  conductor.failed  the factory's conductor failed            to the owner, and whom it says
+  process.failed    a process failed                          to whoever applied it
+  runs.deleting     runs will be deleted from a day on        to the owner, once
+  runs.deleted      runs were deleted in the night            to the owner
+  runs.packed       runs were packed for the first time       to the owner, once
+  workspace.offered the factory's own workspace is offered    to the owner, once
+  blueprint.refused a project's own blueprint did not load    to whoever its files are loaded as
+  agents.waiting    agents answering each other wait          to the person last talking there
+  fleet.mended      a fleet that lost a part was set up again to whoever applied it, else the owner
+  update.left       an update left a list to look at          to the owner, once a list
+
+Each of those is told to somebody else in their place with `inbox kind
+<kind> --whom agent:<name>` (or `user:<id>`, several with commas): the
+agent that looks after the factory, where there is one. It takes somebody
+who has an inbox, which an agent the factory starts has not; `--whom ''`
+is whoever it was.
+
+`parts.waiting` and `parts.refused` switch the line the owner is told of
+each as well. Nothing else of such a kind changes but its
+label and whether it is told, and it is of no project: a choice made for
+one project does not reach it. What a blueprint or an automation tells is
+no kind of notice: whoever applied or wrote it says whom it tells, and
+stops it.
 
 Off until you turn them on:
 

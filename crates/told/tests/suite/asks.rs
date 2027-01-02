@@ -31,7 +31,7 @@ fn helper() -> Principal {
 
 /// A project with a table of workers, whose `permission` set to `full`
 /// takes `admin`, which a member does not hold, and one row of it.
-async fn workers(rig: &Rig) -> String {
+pub(crate) async fn workers(rig: &Rig) -> String {
     rig.studio.projects.create("Shop", None, &rig.ada).await.unwrap();
     // The helper can act, with what it holds: a change is made as it only while it can.
     let scopes = Some(helper().scopes);
@@ -51,11 +51,11 @@ async fn workers(rig: &Rig) -> String {
     rig.studio.records.add("shop", "workers", row, &rig.ada, None).await.unwrap().id
 }
 
-fn asks(rig: &Rig) -> Asks {
+pub(crate) fn asks(rig: &Rig) -> Asks {
     Asks::new(&rig.journal, &rig.studio)
 }
 
-async fn asked(rig: &Rig, by: &Principal, row: &str, fields: Value, place: Value) -> told::Ask {
+pub(crate) async fn asked(rig: &Rig, by: &Principal, row: &str, fields: Value, place: Value) -> told::Ask {
     match asks(rig).ask(by, row, data(fields), "it needs to run the tests", None, place).await.unwrap() {
         Came::Asked(ask) => ask,
         other => panic!("expected it to be asked, got {other:?}"),
@@ -240,4 +240,296 @@ async fn nothing_is_made_as_an_asker_that_cannot_act_and_one_taken_away_has_its_
     assert_eq!(asks(&rig).withdraw_all_of("agent:helper", "again").await.unwrap(), 0);
     let (_, kept) = rig.studio.collections.record(&row).await.unwrap();
     assert_eq!(kept.data["permission"], json!("edit"));
+}
+
+async fn waiting(rig: &Rig, row: &str) -> told::Ask {
+    asked(rig, &helper(), row, json!({"permission":"full"}), json!({})).await
+}
+
+async fn change(rig: &Rig, row: &str) {
+    rig.clock.advance(Duration::from_millis(1));
+    rig.studio.records.update(row, data(json!({"count":3})), &rig.ada, None).await.unwrap();
+}
+
+async fn hear(follow: &mut journal::Follow, count: usize) {
+    for _ in 0..count {
+        tokio::time::timeout(Duration::from_secs(3), follow.next()).await.unwrap().unwrap();
+    }
+}
+
+#[tokio::test]
+async fn a_hand_edit_closes_both_asks_and_tells_each_asker_once() {
+    let rig = Rig::new().await;
+    let row = workers(&rig).await;
+    waiting(&rig, &row).await;
+    let grace = grace(&rig).await;
+    asked(&rig, &grace, &row, json!({"permission":"full"}), json!({})).await;
+    let watcher = asks(&rig).watch().await.unwrap();
+    let mut told = rig.journal.follow(rig.journal.last_seq(), "inbox.told");
+    change(&rig, &row).await;
+    hear(&mut told, 2).await;
+    watcher.abort();
+    asks(&rig).settle().await.unwrap();
+    let events = rig.events("record.ask.decided").await;
+    assert_eq!(events.len(), 2);
+    assert!(events.iter().all(|e| e.data["status"] == "stale" && e.data["by"] == "system"));
+    let inbox = &rig.studio.channels.inbox;
+    for who in [agent("helper", &["inbox"]), grace] {
+        assert_eq!(inbox.list(&who, false).await.unwrap().len(), 1);
+    }
+    assert!(inbox.list(&rig.ada, false).await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn approval_spends_only_its_own_ask_and_the_other_goes_stale() {
+    let rig = Rig::new().await;
+    let row = workers(&rig).await;
+    let first = waiting(&rig, &row).await;
+    let second = asked(&rig, &helper(), &row, json!({"permission":"full","count":5}), json!({})).await;
+    let watcher = asks(&rig).watch().await.unwrap();
+    let mut events = rig.journal.follow(rig.journal.last_seq(), "record.ask.decided");
+    // Even two writes within one millisecond have distinct revisions.
+    assert_eq!(asks(&rig).decide(&rig.ada, &first.id, true, "").await.unwrap().status, "approved");
+    hear(&mut events, 2).await;
+    assert_eq!(asks(&rig).one(&second.id).await.unwrap().status, "stale");
+    watcher.abort();
+}
+
+#[tokio::test]
+async fn seven_days_end_an_ask_without_a_reader() {
+    let rig = Rig::new().await;
+    let row = workers(&rig).await;
+    let watcher = asks(&rig).watch().await.unwrap();
+    let mut events = rig.journal.follow(rig.journal.last_seq(), "record.ask.decided");
+    let before = rig.clock.sleep_count();
+    waiting(&rig, &row).await;
+    tokio::time::timeout(Duration::from_secs(3), rig.clock.sleeps_started(before + 1)).await.unwrap();
+    assert_eq!(rig.clock.sleeping(), 1);
+    rig.clock.advance(Duration::from_millis(kernel::approvals::LASTS_MS as u64));
+    hear(&mut events, 1).await;
+    let events = rig.events("record.ask.decided").await;
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].data["status"], "expired");
+    watcher.abort();
+}
+
+#[tokio::test]
+async fn a_start_catches_an_edit_a_removal_or_seven_days_away() {
+    for cause in ["edit", "remove", "expire"] {
+        let rig = Rig::new().await;
+        let row = workers(&rig).await;
+        waiting(&rig, &row).await;
+        match cause {
+            "edit" => change(&rig, &row).await,
+            "remove" => {
+                rig.studio.records.remove(&row, &rig.ada, None).await.unwrap();
+            }
+            _ => rig.clock.advance(Duration::from_millis(kernel::approvals::LASTS_MS as u64)),
+        }
+        for _ in 0..2 {
+            asks(&rig).settle().await.unwrap();
+        }
+        let events = rig.events("record.ask.decided").await;
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].data["status"], if cause == "expire" { "expired" } else { "stale" });
+    }
+}
+
+#[tokio::test]
+async fn twenty_stale_asks_leave_room_for_another() {
+    let rig = Rig::new().await;
+    let row = workers(&rig).await;
+    for n in 0..20 {
+        asked(&rig, &helper(), &row, json!({"permission":"full","count":n+10}), json!({})).await;
+    }
+    change(&rig, &row).await;
+    waiting(&rig, &row).await;
+}
+
+#[tokio::test]
+async fn the_boards_own_write_closes_a_card_ask() {
+    let rig = Rig::new().await;
+    workers(&rig).await;
+    let board = &rig.studio.board;
+    board
+        .make("shop", vec!["ready".into(), "done".into()], studio::Store::Local, None, &rig.ada)
+        .await
+        .unwrap();
+    let card = board.add("shop", "Basket", "", None, vec![], &rig.ada).await.unwrap();
+    let ask = asked(
+        &rig,
+        &agent("helper", &["board:read", "records"]),
+        &card.id,
+        json!({"title":"Cart"}),
+        json!({}),
+    )
+    .await;
+    let watcher = asks(&rig).watch().await.unwrap();
+    let mut events = rig.journal.follow(rig.journal.last_seq(), "record.ask.decided");
+    rig.clock.advance(Duration::from_millis(1));
+    board.update(&card.id, studio::Changes::of(data(json!({"title":"Other"}))), &rig.ada).await.unwrap();
+    hear(&mut events, 1).await;
+    assert_eq!(asks(&rig).one(&ask.id).await.unwrap().status, "stale");
+    watcher.abort();
+}
+
+#[tokio::test]
+async fn restoring_before_the_removal_is_heard_does_not_revive_the_ask() {
+    let rig = Rig::new().await;
+    let row = workers(&rig).await;
+    let ask = waiting(&rig, &row).await;
+    let trash = rig.studio.records.remove(&row, &rig.ada, None).await.unwrap().unwrap();
+    let shop = rig.journal.records_of(Some("shop"));
+    let entries = studio::trash::rows(&shop, Some(trash)).await.unwrap();
+    rig.studio.collections.restore_record(&shop, &entries[0], &rig.ada).await.unwrap();
+    asks(&rig).settle().await.unwrap();
+    assert_eq!(asks(&rig).one(&ask.id).await.unwrap().status, "stale");
+}
+
+#[tokio::test]
+async fn a_private_rows_removal_keeps_the_decision_private() {
+    let rig = Rig::new().await;
+    workers(&rig).await;
+    let fields = json!({"title":{"type":"text","takes":"admin"}});
+    let mut spec = Spec::read(&fields, &Value::Null, None).unwrap();
+    spec.reads = Some("channels:read".into());
+    rig.studio.collections.ensure("shop", "private", spec, None, &rig.ada).await.unwrap();
+    let row = rig
+        .studio
+        .records
+        .add("shop", "private", data(json!({"title":"Door"})), &rig.ada, None)
+        .await
+        .unwrap();
+    asked(&rig, &helper(), &row.id, json!({"title":"Window"}), json!({})).await;
+    let watcher = asks(&rig).watch().await.unwrap();
+    let mut events = rig.journal.follow(rig.journal.last_seq(), "record.ask.decided");
+    rig.studio.records.remove(&row.id, &rig.ada, None).await.unwrap();
+    hear(&mut events, 1).await;
+    let event = &rig.events("record.ask.decided").await[0];
+    assert!(rig.journal.may_tell(&helper(), event));
+    assert!(!rig.journal.may_tell(&agent("other", &["records"]), event));
+    watcher.abort();
+}
+
+#[tokio::test]
+async fn asking_again_after_an_edit_gives_a_fresh_ask_that_alone_can_make_the_change() {
+    let rig = Rig::new().await;
+    let row = workers(&rig).await;
+    let first = waiting(&rig, &row).await;
+    change(&rig, &row).await;
+    // No follower yet. Both rows still say waiting when the turn starts again.
+    let second = waiting(&rig, &row).await;
+    assert_ne!(second.id, first.id);
+    assert_eq!(second.status, "waiting");
+    assert_eq!(waiting(&rig, &row).await.id, second.id);
+    assert_eq!(rig.events("record.asked").await.len(), 2);
+
+    let service = asks(&rig);
+    assert_eq!(service.shown(&rig.ada, &first.id).await.unwrap()["status"], "stale");
+    let before = rig.events("record.updated").await.len();
+    assert_eq!(service.decide(&rig.ada, &first.id, true, "").await.unwrap().status, "stale");
+    assert_eq!(rig.events("record.updated").await.len(), before);
+    assert_eq!(rig.studio.collections.record(&row).await.unwrap().1.data["permission"], "edit");
+    for _ in 0..2 {
+        assert_eq!(service.decide(&rig.ada, &second.id, true, "").await.unwrap().status, "approved");
+    }
+    let updates = rig.events("record.updated").await;
+    assert_eq!(updates.len(), before + 1);
+    assert_eq!(updates.last().unwrap().data["asked"], second.id);
+    let (_, kept) = rig.studio.collections.record(&row).await.unwrap();
+    assert_eq!(kept.data["permission"], "full");
+    assert_eq!(kept.data["count"], 3);
+    assert_eq!(service.one(&first.id).await.unwrap().status, "stale");
+}
+
+#[tokio::test]
+async fn asking_before_or_after_the_follower_closes_the_old_ask_gives_the_same_fresh_ask() {
+    for caught_up in [false, true] {
+        let rig = Rig::new().await;
+        let row = workers(&rig).await;
+        let first = waiting(&rig, &row).await;
+        let mut events = rig.journal.follow(rig.journal.last_seq(), "record.ask.decided");
+        let (watcher, second) = if caught_up {
+            let watcher = asks(&rig).watch().await.unwrap();
+            change(&rig, &row).await;
+            hear(&mut events, 1).await;
+            (watcher, waiting(&rig, &row).await)
+        } else {
+            // Start the follower late so the retry certainly beats it.
+            change(&rig, &row).await;
+            let second = waiting(&rig, &row).await;
+            let watcher = asks(&rig).watch().await.unwrap();
+            hear(&mut events, 1).await;
+            (watcher, second)
+        };
+        assert_ne!(second.id, first.id);
+        assert_eq!(second.status, "waiting");
+        assert_eq!(asks(&rig).one(&first.id).await.unwrap().status, "stale");
+        assert_eq!(waiting(&rig, &row).await.id, second.id);
+        assert_eq!(rig.events("record.asked").await.len(), 2);
+        let before = rig.events("record.updated").await.len();
+        assert_eq!(asks(&rig).decide(&rig.ada, &second.id, true, "").await.unwrap().status, "approved");
+        assert_eq!(rig.events("record.updated").await.len(), before + 1);
+        watcher.abort();
+    }
+}
+
+#[tokio::test]
+async fn asking_again_after_seven_days_gives_a_fresh_ask_before_the_old_one_is_closed() {
+    let rig = Rig::new().await;
+    let row = workers(&rig).await;
+    let first = waiting(&rig, &row).await;
+    rig.clock.advance(Duration::from_secs(7 * 24 * 60 * 60 + 1));
+    let second = waiting(&rig, &row).await;
+    assert_ne!(second.id, first.id);
+    assert_eq!(second.status, "waiting");
+    assert_eq!(asks(&rig).shown(&rig.ada, &first.id).await.unwrap()["status"], "expired");
+    assert_eq!(waiting(&rig, &row).await.id, second.id);
+    assert_eq!(rig.events("record.asked").await.len(), 2);
+}
+
+#[tokio::test]
+async fn an_old_ask_cannot_give_a_fleet_row_a_bad_folder_on_approval() {
+    let rig = Rig::new().await;
+    workers(&rig).await;
+    let fields = json!({
+        "title": {"type":"text"},
+        "reads": {"type":"list", "takes":"shell"},
+        "changes": {"type":"list", "takes":"shell"},
+    });
+    let team = Spec::read(&fields, &Value::Null, None).unwrap().taking(Some("agents:write")).unwrap();
+    rig.studio.collections.ensure("shop", "agents", team, None, &rig.ada).await.unwrap();
+    let records = &rig.studio.records;
+    let row = records.add("shop", "agents", data(json!({"title":"reviewer"})), &rig.ada, None).await.unwrap();
+    let mut accepted = Vec::new();
+    for field in ["reads", "changes"] {
+        let ask = asked(&rig, &helper(), &row.id, json!({field:["~/tools"]}), json!({})).await;
+        // Leave a waiting ask as a daemon from before the check could have kept it.
+        let id = ask.id.clone();
+        let changed = rig
+            .journal
+            .records_of(Some("shop"))
+            .db()
+            .call(move |connection| {
+                connection.execute(
+                    "UPDATE asked SET cells = json_set(cells, '$[0].after', json_array('tools')) WHERE id = ?1",
+                    [id],
+                )
+            })
+            .await
+            .unwrap();
+        assert_eq!(changed, 1);
+        match asks(&rig).decide(&rig.ada, &ask.id, true, "").await {
+            Ok(_) => accepted.push(field),
+            Err(error) => {
+                assert_eq!(error.kind, ErrorKind::Invalid, "{error}");
+                for word in [field, "`tools`", "/opt/tools", "~/.cargo"] {
+                    assert!(error.message.contains(word), "{error}");
+                }
+            }
+        }
+    }
+    assert!(accepted.is_empty(), "{accepted:?}");
+    assert_eq!(records.get(&row.id, &rig.ada).await.unwrap().data, row.data);
+    assert!(rig.events("record.ask.approved").await.is_empty());
 }

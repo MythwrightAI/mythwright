@@ -33,10 +33,39 @@ async fn shop(rig: &Rig) -> PathBuf {
 
 /// Runs `dev` from `branch` and waits for its run to end: how it ended, as the run says.
 async fn ran(rig: &Rig, branch: &str) -> Value {
-    let ran = rig.send("/api/projects/shop/environments/dev/run", json!({ "branch": branch })).await;
+    run_environment(rig, "dev", branch).await
+}
+
+async fn run_environment(rig: &Rig, environment: &str, branch: &str) -> Value {
+    let path = format!("/api/projects/shop/environments/{environment}/run");
+    let ran = rig.send(&path, json!({ "branch": branch })).await;
     let run = ran["applied"]["run"].as_str().unwrap().to_string();
     rig.event("run.finished", |event| event.source.run.as_deref() == Some(run.as_str())).await;
     rig.read(&format!("/api/runs/{run}")).await
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn two_environments_of_one_project_build_at_once_behind_their_walls() {
+    if !crate::fenced::holds_walls() {
+        return;
+    }
+    let (rig, _) = crate::fenced::walled("api-builds").await;
+    let dir = shop(&rig).await;
+    rig.send("/api/projects/shop/environments", json!({ "name": "review" })).await;
+    for environment in ["dev", "review"] {
+        let builder = json!({
+            "shape": "command", "name": format!("build-{environment}"), "environment": environment,
+            "fields": { "command": "git rev-parse HEAD" }
+        });
+        rig.send("/api/projects/shop/builders", builder).await;
+    }
+    let (dev, review) = tokio::join!(ran(&rig, "main"), run_environment(&rig, "review", "feature"));
+    for (run, branch) in [(dev, "main"), (review, "feature")] {
+        assert_eq!(run["status"], "ok", "{run}");
+        let head = step(&run, "ran")["output"]["stdout"].as_str().unwrap();
+        assert_eq!(head.trim(), git(&dir, &["rev-parse", branch]).trim());
+    }
 }
 
 fn step<'a>(run: &'a Value, key: &str) -> &'a Value {

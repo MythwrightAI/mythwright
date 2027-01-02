@@ -45,6 +45,13 @@ pub(crate) fn git(dir: &Path, args: &[&str]) -> String {
     String::from_utf8_lossy(&ran.stdout).trim().to_string()
 }
 
+/// Name the committer in the test repository itself. A clone from a
+/// fixture bundle also needs this since Git carries no settings across.
+pub(crate) fn committer(dir: &Path) {
+    git(dir, &["config", "user.name", "Ada"]);
+    git(dir, &["config", "user.email", "ada@example.com"]);
+}
+
 /// A `shop` project that is a repository with one commit, a remote called
 /// `origin` beside it, a board, and the fleet that ships ([`fleet`]) started
 /// with `params`. Where the project is, and where the remote is.
@@ -54,10 +61,7 @@ pub(crate) async fn shop(rig: &Rig, params: Value) -> (PathBuf, PathBuf) {
     let remote = rig.dir.join("remote.git");
     git(&rig.dir, &["init", "--quiet", "--bare", remote.to_str().unwrap()]);
     git(&dir, &["init", "--quiet", "."]);
-    // Who commits is said in the repository itself, so that the test does
-    // not lean on whoever runs it having told git who they are.
-    git(&dir, &["config", "user.name", "Ada"]);
-    git(&dir, &["config", "user.email", "ada@example.com"]);
+    committer(&dir);
     git(&dir, &["add", "-A"]);
     git(&dir, &["commit", "--quiet", "-m", "first"]);
     git(&dir, &["remote", "add", "origin", remote.to_str().unwrap()]);
@@ -519,11 +523,8 @@ async fn a_card_whose_place_cannot_be_made_is_not_worked_in_the_projects_own_fol
         })
         .await;
     let body = told.data["body"].as_str().unwrap();
-    assert!(
-        body.contains(&format!("{id} was not worked: its place .lanes/{id} could not be made")),
-        "{body}"
-    );
-    assert!(body.contains("already exists"), "what git said of it: {body}");
+    assert!(body.contains(&format!("{id} was not worked: `.lanes/{id}` is a file")), "{body}");
+    assert!(body.contains("Take away what is there, and the factory makes the folder"), "{body}");
     assert!(body.contains("Put that right and move the card to ready again"), "{body}");
     // Nobody was asked to work where the project's own files are, and
     // nothing was left among them.

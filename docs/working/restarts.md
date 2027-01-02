@@ -272,6 +272,11 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   by that ticket, each thing once: a daemon stopped anywhere between the row
   and what was said of it takes the run up as any run, and nobody is told
   twice (`automations.rs` of the API suite stops one after each row).
+- A project's folder is made before its row. Who it is made for is written
+  down before that (`kv` `project.making`) and taken away in the write that
+  makes the row, so a making stopped between the two is finished as the same
+  maker asks again, and by nobody else (`projects::claimed`, card 1875;
+  `begun.rs` of the `projects` suite).
 - A project added is set up in the same request, after its row: what it is
   to be given, and as whom, is written with the row (`projects::SETUP_OWED`)
   and cleared once `std/project` is begun for it. A start finds a project
@@ -343,6 +348,11 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
 
 ## A conductor's start
 
+- A start that fails puts away what it began before it gives its error, the
+  folder's lock last, and a new step of a start that begins something hands
+  it to the guard (`Begun`, `crates/api/src/begun.rs`) as it is begun. A
+  database still open after `PUT_AWAY` is named in that error: the folder is
+  given back all the same, so the next start does not wait for it.
 - A start never fails for one instance. One that cannot be begun (what it
   attaches cannot be brought up, its first run cannot be written) is settled
   as failed (`runner::unbegun`). Anything new in `Engine::resume` that can
@@ -415,7 +425,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   (`resuming::holds`) until `system.started` has been emitted, so what
   the plays hold is unchanged: nothing a request changes meets a start
   half done. Something new done as a node starts that a write may meet
-  goes inside `take_up` in `crates/api/src/lib.rs`, before the door
+  goes inside `take_up` in `crates/api/src/takeup.rs`, before the door
   opens; something new that says how a daemon stands reads what is
   written and waits for no conductor (`Engine::processes_written`,
   `Engine::how_far`). Checked by the API suite's `rising.rs`, which
@@ -445,6 +455,12 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   behind all of them, 447 s of a start with nine thousand cards ready
   (card 862). What only asks what would be takes no such turn, and what
   is applied again at a start is applied for all before any is waited for.
+- A start arranges every fleet an upgrade left on older stages again, all
+  at once, as whoever holds each (`setup::rearranged`, the phase `fleets
+  arranged again`); one whose project is stopped is arranged as that goes on.
+  One whose holder may not do all of it is passed over whole, and that or a
+  failure is said at each start (`project.fleet_left`), once in its channel,
+  without the run's own words or what the holder lacks.
 
 ## Stops
 
@@ -769,7 +785,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   was starting holds copies of its open files until it execs, and gives the
   folder lock back before the listener. So a stopping daemon connects to its
   own address until nothing answers, for two seconds at most, saying so if
-  it waits (`let_go_of` in `crates/api/src/lib.rs`, `stop_saying`), with the
+  it waits (`let_go_of` in `crates/served/src/listening.rs`, `stop_saying`), with the
   folder still held. A killed daemon cannot, so a daemon starting on its
   folder waits for the address it was served at
   (`folder::served_when_it_ended`, in `listen_at`). Both are Unix only.
@@ -777,7 +793,8 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   daemon holds that a following start would be refused for is waited for in
   the same two places.
 - A node that is dropped gives back what it held, stopped or not
-  (`Drop for Node`, reached last by `Node::stop`): what it started is ended,
+  (`Drop for Begun` in `crates/api/src/begun.rs`, reached last by
+  `Node::stop`): what it started is ended,
   and what it follows, its databases and its open logs are closed. Something
   new a node opens that holds a thread, a file or a file watch is released
   there, with a line in `crates/api/tests/suite/given_back.rs`.
@@ -843,7 +860,13 @@ rests on what a restart does: the project's conductor is halted alone and starte
   `project.held` says it is over. Terminate pressed over a safe stop rewrites the row, and the wait hears it.
 - `Engine::start_again` writes `project.going_on`. Where it was still being stopped, it waits for what may not be cut
   and halts the conductor, cutting nothing more. It starts the conductor; then each `AroundHold` goes on, and
-  behaviours do their `goes_on`. The row goes last.
+  behaviours do their `goes_on`. The last write removes the row and says `project.back_on` for whoever started it.
+  A daemon finishing an interrupted start makes that same write, without repeating `project.going_on`.
+- The press waits for the conductor. If it fails, the runner halts what started and restores the original hold
+  with `project.start_failed`. Its `error` gives the person the same reason and retry instructions as the press.
+  If that write fails too, the project stays stopped in memory. A daemon restart finds the interrupted start and resumes it.
+- Hold and quiet writes change what the conductor remembers through `Writing::once_kept`, before listeners hear
+  the event. After `project.back_on` the work reads `on`, or `quiet` if it is still turned down.
 - `Engine::hold` asked while it is going on waits until the row is gone, and then holds: a stop pressed during a start
   is no mistake. Only a daemon being stopped meanwhile refuses it, saying so.
 - A start passes a held project over. `Engine::finish_holds`, asked once the agents are started, finishes each hold or

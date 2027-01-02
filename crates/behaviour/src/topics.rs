@@ -11,6 +11,7 @@ pub const RESERVED_TOPICS: &[&str] = &[
     "agent",
     "channel",
     "inbox",
+    "terminal",
     "theme",
     "arranged",
     "clock",
@@ -44,6 +45,29 @@ pub fn is_topic(text: &str) -> bool {
             !word.is_empty()
                 && word.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
         })
+}
+
+/// Why whoever is called `who` may not say `topic`. It is said alike
+/// wherever it is asked, so that a behaviour can tell this refusal from any
+/// other failing of an `emit` ([`is_unsaid`]).
+pub fn unsaid(who: &str, topic: &str) -> String {
+    format!("{who} may not say `{topic}` (needs `emit:{topic}`, or `emit`)")
+}
+
+/// Whether `why` is that somebody may not say a topic ([`unsaid`]).
+pub fn is_unsaid(why: &str) -> bool {
+    why.contains(" may not say `") && why.contains("(needs `emit:")
+}
+
+/// Why a second `part` beside its project's own does not say `topic`: that
+/// one says it, so it is no refusal anybody has to mend, and is not taken
+/// for one ([`is_unsaid`]).
+pub fn beside(part: &str, topic: &str) -> String {
+    format!(
+        "`{topic}` is left to the `{part}` of the project's own: this one was applied by itself, or by something \
+         that has another key than its name or was itself started by something, and says it only for somebody who \
+         holds `emit:{topic}`"
+    )
 }
 
 /// Whether `text` is a pattern of topics: words, `*` for one word and

@@ -18,8 +18,10 @@
 //! a folder that was there already is never touched here.
 
 use std::path::Path;
+use std::process::{Command, Output};
 use std::sync::atomic::Ordering;
 
+use kernel::git::filtered;
 use serde::Serialize;
 
 use crate::Projects;
@@ -56,8 +58,7 @@ pub struct FirstCommit {
 pub(crate) fn commit(dir: &Path, name: &str, files: Vec<String>) -> FirstCommit {
     let author = format!("--author={} <{}@factory.invalid>", brand::DISPLAY, brand::CLI);
     let message = format!("{name}: the files it was started with");
-    let added =
-        ask(dir, &[&["add", "--"][..], &files.iter().map(String::as_str).collect::<Vec<_>>()].concat());
+    let added = taken_in(dir, &files.iter().map(String::as_str).collect::<Vec<_>>());
     let made =
         added.and_then(|()| ask(dir, &[&TOLD[..], &["commit", "--quiet", &author, "-m", &message]].concat()));
     let short = made.and_then(|()| said(dir, &["rev-parse", "--short", "HEAD"]));
@@ -79,14 +80,23 @@ pub(crate) fn commit(dir: &Path, name: &str, files: Vec<String>) -> FirstCommit 
                      card's work is done in its folder and not on a branch of its own: {}, then commit them there.",
                     kernel::git::TELL_WHO
                 ),
-                true => format!(
-                    "The files it was started with could not be committed ({why}), and a card's work is done in its \
-                     folder and not on a branch of its own until they are: commit them there."
-                ),
+                true => {
+                    let ways = filtered::unfiltered(&why).map(|file| format!(" {}.", file.says()));
+                    format!(
+                        "The files it was started with could not be committed ({why}), and a card's work is done in its \
+                         folder and not on a branch of its own until they are: commit them there.{}",
+                        ways.unwrap_or_default()
+                    )
+                }
             };
             FirstCommit { commit: String::new(), files, named, says }
         }
     }
+}
+
+/// Whether the repository in `dir` has a commit: the first of a project whose making was cut off after it.
+pub(crate) fn has_one(dir: &Path) -> bool {
+    kernel::git::is_repository(dir) && said(dir, &["rev-parse", "--verify", "--quiet", "HEAD"]).is_ok()
 }
 
 /// Git is told to commit as nobody it made up. Left to itself, git that
@@ -97,22 +107,38 @@ pub(crate) fn commit(dir: &Path, name: &str, files: Vec<String>) -> FirstCommit 
 /// in their hands (`place.keep`).
 const TOLD: [&str; 2] = ["-c", "user.useConfigOnly=true"];
 
+/// Puts `files` forward, none of them as it is where a filter of the person's
+/// was to change it and could not (`kernel::git::filtered`).
+fn taken_in(dir: &Path, files: &[&str]) -> Result<(), String> {
+    let settings = answered(kernel::git::git(dir).args(filtered::FILTERS))?;
+    let text = |said: &[u8]| String::from_utf8_lossy(said).into_owned();
+    let filters =
+        filtered::to_require(settings.status.code(), &text(&settings.stdout), &text(&settings.stderr))?;
+    let mut git = kernel::git::git(dir);
+    filtered::require(&mut git, &filters);
+    came_of(&answered(git.args(["add", "--"]).args(files))?).map(drop)
+}
+
 /// Asks git `args` in `dir`, and gives what it printed, or what it said
 /// was wrong.
 fn said(dir: &Path, args: &[&str]) -> Result<String, String> {
-    let ran =
-        kernel::git::git(dir).args(args).output().map_err(|err| format!("git could not be run: {err}"))?;
-    match ran.status.success() {
-        true => Ok(String::from_utf8_lossy(&ran.stdout).trim().to_string()),
-        false => {
-            let words = String::from_utf8_lossy(&ran.stderr);
-            let words: Vec<&str> = words.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
-            Err(match words.is_empty() {
-                true => format!("git exited with {}", ran.status),
-                false => words.join(" "),
-            })
-        }
+    came_of(&answered(kernel::git::git(dir).args(args))?)
+}
+
+fn answered(git: &mut Command) -> Result<Output, String> {
+    git.output().map_err(|err| format!("git could not be run: {err}"))
+}
+
+fn came_of(ran: &Output) -> Result<String, String> {
+    if ran.status.success() {
+        return Ok(String::from_utf8_lossy(&ran.stdout).trim().to_string());
     }
+    let words = String::from_utf8_lossy(&ran.stderr);
+    let words: Vec<&str> = words.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
+    Err(match words.is_empty() {
+        true => format!("git exited with {}", ran.status),
+        false => words.join(" "),
+    })
 }
 
 fn ask(dir: &Path, args: &[&str]) -> Result<(), String> {

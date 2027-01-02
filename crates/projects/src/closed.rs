@@ -17,7 +17,7 @@
 //! scope (`agents::walled`), and an event about such a record says what
 //! hearing it takes (`kernel::Source::takes`).
 
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
 
 use kernel::{Error, Principal, Result};
 
@@ -112,9 +112,23 @@ impl Projects {
         of_project.iter().find(|one| !by.can(&one.scope) && path.starts_with(&one.folder)).cloned()
     }
 
+    /// The folder of a project, for `by`, who opens it (decision 0012): one
+    /// they do not open is refused as one that is not there. What takes a
+    /// project from anything but the path of a route under `/api` asks this
+    /// before it reads, writes or looks for anything of it, and before it
+    /// says what is wrong with what else was asked:
+    /// [`Projects::may_read_path`] asks only what is kept private in it.
+    pub fn dir_for(&self, project: &str, by: &Principal) -> Result<PathBuf> {
+        match by.opens(project) {
+            true => self.dir(project),
+            false => Err(Error::not_found(format!("there is no project `{project}`"))),
+        }
+    }
+
     /// Refuses unless `by` may read the file or folder at `path` of a
     /// project, wherever a link there leads: what a table keeps private is
-    /// not read by another name.
+    /// not read by another name. Whether `by` opens the project is asked
+    /// beside this ([`Projects::dir_for`]).
     pub async fn may_read_path(&self, project: &str, path: &str, by: &Principal) -> Result<()> {
         if self.kept_from(project, by).is_empty() {
             return Ok(());
@@ -164,7 +178,7 @@ impl Projects {
     /// all, it is taken to hold them.
     pub async fn history_holds(&self, project: &str, folders: &[String]) -> bool {
         let Some(dir) = self.dir_of(project) else { return false };
-        if !dir.join(".git").exists() {
+        if !kernel::git::is_repository(&dir) {
             return false;
         }
         // The whole project kept: whatever is in the repository is of it.

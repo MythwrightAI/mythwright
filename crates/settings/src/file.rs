@@ -47,6 +47,14 @@ pub struct Kind {
 /// Every kind of settings file, each a file of a project's.
 pub const KINDS: &[Kind] = &[
     Kind {
+        name: "keep-moving",
+        folder: "keep-moving",
+        tables: &["reminders"],
+        about: "When the factory asks an agent again, who it asks and who hears if nothing moves.",
+        columns: false,
+        channel: false,
+    },
+    Kind {
         name: "team",
         folder: "teams",
         tables: &["agents"],
@@ -915,7 +923,8 @@ pub fn changes(said: &Table, collection: &Collection, records: &[studio::Record]
                         cells.insert(field.name.clone(), wanted.unwrap_or(Value::Null));
                     }
                 }
-                if !cells.is_empty() {
+                // Applying a team, or the watcher's rules, also confirms the writer of unchanged rows.
+                if !cells.is_empty() || studio::confirms(collection) {
                     let (table, line, id) = (collection.name.clone(), row.line, record.id.clone());
                     changes.push(Change::Change { table, line, id, cells });
                 }

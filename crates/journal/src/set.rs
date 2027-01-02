@@ -303,7 +303,16 @@ impl Journal {
             // Opened as the factory's own was: where that waits for the
             // disk, so does each of these.
             let db = Db::open_as(&file, kept, self.inner.db.disk(), (self.inner.db.made_as(), ""))?;
-            let journal = self.beside(db, listed.name.clone()).await?;
+            let journal = match self.beside(db.clone(), listed.name.clone()).await {
+                Ok(journal) => journal,
+                // It is among no journals yet, so whoever puts those away
+                // cannot wait for this one: its file is free as this fails.
+                Err(why) => {
+                    db.close();
+                    db.closed().await;
+                    return Err(why);
+                }
+            };
             if let (Some(set), Some(moved)) = (self.inner.set.get(), listed.moved) {
                 set.moved.write().expect("journal lock").insert(listed.name, moved);
             }

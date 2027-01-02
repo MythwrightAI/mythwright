@@ -290,6 +290,7 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("owner", String, "whose setting it is, as an actor")
         .field("appearance", Object, "the setting as it now is: `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows`, `writing`, `links` and `attaching`, each a word")
+        .field("back", Object, "channel history batches as first, step, ratio and most")
         .field("nth", Int, "how many times it has been written, which grows with each write"),
         EventSpec::new(
             "grant.given",

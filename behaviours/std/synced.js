@@ -40,10 +40,10 @@ var meta = {
   process_name: "${params.pipeline}",
   description: "Keeps a file in sync by itself: a round of it on a timer, at a time of day, or as the file changes, each begun as whoever set its pipeline.",
   takes: [
-    { name: "project", kind: "text", says: "The project whose pipeline it is." },
-    { name: "pipeline", kind: "text", says: "The pipeline, by its name." },
-    { name: "row", kind: "text", optional: true, says: "The row of the project's `fills` that holds the pipeline; where it is not said (begun under 2), `pipeline` is the row." },
-    { name: "when", kind: "text", says: "When it is read again: `every 1h`, `at 02:00 Europe/Zagreb` or `watch`, as its contract says." },
+    { name: "project", label: "Project", kind: "text", says: "The project whose pipeline it is." },
+    { name: "pipeline", label: "Pipeline", kind: "text", says: "The pipeline, by its name." },
+    { name: "row", label: "Row", kind: "text", optional: true, says: "The row of the project's `fills` that holds the pipeline; where it is not said (begun under 2), `pipeline` is the row." },
+    { name: "when", label: "When to sync", kind: "text", says: "When it is read again: `every 1h`, `at 02:00 Europe/Zagreb` or `watch`, as its contract says." },
   ],
   one_at_a_time: true,
   hears: [

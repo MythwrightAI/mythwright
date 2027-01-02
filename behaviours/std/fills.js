@@ -61,7 +61,7 @@ var meta = {
   labels: ["keeper"],
   process_name: "Keeps the pipelines that fill",
   description: "Keeps each of a project's pipelines that fill a table going, as the rows of its `fills` say.",
-  takes: [{ name: "project", kind: "text", sentence: "The project whose pipelines these are." }],
+  takes: [{ name: "project", label: "Project", kind: "text", sentence: "The project whose pipelines these are." }],
   one_at_a_time: true,
   hears: [
     { name: "changed", on: "record.*", where: { project: "${params.project}", collection: "fills" } },

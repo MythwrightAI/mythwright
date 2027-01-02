@@ -10,7 +10,6 @@
 #![cfg(unix)]
 
 use agents::SlotSpec;
-use hosting::Walls;
 use kernel::{ErrorKind, Principal, PrincipalKind};
 
 use crate::ada;
@@ -151,7 +150,7 @@ async fn handing_an_agent_a_key_takes_being_allowed_to_have_secrets_used_and_is_
 
 #[tokio::test]
 async fn behind_a_real_wall_git_takes_the_key_an_agent_was_handed_and_nothing_of_whoever_runs_the_daemon() {
-    let walls = Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;
@@ -217,6 +216,7 @@ async fn an_agent_under_an_environment_is_handed_what_is_marked_for_agents_and_i
     let spec = |secrets: &[&str], environment: Option<&str>| SlotSpec {
         name: "deployer".into(),
         adapter: Some("standin".into()),
+        model: Some("quick".into()),
         project: Some("shop".into()),
         secrets: Some(secrets.iter().map(|pair| pair.to_string()).collect()),
         environment: environment.map(str::to_string),

@@ -14,9 +14,8 @@
 //!   them as records (`about.hbs`);
 //! - the client's half from the build of the client beside the repository
 //!   (`<id>-client`, which a package carries where it is there; the product
-//!   ships none), or of the one `--client DIR` names (the classic client,
-//!   while it is still used), asked which packages are in what it serves
-//!   (`node build.mjs --notices`), as the same records.
+//!   ships none), or of the one `--client DIR` names, asked which packages
+//!   are in what it serves (`node build.mjs --notices`), as the same records.
 //!
 //! This reads the records, puts them in an order that is the same on any
 //! machine and lays the file out. It says at its head what it was made

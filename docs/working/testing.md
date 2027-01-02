@@ -137,12 +137,10 @@ the test program in `crates/hosting/standin`.
 - A line of shell that waits on something it started ends that itself
   with a signal that cannot be caught (`kill -9 $!` in its trap): a group
   asked to stop does not reach a child started a moment later.
-- The client's checks do the same through `endsWithThis` in
-  the classic client's `scripts/ends.mjs`: the daemon is told to stop as the script exits,
-  whatever made it exit; a check that starts a service says what stops
-  its instances first (`stopsAll`); and on exit a check asks the tooling
-  what it left and fails for it. A new check calls `endsWithThis` for
-  each daemon it starts.
+- The client's checks, in the client's own repository, do the same:
+  each daemon a check starts is told to stop as the check ends; a check
+  that starts a service says what stops its instances first; and the
+  tooling here says what a check left (`cargo xtask left --numbers`), for a check to fail for it.
 - A process is over when the wrapper that started it has ended. The
   wrapper outlives its program (`stays` in `hosting::wrapped`, a handler
   that does nothing and is not inherited as ignoring would be), so
@@ -204,9 +202,8 @@ the test program in `crates/hosting/standin`.
   system gave and took back, in this order:
   - A program that can take its own port is told port 0 and reports
     where it is, and whoever started it reads that: the daemon prints
-    `is running at`, which a check reads with `saysWhere`
-    (the classic client's `scripts/where.ts`, reading the whole line; a daemon that exits
-    first fails the check there). A test or check that listens itself
+    `is running at`, which a client's check reads before it goes on
+    (a daemon that exits first fails the check there). A test or check that listens itself
     listens on port 0 and keeps the listener.
   - Where the number must be known before the program runs (it is
     started again at the same address; `up` restarts it as started; its
@@ -231,6 +228,19 @@ the test program in `crates/hosting/standin`.
   `path`), so cargo builds it for that suite's tests
   (`CARGO_BIN_EXE_<name>`). It uses the standard library only; nothing in
   `src/` starts it and nothing that packages or installs copies it.
+- One word it answers is the factory's own, by the factory's code: `wraps`,
+  with which a wall is made (`hosting::wall::opens`). A test that holds a real
+  wall asks its suite's `crate::system_walls()`, which says so, and never
+  `Walls::system()` by itself: nothing would make its walls, and it would be
+  passed over. The hosting suite's `threefold.rs` looks for that.
+- **Where walls are held, say so: `MW_WALLS_HELD=1`.** A test of a real wall
+  prints a line and passes where the system holds none, and nobody reads that.
+  With the variable set, a suite that asks for the system's walls fails there,
+  and says why (`crates/hosting/standin/walls.rs`). It asks for both kinds: a
+  program's, and the one the daemon's git writes behind.
+- A test that only reads what a wall would show has `Walls::Told` with a program
+  of its own, which is started with the plan (`Walls::behind`) and makes the
+  mark's folder as the holder does.
 - A blueprint starts it with `cmd:` and each word in single quotes
   (`standin::cmd` in the hosting suite), since Windows paths are full of
   backslashes. Where a shell starts it (`run:`, a health check's `cmd:`)
@@ -459,6 +469,9 @@ the test program in `crates/hosting/standin`.
   (`play` and `simulate` in `simulation.rs`) to keep the test thread's
   stack small; something new awaited there that sets a factory up is
   boxed too.
+- A big future is made in a function that gives back the box (`boxed` in
+  `crates/api/src/boxed.rs`), since `Box::pin(…)` written where it is
+  awaited leaves its room on the stack of a debug build.
 - Every play of a scenario is driven from its test's one thread (a
   `LocalSet`), while the daemons it plays in run on the test's runtime.
   What a play does for itself at every thing the daemon says (its
@@ -488,6 +501,17 @@ the test program in `crates/hosting/standin`.
   under `target/xtask/crowd/`, refuses a test name the program does not
   list, counts a run that ran no test as failed, and counts runs cut off
   by the limit apart from failures. Name the test whole, with its module.
+- **What a program could do between a look and its use is done right then**, and
+  not left to luck. `hosting::opened::moment::after_each_look` has a test do
+  something after each look the daemon has under a folder. So a test puts a link
+  there after the first look, then after the second, until one start has no more
+  looks (the agents suite's `turned.rs`, the hosting suite's `lookedonce.rs`).
+  - It is told of looks by `hosting::opened`, by `repository::seen` and by
+    `Shown`'s own names. Code that looks by a path is not seen, so such a
+    test also holds that there were as many looks as there have to be.
+  - `lookedonce.rs` holds a wall between its three holders the same way.
+- A test that does go by chance says at its end that something was tried, and
+  fails where nothing was.
 - A gate that passes on many processors can fail on four. Before pushing,
   run it on four: `CARGO_BUILD_JOBS=4 taskset -c 0-3 cargo xtask check`.
 - Something that starts a daemon for each of many things takes turns, as
@@ -561,9 +585,8 @@ the test program in `crates/hosting/standin`.
 
 ## The client's checks
 
-- The product ships no client (decision 0050). The classic client's browser checks are its own, in its
-  repository beside this one, against a daemon built here (`target/debug/factory`), and so is the walker
-  that runs them in groups (its `docs/client-checks.md`). The gate here runs none of them.
+- The product ships no client (decision 0050). Mythwright client's browser checks are its own, in its
+  repository beside this one, against a daemon built from here. The gate here runs none of them.
 
 ## Budgets
 
@@ -592,3 +615,7 @@ the test program in `crates/hosting/standin`.
   board. A card and a move cost the same beside a large table of runs as
   beside a small one: what looks for a factory at rest asks what is under
   way, never the newest runs.
+- That move is measured five times beside each table, each time of a card
+  not moved before, and the middle figures are compared. The steps of the
+  test's own looks are taken out. A failure says every figure of each side,
+  the steps by journal and the pieces of work by whose they were.

@@ -237,8 +237,9 @@ fn a_move_is_a_card_taken_sent_back_or_finished_by_its_row_and_the_columns_it_is
         assert!(reached.contains(word), "no case reaches `{}`", word.word());
     }
     // Sent back by a behaviour that says it is no verdict on the work (to
-    // be brought up to date): nothing is counted, nor kept. Said of a
-    // person's move, it is not heeded; and a card finished is finished.
+    // be brought up to date): nothing is counted, nor kept. The board says
+    // so itself of a card an agent puts back by hand, which it counts apart
+    // (`kernel::putback`); and a card finished is finished.
     let row = json!({ "taken": "ready", "rounds": 1 });
     let uncounted = |from: &str, to: &str, by_hand: bool| {
         came(from, to, by_hand, (true, false), &kept(to, row.clone()), USUAL)
@@ -247,7 +248,10 @@ fn a_move_is_a_card_taken_sent_back_or_finished_by_its_row_and_the_columns_it_is
         (uncounted("review", "doing", false).came, uncounted("review", "doing", false).rounds),
         (Came::Elsewhere, None)
     );
-    assert_eq!(uncounted("review", "doing", true).rounds, Some(2));
+    assert_eq!(
+        (uncounted("backlog", "doing", true).came, uncounted("backlog", "doing", true).rounds),
+        (Came::Elsewhere, None)
+    );
     assert_eq!(uncounted("review", "done", false).came, Came::Finished);
     // A move that gives it more rounds than its stage allows is none
     // spent, whoever makes it; and a card finished is finished.
@@ -492,14 +496,14 @@ fn the_cards_that_wait_on_others_are_those_not_finished_that_name_cards_and_say_
         // Names nothing, says nothing.
         row("shop-1", "doing", json!({})),
     ];
-    // Every one that says it waits on others.
-    assert_eq!(held(&rows, "done", None, true), ["shop-2", "shop-3"]);
+    // Every one that says it waits on others, and one that says so and names none any more: nobody told it so.
+    assert_eq!(held(&rows, "done", None, true), ["shop-2", "shop-3", "shop-7"]);
     // Those that wait on one card; on another; on one nobody names.
     assert_eq!(held(&rows, "done", Some("shop-1"), true), ["shop-2", "shop-3"]);
     assert_eq!(held(&rows, "done", Some("shop-2"), true), ["shop-3"]);
     assert_eq!(held(&rows, "done", Some("shop-9"), true), Vec::<String>::new());
     // A board whose last column is called something else: one "done" there is not finished.
-    assert_eq!(held(&rows, "shipped", None, true), ["shop-2", "shop-3", "shop-6"]);
+    assert_eq!(held(&rows, "shipped", None, true), ["shop-2", "shop-3", "shop-6", "shop-7"]);
     // A board that keeps nothing of what a card waits for: those that name
     // the card are all there are to go by, and with no card named, none.
     assert_eq!(held(&rows, "done", Some("shop-1"), false), ["shop-2", "shop-3", "shop-4", "shop-5"]);

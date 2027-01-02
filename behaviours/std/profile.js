@@ -12,17 +12,17 @@ var meta = {
   description: "Sets the variables of this factory's profile, for everything here to read.",
   takes: [
     {
-      name: "vars", kind: "table", default: {},
+      name: "vars", label: "Variables", kind: "table", default: {},
       sentence: "The variables, each a name and a plain value (text, a number, true or false), such as " +
         "{\"api\": \"https://api.example\", \"replicas\": 3}. They replace whatever was set; none clears them. " +
         "Not for secrets.",
     },
     {
-      name: "set", kind: "table", default: {},
+      name: "set", label: "Variables to set", kind: "table", default: {},
       sentence: "Variables to give a value, leaving the rest as they are, such as {\"replicas\": 4}.",
     },
     {
-      name: "unset", kind: "list", default: [],
+      name: "unset", label: "Variables to remove", kind: "list", default: [],
       sentence: "Names of variables that are no longer to be set, leaving the rest as they are.",
     },
   ],

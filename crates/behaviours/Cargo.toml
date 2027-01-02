@@ -17,9 +17,16 @@ doctest = false
 
 [dependencies]
 behaviour = { workspace = true }
+brand = { workspace = true }
 deciding = { workspace = true }
 kernel = { workspace = true }
 serde_json = { workspace = true }
+
+[dev-dependencies]
+# A stage played by the runner, its line held (`stages/emptied/held.rs`).
+journal = { workspace = true }
+runner = { workspace = true }
+tokio = { workspace = true }
 
 [[test]]
 name = "suite"

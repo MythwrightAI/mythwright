@@ -22,7 +22,9 @@ mod bots;
 mod botsaid;
 mod called;
 mod calledoff;
+mod callers;
 mod captured;
+mod carddecided;
 mod cardtalk;
 mod circled;
 mod closedas;
@@ -44,6 +46,7 @@ mod drained;
 mod elevated;
 mod environed;
 mod everywhere;
+mod extension_manage;
 mod external;
 mod factoryset;
 mod filed;
@@ -71,6 +74,7 @@ mod keys;
 mod kinds;
 mod launched;
 mod library;
+mod list_fields;
 mod livelisted;
 mod mcp;
 mod measured;
@@ -114,6 +118,7 @@ mod runnamed;
 mod savedpinned;
 mod seated;
 mod securely;
+mod seen;
 mod seldommade;
 mod seldomread;
 mod session_kept;
@@ -136,6 +141,8 @@ mod tableread;
 mod telemetried;
 mod telemetrykeys;
 mod tells;
+#[cfg(unix)]
+mod terminal;
 #[path = "../../../api/tests/suite/texted.rs"]
 mod texted;
 mod themed;
@@ -156,7 +163,9 @@ mod visualised;
 mod visualunder;
 mod waited;
 mod watched;
+mod whichgit;
 mod wrapped;
+mod writes;
 mod written;
 
 /// A port that is a test's own (`crates/hosting/standin/ports.rs`), for
@@ -177,6 +186,19 @@ use std::time::Duration;
 use api::{Config, Node};
 
 pub const BINARY: &str = env!("CARGO_BIN_EXE_factory");
+
+/// Walls as the system's own program holds them, made for a factory inside
+/// this suite by the product's program. The one way this suite has of them.
+#[cfg(unix)]
+pub fn system_walls() -> api::Walls {
+    hosting::wall::opens::opened_by(std::path::Path::new(BINARY));
+    held_here::as_said(api::Walls::system())
+}
+
+/// Where the system's walls may not be passed over (`crates/hosting/standin/walls.rs`).
+#[cfg(unix)]
+#[path = "../../../hosting/standin/walls.rs"]
+mod held_here;
 
 /// The stand-in for a program that the tests here start
 /// (`crates/hosting/standin`): this crate's own copy, built with this
@@ -494,9 +516,15 @@ pub async fn run_in(dir: &std::path::Path, url: &str, env: &[(&str, String)], ar
 impl Rig {
     /// A node in this process, with nobody registered.
     pub async fn new() -> Rig {
+        Self::on_clock(None).await
+    }
+
+    async fn on_clock(clock: Option<std::sync::Arc<dyn kernel::Clock>>) -> Rig {
         let dir = scratch("node");
         let order = std::sync::Arc::new(journal::Order::default());
-        let node = Node::start(Rig::config(&dir, &order, "127.0.0.1:0")).await.unwrap();
+        let mut config = Rig::config(&dir, &order, "127.0.0.1:0");
+        config.clock = clock;
+        let node = Node::start(config).await.unwrap();
         Rig { url: node.url(), node: Some(node), dir, order }
     }
 
@@ -539,11 +567,14 @@ impl Rig {
 
     /// A node whose owner, Ada, has signed in from this rig's home.
     pub async fn signed_in() -> Rig {
-        let rig = Rig::new().await;
-        rig.run(&["register", "--email", "ada@example.com", "--name", "Ada", "--password", "correct horse"])
+        Self::new().await.sign_in().await
+    }
+
+    async fn sign_in(self) -> Rig {
+        self.run(&["register", "--email", "ada@example.com", "--name", "Ada", "--password", "correct horse"])
             .await
             .ok();
-        rig
+        self
     }
 
     pub async fn run(&self, args: &[&str]) -> Ran {
@@ -576,3 +607,4 @@ pub fn client() -> reqwest::Client {
 pub fn client_builder() -> reqwest::ClientBuilder {
     link::tls::builder()
 }
+mod installing;

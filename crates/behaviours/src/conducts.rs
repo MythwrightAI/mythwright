@@ -25,16 +25,19 @@ use crate::stage::{Handler, handler};
 use crate::stepped::{Stands, Steps, ended, takes};
 
 pub mod again;
+pub mod fleets;
 pub mod gated;
 pub mod grouped;
 pub mod owing;
 pub mod paged;
 pub mod policy;
 
-pub use gated::behaviour;
+pub use fleets::behaviour;
 
 pub const NAME: &str = "std/conductor";
-pub const VERSION: &str = gated::VERSION;
+pub const VERSION: &str = fleets::VERSION;
+/// Version 10, which checked gates but did not replace missing stages.
+pub const TENTH: &str = gated::VERSION;
 /// Version 9, which checked no project's gates.
 pub const NINTH: &str = again::VERSION;
 /// Version 8, which gave a project whose conductor failed while the daemon ran a conductor again only at the next start.
@@ -379,7 +382,7 @@ fn decide(steps: &mut Steps, owed: &Value) -> Option<()> {
             let said =
                 json!({ "instance": instance, "body": format!("`{name}` failed."), "about_run": one["run"] });
             let said = steps.step(&format!("say-{nth}"), "conductor.say", said)?;
-            let told = format!("`{name}` failed, and nothing begins it again.");
+            let told = format!("`{name}` failed.");
             steps.step(
                 &format!("tell-{nth}"),
                 "conductor.tell",
@@ -487,7 +490,7 @@ fn cases_v2() -> Vec<Case> {
         json!({ "do": [
             read,
             { "key": "say-0", "do": "conductor.say", "with": { "instance": "in-a", "body": "`std/board` failed.", "about_run": "run-a" } },
-            { "key": "tell-0", "do": "conductor.tell", "with": { "instance": "in-a", "body": "`std/board` failed, and nothing begins it again." } },
+            { "key": "tell-0", "do": "conductor.tell", "with": { "instance": "in-a", "body": "`std/board` failed." } },
             { "key": "decided-0", "do": "process.decided", "with": { "instance": "in-a", "decided": "told" } },
             { "key": "decided-1", "do": "process.decided", "with": { "instance": "in-b", "decided": "nothing" } },
         ] }),

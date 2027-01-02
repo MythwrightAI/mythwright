@@ -13,7 +13,7 @@
 //! on Windows), read as the command begins.
 
 use std::io::{Read, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
@@ -78,15 +78,27 @@ pub fn repository(dir: &Path) -> (Option<String>, Option<String>) {
     (commit, branch)
 }
 
-/// Runs `command` in `dir`, its output passed through, and says what came of it. With `count`, what it prints is
-/// also read for how many tests passed and failed, and is passed through as it is read; without, the command
-/// writes where this program does, as it would have alone.
-pub fn run(command: &[String], dir: &Path, count: bool) -> std::io::Result<Ran> {
+/// What is started for a command, where its first word and what is on the `PATH` now do not say.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Found {
+    /// The program, by its whole path. Nothing where the first word says it.
+    pub program: Option<PathBuf>,
+    /// The `PATH` it is given, by which it finds what it starts itself. Nothing where that is this program's own.
+    pub path: Option<String>,
+}
+
+/// Runs `command` in `dir`, as `found` says, its output passed through, and says what came of it. With `count`, what
+/// it prints is also read for how many tests passed and failed, and is passed through as it is read; without, the
+/// command writes where this program does, as it would have alone.
+pub fn run(command: &[String], found: &Found, dir: &Path, count: bool) -> std::io::Result<Ran> {
     let (program, args) = command
         .split_first()
         .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidInput, "there is no command to run"))?;
-    let mut started = Command::new(program);
+    let mut started = Command::new(found.program.as_deref().unwrap_or(Path::new(program)));
     started.args(args).current_dir(dir);
+    if let Some(path) = &found.path {
+        started.env("PATH", path);
+    }
     if count {
         started.stdout(Stdio::piped()).stderr(Stdio::piped());
     }

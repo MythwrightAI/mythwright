@@ -49,6 +49,8 @@ pub fn events() -> Vec<EventSpec> {
     let wrote = "the agent whose work the blueprint that did it did it from, as an actor (`agent:<name>`), where the \
                  blueprint was told that";
     let through = "the blueprint that did it, when one did";
+    let seen = "the commit of the card's branch that whoever did it had looked at, by its whole id, where they named \
+                one: the branch was at it then, and what follows a pass merges that commit and nothing after it";
     let earlier = "the fields of words whose earlier text was kept with the change, by name: what each held before \
                    is read at the number of this event (`GET /api/records/<id>/earlier/<seq>`)";
     let chain =
@@ -107,6 +109,14 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new("board.columns", "A board's columns were set.")
             .field("project", String, "the project")
             .field("columns", List, "the columns, left to right"),
+        card("board.item.decided", "Somebody chose or commented on a question in a card's details.")
+            .field("block", String, "the question's id")
+            .field("question", String, "what the card asked")
+            .field("nth", Int, "which answer to this question, from 1")
+            .maybe("choice", String, "the choices in order, separated by ` | `")
+            .maybe("comment", String, "the answerer's words")
+            .field("by", String, "who answered, as an actor")
+            .field("by_name", String, "who answered, by name"),
         card("board.item.created", "A card was added to a board.")
             .field("title", String, "its title")
             .field("status", String, "the column it was put in")
@@ -140,7 +150,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("note", String, "what was said as it was moved")
             .maybe("moves", Int, "which of its moves this is, by how many times it has been moved between columns, this one counted, where its row keeps that (`moved`): what tells a round begun before the move from one begun after it")
             .maybe("decided", String, "the agent whose decision the move was (`agent:<name>`), where a blueprint moved it as an agent decided")
-            .maybe("uncounted", Bool, "that a blueprint sent it back for something other than a verdict on its work (to be brought up to date), which is not counted among the times it was sent back")
+            .maybe("uncounted", Bool, "that it was sent back for something other than a verdict on its work (by a blueprint, to be brought up to date; by an agent, before it was looked over), which is not counted among the times it was sent back")
             .maybe("commit", String, "the commit its work was at as the step that went through its stage's list handed it on (`listed`), for whatever checks that what passed is what went on")
             .maybe(
                 "let_past",
@@ -150,6 +160,7 @@ pub fn events() -> Vec<EventSpec> {
             )
             .maybe("given", Int, "how many more times than its stage allows it may be sent back, given it with this move, which is not counted as one; `note`, where nothing was said with it, then says what it was last sent back with")
             .maybe("did", String, "what the move was where it was more than one: `approved`, a person passed it and it went where its stage or the message that asked hands what passes; `sent_back`, a person sent it back with Send back or Fail. Its history says that, and not that it was moved")
+            .maybe(kernel::looked::SEEN, String, seen)
             .maybe("closed_as", String, "moved to the board's last column, why it was closed: `completed`, `not-planned` or `duplicate` (`typed::closing`), where the move said")
             .maybe("duplicate_of", String, "closed as a duplicate, the card it duplicates, where the move named one")
             .maybe("closed", String, "the same in words, as its history says it: `not planned`, `a duplicate of shop-3`")
@@ -205,6 +216,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who approved it, by name")
         .field("words", String, "what was said with it; nothing where nothing was")
         .maybe("stays", String, "the column it stays in, where the approval had nothing to follow it")
+        .maybe(kernel::looked::SEEN, String, seen)
         .maybe(crate::fieldsaid::KEY, Object, carried),
         EventSpec::new(
             "card.failed",
@@ -216,6 +228,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who failed it, by name")
         .field("words", String, "what is wrong, as they said it; nothing where nothing was said")
         .field("stays", String, "the column it stands in")
+        .maybe(kernel::looked::SEEN, String, seen)
         .maybe(crate::fieldsaid::KEY, Object, carried),
         card(
             "board.item.blocked",
@@ -226,12 +239,12 @@ pub fn events() -> Vec<EventSpec> {
         .field("waits", String, "the cards it waits on that are not done, each by its id and title")
         .field("blockers", List, "those cards, by id")
         .maybe("through", String, through),
-        card("board.item.stays", "A card of a board that moves a card it frees to Ready was left in Backlog though the last card it waited on was done: whoever chose that may no longer move it (card 1079).")
+        card("board.item.stays", "The board left a card where it was after a blocker finished or a part returned.")
             .field("title", String, "its title")
             .field("status", String, "the column it stays in")
-            .field("why", String, "why it was not moved, as whoever chose it was refused")
+            .field("why", String, "why it was not moved")
             .field(kernel::became::CHANGES, String, "what its history says of it")
-            .field("through", String, "what did it: the board's Waits on"),
+            .field("through", String, "which board rule left it there"),
         card("board.item.unringed", "A card given back from the Trash was given back no longer waiting on cards that would wait on it in a ring by now: said in the write that gives it back (card 1079).")
             .maybe("title", String, "its title")
             .field("dropped", List, "the cards it no longer waits on, by id")
@@ -249,6 +262,14 @@ pub fn events() -> Vec<EventSpec> {
              up, said by `std/cards`.",
         )
         .field("card", String, "the card to be looked at")
+        .field("project", String, "its project"),
+        EventSpec::new(
+            "after.asked",
+            "Whether a card may begin is asked, for the cards it waits on: `std/cards` answers, with what it waits for \
+             or that it is free. Asked by the stage or the round that would begin it, and as the daemon starts of a \
+             card of Ready that names cards and says nothing of waiting, since it may never have been told (card 1806).",
+        )
+        .field("card", String, "the card asked about")
         .field("project", String, "its project"),
         card("board.item.held", "A card waits where it is for something its column offers to be pressed: said once each time it comes there.")
             .field("card", String, "the card, as what waits for a person says it")
@@ -305,7 +326,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe(
                 "anchor",
                 Object,
-                "the words of a document it is about (`quote`, with `before`, `after` and `under`, the headings over them); left out, it is about the whole record",
+                "the line of an attachment (`part` is log:key:line) or words of a document it is about (`quote`, with `before`, `after` and `under`, the headings over them); left out, it is about the whole record",
             )
             .maybe(
                 "decided",
@@ -337,6 +358,24 @@ pub fn events() -> Vec<EventSpec> {
             .field("size", Int, "how big it is, in bytes")
             .field("by", String, "who attached it, as an actor: the key, where it was attached with a key somebody made")
             .maybe("restored", Bool, "that it was given back from the Trash, and not attached anew"),
+        record("record.marked", "A line or range of an attached log was marked.")
+            .field("attachment", String, "the attached file")
+            .field("by", String, "who attached the file")
+            .field("media", String, "the media type of the attachment")
+            .field("size", Int, "the size of the attachment in bytes")
+            .field("name", String, "the file name")
+            .field("action", String, "what changed")
+            .field("lines", String, "the line or inclusive range")
+            .field("why", String, "why these lines matter"),
+        record("record.unmarked", "A line or range of an attached log was unmarked.")
+            .field("attachment", String, "the attached file")
+            .field("by", String, "who attached the file")
+            .field("media", String, "the media type of the attachment")
+            .field("size", Int, "the size of the attachment in bytes")
+            .field("name", String, "the file name")
+            .field("action", String, "what changed")
+            .field("lines", String, "the line or inclusive range")
+            .field("why", String, "why these lines matter"),
         record("record.detached", "Something attached to a record was taken away, and its file with it.")
             .field("attachment", String, "what was attached, by its id")
             .field("name", String, "what it was called")
@@ -455,6 +494,8 @@ pub fn events() -> Vec<EventSpec> {
             ("board", "board:read"),
             ("card", "board:read"),
             ("after", "board:read"),
+            // Heard by whom it was before it was described.
+            ("after.asked", "blueprints:read"),
             ("record", "records:read"),
             ("automation", "records:read"),
             ("collection", "records:read"),

@@ -30,7 +30,7 @@ fn package(name: &str, words: &[&str]) -> String {
     // Each word written as a string the reader takes whatever is in it.
     let args: Vec<String> = words.iter().map(|word| json!(word).to_string()).collect();
     format!(
-        "extension: {name}\ntitle: {name}\ndescription: Not a real agent.\nagent:\n  program: {program}\n  \
+        "extension: {name}\ntitle: {name}\ndescription: Not a real agent.\nagent:\n  models:\n    list:\n      - {{ id: quick, default: true }}\n  program: {program}\n  \
          args:\n    - [{args}]\n  input: ${{ turn.prompt }}\n  output:\n    - when: ${{ event.text != null }}\n      \
          reply: ${{ event.text }}\n      cost_usd: ${{ event.cost }}\n      input_tokens: ${{ event.in }}\n      \
          output_tokens: ${{ event.out }}\n",
@@ -240,6 +240,7 @@ async fn an_agent_answering_on_a_card_is_counted_in_its_cost_apart_from_its_roun
     assert_eq!(rounds[0]["decided"]["came"], "passed", "{cost:#}");
     let answering = cost["answering"]["turns"].as_array().unwrap();
     assert_eq!(answering.len(), 1, "{cost:#}");
+    assert_eq!(answering[0]["model"], "quick");
     assert_eq!(
         (&answering[0]["agent"], &answering[0]["does"], &answering[0]["sent"], &answering[0]["wrote"]),
         (&json!("shop-reviewer-1"), &json!("answers"), &json!(300), &json!(30))

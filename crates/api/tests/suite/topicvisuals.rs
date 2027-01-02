@@ -491,7 +491,7 @@ fn spent() -> String {
     let args: Vec<String> =
         ["swallow", "say", said.as_str(), "exit", "1"].iter().map(|word| json!(word).to_string()).collect();
     format!(
-        "extension: spent\ntitle: spent\ndescription: Not a real agent.\nagent:\n  program: {program}\n  args:\n    \
+        "extension: spent\ntitle: spent\ndescription: Not a real agent.\nagent:\n  models:\n    list:\n      - {{ id: quick, default: true }}\n  program: {program}\n  args:\n    \
          - [{args}]\n  input: ${{ turn.prompt }}\n  output:\n    - when: ${{ event.text != null }}\n      reply: \
          ${{ event.text }}\n    - when: ${{ event.error != null }}\n      failed: true\n      error: ${{ event.error }}\n",
         program = json!(crate::STANDIN),

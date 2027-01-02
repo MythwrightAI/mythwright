@@ -9,11 +9,17 @@ mod anywhere;
 mod behaved;
 mod counted;
 mod cutshort;
+mod holders;
 mod judged;
+mod late;
 mod lent;
 mod letgo;
+mod named;
+mod ownstep;
+mod partgone;
 mod plays;
 mod refused;
+mod says;
 mod spared;
 mod stepped;
 mod stops;
@@ -210,6 +216,12 @@ where
 fn registry(shared: &Arc<Shared>) -> Registry {
     use ValueType::*;
     let mut registry = Registry::new();
+    action(
+        &mut registry,
+        ActionSpec::new("test.reach", "Read current project access.").idempotent(),
+        shared,
+        |cx, _, _| async move { Ok(json!({"a":cx.principal().opens("a"),"b":cx.principal().opens("b")})) },
+    );
     action(
         &mut registry,
         ActionSpec::new("test.echo", "Return what it was given.").open().idempotent(),
@@ -414,6 +426,7 @@ fn registry(shared: &Arc<Shared>) -> Registry {
     plays::alone::stand_ins(&mut registry, shared);
     plays::held::stand_ins(&mut registry, shared);
     plays::supervised::stand_ins(&mut registry, shared);
+    ownstep::stand_ins(&mut registry, shared);
     registry.also(Arc::new(lent::Lent(shared.clone())));
     registry
 }
@@ -522,6 +535,8 @@ impl Rig {
         let shared = Arc::new(Shared::default());
         let engine = Engine::new(journal.clone(), logs.clone(), registry(&shared)).await.unwrap();
         behaved::install(&engine);
+        // Every table it has is made: the next is a copy of it.
+        journal.db().made().unwrap();
         let (stopping, project, starting) = (0, None, None);
         Rig { stopping, engine, clock, journal, shared, logs, dir, order, project, starting }
     }
@@ -532,8 +547,10 @@ impl Rig {
     async fn opened(dir: &std::path::Path, clock: &ManualClock, order: &Arc<Order>) -> Journal {
         // A conductor is stopped here by its journal being shut, never
         // by the power going: nothing waits for the disk, which was
-        // most of what a play took (`journal::disk`).
-        let db = journal::Db::open_unwaited(&dir.join("journal.db")).unwrap();
+        // most of what a play took (`journal::disk`). One made anew is a
+        // copy of the first, made by the same steps and held to them
+        // (`journal::template`), as a node's of the API suite is.
+        let db = journal::Db::open_made(&dir.join("journal.db"), journal::Made::Copied).unwrap();
         let journal = Journal::open(db, Arc::new(clock.clone()), "test-device").await.unwrap();
         journal.orders_by(order.clone());
         journal.keeps_projects_in(dir.join("journals")).await.unwrap();

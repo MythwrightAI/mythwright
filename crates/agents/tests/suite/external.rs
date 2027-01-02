@@ -444,7 +444,6 @@ async fn nothing_of_a_program_is_said_of_an_external_agent_and_it_is_one_or_the_
     };
     let cases: Vec<(&str, SlotSpec)> = vec![
         ("adapter", SlotSpec { adapter: Some("fake".into()), ..SlotSpec::default() }),
-        ("model", SlotSpec { model: Some("big".into()), ..SlotSpec::default() }),
         ("instructions", SlotSpec { instructions: Some("Be brief.".into()), ..SlotSpec::default() }),
         ("permission_mode", SlotSpec { permission_mode: Some("full".into()), ..SlotSpec::default() }),
         ("signins", SlotSpec { signins: Some(vec!["key".into()]), ..SlotSpec::default() }),
@@ -531,7 +530,10 @@ async fn stopping_an_external_agent_or_taking_it_away_withdraws_its_credential_a
     assert_ne!(second.token, token);
     // One stopped while its invitation waits is not let in by it.
     let waiting = rig.agents.invite(named("walls"), &ada()).await.unwrap().invitation;
-    assert!(rig.agents.leave("walls").await.unwrap(), "with nothing in hand, ever, it is stopped at once");
+    assert!(
+        rig.agents.leave("walls", &ada()).await.unwrap(),
+        "with nothing in hand, ever, it is stopped at once"
+    );
     assert!(rig.agents.join(&waiting).await.is_err());
     assert!(rig.studio.identity.authenticate(&second.token).await.is_err());
 
@@ -603,12 +605,13 @@ async fn an_external_agent_gives_its_own_credential_up_and_nobody_else_does_that
 async fn an_external_agent_is_in_a_channel_kept_to_its_members_as_a_person_is_and_a_started_one_as_it_was() {
     let mut rig = Rig::holding(crate::kept::walls()).await;
     joined(&rig).await;
+    crate::kept::in_a_workspace(&rig).await;
     let mira = crate::kept::person("mira");
     let kept = rig.studio.channels.create_kept("Pay review", None, "", &mira).await.unwrap();
     let other = rig.studio.channels.create_kept("Hiring", None, "", &mira).await.unwrap();
     let channels = rig.studio.channels.clone();
-    let walls = rig.agents.slot("walls").await.unwrap().principal();
-    let helper = rig.agents.slot("helper").await.unwrap().principal();
+    let walls = crate::kept::acting(&rig, "walls").await;
+    let helper = crate::kept::acting(&rig, "helper").await;
 
     // Brought in by either way an agent is, with no wall and no home
     // asked of it: nothing is started that either could hold.
@@ -644,7 +647,7 @@ async fn an_external_agent_is_in_a_channel_kept_to_its_members_as_a_person_is_an
     let again = SlotSpec { name: "walls".into(), adapter: Some("fake".into()), ..SlotSpec::default() };
     rig.agents.ensure(again, &ada()).await.unwrap();
     rig.agents.bring_in(&kept.id, "walls", &mira).await.unwrap();
-    let started = rig.agents.slot("walls").await.unwrap().principal();
+    let started = crate::kept::acting(&rig, "walls").await;
     assert!(channels.may_read(&kept.id, &started).await.is_err());
 }
 
@@ -719,6 +722,35 @@ async fn a_conversation_is_written_with_its_agents_in_it_or_not_at_all() {
 }
 
 #[tokio::test]
+async fn an_agent_of_a_project_somebody_does_not_open_is_written_to_by_them_as_one_nobody_has() {
+    let rig = Rig::holding(crate::kept::walls()).await;
+    joined(&rig).await;
+    let channels = &rig.studio.channels;
+    let made = channels.readable(&ada()).await.unwrap().len();
+    // From outside, and one this factory starts, which is otherwise asked what bringing it in takes.
+    for scopes in [&["channels", "inbox"][..], &["channels", "inbox", "agents"]] {
+        let grace = Principal { opens: kernel::Opens::project("yard"), ..person("Grace", scopes) };
+        let missing = rig.agents.converse("", "quince", &[], &["nobody".into()], &grace).await.unwrap_err();
+        assert_eq!(missing.kind, ErrorKind::NotFound);
+        for name in ["walls", "helper"] {
+            let hidden = rig.agents.converse("", "quince", &[], &[name.into()], &grace).await;
+            let hidden = hidden.expect_err(name);
+            assert_eq!(
+                (hidden.kind, hidden.message.replace(name, "nobody")),
+                (missing.kind, missing.message.clone())
+            );
+        }
+    }
+    assert_eq!(channels.readable(&ada()).await.unwrap().len(), made, "nothing is made");
+    let walls = rig.agents.slot("walls").await.unwrap().principal();
+    assert!(channels.inbox_of(&walls, false).await.unwrap().0.is_empty(), "and nothing is told");
+    // Whoever opens the project writes to it as before.
+    let grace =
+        Principal { opens: kernel::Opens::project("shop"), ..person("Grace", &["channels", "inbox"]) };
+    rig.agents.converse("", "quince", &[], &["walls".into()], &grace).await.unwrap();
+}
+
+#[tokio::test]
 async fn one_invited_and_told_nothing_holds_its_own_inbox_alone() {
     let rig = Rig::new().await;
     rig.agents.invite(named("gate"), &ada()).await.unwrap();
@@ -729,3 +761,206 @@ async fn one_invited_and_told_nothing_holds_its_own_inbox_alone() {
     );
     assert_eq!(agents::external::usual(), ["inbox"]);
 }
+
+async fn local(rig: &Rig, root: bool) -> agents::paired::Place {
+    allow(rig, root, &ada()).await
+}
+
+async fn allow(rig: &Rig, root: bool, by: &Principal) -> agents::paired::Place {
+    rig.agent("helper", "fake").await;
+    let channel = rig.studio.channels.get(&own(), "shop").await.unwrap();
+    let place = agents::paired::Place {
+        name: "fern".into(),
+        project: "shop".into(),
+        channel: Some(channel.id),
+        card: None,
+        root,
+        revision: 0,
+        created: 0,
+        scopes: scopes(&["channels:read", "channels:write", "inbox:read"]),
+    };
+    rig.agents.change_team(place, "digest".into(), by, "join").await.unwrap();
+    rig.agents.paired("digest").await.unwrap()
+}
+
+async fn invited_again(rig: &Rig) -> String {
+    let invitation = rig.agents.invite(named("fern"), &ada()).await.unwrap();
+    rig.agents.join(&invitation.invitation).await.unwrap().token
+}
+
+#[tokio::test]
+async fn stopping_a_place_ends_it_even_after_an_invitation() {
+    for root in [true, false] {
+        let rig = Rig::new().await;
+        local(&rig, root).await;
+        assert_eq!(
+            rig.journal.kv_get(studio::membered::HELD, "fern").await.unwrap(),
+            Some(json!({"project_only":true}))
+        );
+        rig.agents.stop_as("fern", None, &ada()).await.unwrap();
+        assert!(rig.agents.paired("digest").await.is_err());
+        assert_eq!(rig.agents.team("shop").await.unwrap()["revision"], 2);
+        let token = invited_again(&rig).await;
+        assert!(rig.agents.paired("digest").await.is_err());
+        let team = rig.agents.team("shop").await.unwrap();
+        assert!(team["root"].is_null());
+        assert_eq!(team["revision"], 2);
+        let who = rig.studio.identity.authenticate(&token).await.unwrap();
+        assert!(who.opens("shop"));
+        assert!(!who.opens("elsewhere"));
+    }
+}
+
+#[tokio::test]
+async fn leaving_a_place_ends_both_credentials() {
+    for root in [true, false] {
+        let rig = Rig::new().await;
+        let place = local(&rig, root).await;
+        // A credential issued alongside a place before reinvitations ended it.
+        let old =
+            rig.studio.identity.issue(CredentialKind::Agent, "fern", "fern", Some(vec![])).await.unwrap();
+        rig.studio.identity.authenticate(&old).await.unwrap();
+        rig.agents
+            .change_team(place, "digest".into(), &rig.agents.slot("fern").await.unwrap().principal(), "leave")
+            .await
+            .unwrap();
+        assert!(rig.studio.identity.authenticate(&old).await.is_err());
+        assert!(rig.agents.paired("digest").await.is_err());
+        assert_eq!(rig.agents.team("shop").await.unwrap()["revision"], 2);
+        let token = invited_again(&rig).await;
+        assert!(rig.agents.paired("digest").await.is_err());
+        let who = rig.studio.identity.authenticate(&token).await.unwrap();
+        assert!(who.opens("shop") && !who.opens("elsewhere"));
+    }
+}
+
+#[tokio::test]
+async fn place_membership_is_said_both_ways() {
+    let rig = Rig::new().await;
+    let place = local(&rig, false).await;
+    for joined in [true, false] {
+        let channel = rig.studio.channels.get(&own(), "shop").await.unwrap();
+        let member = channel.members.iter().find(|m| m.actor == "agent:fern");
+        assert_eq!(member.map(|m| m.listens), joined.then_some(false));
+        let topic = if joined { "channel.joined" } else { "channel.left" };
+        assert_eq!(rig.events(topic).await.iter().filter(|e| e.data["member"] == "agent:fern").count(), 1);
+        if joined {
+            rig.agents
+                .change_team(
+                    place.clone(),
+                    "digest".into(),
+                    &rig.agents.slot("fern").await.unwrap().principal(),
+                    "leave",
+                )
+                .await
+                .unwrap();
+        }
+    }
+}
+
+#[tokio::test]
+async fn project_trash_ends_a_place_and_restores_the_listener() {
+    let rig = Rig::new().await;
+    local(&rig, true).await;
+    let trash = trash::Trash::of(&rig.studio, &rig.journal);
+    let id = rig.studio.projects.forget("shop", &ada()).await.unwrap().unwrap();
+    assert!(rig.agents.paired("digest").await.is_err());
+    trash.restore(&id, false, &ada()).await.unwrap();
+    assert!(rig.agents.paired("digest").await.is_err());
+    let team = rig.agents.team("shop").await.unwrap();
+    assert!(team["channel"].is_null() && team["root"].is_null());
+    listener(&rig, true).await;
+}
+
+async fn listener(rig: &Rig, answers: bool) {
+    rig.say("Who is here?").await;
+    let last = rig.say("@helper last").await;
+    rig.event("agent.turn.queued", |e| e.data["reply_to"] == last.id).await;
+    assert_eq!(rig.events("agent.turn.queued").await.len(), if answers { 2 } else { 1 });
+}
+
+#[tokio::test]
+async fn a_card_place_keeps_the_architect_listening() {
+    let rig = Rig::new().await;
+    rig.agent("helper", "fake").await;
+    let card = rig.studio.board.add("shop", "One", "", None, vec![], &ada()).await.unwrap();
+    let place = agents::paired::Place {
+        name: "fern".into(),
+        project: "shop".into(),
+        channel: None,
+        card: Some(card.id),
+        root: false,
+        revision: 0,
+        created: 0,
+        scopes: scopes(&["board:read"]),
+    };
+    rig.agents.change_team(place, "digest".into(), &ada(), "join").await.unwrap();
+    listener(&rig, true).await;
+}
+
+#[tokio::test]
+async fn a_channel_place_returns_only_with_the_channel() {
+    let rig = Rig::new().await;
+    local(&rig, true).await;
+    let trash = trash::Trash::of(&rig.studio, &rig.journal);
+    let (_, id) = trash.delete_channel("shop", &ada()).await.unwrap();
+    assert!(rig.agents.paired("digest").await.is_err());
+    trash.restore(&id.unwrap(), false, &ada()).await.unwrap();
+    rig.agents.paired("digest").await.unwrap();
+    let (_, id) = trash.delete_channel("shop", &ada()).await.unwrap();
+    trash.forget(&id.unwrap(), &ada()).await.unwrap();
+    assert!(rig.agents.team("shop").await.unwrap()["root"].is_null());
+    assert!(rig.journal.kv_get(agents::paired::KEYS, "digest").await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn a_card_place_returns_only_with_the_card() {
+    let rig = Rig::new().await;
+    rig.agent("helper", "fake").await;
+    let board = &rig.studio.board;
+    let card = board.add("shop", "One", "", None, vec![], &ada()).await.unwrap();
+    let place = agents::paired::Place {
+        name: "fern".into(),
+        project: "shop".into(),
+        channel: None,
+        card: Some(card.id.clone()),
+        root: false,
+        revision: 0,
+        created: 0,
+        scopes: scopes(&["board:read"]),
+    };
+    rig.agents.change_team(place, "digest".into(), &ada(), "join").await.unwrap();
+    let trash = trash::Trash::of(&rig.studio, &rig.journal);
+    let id = board.remove(&card.id, &ada()).await.unwrap().trash.unwrap();
+    assert!(rig.agents.paired("digest").await.is_err());
+    trash.restore(&id, false, &ada()).await.unwrap();
+    rig.agents.paired("digest").await.unwrap();
+    // Promotion adds the main channel, but the original card still bounds this key.
+    let mut promote = rig.agents.paired("digest").await.unwrap();
+    promote.root = true;
+    promote.channel = Some(rig.studio.channels.get(&own(), "shop").await.unwrap().id);
+    promote.scopes = agents::paired::channel_scopes();
+    rig.agents.change_team(promote, "digest".into(), &ada(), "promote").await.unwrap();
+    let id = board.remove(&card.id, &ada()).await.unwrap().trash.unwrap();
+    assert!(rig.agents.paired("digest").await.is_err());
+    trash.forget(&id, &ada()).await.unwrap();
+    assert!(rig.journal.kv_get(agents::paired::KEYS, "digest").await.unwrap().is_none());
+    assert!(rig.agents.team("shop").await.unwrap()["root"].is_null());
+}
+
+#[tokio::test]
+async fn a_removed_place_cannot_be_inherited() {
+    let rig = Rig::new().await;
+    local(&rig, true).await;
+    rig.agents.remove("fern", &ada(), &rig.engine, false).await.unwrap();
+    assert!(rig.agents.fresh_name("fern").await.is_err());
+    invited_again(&rig).await;
+    assert!(rig.agents.paired("digest").await.is_err());
+    let team = rig.agents.team("shop").await.unwrap();
+    assert!(team["root"].is_null());
+    assert_eq!(team["revision"], 2);
+}
+
+mod doors;
+mod places;
+mod roots;

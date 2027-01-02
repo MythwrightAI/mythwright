@@ -9,15 +9,21 @@
 
 use serde_json::json;
 
-use crate::fleets::{add, given, rig, shop};
+use crate::fleets::{add, given, rig_told, shop};
 use crate::lanes::{move_card, moved};
 use crate::{Rig, soon};
+
+// Keep the gap under test open until the test supplies the pool.
+// Version 11 would put it back itself (played in fleetparts).
+async fn without_repair() -> Rig {
+    rig_told(|config| config.conductor_at = Some(behaviours::conducts::TENTH.into())).await.0
+}
 
 /// Takes away the pool that answers to `name`, as it is while a fleet is
 /// coming up and its stage is there first: nothing hears what asks it.
 async fn no_pool(rig: &Rig, name: &str) {
     let all = rig.read("/api/processes?live=true&project=shop").await;
-    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@11") {
         let id = one["id"].as_str().unwrap();
         if rig.read(&format!("/api/processes/{id}")).await["instance"]["params"]["name"] == name {
             rig.send(&format!("/api/processes/{id}/stop"), json!({})).await;
@@ -70,16 +76,18 @@ pub(crate) async fn come_up(rig: &Rig, column: &str) {
     }
 }
 
-/// A pool that answers to `name` and gives one place: once it has said
-/// that it is listening, which is where the journal had got to then.
-async fn a_pool(rig: &Rig, name: &'static str) -> u64 {
-    let pool = json!({
-        "blueprint": "std/pool", "project": "shop", "wait": true,
-        "params": { "name": name, "project": "shop", "limit": 1 },
-    });
+/// The pool that answers to `name` there again, as a fleet brings it: the
+/// fleet is arranged again for a cell of another stage's row (`other`)
+/// that changes nothing here, and each stage's pool that is not there is
+/// started under it. Once it has said that it is listening, which is where
+/// the journal had got to then.
+///
+/// A pool applied on its own, which is how this was once played, is of no
+/// stage's tree, and what it says of a place is not taken (card 1645,
+/// `forged.rs`): a stage's pool is the one its fleet started.
+async fn a_pool(rig: &Rig, name: &'static str, other: &str, cells: serde_json::Value) -> u64 {
     let before = rig.mark();
-    let applied = rig.send("/api/apply", pool).await;
-    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    crate::fleets::change(rig, "stages", other, cells).await;
     let said =
         rig.event("pool.listening", move |event| event.seq > before && event.data["pool"] == name).await;
     assert_eq!(said.data, json!({ "pool": name, "held": [], "waiting": [] }));
@@ -88,7 +96,7 @@ async fn a_pool(rig: &Rig, name: &'static str) -> u64 {
 
 #[tokio::test]
 async fn a_card_whose_place_was_asked_for_before_its_pool_was_listening_is_worked_when_the_pool_says_it_is() {
-    let (rig, _) = rig().await;
+    let rig = without_repair().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
     no_pool(&rig, "shop/ready").await;
     come_up(&rig, "ready").await;
@@ -102,7 +110,7 @@ async fn a_card_whose_place_was_asked_for_before_its_pool_was_listening_is_worke
 
     // A pool is there and says that it is listening: the stage says the
     // card is due again, it asks again, and it is worked.
-    let listening = a_pool(&rig, "shop/ready").await;
+    let listening = a_pool(&rig, "shop/ready", "review", json!({ "rounds": 3 })).await;
     assert!(listening > unheard);
     moved(&rig, &id, "review", listening).await;
     assert_eq!(given(&rig, "shop-worker-1").await.len(), 1, "and its agent was asked once");
@@ -111,7 +119,7 @@ async fn a_card_whose_place_was_asked_for_before_its_pool_was_listening_is_worke
 #[tokio::test]
 async fn a_review_that_asked_for_its_turn_before_its_pool_was_listening_is_begun_again_when_the_pool_says_it_is()
  {
-    let (rig, _) = rig().await;
+    let rig = without_repair().await;
     shop(&rig, json!({})).await;
     no_pool(&rig, "shop/review").await;
 
@@ -127,7 +135,7 @@ async fn a_review_that_asked_for_its_turn_before_its_pool_was_listening_is_begun
     // A pool is there, says that it is listening, and has not got that
     // review: it ends, and the review begun in its place asks a pool that
     // hears. The card is looked at once, passes and is merged.
-    let listening = a_pool(&rig, "shop/review").await;
+    let listening = a_pool(&rig, "shop/review", "work", json!({ "restarts": 4 })).await;
     let again = rig
         .event("pool.asked", move |event| event.seq > listening && event.data["pool"] == "shop/review")
         .await;

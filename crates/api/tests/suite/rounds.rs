@@ -36,7 +36,7 @@ async fn sent_back(rig: &Rig, id: &str, note: Option<&str>) {
 async fn runs_of(rig: &Rig, handler: &str) -> usize {
     let all = rig.read("/api/processes?live=true&project=shop").await;
     let mut stage = None;
-    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/working@23")
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/working@27")
     {
         let id = one["id"].as_str().unwrap().to_string();
         if rig.read(&format!("/api/processes/{id}")).await["instance"]["params"]["row"]["does"] == "work" {
@@ -678,7 +678,7 @@ async fn what_is_said_the_instant_a_question_is_asked_either_answers_it_or_leave
         .await
         .seq;
     rig.event("run.finished", move |event| {
-        event.seq > said && event.data["blueprint"] == "std/cards@9" && event.data["flow"] == "on.said"
+        event.seq > said && event.data["blueprint"] == "std/cards@10" && event.data["flow"] == "on.said"
     })
     .await;
 

@@ -42,6 +42,11 @@ agent:
     # else.
     - when: ${ turn.permission == "edit" }
       args: ["--sandbox", "workspace-write", "-c", "sandbox_workspace_write.network_access=true"]
+    # The linked worktree keeps its index outside the workspace. Include
+    # just the commit folders already writable behind the outer wall.
+    - when: ${ turn.permission == "edit" }
+      each: ${ turn.lane_git }
+      args: ["--add-dir", "${ item }"]
     - when: ${ turn.permission == "full" }
       args: ["--dangerously-bypass-approvals-and-sandbox"]
     - when: ${ turn.model != null }
@@ -85,6 +90,10 @@ agent:
       failed: true
       error: ${ event.message }
 
+  # Another agent may have renewed the shared sign-in first.
+  retry:
+    renewal: ["OAuth session expired and could not be refreshed"]
+
   # How it is handed a sign-in the factory holds, for an agent that is told
   # to draw one. Written from the program's documentation and NOT tried
   # against the program: see the README beside this file before relying
@@ -111,18 +120,33 @@ agent:
   # scripts, it has been started and has answered which models it offers
   # (2026-11-14); it has not been given a piece of work there.
   #
-  # Of what it keeps, its sign-in is one file, `.codex/auth.json`, and with
-  # it what it is set up with and which installation it is,
-  # `.codex/config.toml` and `.codex/installation_id`: an agent that signs
-  # in as whoever runs the daemon is shown those three, where they are, in
-  # each home of its own (its ordinary one, and each kept channel's), and
-  # the rest of what the program keeps (its sessions, their history, its
-  # own databases) is that home's own. One that draws a sign-in the
-  # factory holds is shown none of it. Written from the names of what the
-  # program keeps on Linux (2026-11-19); it has not been tried with the
-  # program in a home laid out so. A file that is shown is written where
-  # it is, and cannot have another file put in its place from behind the
-  # wall: if the program renews its sign-in that way, it will fail to
+  # Of what it keeps, its sign-in is one file, `.codex/auth.json`, and what
+  # it is set up with another, `.codex/config.toml`: an agent that signs in
+  # as whoever runs the daemon is shown those two, where they are, in each
+  # home of its own (its ordinary one, and each kept channel's), and the
+  # rest of what the program keeps (its sessions, their history, its own
+  # databases) is that home's own. One that draws a sign-in the factory
+  # holds is shown none of it; handed a folder, it is shown those two files
+  # of that one, in a folder of its own. Written from the names of what the
+  # program keeps on Linux (2026-11-19); a new agent has done a turn with
+  # the program in a home laid out so (2026-12-28).
+  #
+  # The sign-in it may change, to renew it. Its settings it may only read
+  # (`reads`): they can name commands for the program to run (`notify`, tool
+  # servers), and the person's own starts of it go by the same file with no
+  # wall. That a turn does not write `config.toml` as a rule is known by the
+  # file's date alone: last written on 2026-12-17, with many turns ended
+  # well since (looked at on 2026-12-28). Not known here: what a turn does
+  # where it tries to and is refused.
+  #
+  # Which installation it is, `.codex/installation_id`, is named nowhere.
+  # The program opens it to be written as it starts, and ends at once where
+  # it may only read it (tried on 2026-12-28). In a new home it makes one of
+  # its own, so each home has its own id.
+  #
+  # The sign-in's file is written where it is, and cannot have another file
+  # put in its place from behind the wall: if the program renews its sign-in
+  # that way, it will fail to
   # renew it from any of an agent's homes, and its turns fail as those of
   # a program that is not signed in, until whoever runs the daemon renews
   # it by running the program themselves. An agent handed a key the
@@ -143,7 +167,8 @@ agent:
   wall:
     beside: ["../.."]
     keeps: [".codex"]
-    signin: [".codex/auth.json", ".codex/config.toml", ".codex/installation_id"]
+    signin: [".codex/auth.json"]
+    reads: [".codex/config.toml"]
     instructions: ".codex/AGENTS.md"
 
   # The same list its own model picker shows, for the account it is signed

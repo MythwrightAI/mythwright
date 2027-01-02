@@ -21,13 +21,14 @@ Read this before running it anywhere that matters.
   the factory gave the key and nobody chose.
 - **A service that signs what it sends is let in by its signature.** One
   you describe (`mw caller set <name>`: its topic, its header, which of
-  the factory's secrets it signs with) is given an address with no key in
-  it, and each call is taken only if it carries an HMAC-SHA256 of what was
-  sent, made with that secret. Where the service signs the time as well, a
-  call is refused once it is five minutes old and is said once however
-  often it is sent in that time. Where it signs no time, a call that
-  somebody saw can be sent again for as long as the secret stands: that is
-  the service's choice, and a handler should be safe to run twice.
+  the factory's secrets it signs with, and the project whose members hear
+  it) is given an address with no key in it, and each call is taken only
+  if it carries an HMAC-SHA256 of what was sent, made with that secret.
+  Where the service signs the time as well, a call is refused once it is
+  five minutes old and is said once however often it is sent in that time.
+  Where it signs no time, a call that somebody saw can be sent again for as
+  long as the secret stands: that is the service's choice, and a handler
+  should be safe to run twice.
 - **An agent has no key of yours, and is handed one made for it.** Behind
   its wall an agent's program has none of your sign-ins to other services.
   One that is to push, or to ask a service something, is handed a secret
@@ -95,11 +96,14 @@ Read this before running it anywhere that matters.
   work, or all of it, and never its settings or hooks. Your keys, your session, the factory's data and
   your other projects are not there for it to read, and `read` is held to
   reading. It still reaches the network, and it can read the sign-in it
-  was shown: one made for agents costs least to lose. Where the system has
-  no bubblewrap, or will not let it work, an agent is not started until
-  you install it or tell that agent to work with no wall (`--no-wall`);
-  such an agent can read what you can read, and is work you would give a
-  person with your login.
+  was shown: one made for agents costs least to lose.
+- **Where no wall can be held on Linux, an agent is not started**, and says
+  why. Where the system has no bubblewrap, install it. Where it has one and
+  will not let it work (Ubuntu 24.04 as it is installed), there is a step for
+  you to take ([The wall, on Linux](install.md#the-wall-on-linux), `mw help
+  wall`). Failing that, you can tell that agent to work with no wall
+  (`--no-wall`): it can then read what you can read, and is work you would
+  give a person with your login.
 - **Commands run for a project are walled too, on Linux, yours among
   them**: a fleet's `command`, `after` and `gates`, a pipeline's steps, a
   deploy's build, and a service with its health check run on code others

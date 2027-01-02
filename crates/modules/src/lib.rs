@@ -36,6 +36,7 @@
 
 pub mod abi;
 pub mod ahead;
+pub mod begins;
 pub mod brought;
 mod configured;
 pub mod drawn;
@@ -44,6 +45,7 @@ pub mod filed;
 pub mod forked;
 pub mod held;
 pub mod kept;
+mod known;
 pub mod said;
 pub mod script;
 pub mod shipped;

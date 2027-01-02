@@ -144,6 +144,9 @@ pub struct TurnInfo {
     /// a turn no message asked for, and where the message is gone.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub asked: Option<String>,
+    /// Last list for this turn. Presented with its age only where its words may be read.
+    #[serde(skip)]
+    pub plan: Option<serde_json::Value>,
 }
 
 impl TurnInfo {
@@ -160,7 +163,7 @@ impl TurnInfo {
 pub const TURN: &str = "id, slot, kind, thread, prompt, channel, reply_to, options, status, reply, error, decision, \
                     cost_usd, input_tokens, output_tokens, created, started, finished, labels, cwd, outlives, \
                     restarts, again, most, until, project, coalesce(nth, rowid), kept, asking, asked_by, refused, hidden, \
-                    coalesce(cost_said, cost_usd > 0), helpers, person";
+                    coalesce(cost_said, cost_usd > 0), helpers, person, plan";
 
 pub fn read_turn(row: &rusqlite::Row<'_>) -> rusqlite::Result<TurnInfo> {
     Ok(TurnInfo {
@@ -208,6 +211,7 @@ pub fn read_turn(row: &rusqlite::Row<'_>) -> rusqlite::Result<TurnInfo> {
             .and_then(|said| serde_json::from_str(&said).ok())
             .unwrap_or_default(),
         person: row.get(34)?,
+        plan: row.get::<_, Option<String>>(35)?.and_then(|s| serde_json::from_str(&s).ok()),
         kept_from: false,
         asked: None,
     })
@@ -243,6 +247,7 @@ impl TurnInfo {
             labels: Default::default(),
             cwd: None,
             hidden: Vec::new(),
+            plan: None,
             kept_from: true,
             asked: None,
             ..self

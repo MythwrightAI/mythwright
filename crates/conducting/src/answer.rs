@@ -26,6 +26,8 @@ type Place = Option<String>;
 #[derive(Default)]
 pub struct Answer {
     known: Mutex<HashMap<Place, String>>,
+    /// Failures already told while no replacement had started, by place and root key.
+    pub(crate) waiting: Mutex<HashMap<(Place, String), String>>,
 }
 
 impl runner::Supervisors for Answer {
@@ -193,6 +195,12 @@ pub async fn follow(
     let mut follow = journal.follow_every(after, topics);
     while let Ok(event) = follow.next().await {
         let project = event.data["project"].as_str();
+        if event.topic == "instance.started"
+            && event.data["parent"].is_null()
+            && let (Some(id), Some(key)) = (event.source.instance.as_deref(), event.data["key"].as_str())
+        {
+            let _ = conducting.replaced(&engine, project, key, id).await;
+        }
         match (event.topic.as_str(), event.source.instance.clone()) {
             ("memory.ended", _) => {
                 let _ = short_of_memory(&conducting, &event).await;
@@ -238,21 +246,35 @@ pub async fn follow(
 
 /// Tells the factory's owner's inbox, as a notice, of a program ended for lack of memory (`hosting::memory`): once an
 /// hour for one thing that was started, however many of its programs were, since one that goes on starting more ends
-/// as many a second.
+/// as many a second. It is of the kind `memory.ended` (`talk::notices::OWN`), which says whether it is told, and
+/// whom in the owner's place.
 async fn short_of_memory(conducting: &crate::Conducting, event: &kernel::Event) -> kernel::Result<()> {
     let Some(owner) = conducting.identity.owner().await? else { return Ok(()) };
     let of = |name: &str| event.data[name].as_str().unwrap_or_default().to_string();
-    let about = format!("{} {}", of("part"), of("name"));
+    let turn = of("turn");
+    let agent = if of("part") == "turn" { of("name") } else { String::new() };
+    let about = if !turn.is_empty() {
+        format!("turn:{turn}")
+    } else if !agent.is_empty() {
+        format!("agent:{agent}")
+    } else {
+        format!("{}:{}", of("part"), of("name"))
+    };
     let telling = talk::telling::Telling {
         to: vec![owner],
         says: format!("{}.", of("said").trim_end_matches('.')),
-        why: "failed".into(),
+        why: "memory.ended".into(),
         place: about.clone(),
         said_by: format!("once memory {about} {}", event.ts / 3_600_000),
         about,
         parts: Vec::new(),
-        agent: String::new(),
-        notice: Some(talk::noticing::Noticed { project: None, takes: None, hears: None }),
+        agent,
+        notice: Some(talk::noticing::Noticed {
+            project: event.data["project"].as_str().map(str::to_owned),
+            takes: None,
+            hears: None,
+        }),
+        kind: "memory.ended".into(),
     };
     conducting.channels.tell(&kernel::Principal::system(), telling).await.map(drop)
 }
@@ -276,7 +298,7 @@ pub fn told_also(params: &kernel::Fields) -> Vec<String> {
 
 /// Tells the factory's owner's inbox, as a notice, of the factory's conductor `id`
 /// failing, and each of `also`: once, whatever hears it again. The next factory's
-/// conductor tells it in their inbox as a told line.
+/// conductor tells it in their inbox as a told line. It is of the kind `conductor.failed`.
 async fn rung(conducting: &crate::Conducting, id: &str, also: Vec<String>) -> kernel::Result<()> {
     let owner = conducting.identity.owner().await?;
     let mut to: Vec<String> = owner.into_iter().collect();
@@ -294,13 +316,14 @@ async fn rung(conducting: &crate::Conducting, id: &str, also: Vec<String>) -> ke
             "The factory's conductor failed: nothing looks after what is nobody's, nor gives a project its \
                conductor, until the daemon is started again."
                 .into(),
-        why: "failed".into(),
-        about: id.to_string(),
+        why: "conductor.failed".into(),
+        about: format!("process:{id}"),
         place: id.to_string(),
         said_by: format!("once conductor-bell {id}"),
         parts: Vec::new(),
         agent: String::new(),
         notice: Some(talk::noticing::Noticed { project: None, takes: None, hears: None }),
+        kind: "conductor.failed".into(),
     };
     conducting.channels.tell(&kernel::Principal::system(), telling).await.map(drop)
 }

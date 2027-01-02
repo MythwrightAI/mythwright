@@ -146,9 +146,9 @@ fn what_a_view_says_of_its_columns_is_held_to_the_table_as_it_is_declared_or_sav
     assert_eq!(checked("table", all), Ok(()));
     // A width of a column the table has not got is passed over where it is read, as the order is, never refused.
     assert_eq!(checked("table", json!({ "widths": { "nowhere": 200, "title": 80 } })), Ok(()));
-    // The order names what it likes, laid out as anything: a name that is no column is passed over, never refused.
-    for kind in ["table", "list", "gallery", "board"] {
-        assert_eq!(checked(kind, json!({ "columns": ["nowhere", "title"] })), Ok(()), "{kind}");
+    for kind in ["table", "list", "gallery", "board", "calendar"] {
+        let kept = json!({ "columns": ["nowhere", "title"], "widths": {"title": 200}, "figures": {"points": "sum"} });
+        assert_eq!(checked(kind, kept), Ok(()), "{kind}");
     }
     let cases = [
         (
@@ -157,16 +157,6 @@ fn what_a_view_says_of_its_columns_is_held_to_the_table_as_it_is_declared_or_sav
             "is frozen up to `nowhere`, which is not a column of the table; it has: title, points, done, status, labels",
         ),
         ("list", json!({ "freezes": "title" }), "says `freezes: title`, which is for a table"),
-        (
-            "gallery",
-            json!({ "widths": { "title": 200 } }),
-            "says `widths`, which is for a table: how wide each of its columns is",
-        ),
-        (
-            "board",
-            json!({ "figures": { "points": "sum" } }),
-            "says `figures`, which is for a table: a figure at the foot of a column",
-        ),
         (
             "table",
             json!({ "figures": { "nowhere": "filled" } }),

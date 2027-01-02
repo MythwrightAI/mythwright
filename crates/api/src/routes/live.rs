@@ -263,7 +263,7 @@ impl Live {
             self.sent.insert(id.clone());
             self.out.push_back(frame("row", json!({ "id": id, "row": row })));
         }
-        let cursor = journal::cursor::at(&since);
+        let cursor = journal::cursor::for_reader(&self.app.journal, &since, &self.who);
         self.out.push_back(frame("ready", json!({ "rows": self.sent.len() })).id(cursor));
         // Followed on from where it was read: nothing said before that is in what is followed (J1's council).
         self.follow = self.app.journal.follow_every(since, self.topics.clone());
@@ -292,7 +292,7 @@ impl Live {
                 self.again = Some("what you may read changed");
                 return Some(());
             }
-            next = self.follow.next_or_why() => next.ok()?,
+            next = self.follow.next_for(&self.who) => next.ok()?,
         };
         let mut events = Vec::new();
         match first {
@@ -306,7 +306,7 @@ impl Live {
         }
         // And what came with it, read together.
         while events.len() < TOGETHER {
-            match self.follow.next_or_why().now_or_never() {
+            match self.follow.next_for(&self.who).now_or_never() {
                 Some(Ok(Ok(event))) => events.push(event),
                 Some(Ok(Err(Behind::Taken))) => {
                     self.again = Some("events after where it had got to were taken out of the journal");
@@ -371,7 +371,7 @@ impl Live {
         if self.rows_of(&ids).await
             && let Some(event) = last
         {
-            let place = journal::cursor::at(&self.follow.after(&event));
+            let place = journal::cursor::for_reader(&self.app.journal, &self.follow.after(&event), &self.who);
             self.out.push_back(frame("ready", json!({ "rows": self.sent.len() })).id(place));
         }
     }

@@ -126,28 +126,29 @@ async fn where_the_events_have_got_to_is_text_handed_out_and_taken_back_as_it_wa
 
 /// The frames of the stream until one that `until` takes, each as its
 /// kind (`message` where it says none) and what it carries.
-async fn frames(
+pub(crate) async fn frames(
     response: &mut reqwest::Response,
     until: impl Fn(&str, &Value) -> bool,
 ) -> Vec<(String, Value)> {
     let mut text = String::new();
+    let mut frames = Vec::new();
     loop {
-        let frames: Vec<(String, Value)> = text
-            .split("\n\n")
-            .filter(|frame| frame.contains("data:"))
-            .filter_map(|frame| {
-                let line =
-                    |prefix: &str| frame.lines().find_map(|line| line.strip_prefix(prefix)).map(str::trim);
-                let data: Value = serde_json::from_str(line("data:")?).ok()?;
-                Some((line("event:").unwrap_or("message").to_string(), data))
-            })
-            .collect();
-        if text.ends_with("\n\n") && frames.iter().any(|(kind, data)| until(kind, data)) {
-            return frames;
-        }
         let chunk =
             soon("more of the event stream", response.chunk()).await.unwrap().expect("the stream ended");
         text.push_str(&String::from_utf8_lossy(&chunk));
+        if !text.ends_with("\n\n") {
+            continue;
+        }
+        let start = frames.len();
+        frames.extend(text.split("\n\n").filter_map(|frame| {
+            let line = |prefix: &str| frame.lines().find_map(|line| line.strip_prefix(prefix)).map(str::trim);
+            let data: Value = serde_json::from_str(line("data:")?).ok()?;
+            Some((line("event:").unwrap_or("message").to_string(), data))
+        }));
+        if frames[start..].iter().any(|(kind, data)| until(kind, data)) {
+            return frames;
+        }
+        text.clear();
     }
 }
 
@@ -198,16 +199,12 @@ async fn a_stream_gone_on_from_a_place_before_what_was_passed_on_says_first_that
     assert!(heard.iter().all(|(kind, _)| kind == "message"), "{heard:?}");
 }
 
-/// What the factory's own journal says, so many times, each with its number as a text and enough beside it that the
-/// stream cannot run far ahead of whoever reads it.
-async fn said_many(rig: &Rig, topic: &str, many: usize) -> u64 {
-    let filler = "x".repeat(1000);
-    let mut last = 0;
+/// What the factory's own journal says, each event numbered as text.
+async fn said_many(rig: &Rig, topic: &str, many: usize) {
     for n in 0..many {
-        let data = json!({ "n": n.to_string(), "filler": filler });
-        last = rig.node().app.journal.emit(topic, kernel::Source::default(), data).await.unwrap().seq;
+        let data = json!({ "n": n.to_string() });
+        rig.node().app.journal.emit(topic, kernel::Source::default(), data).await.unwrap();
     }
-    last
 }
 
 #[tokio::test]
@@ -233,15 +230,25 @@ async fn a_stream_gone_on_from_a_place_whose_events_were_taken_out_says_behind_w
 async fn events_taken_out_while_a_stream_reads_back_its_backlog_are_said_mid_stream() {
     let rig = Rig::new().await;
     let cursor = rig.read("/api/events/recent?limit=1").await["cursor"].as_str().unwrap().to_string();
-    let many = 3_000;
+    // More than two journal pages (500 each), so a repeated notice would show up too.
+    let many = 1_200;
     said_many(&rig, "thing.said", many).await;
-    let address = format!("{}/api/events?topics=thing.said&since={cursor}", rig.url);
-    let mut stream = crate::client().get(address).bearer_auth(&rig.token).send().await.unwrap();
-    // A few of its first page read, then an event far past it taken out.
+    // Poll the route's body ourselves. A socket can buffer the entire backlog before
+    // we read even the first frame. Here the next page waits for us to resume reading.
+    let request = axum::extract::Request::builder()
+        .uri(format!("/api/events?topics=thing.said&since={cursor}"))
+        .header("host", rig.node().addr.to_string())
+        .header("authorization", format!("Bearer {}", rig.token))
+        .body(axum::body::Body::empty())
+        .unwrap();
+    let response = tower::ServiceExt::oneshot(api::router(rig.node().app.clone()), request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let mut stream =
+        reqwest::Response::from(response.map(|body| reqwest::Body::wrap_stream(body.into_data_stream())));
     let first = frames(&mut stream, |kind, data| kind == "message" && data["data"]["n"] == "3").await;
     // What the rig's start passed on and did not keep may be said first, and nothing was taken yet.
     assert!(first.iter().all(|(_, data)| data.get("all").is_none()), "{first:?}");
-    assert_eq!(rig.node().app.journal.forget_events("thing.said", "n", "2900").await.unwrap(), 1);
+    assert_eq!(rig.node().app.journal.forget_events("thing.said", "n", "1100").await.unwrap(), 1);
     let last = (many - 1).to_string();
     let heard =
         frames(&mut stream, |kind, data| kind == "message" && data["data"]["n"] == last.as_str()).await;
@@ -253,7 +260,7 @@ async fn events_taken_out_while_a_stream_reads_back_its_backlog_are_said_mid_str
     assert!(heard[at].1.get("at_start").is_none(), "said as it went on, not of before it began: {heard:?}");
     assert_eq!(heard.iter().filter(|(_, data)| data["all"] == true).count(), 1, "and once");
     assert!(
-        !heard.iter().any(|(_, data)| data["data"]["n"] == "2900"),
+        !heard.iter().any(|(_, data)| data["data"]["n"] == "1100"),
         "the event taken out is not handed over"
     );
 }

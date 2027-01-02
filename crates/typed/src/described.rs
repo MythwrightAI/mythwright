@@ -73,8 +73,9 @@ pub struct Described {
 }
 
 /// What a field may say it offers (`offers`): the blueprints of the
-/// table's project, by their names.
-pub const OFFERS: &[&str] = &["blueprints"];
+/// table's project, by their names. The words a blueprint's setting says
+/// it by too.
+pub use behaviour::OFFERS;
 
 /// Words as they are kept: trimmed, refused past `most` letters.
 fn words(said: &str, most: usize, what: &str) -> Result<String> {

@@ -91,6 +91,11 @@ as that tool lists them ([extensions.md](extensions.md);
 [own-agent.md](own-agent.md) for a program with no package here). The tool
 must be installed on the machine and signed in.
 
+Use `mw package models NAME` to see the choices, then
+`mw agent add helper --adapter NAME --model ID --permission edit`.
+Without a model the factory saves the named default or asks you to choose.
+Check both settings with `mw agent list`.
+
 It signs in to its provider as you, unless the factory is given sign-ins
 of its own to share among its agents (`mw help signin`). An agent's program
 runs as you on your machine: [protected.md](protected.md) says what that means.
@@ -471,7 +476,14 @@ that takes several cards, a bug found while building it.
   with a line saying what it is for.
 - **Managing kinds**: the board's **Settings** (on its gear) lists them,
   makes others (**New type**), and edits or deletes one from its **⋯**.
-  Nothing is done differently for any kind.
+
+If you add a type called Epic, a new project's **Finish epics** row in
+`segments` moves an epic from Backlog to Done when its last part finishes.
+The bot leaves an epic alone if you moved it yourself or it has no parts.
+Adding a part or sending one back leaves the epic in Done.
+
+Clear `finish_parts` on that row to turn it off, or name another type to
+finish that way. The board counts a part as done in its last column.
 
 Here a card of kind Feature, three cards that are part of it, and the
 last waiting on the other two:

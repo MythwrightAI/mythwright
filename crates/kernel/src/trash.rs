@@ -243,11 +243,24 @@ impl Trashed {
 
     /// What is said as it goes in, comes out or goes for good: which, of
     /// what kind, and whose. A project's says no project, and is the
-    /// factory's, as its row is, and so is a channel's.
+    /// factory's, as its row is, and so is a channel's: that says the
+    /// channel, as a file taken off a message does, and the workspace whose
+    /// own it was, so that it is told to whoever the channel is there for.
     pub fn about(&self) -> Value {
         let mut data = json!({ "id": self.id, "kind": self.kind, "thing": self.thing });
         if !matches!(self.kind, Kind::Project | Kind::Channel | Kind::Posted | Kind::Emoji) {
             data["project"] = json!(self.project);
+        }
+        let kept = |key: &str| self.kept[key].as_str().filter(|said| !said.is_empty());
+        match self.kind {
+            Kind::Channel => {
+                data["channel"] = json!(self.thing);
+                if let Some(workspace) = kept("workspace") {
+                    data["workspace"] = json!(workspace);
+                }
+            }
+            Kind::Posted => data["channel"] = json!(kept("channel")),
+            _ => {}
         }
         data
     }

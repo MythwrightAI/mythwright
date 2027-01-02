@@ -19,6 +19,9 @@ use crate::state::{App, Auth};
 
 pub fn routes() -> Router<App> {
     Router::new()
+        .route("/agent/working", post(say_working))
+        .route("/agents/{name}/working", get(working))
+        .route("/agent/working-after", get(after).put(set_after))
         .route("/agent/invite", post(invite))
         .route("/agent/join", post(join))
         .route("/agent/leave", post(leave))
@@ -59,6 +62,8 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         // The program it works with, a word of the person's (card 1346).
         program: text(&body, "program").map(str::to_string),
     };
+    // Whether one of that name may be seen, before its groups are counted in what is asked of them below.
+    super::agented::visible_if_there(&app, &who, &asked.name).await?;
     // In the groups said and its template's (card 1065), asked before it is made.
     let groups =
         super::grouped::at_the_door(&app, &body, &asked.name, asked.project.as_deref(), &who).await?;
@@ -82,7 +87,14 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
 /// kept where its invitation said none.
 async fn join(State(app): State<App>, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
     let invitation = required(&body, "invitation")?;
-    Ok(Json(json!(app.agents.join_saying(invitation, text(&body, "program")).await?)))
+    let joined = app.agents.join_with_model(invitation, text(&body, "program"), text(&body, "model")).await?;
+    let mut answer = json!(joined);
+    answer["needs_model"] = json!(joined.model.is_none());
+    if joined.model.is_none() {
+        answer["ask"] =
+            json!("Which model do you use? Ask whoever invited you to set it with agent set --model.");
+    }
+    Ok(Json(answer))
 }
 
 /// An external agent gives up the credential it asks with.
@@ -110,11 +122,13 @@ async fn waiting(
 /// (`agents::seated`, card 1336): each its turn, what it is asked, what it may choose and by when.
 async fn seats(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     let waiting = app.agents.asked_of(&who).await?;
+    let after = kernel::duration::format(app.agents.working_after().await?);
     let seats: Vec<Value> = waiting
         .iter()
         .map(|turn| {
             json!({
-                "turn": turn.id, "prompt": turn.prompt, "options": turn.options, "channel": turn.channel,
+                "turn": turn.id, "prompt": app.agents.seat_prompt(turn,&after),
+                "options": turn.options, "channel": turn.channel,
                 "thread": turn.thread, "asked": turn.created, "until": turn.until,
             })
         })
@@ -135,4 +149,34 @@ async fn answer(
     Ok(Json(json!({
         "turn": ended.id, "status": ended.status, "decision": ended.decision, "reply": ended.reply,
     })))
+}
+
+async fn say_working(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let plan = app.agents.say_working(&who, body).await?;
+    Ok(Json(json!({"plan":plan})))
+}
+
+async fn working(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(name): Path<String>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(app.agents.working(&name, &who).await?))
+}
+
+async fn after(State(app): State<App>, Auth(_): Auth) -> ApiResult<Json<Value>> {
+    Ok(Json(json!({"working_after":app.agents.working_after().await?})))
+}
+
+async fn set_after(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let ms = app.agents.set_working_after(&who, required(&body, "working_after")?).await?;
+    Ok(Json(json!({"working_after":ms})))
 }

@@ -442,3 +442,26 @@ fn a_question_said_on_the_card_already_is_waited_on_from_where_it_was_asked_and_
     let (decided, _) = asks(json!({ "wait": "" }), vec![said]);
     assert_eq!(decided, ["end on"]);
 }
+
+#[test]
+fn a_round_started_under_a_stage_takes_its_place_only_from_its_own_tree_and_one_applied_on_its_own_as_it_did()
+{
+    let planned = ended("planned", "board.get", card("ready"));
+    let (found, mut view) = view("std/lane-round", json!({ "pool": "shop/ready" }), vec![planned]);
+    let place = |view: &View| {
+        let answer = found.next(&view.to_value()).unwrap();
+        read(found.meta(), view, &answer).unwrap_or_else(|why| panic!("{why}: {answer}"));
+        let all = answer["do"].as_array().unwrap();
+        all.iter().find(|one| one["key"] == "place").unwrap_or_else(|| panic!("{answer}"))["with"].clone()
+    };
+    // Applied on its own, it names a pool by what it is called, which may be another tree's.
+    let asked = json!({ "topic": "pool.asked", "pool": "shop/ready", "about": "shop-1" });
+    let alone = json!({ "event": "pool.granted", "where": "event.data.to == instance.id", "say": asked });
+    assert_eq!(place(&view), alone);
+    // Started under a stage, the place is its stage's pool's to give, which is of its tree: said from outside,
+    // or by a step of something applied apart, that one was given is not taken (card 1645).
+    view.instance.insert("parent".into(), json!("stage-1"));
+    let mut under = alone.clone();
+    under["scope"] = json!("tree");
+    assert_eq!(place(&view), under);
+}

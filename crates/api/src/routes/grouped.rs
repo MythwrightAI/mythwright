@@ -101,7 +101,7 @@ async fn join(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     who.require("admin")?;
-    let member = member(&app, required(&body, "who")?).await?;
+    let member = member(&app, required(&body, "who")?, &who).await?;
     // What its rows give is held to the board's work as naming is (decision 0012, §3).
     let id = app.studio.identity.group(&group)?.id;
     super::fleetheld::grouped_held(&app, &member, &id, true).await?;
@@ -116,7 +116,7 @@ async fn leave(
     who.require("admin")?;
     let member = match member.contains(':') {
         true => member,
-        false => self::member(&app, &member).await?,
+        false => self::member(&app, &member, &who).await?,
     };
     if let Ok(found) = app.studio.identity.group(&group) {
         super::fleetheld::grouped_held(&app, &member, &found.id, false).await?;
@@ -125,13 +125,12 @@ async fn leave(
 }
 
 /// Whom `word` names, as a card's assignee is found: an agent named so
-/// is one there is.
-async fn member(app: &App, word: &str) -> Result<String, Error> {
-    let agents: Vec<String> = app.agents.slots().await?.into_iter().map(|slot| slot.name).collect();
-    let accounts = app.studio.identity.accounts().await?;
-    let actor = studio::handle::assignee(word, &agents, &accounts).map_err(Error::invalid)?;
+/// is one there is. Every agent can be named: joining and leaving a group take
+/// `admin`, asked before this.
+async fn member(app: &App, word: &str, who: &kernel::Principal) -> Result<String, Error> {
+    let actor = app.agents.somebody_of_all(word, who).await?;
     if let Some(name) = actor.strip_prefix("agent:")
-        && !agents.iter().any(|one| one == name)
+        && app.agents.find(name).await?.is_none()
     {
         return Err(Error::not_found(format!(
             "there is no agent `{name}`: the Agents page lists every agent there is"

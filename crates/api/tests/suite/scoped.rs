@@ -397,6 +397,24 @@ const ARRANGES: &[&str] =
     &["projects", "channels", "board", "records", "blueprints", "agents", "fleet", "search"];
 
 #[tokio::test]
+async fn a_team_row_cannot_give_sign_ins_or_an_environment_without_the_scope_for_each() {
+    let (rig, _) = fleet_rig().await;
+    shop(&rig, json!({})).await;
+    let narrow = key(&rig, ARRANGES).await;
+    let worker = row(&rig, "agents", "worker").await;
+    for (fields, scope) in [
+        (json!({ "signins": ["key"] }), "secrets:use"),
+        (json!({ "environment": "dev" }), "environments:secrets"),
+    ] {
+        let body = Some(json!({ "fields": fields }));
+        let (status, refused) =
+            rig.call(Method::PATCH, &format!("/api/records/{worker}"), Some(&narrow), body).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+        assert!(said(&refused).contains(scope), "{refused}");
+    }
+}
+
+#[tokio::test]
 async fn a_stage_gives_no_agent_work_on_the_say_of_somebody_who_could_not_give_it_that_work_themselves() {
     let (rig, _at) = fleet_rig().await;
     shop(&rig, json!({ "reviewers": 0 })).await;

@@ -23,6 +23,9 @@ fn value(args: &Args, kind: &str) -> Result<String, String> {
                 // Typed at a terminal, it is not put on the screen either,
                 // where the terminal can be told so: `stty` is Unix's.
                 // Elsewhere it is shown, and that is said.
+                if agents::launches::Origin::here()?.is_some() {
+                    return Err("An agent cannot prompt for a secret at a terminal.".into());
+                }
                 let hides = cfg!(unix);
                 match hides {
                     true => eprintln!("Paste the {kind} and press Enter (it is not shown):"),

@@ -648,7 +648,10 @@ makes asking the only way.**
 An agent's program starts behind one unless its slot says otherwise
 (`Slot.wall`; `crates/agents/src/walled.rs`). On Linux the wall is held by
 bubblewrap's `bwrap` (`hosting::wall`). Nothing here is a sandbox of its own
-making: this says what to show, and the system shows it.
+making: this says what to show, and the system shows it. Three of them make a
+wall, one inside another, so that no program at work beside it can lead one to
+a file of the person's as it does (`hosting::wall::apart`;
+[security.md](working/security.md), *A wall is made by three holders*).
 
 | Shown | How | Why |
 |---|---|---|
@@ -658,6 +661,7 @@ making: this says what to show, and the system shows it.
 | A home of its own (`<data>/slots/<name>/home`) | To change | It finds what its program keeps, and nothing of anybody else's. |
 | Its credential and the `mw` program | To read | It acts on the factory by asking, as itself. |
 | What it signs in with | To change | Only what its package says is its sign-in (`agent.wall.signin`), shared across its homes. |
+| Its program's settings | To read | What its package names (`agent.wall.reads`). The person's own program goes by them with no wall. |
 | The keys it is handed (`secrets`) | In its environment | Secrets the factory keeps, each under a variable (`agents::keys`), scrubbed from what is written down. |
 | What its slot adds (`reads`, `changes`) | To read, to change | A toolchain, a cache. A file named like a credential is left out unless named. |
 | What a table keeps private | Not at all, unless the slot holds the scope | Its folder, every copy in a worktree, and the repository where it holds any of it. |
@@ -742,13 +746,16 @@ What still runs on a timer, in full:
 
 | What | How often | Grows with |
 |---|---|---|
+| A terminal’s session, idle warning, idle close and disconnect grace | at the next deadline on the journal clock | open terminals |
 | A run's write the journal refused, asked again (`runs::again::Patience`; on the journal's clock) | 50 ms, then longer each time, a minute at most | writes refused and not yet kept |
 | A service's health check | what its blueprint says (default 2 s) | services that have one |
 | A project's work turned down, back on at its time (`runner::quieted`; on the journal's clock, kept across a restart) | once, when its time comes; moved on as it is asked for again | projects turned down |
 | `every:` and `poll:` triggers, waits, timeouts, retries | what the blueprint says | blueprints that ask |
 | `at:` triggers at a time of day in a zone (`trigger/at.rs`; a time missed while away fires once on return), and each `at` row of a project's `triggers` (`std/pipeline-at`) | once a day, or on the days it says | handlers and `triggers` rows that say `at` |
 | A command of a `segments` row with `warn_after` (`std/run`: a `watch` rule's `after:`, not kept across a restart) | what the row says, once | such commands at work |
+| Unattended work across boards and mentions (`std/keep-moving` starts `std/later`) | 15 minutes while off (default), shortest enabled interval otherwise | one per factory with an application project |
 | A rung of a project's `chain` with a wait (`std/later`, kept across a restart) | what the row says | cards waiting at such a rung |
+| A change or a blueprint take waiting for approval (`told`, on the journal's clock) | once at the earliest seven-day deadline, retrying a failed read after 1 s | one timer while any wait |
 | A worker's question or report waiting on the card for an answer (`std/asks`, timeout `asks_wait`, kept across a restart; ends when anybody answers or the card moves) | what the row or card says (an hour unless said), once | unanswered sayings |
 | A `triggers` row that says `every` (`std/later` under `std/pipeline`, kept across a restart) | what the row says, a minute at least | rows that say `every` |
 | A file kept in sync on a timer (`[sync] when = "every 1h"`: `std/later` under `std/synced`; a round once on return) | what the contract says, a minute at least | pipelines that say `every` |
@@ -887,8 +894,8 @@ Stated plainly, so nobody finds out by trying. [status.md](status.md)'s
   top bar has been seen only in a headless browser. Its macOS part has
   never been built.
 - **Packages for each system** exist (`cargo xtask package`), but only the
-  Linux one is of a tested system. There are no installers and no updates,
-  and nothing is signed.
+  Linux one is of a tested system. The installer checks local downloads,
+  and operating system signing is still pending.
 - **Sign-ins the factory holds have never met a real program.** They are
   tested against stand-ins, and how much of each was used is not counted.
 - **A key for a remote is a token given over https.** A remote reached

@@ -29,6 +29,7 @@ const DAEMON_FLAGS: &[&str] = &[
     "profile",
     "banner",
     "data",
+    "config",
     "listen",
     "ui",
     "projects",
@@ -101,7 +102,11 @@ pub fn place(args: &Args) -> Result<(Option<String>, PathBuf), String> {
     let data = setting("data", "DATA_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| profile.as_deref().map_or_else(data_dir, data_dir_of));
-    Ok((profile, data))
+    Ok((profile, absolute(data)?))
+}
+
+fn absolute(path: PathBuf) -> Result<PathBuf, String> {
+    std::path::absolute(&path).map_err(|err| format!("could not resolve {}: {err}", path.display()))
 }
 
 /// Packages that came with this program: a folder beside it, or,
@@ -196,8 +201,19 @@ fn config(args: &Args) -> Result<Config, String> {
                  to run on. Call it something else: `--command <name>=program args...`"
             ));
         }
-        config.adapters.push((name.to_string(), command.split_whitespace().map(str::to_string).collect()));
+        let mut argv: Vec<_> = command.split_whitespace().map(str::to_string).collect();
+        // Leave bare names to PATH. A path belongs to whoever started the daemon.
+        if let Some(program) = argv.first_mut()
+            && std::path::Path::new(program).components().count() > 1
+        {
+            *program = absolute(PathBuf::from(&*program))?
+                .into_os_string()
+                .into_string()
+                .map_err(|_| format!("the path of the program for `{name}` is not Unicode"))?;
+        }
+        config.adapters.push((name.to_string(), argv));
     }
+    config.absolute_paths().map_err(|err| err.message)?;
     Ok(config)
 }
 
@@ -267,9 +283,16 @@ pub async fn serve(args: &Args) -> ExitCode {
     // finds the command line signed in.
     let made = node.made.clone();
     let kept = match &made {
-        Some(signed) => crate::client::keep_made(&node.url(), node.profile(), &data, &signed.token),
-        None => Ok(()),
+        Some(signed) => {
+            crate::client::keep_made(&node.url(), node.profile(), &node.app.place.data, &signed.token)
+        }
+        None => crate::client::keep_profile(&node).await,
     };
+    if made.is_none()
+        && let Err(why) = &kept
+    {
+        eprintln!("warning: {why}");
+    }
     println!("{} is running at {}", brand::DISPLAY, node.url());
     // A factory with a profile is asked for by it: plain commands go
     // to wherever one with none listens.

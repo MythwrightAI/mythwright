@@ -33,6 +33,9 @@ fn package(name: &str, words: &[&str]) -> String {
 title: {name}
 description: Not a real agent: it says the helpers it starts.
 agent:
+  models:
+    list:
+      - {{ id: quick, default: true }}
   program: {program}
   args:
     - [{args}]

@@ -12,6 +12,8 @@ use crate::told::{held_to, lines_of};
 /// What reads a run, or a step's log, from the runner.
 const READS_A_RUN: &[&str] = &[
     "engine.run(",
+    "engine.run_for(",
+    ".recent_runs_for(",
     "engine.runs(",
     ".recent_runs(",
     ".wait_run(",
@@ -25,6 +27,12 @@ const READS_A_RUN: &[&str] = &[
 /// through `handed::run` or `handed::runs`: and why nothing of it leaves
 /// the daemon unasked.
 const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
+    (
+        "crates/conducting/src/fleets.rs",
+        "if engine.wait_run(&run).await?.status == runner::RunStatus::Ok",
+        1,
+        "the conductor checks only whether applying the fleet succeeded before checking its parts again. No run data leaves the daemon",
+    ),
     (
         "crates/conducting/src/told.rs",
         "let run = engine.runs(&row.id, 1).await?.first().map(|run| run.id.clone());",
@@ -42,11 +50,30 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/served/src/named.rs",
-        "let older = app.engine.run(whole).await.ok();",
+        "let older = app.engine.run_for(whole, who).await.ok();",
         1,
         "the run a search names whole, older than the latest it reads by what they are called \
          (`Engine::runs_called`, which reads nothing else of them): kept for its id and what it is a run of \
          alone, never what set it off or what its steps gave, and its page then reads it through `handed::run`",
+    ),
+    (
+        "crates/api/src/routes/mod.rs",
+        "readable &= app.engine.run_for(id, &who).await.is_ok();",
+        1,
+        "what was said lately, asked of one run: read only for whether there is such a run for this reader, so \
+         that a hidden one answers as one that never was; nothing of the run is kept or handed on",
+    ),
+    (
+        "crates/api/src/routes/work.rs",
+        "let run = app.engine.run_for(&id, &who).await?;",
+        1,
+        "the run handed through handed::run after checking the process and read scope",
+    ),
+    (
+        "crates/api/src/routes/work.rs",
+        "(None, 0) => app.engine.recent_runs_for(limit, &who).await?,",
+        1,
+        "the reader's recent runs handed through handed::runs below",
     ),
     (
         "crates/api/src/routes/work.rs",
@@ -56,7 +83,7 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/api/src/routes/work.rs",
-        "(None, 0 | 1) => app.engine.recent_runs(limit, named.pop()).await?,",
+        "(None, 1) => app.engine.recent_runs(limit, named.pop()).await?,",
         1,
         "the runs there are, or one project's, handed over by `handed::runs` in the line that answers",
     ),
@@ -69,10 +96,10 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/api/src/routes/work.rs",
-        "let of = app.engine.run(&run).await.ok();",
+        "let of = match app.engine.run_for(&run, &who).await {",
         1,
-        "read to ask whether its step's log may be read (`tells_of`), and whether its log was let go of after \
-         so many days (when it ended), and handed to nobody",
+        "read to ask whether its step's log may be read (`tells_of`; one that cannot be read just now is no log \
+         to read), and whether its log was let go of after so many days (when it ended), and handed to nobody",
     ),
     (
         "crates/api/src/routes/work.rs",
@@ -143,6 +170,21 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
          `agent.slot.set_again` says as a word and nothing else of",
     ),
     (
+        "crates/setup/src/rearranged.rs",
+        "Some(run) => engine.wait_run(run).await.map(|run| (run.status, run.error)),",
+        1,
+        "a fleet arranged again by the factory as the daemon starts: read for whether that failed, which \
+         `project.fleet_left` and the project's channel say with the run's id, and nothing of why; the words are \
+         kept as a fingerprint alone, to tell one reason from another",
+    ),
+    (
+        "crates/setup/src/rearranged.rs",
+        "let runs = engine.runs(&was.id, LATEST).await.unwrap_or_default();",
+        1,
+        "the same fleet's older stages, each read for whether the run that carries it over is under way: only the \
+         stage's title is said",
+    ),
+    (
         "crates/gateway/src/actions.rs",
         "finished = engine.wait_run(run) => finished?,",
         1,
@@ -178,9 +220,10 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/settings/src/fills.rs",
-        "pub type Told<'a> = dyn Fn(&runner::RunInfo) -> bool + Sync + 'a;",
+        "fn whole<'a>(&'a self, rounds: &'a [&'a runner::RunInfo]) -> BoxFut<'a, HashSet<String>>;",
         1,
-        "the question the route hands down for each round (`Inner::told_of`): the type named, nothing read",
+        "the question the route hands down for the rounds that are shown, all of them together \
+         (`handed::ToldRounds`, which asks `Inner::told_of`, card 1909): the type named, nothing read",
     ),
     (
         "crates/settings/src/fills.rs",
@@ -209,7 +252,7 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
         1,
         "a pipeline's rounds, for its Pipelines page (`/api/fills`): what each gave (what it wrote, left out \
          and why it failed) is said only where its reader may read the table it fills (`reads_table`) and be \
-         told what set it off (`told`, which the route gives as `Inner::told_of`), and to anybody else as \
+         told what set it off (`told`, which the route gives as `handed::ToldRounds`), and to anybody else as \
          `handed` says a run: when, and how it went, `kept_from`",
     ),
     (
@@ -303,7 +346,8 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
         1,
         "the run that connects a file, shown by `/api/connect` only to whoever `reads_whole` lets (the person \
          who asked, or whoever may read the file and the table it made) and as not there to anybody else, and \
-         read whole to decide it by the person who asked or one who holds `admin`",
+         read whole to decide it by the person who asked or one who holds `admin`; and by what begins a round of \
+         the file, for whether it is still keeping its pipeline (`keeps`), handed to nobody",
     ),
     (
         "crates/sources/src/door.rs",

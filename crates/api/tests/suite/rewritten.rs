@@ -27,7 +27,7 @@ const RETRY: &str = "  retry:\n    files: [\".flaky.json\"]\n    says: [\"is emp
 fn package(name: &str, words: &[&str], retry: &str) -> String {
     let args: Vec<String> = words.iter().map(|word| json!(word).to_string()).collect();
     format!(
-        "extension: {name}\ntitle: {name}\ndescription: Not a real agent.\nagent:\n  program: {program}\n  \
+        "extension: {name}\ntitle: {name}\ndescription: Not a real agent.\nagent:\n  models:\n    list:\n      - {{ id: quick, default: true }}\n  program: {program}\n  \
          args:\n    - [{args}]\n  input: ${{ turn.prompt }}\n  output:\n    - when: ${{ event.text != null }}\n      \
          reply: ${{ event.text }}\n{retry}",
         program = json!(crate::STANDIN),
@@ -129,4 +129,87 @@ async fn a_turn_that_meets_it_again_is_left_for_a_person_and_one_whose_package_s
     let came = until(&rig, &id, "review").await;
     assert!(came["why"].as_str().is_some_and(|why| why.contains(".flaky.json is empty")), "{came}");
     assert_eq!(tried_again(&rig).await, 0);
+}
+
+const RENEWAL: &str = "  retry:\n    renewal: [\"could not renew\"]\n    after: 10ms\n";
+const EXPIRED: &str = "Session expired and could not renew";
+
+#[tokio::test]
+async fn two_agents_race_to_renew_one_sign_in_and_both_turns_finish_well() {
+    let rig = Rig::owned(Rig::with("api-renewal", |_, _| {}).await).await;
+    let file = |name: &str| rig.dir.join(name).to_string_lossy().into_owned();
+    let fresh = file("renewed");
+    let hold = rig.dir.join("renew");
+    crate::hold(&hold);
+    let mut began = crate::Listening::at(&rig.dir.join("began"));
+    // Both start with the old sign-in. Only the first renewal can work.
+    // A fresh process sees the new sign-in before it needs to renew.
+    let words = [
+        "swallow",
+        "there",
+        &fresh,
+        "(",
+        "holds",
+        &fresh,
+        "fresh",
+        "say",
+        WORKED,
+        ")",
+        "tell",
+        &file("began"),
+        "expired",
+        "held",
+        &file("renew"),
+        "renew",
+        "there",
+        &fresh,
+        "(",
+        "err",
+        EXPIRED,
+        "exit",
+        "1",
+        ")",
+        "write",
+        &fresh,
+        "fresh",
+        "say",
+        WORKED,
+    ];
+    rig.send("/api/packages", json!({"source": package("shared", &words, RENEWAL)})).await;
+    rig.send("/api/channels", json!({"name":"talk"})).await;
+    for name in ["ann", "bo"] {
+        rig.send("/api/agents", json!({"name":name,"adapter":"shared","channel":"talk"})).await;
+        rig.send("/api/channels/talk/messages", json!({"body":format!("@{name} begin")})).await;
+    }
+    crate::soon("both agents to read the old sign-in", async {
+        began.next_line().await.unwrap();
+        began.next_line().await.unwrap();
+    })
+    .await;
+    crate::pass(&hold, 1);
+    let first = rig.event("agent.turn.finished", |_| true).await;
+    assert_eq!(first.data["ok"], true, "{}", first.data);
+    crate::let_go("the other agent to renew", &hold).await;
+    let second = rig.event("agent.turn.finished", |event| event.seq > first.seq).await;
+    assert_eq!(second.data["ok"], true, "{}", second.data);
+    assert_ne!(first.data["slot"], second.data["slot"]);
+    assert_eq!(tried_again(&rig).await, 1);
+    let again = rig.event("agent.turn.again", |_| true).await;
+    assert_eq!(again.data["turn"], second.data["turn"]);
+    assert_eq!(again.data["renewal"], true);
+}
+
+#[tokio::test]
+async fn a_second_failed_renewal_asks_a_person_to_sign_in_again() {
+    let rig = Rig::owned(Rig::with("api-renewal-twice", |_, _| {}).await).await;
+    let id = worked(&rig, &["swallow", "err", EXPIRED, "exit", "1"], RENEWAL).await;
+    let came = until(&rig, &id, "review").await;
+    assert!(came["why"].as_str().is_some_and(|why| why.contains("must sign in again")), "{came}");
+    assert_eq!(tried_again(&rig).await, 1);
+    history(
+        &rig,
+        &id,
+        "shop-worker-1's program met its shared sign-in as it was being written, and was tried again a moment later",
+    )
+    .await;
 }

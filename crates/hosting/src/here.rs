@@ -101,6 +101,7 @@ pub(crate) fn start(
     out: &Path,
     err: &Path,
     unsaid: Unsaid,
+    limit: Option<u64>,
 ) -> std::io::Result<Started> {
     fn open(path: &Path) -> std::io::Result<File> {
         OpenOptions::new().create(true).append(true).open(path)
@@ -111,7 +112,8 @@ pub(crate) fn start(
         Some(reads) => command.stdin(File::open(reads)?),
         None => command.stdin(Stdio::null()),
     };
-    let held = match unsaid.is_empty() {
+    let outputs = wrapped::outputs(&asked.exit, limit)?;
+    let held = match unsaid.is_empty() && outputs.is_none() {
         // Its files are its own: nothing here holds them once it has them.
         true => {
             command.stdout(out).stderr(errors);
@@ -161,7 +163,10 @@ pub(crate) fn start(
     AT_WORK.lock().expect("wrappers lock").insert((pid, started), standing.clone());
     let exit = asked.exit.clone();
     std::thread::spawn(move || {
-        let passing = held.map(|(out, err)| wrapped::passing(&mut child, &unsaid, out, err));
+        let passing = match outputs {
+            Some((out, err)) => Some(wrapped::passing(&mut child, &unsaid, out, err)),
+            None => held.map(|(out, err)| wrapped::passing(&mut child, &unsaid, out, err)),
+        };
         let ended = wrapped::how(child.wait());
         *standing.ended.lock().expect("wrapper lock") = Some(ended.killed);
         standing.told.notify_all();

@@ -411,20 +411,20 @@ fn an_install_takes_the_client_from_the_folder_it_is_told() {
 }
 
 #[test]
-fn an_install_takes_the_client_beside_the_repository_and_the_classic_client_only_when_it_is_named() {
+fn an_install_takes_the_client_beside_the_repository_and_another_only_when_it_is_named() {
     let tree = Tree::new("client-beside");
-    // The classic client beside it too, built, as it is beside the product's while the owner still uses it.
-    let classic = tree.root.parent().unwrap().join("sample-classic-client");
-    write(&classic.join("dist/index.html"), "<meta name=\"build\" content=\"classic\">");
-    write(&classic.join("target/release/desktop"), "the classic window");
+    // Another client beside it too, built: it is installed only when `--client` names it.
+    let other = tree.root.parent().unwrap().join("sample-other-client");
+    write(&other.join("dist/index.html"), "<meta name=\"build\" content=\"other\">");
+    write(&other.join("target/release/desktop"), "the other window");
 
     tree.copy(&["--desktop"]);
     assert_eq!(text(&tree.to().join("ui/index.html")), "<meta name=\"build\" content=\"one\">");
     assert_eq!(text(&tree.to().join("desktop")), "program one, in a window", "the window is the client's");
 
-    tree.copy(&["--desktop", "--client", classic.to_str().unwrap()]);
-    assert_eq!(text(&tree.to().join("ui/index.html")), "<meta name=\"build\" content=\"classic\">");
-    assert_eq!(text(&tree.to().join("desktop")), "the classic window");
+    tree.copy(&["--desktop", "--client", other.to_str().unwrap()]);
+    assert_eq!(text(&tree.to().join("ui/index.html")), "<meta name=\"build\" content=\"other\">");
+    assert_eq!(text(&tree.to().join("desktop")), "the other window");
 }
 
 #[test]

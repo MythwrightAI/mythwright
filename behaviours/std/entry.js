@@ -18,24 +18,24 @@ var meta = {
   version: "5",
   description: "One contender of a card's A/B test at work: the card worked in a place of its own, and what it did written on its row.",
   takes: [
-    { name: "project", kind: "text", sentence: "The project it works in." },
-    { name: "item", kind: "text", sentence: "The card." },
-    { name: "way", kind: "text", sentence: "The contender's way of the test's comparison." },
-    { name: "key", kind: "text", sentence: "What its place is called: `.lanes/<key>`, on `lane/<key>`." },
-    { name: "name", kind: "text", sentence: "What its row of `entries` is called." },
+    { name: "project", label: "Project", kind: "text", sentence: "The project it works in." },
+    { name: "item", label: "Card", kind: "text", sentence: "The card." },
+    { name: "way", label: "Comparison variant", kind: "text", sentence: "The contender's way of the test's comparison." },
+    { name: "key", label: "Key", kind: "text", sentence: "What its place is called: `.lanes/<key>`, on `lane/<key>`." },
+    { name: "name", label: "Name", kind: "text", sentence: "What its row of `entries` is called." },
     // Not `compared`: a start that says `compared` and `way` is one the
     // comparison chooses for, and this one is the contender's own; the
     // work it calls is what the comparison counts.
-    { name: "counted", kind: "text", sentence: "The comparison the test is counted under." },
-    { name: "hidden", kind: "list", default: [], sentence: "The other contenders' places, which it is not shown." },
-    { name: "patch", kind: "number", default: 4096, sentence: "How many bytes of what it changed a judge is shown." },
+    { name: "counted", label: "Comparison", kind: "text", sentence: "The comparison the test is counted under." },
+    { name: "hidden", label: "Hidden", kind: "list", default: [], sentence: "The other contenders' places, which it is not shown." },
+    { name: "patch", label: "Patch", kind: "number", default: 4096, sentence: "How many bytes of what it changed a judge is shown." },
     {
-      name: "asking", kind: "text", default: "",
+      name: "asking", label: "Card round", kind: "text", default: "",
       sentence: "Which asking of its agent this is: asked again after a restart, its agent is given the turn it had.",
     },
-    { name: "channel", kind: "text", default: "", sentence: "Where it reports; nowhere if empty." },
+    { name: "channel", label: "Channel", kind: "text", default: "", sentence: "Where it reports; nowhere if empty." },
     {
-      name: "finishing", kind: "table", default: {},
+      name: "finishing", label: "Finishing", kind: "table", default: {},
       sentence: "What its work is handed of how it is finished (`finish`, `later`, `lasts`), only what is said.",
     },
   ],

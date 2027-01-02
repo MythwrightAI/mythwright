@@ -14,6 +14,7 @@ macro_rules! shipped {
 
 /// Every file of words that ships, by its name.
 pub const WORDS: &[(&str, &str)] = &[
+    shipped!("keep-moving.md"),
     // What an agent is asked on a card in, read by the agents (`agents::carded`) and by no behaviour.
     ("std/prompts/card.md", include_str!("../../../behaviours/std/prompts/card.md")),
     ("std/prompts/card/acts.md", include_str!("../../../behaviours/std/prompts/card/acts.md")),
@@ -250,6 +251,7 @@ pub const WORDS: &[(&str, &str)] = &[
     // What the daemon tells agents in words of its own, beside its behaviours' (`agents::prompts`,
     // `deciding::prompts`), and what the fleet's behaviours in Rust put a card's words in (`text.put`).
     shipped!("brief.md"),
+    shipped!("working.md"),
     shipped!("brief/allowed.md"),
     shipped!("brief/allowed/drawn.md"),
     shipped!("brief/allowed/groups.md"),
@@ -269,7 +271,11 @@ pub const WORDS: &[(&str, &str)] = &[
     shipped!("brief/git/on.md"),
     shipped!("brief/git/read.md"),
     shipped!("brief/git/unbranched.md"),
+    shipped!("brief/git/unheld.md"),
     shipped!("brief/git/write.md"),
+    shipped!("brief/guides.md"),
+    shipped!("brief/guides/file.md"),
+    shipped!("brief/guides/left.md"),
     shipped!("brief/handed.md"),
     shipped!("brief/keys.md"),
     shipped!("brief/memory.md"),

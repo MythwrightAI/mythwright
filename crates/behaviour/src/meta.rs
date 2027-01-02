@@ -1,5 +1,7 @@
 //! What a behaviour says of itself.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -77,6 +79,15 @@ pub struct Meta {
     /// elevated, which nothing that applies holds.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub requires: Vec<String>,
+    /// The topics it says itself, each written out (`after.clear`): of one that ships with the program
+    /// ([`crate::Behaviours::ships`]) and that another that ships started ([`Meta::starts`]), what it says of its own
+    /// project whoever applied that. Said by any other, a copy of one that ships among them, it gives nothing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub says: Vec<String>,
+    /// The blueprints it starts itself whose own words ([`Meta::says`]) are then theirs to say, each by its name with
+    /// no version. Said by any other than what ships, it gives nothing, as `says`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub starts: Vec<String>,
     /// Whether the runs of what it hears take turns, one after another,
     /// but for those that say what else they take turns by (`turn`).
     #[serde(default)]
@@ -224,7 +235,25 @@ pub struct Setting {
     /// required).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub optional: bool,
+    /// What it names, where it names something there is, one of [`OFFERS`], in the word a table's field says it by:
+    /// `blueprints`, which are begun by what it is handed to. A version said in it is asked for whoever applies it
+    /// (`Engine::may_name_in`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offers: Option<String>,
+    /// Where it is handed a row, or a list of them, whole: the cells of a row that name such blueprints, each asked for
+    /// the same, and so is what the row's `with` hands them ([`Setting::begins`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub offers_in: Vec<String>,
+    /// The words said there for something else, by the setting's own name or by the cell of a row: `work` of a stage's
+    /// `does`. What takes the setting never looks one up as a blueprint, whoever has one called that.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub words: BTreeMap<String, Vec<String>>,
 }
+
+/// What a setting, or a field of a table, may say it names (`offers`).
+pub const OFFERS: &[&str] = &[BLUEPRINTS];
+/// Blueprints, each by its name or by its name and version.
+pub const BLUEPRINTS: &str = "blueprints";
 
 /// Something a behaviour that stands is begun for: a run of it each time
 /// an event on `on` is said that has each field of `where` as written.
@@ -260,8 +289,10 @@ pub struct Hears {
     #[serde(default)]
     pub turn: Option<String>,
     /// Whose events: `project` (where nothing is said), `own` (its own
-    /// and its children's), `fleet` (the factory's) or `target` (those of
-    /// the instance it is attached to). Beside the design,
+    /// and its children's), `fleet` (the factory's), `target` (those of
+    /// the instance it is attached to) or `tree` (those of whatever was
+    /// started under the same root as it was, and of nobody else who may
+    /// say the topic). Beside the design,
     /// since what an instance says of itself (`instance.active`) carries
     /// nothing to match it by.
     #[serde(default)]

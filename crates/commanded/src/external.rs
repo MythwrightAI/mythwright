@@ -360,7 +360,8 @@ pub async fn join(client: &Client, args: &Args) -> Result<(), String> {
         return Err("an invitation is needed: give it after `agent join`, or on standard input".into());
     }
     // The program it works with, said by the agent where its invitation said none (card 1346).
-    let asked = json!({ "invitation": invitation, "program": args.value("program") });
+    let asked =
+        json!({ "invitation": invitation, "program": args.value("program"), "model":args.value("model") });
     let joined = client.post("/api/agent/join", asked).await?;
     let (name, token) = (text(&joined, "agent"), text(&joined, "token"));
     if name.is_empty() || token.is_empty() {
@@ -375,7 +376,7 @@ pub async fn join(client: &Client, args: &Args) -> Result<(), String> {
         "url": client.url,
         "scopes": joined["scopes"],
         "project": joined["project"],
-        "program": joined["program"],
+        "program": joined["program"], "model":joined["model"], "needs_model":joined["needs_model"], "ask":joined["ask"],
         "kept": kept,
         "instructions": instructions,
     });
@@ -384,6 +385,7 @@ pub async fn join(client: &Client, args: &Args) -> Result<(), String> {
         let holds: Vec<&str> = list(&joined["scopes"]).iter().filter_map(Value::as_str).collect();
         let mut lines = vec![
             format!("joined {} as the agent `{name}`", client.url),
+            joined["ask"].as_str().map(str::to_string).unwrap_or_else(|| format!("Model {}", text(&joined,"model"))),
             format!(
                 "Its credential is kept in {}, which only you can read; it is not shown.",
                 kept.display()
@@ -427,6 +429,7 @@ fn instructions(name: &str, url: &str) -> String {
         format!(
             "What you do there is said to be done by `{name}`, and what waits for you is in its `inbox`."
         ),
+        "For several steps or work past the interval in `working after`, use `working set` and mark lines doing or done. Skip short answers.".into(),
         format!(
             "To wait for what you are told, run `{cli} --as {name} --url {url} agent connect --wait 110`: it prints \
              what waits, or the next thing told within 110 seconds, and ends; run it again to wait again."

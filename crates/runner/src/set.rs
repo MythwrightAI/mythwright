@@ -99,6 +99,10 @@ pub(crate) struct Conductors {
     /// How many instances the conductors have taken up since they were
     /// made ([`Engine::how_far`]).
     pub taken: AtomicUsize,
+    pub restricted: OnceLock<crate::reach::Notice>,
+    /// What answers whose the things are that an event names, once
+    /// installed ([`crate::declared`]).
+    pub whose_named: OnceLock<crate::declared::WhoseNamed>,
     /// What a wait that names an operation does between taking where every
     /// journal stands and looking, for a program run to be tested
     /// ([`crate::AtBound`]).
@@ -269,10 +273,23 @@ impl Engine {
             if one.live(id).is_some() {
                 return true;
             }
-            if matches!(one.stands(), standing::STARTING | standing::DOWN | standing::HELD)
-                && one.inner.store.process(id).await.ok().flatten().is_some_and(|kept| kept.status.is_live())
-            {
-                return true;
+            if matches!(one.stands(), standing::STARTING | standing::DOWN | standing::HELD) {
+                match one.inner.store.process(id).await {
+                    Ok(Some(kept)) if kept.status.is_live() => return true,
+                    Ok(_) => {}
+                    Err(error) => {
+                        // A failed read cannot justify releasing work. Report it through
+                        // the factory journal even if the project's journal is unavailable.
+                        self.front()
+                            .emit(
+                                "instance.read_failed",
+                                kernel::Source::actor("system"),
+                                serde_json::json!({ "id": id, "error": error.message }),
+                            )
+                            .await;
+                        return true;
+                    }
+                }
             }
         }
         false
@@ -550,6 +567,19 @@ impl Engine {
         let made = self.front().beside(project, was.inner.own.clone()).await?;
         made.stand(standing::STARTING);
         set.beside.write().expect("conductors lock").insert(project.to_string(), made.clone());
-        made.resume_own().await
+        // Never let a caller through to half a conductor. A retry replaces it
+        // only once everything it managed to start has been halted.
+        match made.take_up().await {
+            Ok(count) => {
+                made.stand(standing::UP);
+                Ok(count)
+            }
+            Err(error) => {
+                made.halt_own();
+                self.halted_one(project).await;
+                made.stand(was.stands());
+                Err(error)
+            }
+        }
     }
 }

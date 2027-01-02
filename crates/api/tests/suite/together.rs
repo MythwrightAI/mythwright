@@ -459,6 +459,24 @@ async fn a_page_rewritten_once_nobody_is_in_it_reads_as_it_was_rewritten_to_the_
     assert_eq!(posted(&rig, &format!("{live}/steps"), sent).await, json!({ "taken": false, "rejoin": true }));
 }
 
+/// What `joining` comes to, the moment it waits for what somebody counted in the page would bring being over. The
+/// clock is moved on whenever something begins to sleep, and not once: a timer of the factory's own may begin before
+/// that wait does.
+async fn waited_out<T>(clock: &ManualClock, joining: impl Future<Output = T>) -> T {
+    let mut slept = clock.sleep_count();
+    let moving = async {
+        loop {
+            clock.sleeps_started(slept + 1).await;
+            slept = clock.sleep_count();
+            clock.advance(Duration::from_millis(topics::live::BROUGHT_WITHIN_MS as u64 + 1));
+        }
+    };
+    tokio::select! {
+        joined = joining => joined,
+        () = moving => unreachable!("the clock is moved on until the page is joined"),
+    }
+}
+
 #[tokio::test]
 async fn a_page_rewritten_while_somebody_is_counted_in_it_is_waited_for_a_moment_and_then_read_as_rewritten()
 {
@@ -470,16 +488,11 @@ async fn a_page_rewritten_while_somebody_is_counted_in_it_is_waited_for_a_moment
     posted(&rig, &format!("{live}/here"), json!({ "client": "c-ada", "field": "body", "version": 0 })).await;
     written(&rig, &page, "New.").await;
     // Ada's page is counted in it for a minute though it went: what it would bring is waited for, and nothing comes.
-    let sleeps = clock.sleep_count();
     let next = async {
         let joined = posted(&rig, &live, joins("c-grace")).await;
         assert_eq!(joined["base"], json!("New."), "{joined}");
     };
-    let moved = async {
-        clock.sleeps_started(sleeps + 1).await;
-        clock.advance(Duration::from_millis(topics::live::BROUGHT_WITHIN_MS as u64 + 1));
-    };
-    tokio::join!(next, moved);
+    waited_out(&clock, next).await;
 }
 
 #[tokio::test]
@@ -526,16 +539,7 @@ async fn reopening_before_presence_expires_ignores_steps_left_before_a_rewrite()
     let sent = json!({"client":"ada","field":"body","room":room,"version":0,"steps":[step("x",1)]});
     assert_eq!(posted(&rig, &format!("{live}/steps"), sent).await["taken"], true);
     written(&rig, &page, "New.").await;
-    let sleeps = clock.sleep_count();
-    let next = posted(&rig, &live, joins("grace"));
-    tokio::pin!(next);
-    let next = tokio::select! {
-        joined = &mut next => joined,
-        () = clock.sleeps_started(sleeps + 1) => {
-            clock.advance(Duration::from_millis(topics::live::BROUGHT_WITHIN_MS as u64 + 1));
-            next.await
-        }
-    };
+    let next = waited_out(&clock, posted(&rig, &live, joins("grace"))).await;
     assert_eq!(next["base"], "New.", "{next}");
     assert_eq!(next["steps"], json!([]));
     assert_ne!(next["room"], room);

@@ -88,6 +88,7 @@ impl Agents {
             parts: None,
             agent: None,
             noticed: None,
+            project: None,
         };
         let inbox = self.inner.studio.channels.inbox.clone();
         let _ = self.inner.journal.write(move |writing| inbox.tell_in(writing, &tell, now)).await;
@@ -155,7 +156,7 @@ impl Agents {
     }
 
     /// The turns of `slot` whose status `which` says, of every file that may hold one, after it was last made.
-    async fn of_status(&self, slot: &str, which: &str) -> Vec<TurnInfo> {
+    pub(crate) async fn of_status(&self, slot: &str, which: &str) -> Vec<TurnInfo> {
         let (lookup, which) = (slot.to_string(), which.to_string());
         let asked = move |connection: &mut rusqlite::Connection| {
             let mut statement =
@@ -200,8 +201,9 @@ impl Agents {
         // Begun only where it still waits: one that ran out of time or was called off in the meantime is not.
         let taking = self.inner.hand.taking(&turn.id, &turn.slot, turn.kept.as_deref());
         let (key, name, kept) = (turn.id.clone(), turn.slot.clone(), turn.kept.clone());
-        let about = json!({ "slot": turn.slot, "turn": turn.id, "kind": turn.kind, "channel": turn.channel,
-                            "thread": turn.thread, "reply_to": turn.reply_to, "external": true });
+        let mut about = json!({ "slot": turn.slot, "turn": turn.id, "kind": turn.kind, "channel": turn.channel,
+                                "thread": turn.thread, "reply_to": turn.reply_to, "external": true });
+        crate::holding::names_card(&mut about, &turn.thread);
         let began = self.keeps(&turn).write(move |writing| {
             let begun = writing.transaction().execute(
                 "UPDATE turns SET status = 'running', started = ?2 WHERE id = ?1 AND status = 'queued'",
@@ -319,6 +321,7 @@ impl Agents {
             parts: None,
             agent: None,
             noticed: None,
+            project: None,
         };
         let inbox = self.inner.studio.channels.inbox.clone();
         let _ = self.inner.journal.write(move |writing| inbox.tell_in(writing, &tell, now)).await;

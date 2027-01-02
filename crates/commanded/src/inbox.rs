@@ -17,6 +17,15 @@ fn waiting(answer: &Value) -> String {
     answer["unread"].as_u64().map(|unread| format!("; {unread} unread")).unwrap_or_default()
 }
 
+fn selected(args: &Args) -> Result<Option<&'static str>, String> {
+    match (args.has("messages"), args.has("notifications")) {
+        (true, true) => Err("Choose either --messages or --notifications.".into()),
+        (true, false) => Ok(Some("messages")),
+        (false, true) => Ok(Some("notifications")),
+        _ => Ok(None),
+    }
+}
+
 pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
         None | Some("list") if args.has("follow") => return crate::followed::follow(client).await,
@@ -26,17 +35,83 @@ pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
         Some("accept" | "decline") => return crate::invited::decided(client, args).await,
         // The changes a line of news told of.
         Some("changes") => return crate::seldom::changes(client, args).await,
+        Some("tabs") => {
+            let found = client.get("/api/inbox/tabs").await?;
+            show(client, &found, || {
+                found["tabs"]
+                    .as_object()
+                    .into_iter()
+                    .flatten()
+                    .map(|(kind, tab)| format!("{kind}  {}", tab.as_str().unwrap_or_default()))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            });
+        }
+        Some("tab") => {
+            let kind = args.need(2, "the kind of line listed by inbox tabs")?;
+            let tab = args.need(3, "messages or notifications")?;
+            let path = format!("/api/inbox/tabs/{}", encode(kind));
+            let changed = client.call(reqwest::Method::PUT, &path, Some(json!({"tab":tab}))).await?;
+            show(client, &changed, || format!("{kind}  {tab}"));
+        }
+        Some("reply") => {
+            let id = args.need(2, "the notice to reply to")?;
+            let body = args.rest(3);
+            let path = format!("/api/inbox/{}/reply", encode(id));
+            let sent = client.post(&path, json!({"body":body})).await?;
+            show(client, &sent, || format!("Replied to {id}"));
+        }
+        Some("show") => {
+            let id = args.need(2, "the line to open, by its id")?;
+            let line = client.get(&format!("/api/inbox/{}", encode(id))).await?;
+            show(client, &line, || {
+                if !line["thread"].is_array() {
+                    return told::printed::line(&line);
+                }
+                let mut words = format!("{id}  {}  ({} new)", text(&line, "about"), line["new"]);
+                let now = crate::client::now_ms();
+                let when = |key: &str| crate::client::ago(now, line[key].as_i64().unwrap_or_default());
+                if let Some(agent) = line["agent"].as_str() {
+                    words.push_str(&format!("  @{agent}"));
+                }
+                words.push_str(&format!(
+                    "\nFirst told {} · last updated {} · {} notices",
+                    when("created"),
+                    when("raised"),
+                    line["count"]
+                ));
+                for message in list(&line["thread"]) {
+                    let ago = crate::client::ago(now, message["at"].as_i64().unwrap_or_default());
+                    words.push_str(&format!(
+                        "\n\n[{} · {ago}]\n{}",
+                        text(message, "from"),
+                        text(message, "says")
+                    ));
+                }
+                words.push_str(&format!("\n\nReply with {} inbox reply {id} <words...>", brand::CLI));
+                if let Some(kind) = line["actions"]["off"].as_str() {
+                    words.push_str(&format!("\nTurn off this kind with {} inbox off {kind}", brand::CLI));
+                }
+                words
+            });
+        }
         None | Some("list") => {
-            let all = if args.has("all") { "?all=true" } else { "" };
-            let found = client.get(&format!("/api/inbox{all}")).await?;
+            let tab = selected(args)?;
+            let all = args.has("all");
+            let query = tab.map(|tab| format!("&tab={tab}")).unwrap_or_default();
+            let found = client.get(&format!("/api/inbox?all={all}{query}")).await?;
             show(client, &found, || {
                 let lines: Vec<String> = list(&found["lines"]).iter().map(told::printed::line).collect();
-                match (lines.is_empty(), args.has("all")) {
+                let unread = tab.map_or(&found["unread"], |name| &found["unread_by_tab"][name]);
+                match (lines.is_empty(), all) {
+                    (true, _) if tab.is_some() => {
+                        format!("No lines in {}. {unread} unread", tab.unwrap_or_default())
+                    }
                     (true, true) => "nothing was ever addressed to you here".to_string(),
                     (true, false) => {
                         "nothing waits in your inbox; --all lists what was put away too".to_string()
                     }
-                    (false, _) => format!("{}\n{} unread", lines.join("\n"), found["unread"]),
+                    (false, _) => format!("{}\n{} unread", lines.join("\n"), unread),
                 }
             });
         }
@@ -45,7 +120,10 @@ pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
                 (Some(line), false) => {
                     client.post(&format!("/api/inbox/{}/read", encode(line)), json!({})).await?
                 }
-                (None, true) => client.post("/api/inbox/read", json!({})).await?,
+                (None, true) => {
+                    let body = selected(args)?.map_or_else(|| json!({}), |tab| json!({"tab":tab}));
+                    client.post("/api/inbox/read", body).await?
+                }
                 _ => {
                     return Err(format!(
                         "say which line was read, by its id as `{cli} inbox` lists it, or --all for every one",

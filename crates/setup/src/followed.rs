@@ -1,4 +1,4 @@
-//! A slot set again by what brings it up, as the daemon starts, where it
+//! A slot set again by what brings it up, as the daemon starts or its row changes, where it
 //! has come to say otherwise of what its program may do.
 //!
 //! What an agent's program may do unasked (its `permission`), its wall and
@@ -29,7 +29,7 @@
 //! (`agent.slot.set_again`). One that cannot be applied again is left as it
 //! is, and that is said too.
 
-use agents::{Agents, Slot, SlotSpec};
+use agents::{Agents, SlotSpec};
 use journal::Journal;
 use kernel::{Fields, Source};
 use runner::{Engine, ProcessFilter, ProcessInfo};
@@ -39,38 +39,150 @@ use crate::byhand::TEXT;
 
 /// Sets every slot that has come to differ from what brings it up again
 /// by that. Asked as the daemon starts, once what was running has been
-/// taken up and the agents are up.
+/// taken up, the agents are up and the fleets are arranged again
+/// ([`crate::rearranged`]), so that no slot is set from settings its row has
+/// left behind.
 pub async fn take_up(engine: &Engine, agents: &Agents, journal: &Journal) {
     let live = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
     let Ok(instances) = engine.processes(live).await else { return };
+    reconcile(engine, agents, journal, &instances, None).await;
+}
+
+pub(crate) fn is(instance: &ProcessInfo, name: &str) -> bool {
+    instance.behaviour.split('@').next() == Some(name)
+}
+
+/// Whether `one` is a stage that never looks for what it was not told of.
+/// Older working stages never look for cards whose worker went away, and no
+/// older stage finds a card that was due as its role emptied, where somebody
+/// was back at once.
+pub(crate) fn older(one: &ProcessInfo) -> bool {
+    let looks_since = [
+        (behaviours::working::NAME, 27),
+        (behaviours::reviewing::NAME, 24),
+        (behaviours::planning::NAME, 10),
+    ];
+    let version = one.behaviour.rsplit_once('@').and_then(|(_, version)| version.parse::<u32>().ok());
+    looks_since.iter().any(|(name, since)| is(one, name) && version.is_some_and(|version| version < *since))
+}
+
+/// Whether `arrangement` is to be applied again: a stage of it is older, or
+/// a previous daemon saved a row that never reached its role. It then reads
+/// its tables under its own authority: raw cells are never copied into a
+/// slot, nor stale child settings replayed.
+pub(crate) async fn needs_refresh(
+    studio: &studio::Studio,
+    instances: &[ProcessInfo],
+    arrangement: &ProcessInfo,
+    holder: &kernel::Principal,
+) -> bool {
+    let Some(project) = arrangement.project.as_deref() else { return false };
+    // Its arrangement is reapplied, and no stage alone, so that its own rows
+    // and grants survive.
+    if instances.iter().any(|one| one.parent.as_ref() == Some(&arrangement.id) && older(one)) {
+        return true;
+    }
+    for role in instances
+        .iter()
+        .filter(|one| one.parent.as_ref() == Some(&arrangement.id) && is(one, behaviours::role::NAME))
+    {
+        let Some(id) = role.key.strip_prefix("role-") else { continue };
+        let Ok(row) = studio.records.get(id, holder).await else { continue };
+        if row.project != project || row.collection != "agents" {
+            continue;
+        }
+        // Leave defaults and the interpretation of empty cells to the
+        // arrangement. An explicit value is handed through unchanged.
+        for field in [
+            "commands",
+            "permission",
+            "adapter",
+            "model",
+            "steps",
+            "web",
+            "outlives",
+            "git",
+            "wall",
+            "reads",
+            "changes",
+        ] {
+            if let Some(value) = row.data.get(field)
+                && !value.is_null()
+                && value != ""
+                && role.params.get(field) != Some(value)
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// A role changing its count can call an existing agent with identical
+/// settings. Its call then does no work even if somebody edited the slot.
+/// Check only this row's children, under their own original principals.
+pub async fn written(engine: &Engine, agents: &Agents, journal: &Journal, project: &str, id: &str) -> bool {
+    let live = ProcessFilter {
+        project: Some(project.into()),
+        live_only: true,
+        limit: 100_000,
+        ..Default::default()
+    };
+    let Ok(instances) = engine.processes(live).await else { return false };
+    let key = format!("role-{id}");
+    let Some(role) = instances.iter().find(|one| {
+        one.key == key
+            && is(one, behaviours::role::NAME)
+            && instances.iter().any(|parent| {
+                Some(&parent.id) == one.parent.as_ref() && is(parent, behaviours::arrangement::NAME)
+            })
+    }) else {
+        return true;
+    };
+    reconcile(engine, agents, journal, &instances, Some(role)).await
+}
+
+async fn reconcile(
+    engine: &Engine,
+    agents: &Agents,
+    journal: &Journal,
+    instances: &[ProcessInfo],
+    role: Option<&ProcessInfo>,
+) -> bool {
+    let mut taken = true;
     // Each applied again before any is waited for: their runs go on side by side, and a start waits for
     // the longest of them, not for them one after another (card 862).
     let mut applied = Vec::new();
-    for (name, instance) in bringing(&instances) {
+    for (name, instance) in bringing(instances) {
+        if role.is_some_and(|role| instance.parent.as_ref() != Some(&role.id)) {
+            continue;
+        }
         let Ok(Some(slot)) = agents.find(&name).await else { continue };
         if slot.external() || !slot.active || slot.leaving {
             continue;
         }
         let spec = spec_of(&name, &instance.params);
-        let Ok(Some(would)) = agents.would_be(spec, &instance.principal).await else { continue };
-        let differs = differs(&slot, &would);
+        let holder = engine.holder_now(&instance);
+        let Ok(Some(would)) = agents.would_be(spec, &holder).await else {
+            taken = false;
+            continue;
+        };
+        let differs = Agents::program_changes(&slot, &would);
         if differs.is_empty() {
             continue;
         }
-        let again = engine.apply_again(&instance.id, instance.principal.clone(), true, false).await;
+        let again = engine.apply_again(&instance.id, holder, true, false).await;
         applied.push((name, instance, slot, differs, again));
     }
     for (name, instance, slot, differs, again) in applied {
-        let run = match again {
-            Ok(again) => match again.run {
-                Some(run) => engine.wait_run(&run).await.map(|run| run.status.as_str().to_string()),
-                None => Ok("unchanged".to_string()),
-            },
-            Err(why) => Err(why),
-        };
+        let run = outcome(engine, again).await;
         let mut data = json!({ "slot": name, "instance": instance.id, "differed": differs });
         if let Some(project) = &slot.project {
             data["project"] = json!(project);
+        }
+        taken &= matches!(run.as_deref(), Ok("ok"));
+        if let Some(row) = role.and_then(|role| role.key.strip_prefix("role-")) {
+            data["row"] = json!(row);
         }
         match run {
             Ok(status) => data["run"] = json!(status),
@@ -78,6 +190,7 @@ pub async fn take_up(engine: &Engine, agents: &Agents, journal: &Journal) {
         }
         let _ = journal.emit("agent.slot.set_again", Source::process(&instance.id), data).await;
     }
+    taken
 }
 
 /// Each agent an instance of the text agents are set up by holds, with
@@ -116,6 +229,9 @@ fn spec_of(name: &str, params: &Fields) -> SlotSpec {
     };
     SlotSpec {
         name: name.to_string(),
+        adapter: text("adapter").map(str::to_string),
+        model: params.get("model").and_then(Value::as_str).map(str::to_string),
+        steps: on("steps"),
         permission_mode: text("permission").map(str::to_string),
         wall: on("wall"),
         reads: list("reads"),
@@ -128,19 +244,12 @@ fn spec_of(name: &str, params: &Fields) -> SlotSpec {
     }
 }
 
-/// Which of what a program may do `slot` says otherwise than `would`.
-fn differs(slot: &Slot, would: &Slot) -> Vec<&'static str> {
-    [
-        ("permission", slot.permission_mode != would.permission_mode),
-        ("wall", slot.wall != would.wall),
-        ("reads", slot.reads != would.reads),
-        ("changes", slot.changes != would.changes),
-        ("git", slot.git != would.git),
-        ("outlives", slot.outlives != would.outlives),
-        ("web", slot.web != would.web),
-        ("commands", slot.commands != would.commands),
-    ]
-    .into_iter()
-    .filter_map(|(name, differs)| differs.then_some(name))
-    .collect()
+async fn outcome(engine: &Engine, again: kernel::Result<runner::Applied>) -> kernel::Result<String> {
+    match again {
+        Ok(again) => match again.run {
+            Some(run) => engine.wait_run(&run).await.map(|run| run.status.as_str().to_string()),
+            None => Ok("unchanged".to_string()),
+        },
+        Err(why) => Err(why),
+    }
 }

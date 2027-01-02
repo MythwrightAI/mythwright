@@ -28,7 +28,10 @@ async fn a_card_added_by_an_agent_is_told_in_the_inbox_of_whoever_works_in_its_p
     let kinds = rig.run(&["inbox", "kinds"]).await.ok();
     assert!(
         kinds.contains("card.added  off  A card is added to a board  [from board.item.created]")
-            && kinds.contains("factory.upgraded  on   A new version of the program is running"),
+            && kinds.contains("factory.upgraded  on   A new version of the program is running")
+            // What the factory tells by itself is a kind as the others, with its own switch (card 1692).
+            && kinds
+                .contains("memory.ended  on   A program was ended for lack of memory  [the factory's own lines]"),
         "{kinds}"
     );
     assert_eq!(rig.run(&["inbox", "on", "card.added"]).await.ok().trim(), "card.added: on for you");
@@ -44,6 +47,9 @@ async fn a_card_added_by_an_agent_is_told_in_the_inbox_of_whoever_works_in_its_p
     );
     assert!(listed.ends_with("1 unread\n"), "{listed}");
     assert_eq!(rig.run(&["inbox", "read", "--all"]).await.ok().trim(), "1 line read; 0 unread");
+
+    let line = listed.split_whitespace().next().unwrap();
+    rig.run(&["inbox", "reply", line, "Check", "the", "hinge."]).await.ok();
 
     // Which kinds are told, and one turned off again: the next card tells nothing, a card moved to Review still does.
     let kinds = rig.run(&["inbox", "kinds"]).await.ok();
@@ -67,6 +73,12 @@ async fn a_card_added_by_an_agent_is_told_in_the_inbox_of_whoever_works_in_its_p
     assert!(
         listed.contains("walls moved “Hang the gate” to Review") && !listed.contains("Oil the hinge"),
         "{listed}"
+    );
+    let thread = rig.run(&["inbox", "show", line]).await.ok();
+    let (first, rest) = thread.split_once("Check the hinge.").unwrap_or_else(|| panic!("{thread}"));
+    assert!(
+        first.contains("walls added") && rest.contains("walls moved") && first.contains("1 new"),
+        "{thread}"
     );
     assert_eq!(
         rig.run(&["inbox", "usual", "card.added"]).await.ok().trim(),
@@ -98,6 +110,21 @@ async fn a_card_added_by_an_agent_is_told_in_the_inbox_of_whoever_works_in_its_p
             && kept.contains("\"fits\": \"to=backlog\""),
         "{kept}"
     );
+
+    // Turned off and on again as the help writes it, `--own` after `--on` kept beside it.
+    let kind = async |said: &[&str]| -> serde_json::Value {
+        let asked = [&["inbox", "kind", "card.left"], said, &["--json"]].concat();
+        serde_json::from_str::<serde_json::Value>(&rig.run(&asked).await.ok()).unwrap()["kind"].clone()
+    };
+    let off = kind(&["--off", "--not-own"]).await;
+    assert_eq!((&off["told"], &off["own"]), (&false.into(), &false.into()), "{off}");
+    let on = kind(&["--on", "--own"]).await;
+    assert_eq!((&on["told"], &on["own"]), (&true.into(), &true.into()), "{on}");
+    // And taken away, which leaves none of its name.
+    let gone = rig.run(&["inbox", "kind", "card.left", "--remove"]).await.ok();
+    assert_eq!(gone.trim(), "took the kind card.left away");
+    let kinds = rig.run(&["inbox", "kinds"]).await.ok();
+    assert!(!kinds.contains("card.left"), "{kinds}");
 
     // A kind made of an event nobody describes is refused, with what to do.
     let refused = rig.run(&["inbox", "kind", "nothing.here", "--topic", "nothing.said"]).await;

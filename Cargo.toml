@@ -6,7 +6,7 @@ members = ["crates/*", "xtask", "examples/kv-cache"]
 default-members = ["crates/*", "xtask", "examples/kv-cache"]
 
 [workspace.package]
-version = "0.5.3"
+version = "0.6.0"
 edition = "2024"
 rust-version = "1.98"
 publish = false
@@ -118,7 +118,7 @@ hmac = "0.13.0"
 # Rust. The hybrid handshake's ML-KEM-768 is aws-lc-rs's, C and assembly,
 # which TLS builds already with the same features (ledger 0008, card 969);
 # zeroize clears the psk made of it.
-chacha20poly1305 = { version = "0.10.1", default-features = false, features = ["alloc"] }
+chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc", "zeroize"] }
 snow = { version = "0.10.0", default-features = false, features = ["default-resolver", "use-curve25519", "use-chacha20poly1305", "use-blake2", "use-getrandom"] }
 aws-lc-rs = { version = "1.19.0", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
 zeroize = { version = "1.9.1", default-features = false }
@@ -134,8 +134,10 @@ rusqlite = { version = "0.41.1", features = ["bundled", "hooks", "backup", "seri
 # system (a signal to its process group), which the standard library does
 # not have and which is `unsafe` written by hand; this is that call behind
 # a safe name (`hosting::group`). In its place the daemon ran `kill` as a
-# program, found along a path. Unix only: nothing of it is built on Windows.
-rustix = { version = "1.1.5", default-features = false, features = ["std", "process"] }
+# program, found along a path. `fs`: a folder held open, and a name looked at
+# and changed in it by no link (`hosting::opened`), which the standard library
+# does not have either. Unix only: nothing of it is built on Windows.
+rustix = { version = "1.1.5", default-features = false, features = ["std", "fs", "process", "pty", "termios", "param"] }
 # The same on Windows, where a program and everything it started is a job
 # object, which the standard library does not have either: this is a job
 # made, a process put in it and "everything in it ends when it is let go
@@ -178,6 +180,11 @@ debug = "line-tables-only"
 # Deliberately absent: `lto` (off is already the default; thin was 19x slower
 # in dev) and `codegen-units` (setting it at all split host and target
 # artifacts and compiled 64 crates twice).
+
+# Smaller units keep less of the API suite in code generation at once.
+# Limit the override to this package in tests, keeping line tables.
+[profile.test.package.api]
+codegen-units = 128
 
 # C and crypto code that tests exercise heavily is worth optimising once.
 [profile.dev.package.libsqlite3-sys]

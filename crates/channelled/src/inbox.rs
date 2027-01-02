@@ -22,6 +22,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use talk::inbox::{Line, READ};
 use talk::notices::KindAsked;
+use talk::tabs::{Tab, Tabs};
 
 use crate::ApiResult;
 use crate::{App, Auth};
@@ -29,8 +30,11 @@ use crate::{App, Auth};
 pub(crate) fn routes() -> Router<App> {
     Router::new()
         .route("/inbox", get(inbox))
+        .route("/inbox/tabs", get(tabs))
+        .route("/inbox/tabs/{kind}", put(set_tab))
         .route("/inbox/read", post(read_in))
         .route("/inbox/{id}", get(line))
+        .route("/inbox/{id}/reply", post(reply))
         .route("/inbox/{id}/read", post(read))
         .route("/inbox/{id}/unread", post(unread))
         .route("/inbox/{id}/away", post(away))
@@ -44,10 +48,20 @@ struct Of {
     project: Option<String>,
 }
 
+/// That `project`, said in a query or a body, is there for `who`: asked
+/// before it is looked up, whose words say the new id of one renamed.
+async fn opened(app: &App, who: &Principal, project: &str) -> ApiResult<()> {
+    if !who.opens(project) {
+        return Err(Error::not_found(format!("there is no project `{project}`")).into());
+    }
+    app.studio.projects.get(project).await?;
+    Ok(())
+}
+
 /// Every kind of notice, with what stands for whoever asks, of a project where one is said.
 async fn kinds(State(app): State<App>, Auth(who): Auth, Query(of): Query<Of>) -> ApiResult<Json<Value>> {
     if let Some(project) = &of.project {
-        app.studio.projects.get(project).await?;
+        opened(&app, &who, project).await?;
     }
     Ok(Json(json!({ "kinds": app.studio.channels.notice_kinds(&who, of.project.as_deref()).await? })))
 }
@@ -94,7 +108,7 @@ async fn choose(
     Json(choice): Json<Choice>,
 ) -> ApiResult<Json<Value>> {
     if let Some(project) = &choice.project {
-        app.studio.projects.get(project).await?;
+        opened(&app, &who, project).await?;
     }
     let channels = &app.studio.channels;
     let told =
@@ -104,6 +118,7 @@ async fn choose(
 
 #[derive(Deserialize)]
 struct Asked {
+    tab: Option<Tab>,
     /// What was put away too.
     #[serde(default)]
     all: bool,
@@ -120,11 +135,37 @@ async fn inbox(
     Auth(who): Auth,
     Query(asked): Query<Asked>,
 ) -> ApiResult<Json<Value>> {
-    let (mut lines, unread) = app.studio.channels.inbox_of(&who, asked.all).await?;
+    let (tabs, mut lines, counts) = app.studio.channels.inbox_tab(&who, asked.all, asked.tab).await?;
     if asked.heard {
         heard(&app, &who, &mut lines, |line| line.line.kind.as_str()).await?;
     }
-    Ok(Json(json!({ "lines": lines, "unread": unread })))
+    let lines: Vec<_> = lines.iter().map(|shown| placed(&tabs, shown)).collect();
+    Ok(Json(json!({ "lines": lines, "unread": counts.messages+counts.notifications,"unread_by_tab":counts })))
+}
+
+async fn tabs(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Tabs>> {
+    Ok(Json(app.studio.channels.inbox.tabs(&who).await?))
+}
+
+#[derive(Deserialize)]
+struct TabChoice {
+    tab: Tab,
+}
+
+async fn set_tab(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(kind): Path<String>,
+    Json(choice): Json<TabChoice>,
+) -> ApiResult<Json<Value>> {
+    app.studio.channels.inbox.set_tab(&who, kind.clone(), choice.tab).await?;
+    Ok(Json(json!({"kind":kind,"tab":choice.tab})))
+}
+
+fn placed(tabs: &Tabs, shown: &talk::inboxed::Shown) -> Value {
+    let mut value = json!(shown);
+    value["tab"] = json!(tabs.shown(shown));
+    value
 }
 
 /// Keeps of `lines` of the box of whoever asks those delivered to them: of an agent, the kinds of line its slot
@@ -150,7 +191,73 @@ pub(crate) async fn heard<T>(
 /// a page of the line itself. Somebody else's answers as one that is
 /// not there.
 async fn line(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(app.studio.channels.inbox_line(&who, &id).await?)))
+    let channels = &app.studio.channels;
+    let mut shown = channels.inbox_line(&who, &id).await?;
+    let tabs = channels.inbox.tabs(&who).await?;
+    if shown.line.kind == talk::inbox::Kind::Notice {
+        let (latest, messages) = channels.inbox.thread(&who, &id).await?;
+        shown.line = latest;
+        let mut value = placed(&tabs, &shown);
+        value["thread"] = json!(messages);
+        let mut actions = json!({});
+        if !shown.line.about.is_empty() {
+            actions["open"] = json!(shown.line.about);
+        }
+        if who.can(talk::inbox::WRITE)
+            && channels
+                .notice_kinds(&who, shown.line.project.as_deref())
+                .await?
+                .iter()
+                .any(|kind| kind.kind.kind == shown.line.why)
+        {
+            actions["off"] = json!(shown.line.why);
+        }
+        value["actions"] = actions;
+        return Ok(Json(value));
+    }
+    Ok(Json(placed(&tabs, &shown)))
+}
+
+#[derive(Deserialize)]
+struct Reply {
+    body: String,
+}
+
+async fn reply(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(asked): Json<Reply>,
+) -> ApiResult<Json<Value>> {
+    let inbox = &app.studio.channels.inbox;
+    who.require(talk::inbox::WRITE)?;
+    let shown = app.studio.channels.inbox_line(&who, &id).await?;
+    // An agent answers from its own conversation line. It never needs
+    // the id of the notice in the sender's box.
+    if shown.line.kind == talk::inbox::Kind::Message && shown.said.is_some_and(|said| said.conversation) {
+        let message = app
+            .studio
+            .channels
+            .post(&shown.line.place, &who, &asked.body, shown.line.said_by.as_deref())
+            .await?;
+        return Ok(Json(json!({"message":message.id})));
+    }
+    if shown.line.kind != talk::inbox::Kind::Notice {
+        return Err(Error::invalid("Choose a notice or a conversation to reply to.").into());
+    }
+    let mut agents = Vec::new();
+    for name in talk::channels::addressed(&asked.body) {
+        // An agent they are not shown is plain words, as a name nobody has is.
+        if app.agents.find_for(&name, &who).await?.is_some() && who.actor() != format!("agent:{name}") {
+            agents.push(name);
+        }
+    }
+    let message = if agents.is_empty() {
+        inbox.reply(&who, &id, &asked.body).await?
+    } else {
+        app.agents.converse_on("Inbox reply", &asked.body, &[], &agents, &who, Some(&id)).await?.1.id
+    };
+    Ok(Json(json!({"message":message})))
 }
 
 /// What a change to one line is answered with. Whoever also reads the
@@ -195,7 +302,12 @@ async fn read_in(
         }
     };
     let inbox = &app.studio.channels.inbox;
-    let mut answer = json!({ "read": inbox.read_in(&who, place).await? });
+    let tab = body
+        .get("tab")
+        .map(|value| serde_json::from_value::<Tab>(value.clone()))
+        .transpose()
+        .map_err(|_| Error::invalid("Choose messages or notifications for the inbox tab."))?;
+    let mut answer = json!({ "read": inbox.read_tab(&who, place,tab).await? });
     if who.can(READ) {
         answer["unread"] = json!(inbox.unread(&who).await?);
     }

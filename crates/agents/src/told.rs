@@ -6,17 +6,20 @@
 
 use std::path::Path;
 
+use hosting::opened::Folder;
+
 use crate::{Agents, Slot, prompts};
 
 /// Where a turn's brief goes, as [`Agents::briefed`] is handed it.
 pub(crate) struct Briefing<'a> {
-    /// The home of the agent's own for the turn, the ordinary one or a
-    /// kept channel's, whether or not its program is shown it.
-    pub home: &'a Path,
+    /// The channel kept to its members that the turn is of, where it is of
+    /// one: which home of the agent's own it has, whether or not its program
+    /// is shown it.
+    pub kept: Option<&'a str>,
     /// The file its package says its program reads as its standing
     /// instructions, written from the home, where it says one.
     pub named: Option<String>,
-    /// That file in `home`, where it is the home's own for this turn and
+    /// That file in the home, where it is the home's own for this turn and
     /// the brief is written there (`Behind::instructions`).
     pub at: Option<&'a Path>,
 }
@@ -37,11 +40,13 @@ pub(crate) struct Head {
 
 /// Where `dir` is, as git has it; nothing where it is not the top of a
 /// repository with a commit (a folder inside another's repository is not
-/// its own), or git cannot say. Asked once a turn, as the daemon asks git
+/// its own), or git cannot say; nor where a card's place leads git to
+/// another repository. Asked once a turn, as the daemon asks git
 /// everywhere (`kernel::git`), and never of the agent.
 pub(crate) async fn head(dir: &Path) -> Option<Head> {
     let dir = dir.to_path_buf();
     tokio::task::spawn_blocking(move || {
+        hosting::repository::may_be_asked(&dir).ok()?;
         let said = |args: &[&str]| {
             let out = kernel::git::git(&dir).args(args).stderr(std::process::Stdio::null()).output().ok()?;
             out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
@@ -61,9 +66,24 @@ pub(crate) async fn head(dir: &Path) -> Option<Head> {
     .flatten()
 }
 
-/// The file beside a home that says where in it the factory last wrote a
-/// brief, written from the home.
-const WRITTEN_AT: &str = "briefed";
+/// What says where in a home the factory last wrote a brief, written from the
+/// home and empty where it wrote none: kept out of the agent's reach, since a
+/// file it names is one the factory may take away
+/// ([`Agents::kept_of_a_home`]). A factory from before kept it as a file of
+/// this name beside the home, which an agent of no project may change: that is
+/// read once, and goes.
+pub(crate) const BRIEFED: &str = "briefed";
+
+/// The most that is read of what such a file says: a path in the home.
+const LONGEST: usize = 4096;
+
+/// What a factory from before wrote beside a home of where it last wrote a
+/// brief.
+struct Before {
+    /// The folder it is in.
+    beside: Folder,
+    says: String,
+}
 
 impl Agents {
     /// What `slot`'s program is handed ahead of what it was asked, for a
@@ -80,6 +100,13 @@ impl Agents {
     /// for this turn) is taken away, so that the program does not read
     /// it beside what it is told; only a file that begins as the factory
     /// writes one.
+    ///
+    /// The daemon has no wall, and the home is the agent's to change: a link
+    /// it put there may lead to the person's own instructions. So all of it is
+    /// done in the home held open, and by no link ([`hosting::opened`]). One
+    /// on the way is taken away and a folder made in its place. Where that
+    /// cannot be, because a program of the agent puts it back or shut the
+    /// folder, the brief is what is handed.
     pub(crate) fn briefed(
         &self,
         slot: &Slot,
@@ -87,10 +114,30 @@ impl Agents {
         briefing: Briefing<'_>,
         unsaid: impl Fn(&str) -> String,
     ) -> String {
-        let home = briefing.home;
-        let record = home.with_file_name(WRITTEN_AT);
-        let last = std::fs::read_to_string(&record).ok().map(|last| last.trim().to_string());
-        let written = briefing.at.and_then(|at| {
+        let kept = briefing.kept;
+        let home = self.laying(slot, kept, None).home(false).ok();
+        let record = self.kept_of_a_home(&slot.name, kept, BRIEFED);
+        let on_record = std::fs::read_to_string(&record).ok();
+        let before = if on_record.is_none() { self.said_before(&slot.name, kept) } else { None };
+        let last = on_record.clone().or(before.as_ref().map(|before| before.says.clone()));
+        let last = last.filter(|last| !last.is_empty());
+        // Written down before it is so: a daemon stopped in between has
+        // written down too much, and never too little.
+        let mut now = on_record;
+        let mut notes = |within: &str| {
+            if now.as_deref() != Some(within) && hosting::owned::write(&record, within.as_bytes()).is_ok() {
+                now = Some(within.to_string());
+            }
+            now.as_deref() == Some(within)
+        };
+
+        let own = self.home_for(&slot.name, kept);
+        let goes = briefing.at.and_then(|at| Some(at.strip_prefix(&own).ok()?.to_str()?.to_string()));
+        // What was written before and is not this turn's.
+        for was in last.iter().chain(&briefing.named).filter(|was| Some(*was) != goes.as_ref()) {
+            home.iter().for_each(|home| take_away_written(home, Path::new(was)));
+        }
+        let written = goes.as_deref().zip(home.as_ref()).is_some_and(|(within, home)| {
             // What it begins with is fixed, since that is how the factory
             // knows a file it wrote; what follows is the file's words.
             let text = format!(
@@ -100,66 +147,66 @@ impl Agents {
                 written = self.told(&prompts::WRITTEN, slot.project.as_deref(), &[]),
                 brief = unsaid(&brief),
             );
-            let within = at.strip_prefix(home).ok()?.to_string_lossy().into_owned();
-            write_when_other(at, &text).ok()?;
-            if last.as_deref() != Some(within.as_str()) {
-                let _ = std::fs::write(&record, &within);
+            notes(within);
+            let written = write_when_other(home, Path::new(within), &text).is_some();
+            if !written {
+                take_away_written(home, Path::new(within));
             }
-            Some(within)
+            written
         });
-        // What was written before and is not this turn's.
-        let stale = last.iter().chain(&briefing.named).filter(|was| Some(*was) != written.as_ref());
-        for was in stale {
-            take_away_written(home, was);
-        }
-        if written.is_none() && last.is_some() {
-            let _ = std::fs::remove_file(&record);
+        let noted = if written { notes(goes.as_deref().unwrap_or_default()) } else { notes("") };
+        if let Some(before) = before.filter(|_| noted) {
+            let _ = before.beside.take_away(BRIEFED.as_ref());
         }
         match written {
-            Some(_) => {
+            true => {
                 let with = [("name", slot.name.as_str()), ("product", brand::DISPLAY)];
                 self.told(&prompts::HANDED, slot.project.as_deref(), &with)
             }
             // Not written, it is said as it always was: an agent is never
             // left without it.
-            None => brief,
+            false => brief,
         }
+    }
+
+    /// What a factory from before wrote beside the home `slot` has for `kept`,
+    /// or its ordinary one: a file, and what a link leads to is not one. One
+    /// that names no place in a home is the agent's own, and is let be.
+    fn said_before(&self, slot: &str, kept: Option<&str>) -> Option<Before> {
+        let own = self.home_for(slot, kept);
+        let top = self.inner.config.home.join(slot);
+        let within = own.with_file_name(BRIEFED);
+        let (beside, name, _) = Folder::at(&top).ok()?.look(within.strip_prefix(&top).ok()?)?;
+        let says = String::from_utf8(beside.read(&name, LONGEST).ok()??).ok()?.trim().to_string();
+        let down = |part| matches!(part, std::path::Component::Normal(_));
+        (!says.is_empty() && Path::new(&says).components().all(down)).then_some(Before { beside, says })
     }
 }
 
 /// Takes away the file at `within` in `home` where it is a brief the
-/// factory wrote, and nothing else: not one that leads out of the home,
-/// and not one somebody else wrote there.
-fn take_away_written(home: &Path, within: &str) {
-    let down = Path::new(within).components().all(|part| matches!(part, std::path::Component::Normal(_)));
-    let file = home.join(within);
-    let ours = || {
-        let mut began = vec![0; written_by_the_factory().len()];
-        let read =
-            std::fs::File::open(&file).and_then(|mut file| std::io::Read::read_exact(&mut file, &mut began));
-        read.is_ok() && began == written_by_the_factory().as_bytes()
-    };
-    if down && !within.is_empty() && file.symlink_metadata().is_ok_and(|meta| meta.is_file()) && ours() {
-        let _ = std::fs::remove_file(&file);
+/// factory wrote, and nothing else: not one a link leads to, and not one
+/// somebody else wrote there.
+fn take_away_written(home: &Folder, within: &Path) {
+    let Some((folder, name, _)) = home.look(within) else { return };
+    let begins = written_by_the_factory();
+    if folder.read(&name, begins.len()).is_ok_and(|began| began.as_deref() == Some(begins.as_bytes())) {
+        let _ = folder.take_away(&name);
     }
 }
 
-/// Writes `text` at `at` unless that is what is there already, making
-/// the folders it is in; by a file beside it that is put in its place,
-/// so that nothing reads it half written.
-fn write_when_other(at: &Path, text: &str) -> std::io::Result<()> {
-    if std::fs::read_to_string(at).is_ok_and(|there| there == text) {
-        return Ok(());
+/// Writes `text` at `within` in `home` unless that is what is there already,
+/// making the folders it is in, in the place of a link too; whole at once, so
+/// that nothing reads it half written. Nothing where it could not be.
+fn write_when_other(home: &Folder, within: &Path, text: &str) -> Option<()> {
+    // While another program of the agent may be at work there: no folder that
+    // it shut is opened (`crate::laid`).
+    let folder = home.folder(within.parent()?, false).ok()?;
+    let name = within.file_name()?;
+    let there = folder.read(name, text.len() + 1).ok().flatten();
+    if there.as_deref() == Some(text.as_bytes()) {
+        return Some(());
     }
-    if let Some(folder) = at.parent() {
-        std::fs::create_dir_all(folder)?;
-    }
-    let name = at.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-    let beside = at.with_file_name(format!(".{name}.{}", kernel::id::secret().get(..8).unwrap_or("new")));
-    std::fs::write(&beside, text)?;
-    std::fs::rename(&beside, at).inspect_err(|_| {
-        let _ = std::fs::remove_file(&beside);
-    })
+    folder.write(name, text.as_bytes(), false).ok()
 }
 
 impl Agents {
@@ -183,11 +230,11 @@ impl Agents {
     /// What an agent is told about itself and the fleet: its brief. Each
     /// part is words of `prompts/` (`crate::prompts`), filled with what is
     /// so of it this turn.
-    pub(crate) fn preamble(
+    pub(crate) async fn preamble(
         &self,
         slot: &Slot,
         cwd: Option<&str>,
-        git: Option<crate::repository::Git>,
+        git: Option<(crate::repository::Git, Option<&crate::repository::Unheld>)>,
         head: Option<&Head>,
         keys: &[String],
         docs: &str,
@@ -223,8 +270,13 @@ impl Agents {
         // word, and the words for each are the file's.
         // And, shown the repository, where it works as git has it: a branch or none, and the commit.
         let wall = match git {
-            Some(git) => {
+            Some((git, unheld)) => {
                 let mut said = tell(prompts::git(git), &[]);
+                // What it may only read all the same, and why: it would otherwise meet the system's words for it.
+                if let Some(unheld) = unheld {
+                    let with = [("what", unheld.only.words()), ("why", unheld.why.as_str())];
+                    said = format!("{} {}", said.trim_end(), tell(&prompts::GIT_UNHELD, &with).trim());
+                }
                 let at = match head {
                     Some(Head { branch: Some(branch), tip }) => {
                         tell(&prompts::GIT_ON, &[("branch", branch.as_str()), ("tip", tip.as_str())])
@@ -247,7 +299,9 @@ impl Agents {
         let steps = if slot.steps { self.steps_told(slot) } else { String::new() };
         let grouped = self.inner.studio.identity.grouped().held_by(&format!("agent:{}", slot.name));
         let allowed = crate::allowed::told(self, slot, git.is_some(), &grouped);
+        let after = kernel::duration::format(self.working_after().await.unwrap_or(crate::plans::USUAL));
         let with = [
+            ("working_after", after.as_str()),
             ("name", slot.name.as_str()),
             ("product", brand::DISPLAY),
             ("cli", brand::CLI),

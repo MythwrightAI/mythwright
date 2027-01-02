@@ -1,0 +1,6 @@
+{
+  "about": "What an agent is shown of what the person's own program keeps: to be changed (signin), and only to be read (reads); and what is always an empty one for an agent held to `read` or `edit`, a folder with a slash after it (empties). Held to the manifest by the extensions suite (walled.rs). Look at a file before listing it: a sign-in is what the program writes to renew it, never its settings, which can name commands to run.",
+  "signin": [".grok/auth.json"],
+  "reads": [".grok/config.toml"],
+  "empties": [".grok/trusted_folders.toml", ".grok/hooks/", ".claude/settings.json", ".cursor/hooks.json", ".cursor/rules/"]
+}

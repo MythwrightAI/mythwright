@@ -65,7 +65,7 @@ pub const KNOWS: &[(&str, usize)] = &[
     talk::KNOWS[2],
     talk::KNOWS[3],
     ("collections", ::windowed::tables::COLLECTIONS.len()),
-    ("board", studio::board::LEGACY.len()),
+    ("board", studio::board::SCHEMA.len()),
     ("workspaces", studio::workspaces::SCHEMA.len()),
     emojis::KNOWS,
 ];
@@ -112,12 +112,15 @@ pub const TABLES: &[&str] = &[
     "channel_invites",
     "saved_messages",
     "message_reactions",
+    "card_decided",
     "message_decided",
     "discussing",
     "discussions",
     "messages",
     "inbox",
     "inbox_raised",
+    "inbox_tabs",
+    "notice_messages",
     "saved_lines",
     "follows",
     "follow_changes",
@@ -155,6 +158,10 @@ pub const TABLES: &[&str] = &[
 /// folder. And how long what is deleted is kept in the Trash (`studio::trash`), whose rows and files go too.
 /// And how each project's things are arranged in the side panel (`kernel::outline`).
 pub const KEPT: &[&str] = &[
+    // Loaded blueprint texts and the versions chosen by the factory and each project (modules::kept).
+    "behaviours",
+    "behaviours.current",
+    "behaviours.own",
     // A project's parts as pages, and the numbers of records taken away for good (card 905, B3).
     kernel::topics::PARTS,
     // What a change of a page's sub-pages left for their keeper, and that every page was given its blocks (card 905, B1).

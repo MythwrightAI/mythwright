@@ -6,22 +6,32 @@ use behaviour::{EventSpec, ValueType::*};
 pub fn events() -> Vec<EventSpec> {
     let slot =
         |topic: &str, summary: &str| EventSpec::new(topic, summary).field("slot", String, "the agent's name");
+    let membership = |topic: &str, summary: &str| {
+        slot(topic, summary)
+            .maybe("action", String, "a local join, promotion or departure")
+            .maybe("channel", String, "the approved channel")
+            .maybe("card", String, "the approved card")
+            .maybe("root", String, "the project's root agent after the change")
+            .maybe("revision", Int, "the team's revision after the change")
+    };
     let turn = |topic: &str, summary: &str| slot(topic, summary).field("turn", String, "the turn");
     let signin = |topic: &str, summary: &str| {
         EventSpec::new(topic, summary).field("signin", String, "the sign-in's name")
     };
     let all = vec![
-        slot("agent.slot.created", "An agent was brought into the fleet.")
+        membership("agent.slot.created", "An agent was brought into the fleet.")
             .field("adapter", String, "what runs it")
             .maybe("project", String, "the project it works in")
             .maybe("role", String, "the role it was brought up in")
             .maybe("wall", Bool, "whether its program works behind a wall")
             .maybe("program", String, "of an external agent, the program its invitation says it works with"),
-        slot("agent.slot.updated", "An agent's slot was changed, or its program said which model it is.")
+        membership("agent.slot.updated", "An agent's slot was changed, or its program said which model it is.")
             .maybe("adapter", String, "what runs it")
             .maybe("project", String, "the project it works in")
             .maybe("role", String, "the role it is in")
             .maybe("wall", Bool, "whether its program works behind a wall")
+            .maybe("changed", List, "which program settings changed, by name")
+            .maybe("instance", String, "the instance that set the slot, where a blueprint did")
             .maybe("model", String, "the model its program says it runs on")
             .maybe("hears", List, "of an external agent, the kinds of line of its inbox it is now delivered; none is every kind")
             .maybe("program", String, "of an external agent, the program it works with, as a word the person gave or it said as it joined; empty for none known")
@@ -96,8 +106,9 @@ pub fn events() -> Vec<EventSpec> {
             "agent.named",
             "A name said in words was taken to be an agent's (card 1245): in a channel's message, a page's or a \
              document's reply or comment, or on a card. It says whether the agent was asked, with the turn it was \
-             given, which is said in the same write, or that it was not, and why. Heard by whoever may read the \
-             agents and open where it was said; of a channel kept to its members, by its members alone.",
+             given, which is said in the same write, or that it was not, and why. A name of an agent whoever said it \
+             is not shown is nobody's, and nothing is said of it. Heard by whoever may read the agents and open both \
+             where it was said and the agent's own project; of a channel kept to its members, by its members alone.",
         )
         .field("by", String, "who said it, as an actor")
         .field("from", String, "where it was said: `channel`, `reply` (one that named nobody and asked the agent it replied to), `card`, `page`, `document`, `article` (a comment on words of an article read beside the page that links it, kept on that page) or `row` (a comment on a row of another table, which asks nobody)")
@@ -117,6 +128,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("kind", String, "what kind of turn: a message, a task, a consultation")
             .maybe("asking", String, "what the asking is, in a word of the asker's own, where it says one (a council's seat is `<word>:<seat>`)")
             .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
+            .maybe("card", String, "the card it is a turn on, as `agent.turn.started` says it")
             .maybe("channel", String, "the channel it answers in")
             .maybe("reply_to", String, "the message it answers, where a message asked for it")
             .maybe("blueprint", String, "the blueprint whose step gave it, where one did")
@@ -143,19 +155,22 @@ pub fn events() -> Vec<EventSpec> {
         )
         .maybe("project", String, "the project its agent is in, where it is in one"),
         turn("agent.turn.started", "An agent began a turn.")
+            .maybe("model", String, "the model selected for this turn")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .field("kind", String, "what kind of turn: a message, a task, a consultation")
             .maybe("channel", String, "the channel it answers in")
             .maybe("reply_to", String, "the message it answers, where a message asked for it")
             .maybe("thread", String, "the conversation it is part of: for a card, `lane:<card>`, `plan:<card>` or `review:<card>:<seat>`")
+            .maybe("card", String, "the card it is a turn on, by its conversation: one that works, plans or looks over the card, or answers what was said on it. Left out of a turn about no card")
             .maybe("permission", String, "how much its program is let do unasked, as its slot says: `read`, `edit` or `full`")
             // Said again of a turn a daemon was started and found in hand.
             .maybe("again", Int, "how many times a daemon has now been started and found it in hand")
             .maybe("taken_up", Bool, "of one found in hand: whether its program had gone on without the daemon and was taken up where it was, and not begun again")
             .maybe("external", Bool, "of a seat an external agent answered through the command line: nothing was started for it"),
         turn("agent.turn.finished", "An agent's turn ended.")
+            .maybe("model", String, "the model reported or selected for this turn")
             .maybe("project", String, "the project its agent is in, where it is in one")
-            .maybe("card", String, "the card it was a turn on, where its conversation is one of a card's, so that what it cost is that card's")
+            .maybe("card", String, "the card it was a turn on, as `agent.turn.started` says it, so that what it cost is that card's")
             .field("kind", String, "what kind of turn it was")
             .maybe("channel", String, "the channel it answered in")
             .maybe("reply_to", String, "what it answered, as its beginning said it, where something asked for it")
@@ -182,29 +197,38 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("turn", String, "the turn it was refused in, where that is known"),
         turn(
             "agent.turn.again",
-            "An agent's program ended at once having met a file of its own as something else wrote it, as its \
-             package says such a failure reads (`agent.retry`): the turn is tried once more after a moment.",
+            "The program could not read a file at startup or renew its sign-in, and its package asks for one retry. \
+             Or its wall refused the start for something taken away just then: it never began, and is started again.",
         )
         .maybe("project", String, "the project its agent is in, where it is in one")
         .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
         .maybe("card", String, "the card the conversation is about, where it is one of a card's")
-        .field("file", String, "the file it met being written, as its package names it")
+        .maybe("renewal", Bool, "whether the program failed to renew its sign-in")
+        .maybe("gone", Bool, "whether `file` was taken away as the program was being started, which so never began")
+        .maybe("raced", Bool, "whether another program was changing something in a folder that is shown to it as its wall was made, so that the program never began")
+        .field("file", String, "the file named by the package, its shared sign-in for a renewal failure, what was taken away, or that it was a folder shown to it")
         .field("after_ms", Int, "how long it waits before it is tried again")
         .field("error", String, "what the try that failed said"),
         turn("agent.output", "Something an agent's program printed as it worked.")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
+            .maybe("channel", String, "the channel its turn answers in, whose people alone hear it")
             .field("text", String, "what it printed")
             .passing(),
-        turn(
-            "agent.planned",
-            "An agent's program said its list of tasks for the turn, or changed it: the whole list as it now \
-             stands, where its package says how its program tells it. Said as it comes and kept nowhere.",
-        )
-        .maybe("project", String, "the project its agent is in, where it is in one")
-        .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
-        .field("tasks", List, "each task in order: its `words`, and its `state`, `pending`, `doing` or `done`")
-        .passing(),
+        EventSpec::new("agent.working_after.set", "The time after which agents are asked to list their work changed.")
+            .field("working_after", Int, "the duration in milliseconds"),
+        slot("agent.planned", "The latest list for this work, empty when cleared.")
+            .maybe("turn", String, "the turn, where one was queued")
+            .maybe("card", String, "the card being worked")
+            .maybe("stay", Int, "the move or assignment of an outside worker")
+            .maybe("channel", String, "where the turn answers")
+            .maybe("reply_to", String, "the question being answered")
+            .field("source", String, "agent or package")
+            .field("since", Int, "when the current line changed, in milliseconds since 1970")
+            .maybe("project", String, "the project its agent is in, where it is in one")
+            .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
+            .field("tasks", List, "each task in order: its `words`, and its `state`, `pending`, `doing` or `done`")
+            .passing(),
         signin("agent.signin.added", "A sign-in was given to the factory to hold.")
             .field("kind", String, "`subscription` or `key`")
             .field("for", String, "the package whose program signs in with it")
@@ -255,6 +279,11 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("package", String, "the package's name")
         .field("retired", List, "what is passed over: each text by its name, and each file they linked"),
+        EventSpec::new("package.changed","An extension setting changed.")
+            .field("package",String,"the extension")
+            .field("setting",String,"what changed")
+            .field("on",Bool,"whether it was switched on")
+            .maybe("project",String,"where it changed"),
         EventSpec::new("package.removed", "A package was taken away.").field(
             "package",
             String,
@@ -264,10 +293,23 @@ pub fn events() -> Vec<EventSpec> {
             "problem",
             String,
             "what is wrong with it",
-        ),
+        ).field("package",String,"the package folder, or installation for a batch"),
+        // Said by `places`, whose actions are registered with the agents'.
+        EventSpec::new(
+            "place.unlinked",
+            "A link was where git keeps a file of its own, in the repository of a piece of work, and was taken away \
+             before git was asked to write there: git makes none, so a program that worked there had left it.",
+        )
+        .field("card", String, "the piece of work git was being asked for, a card's id where it is a card")
+        .maybe("project", String, "its project")
+        .field("at", String, "where each was, from the top of the project")
+        .field("count", Int, "how many"),
     ];
     // Who may be told of each: whoever may see the agents, what they run on
     // and what they sign in with (never the sign-in itself, which no event
-    // carries).
-    behaviour::events::heard(all, &[("agent", "agents:read"), ("package", "agents:read")])
+    // carries). What was found in a card's repository is the board's.
+    behaviour::events::heard(
+        all,
+        &[("agent", "agents:read"), ("package", "agents:read"), ("place", "board:read")],
+    )
 }

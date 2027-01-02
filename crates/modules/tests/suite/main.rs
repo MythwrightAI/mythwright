@@ -3,11 +3,15 @@
 //! Rust; what each is held to and kept from; and the factory's keeper of
 //! the versions loaded, on a journal in memory.
 
+mod begins;
 mod brought;
+mod carried;
 mod costs;
 mod councils;
 mod handbacks;
+mod keepmoving;
 mod kept;
+mod known;
 mod modules_own;
 mod said;
 mod sandboxed;

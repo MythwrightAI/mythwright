@@ -74,12 +74,16 @@ agent:
   # sessions and their history) is that home's own. Written from the names
   # of what the program keeps on Linux (2026-11-19), where only
   # `.kimi-code` was there; it has not been tried with the program in a
-  # home laid out so. A folder that is shown is renewed in whichever way
-  # its program renews what is in it. A file that is shown is written
-  # where it is, and cannot have another file put in its place from
-  # behind the wall: the three files are what it was set up with, which
-  # a turn does not usually change, and a program that rewrites one that
-  # way from an agent's home fails to.
+  # home laid out so. The two folders it may change: a sign-in is renewed
+  # there in whichever way its program renews what is in them.
+  #
+  # The three files it may only read (`reads`): they are what the person's
+  # own program was set up with, whose own starts go by them with no wall,
+  # and settings of such programs can name commands to run (tool servers).
+  # Not known here: whether a turn ever writes one of them, and what it
+  # does where that is refused. A program that needs a `device_id` or a
+  # `region` it can write has that line taken out of `reads` and put
+  # nowhere: each home then has one of its own.
   #
   # It says no `instructions`: which file in its home, if any, it reads as
   # its own standing instructions in every project is not known here for
@@ -91,7 +95,13 @@ agent:
     signin:
       - ".kimi-code/credentials"
       - ".kimi-code/oauth"
+    reads:
       - ".kimi-code/config.toml"
+      - ".kimi-code/device_id"
+      - ".kimi-code/region"
+    # An id and a word, which name nothing to run: an agent that is shown
+    # none of the person's keeps its own, where an empty one could stop it.
+    its_own:
       - ".kimi-code/device_id"
       - ".kimi-code/region"
 

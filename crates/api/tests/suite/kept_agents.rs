@@ -41,7 +41,9 @@ fn program(path: &Path, text: &str) {
 /// Something to hold walls with that starts the command as it is.
 pub(crate) fn holder(dir: &Path) -> PathBuf {
     let path = dir.join("holder");
-    program(&path, "#!/bin/sh\nwhile [ \"$1\" != \"--\" ]; do shift; done\nshift\nexec \"$@\"\n");
+    let does = "#!/bin/sh\nwhile [ \"$1\" != \"--\" ]; do\n  [ \"$3\" = /.wall ] && mkdir \"$2/whole\"\n  shift\n\
+                done\nshift\nexec \"$@\"\n";
+    program(&path, does);
     path
 }
 
@@ -119,7 +121,7 @@ async fn an_agent_in_a_kept_channel_reads_it_only_while_asked_there_and_what_it_
     let rig = Rig::with("api-kept-agents", |config, dir| {
         // A wall nothing is kept behind: what is asked of the system is
         // the same wherever the tests run.
-        config.walls = Some(api::Walls::Held(holder(dir)));
+        config.walls = Some(api::Walls::Told(holder(dir)));
         let pipe = dir.join("gate");
         crate::hold(&pipe);
         let does = ["swallow", "held", &pipe.to_string_lossy(), "waiter", "say", "The plum answer."];
@@ -384,7 +386,7 @@ async fn an_agent_in_a_kept_channel_reads_it_only_while_asked_there_and_what_it_
 #[tokio::test]
 async fn a_kept_channel_says_its_agents_are_asked_nowhere_else_and_they_are_not() {
     let rig = Rig::with("api-kept-alone", |config, dir| {
-        config.walls = Some(api::Walls::Held(holder(dir)));
+        config.walls = Some(api::Walls::Told(holder(dir)));
     })
     .await;
     let rig = Rig::owned(rig).await;
@@ -455,7 +457,7 @@ fn package(dir: &Path, wall: &str) -> String {
         program(&file, does);
     }
     format!(
-        "extension: standin\ntitle: Stand-in\ndescription: Not a real agent.\nagent:\n  program: {}\n  input: \
+        "extension: standin\ntitle: Stand-in\ndescription: Not a real agent.\nagent:\n  models:\n    list:\n      - {{ id: quick, default: true }}\n  program: {}\n  input: \
          ${{ turn.prompt }}\n  output:\n    - when: ${{ event.text != null }}\n      reply: ${{ event.text }}\n  \
          wall:\n{wall}",
         file.display()
@@ -467,7 +469,7 @@ async fn a_fleet_whose_worker_is_in_a_kept_channel_goes_on_working_its_cards_and
     use crate::fleets::{active, add, shop};
     use crate::lanes::{move_card, moved};
     let rig = Rig::with("api-kept-fleet", |config, dir| {
-        config.walls = Some(api::Walls::Held(holder(dir)));
+        config.walls = Some(api::Walls::Told(holder(dir)));
         // The home of whoever runs the daemon is the test's own: what a
         // package says its program keeps is looked for there.
         let home = dir.join("home");

@@ -4,6 +4,7 @@
 //! closed where it is moved to the last column (`typed::closing`), and
 //! where it was approved for it, its approval written in the same write.
 
+use kernel::looked::{Looked, SEEN};
 use kernel::{Error, Principal, Result, Source};
 use serde_json::{Value, json};
 use typed::closing::{self, Closing};
@@ -23,6 +24,11 @@ pub struct Moving<'a> {
     pub give: u64,
     pub did: Option<&'static str>,
     pub closing: Option<&'a Closing>,
+    /// Release the assignment only if the card is as it was seen, its visit and assignee with it, under the same write.
+    pub release: Option<&'a Item>,
+    /// The commit of its branch that whoever moves it looked at, where they named one, and where the branch is: it is
+    /// moved only where they are the same, and the move says it.
+    pub looked: Option<&'a Looked>,
 }
 
 // Check before a combined edit and move, and again at the write all doors use (card 1696).
@@ -78,7 +84,8 @@ impl Board {
         said: &str,
         approval: &Approval<'_>,
     ) -> Result<Item> {
-        let passed = Moving { did: Some(kernel::worded::PASSED), ..Moving::default() };
+        let passed =
+            Moving { did: Some(kernel::worded::PASSED), looked: approval.looked, ..Moving::default() };
         self.moved(id, status, passed, by, None, (Some(said), Some(approval))).await
     }
 
@@ -119,6 +126,7 @@ impl Board {
         if card.status == status {
             return Ok(());
         }
+        self.went(&board, (id, &card, status), (by, None), give == 0).await?;
         let (closed_as, _) = self.closed(&board, id, (&card, status), closing).await?;
         let closed = closed_as.as_deref();
         let mut holds = card.data();
@@ -158,7 +166,7 @@ impl Board {
         &self,
         id: &str,
         status: &str,
-        Moving { before, note, give, did, closing }: Moving<'_>,
+        Moving { before, note, give, did, closing, release, looked }: Moving<'_>,
         by: &Principal,
         through: Option<&Through>,
         (said, approved): (Option<&str>, Option<&Approval<'_>>),
@@ -170,6 +178,9 @@ impl Board {
         if let Some(approval) = approved {
             approval.still(&record)?;
         }
+        if let Some(looked) = looked {
+            looked.holds(id)?;
+        }
         check_status(&columns_of(&board), status)?;
         // A move changes a record, and of a board that steers another
         // table it is asked what any change of one is.
@@ -177,6 +188,16 @@ impl Board {
         let mut card = Card::read(std::mem::take(&mut record.data));
         super::may_act(&card, by, through, id)?;
         let from = card.status.clone();
+        if let Some(seen) = release
+            && (seen.id != id
+                || seen.status != from
+                || seen.moved != card.moved
+                || seen.assignee != card.assignee
+                // Written since whoever releases it looked: handed back for a person, it keeps its visit and agent.
+                || seen.updated != record.updated)
+        {
+            return Err(Error::conflict(format!("{id} changed while it was being returned.")));
+        }
         // Said again of a card in the last column with nowhere else to go, why it was closed is a change of it.
         if let Some(closing) =
             closing.filter(|closing| from == status && before.is_none() && closing.is_said())
@@ -195,6 +216,10 @@ impl Board {
             record.data = card.data();
             return Ok((item(record), status.to_string()));
         }
+        // An agent has a card worked again as often as its project says, and no more (`rounds`): what says so is on the
+        // row, and goes there with the move, so that the next move is asked by it whoever has heard of this one by then.
+        let counts = give == 0 && !through.is_some_and(|through| through.uncounted);
+        let went = self.went(&board, (id, &card, status), (by, through), counts).await?;
         // Past a column a row guards only as the row lets it (`guarded`): asked of a move to another column alone.
         let lets = match from == status {
             true => Vec::new(),
@@ -228,10 +253,13 @@ impl Board {
         // What it was last sent back with, and what it was given, go on
         // the row in the same write; a move that gives says those words.
         let was = crate::cards::Sending { note: String::new(), sent: card.sent.clone(), given: card.given };
-        let went =
+        let sending =
             crate::cards::sending(&columns_of(&board), (&from, status), note.unwrap_or_default(), give, was);
-        (card.sent, card.given) = (went.sent, went.given);
-        let note = Some(went.note.as_str()).filter(|note| !note.is_empty());
+        (card.sent, card.given) = (sending.sent, sending.given);
+        let note = Some(sending.note.as_str()).filter(|note| !note.is_empty());
+        if let Some(put_back) = went.put_back {
+            card.put_back = put_back;
+        }
         card.status = status.to_string();
         let closed = (closed_as != closing::held(&card.more).0).then(|| closed_as.clone());
         closing::keep(&mut card.more, (closed_as, duplicate_of.clone()));
@@ -240,6 +268,9 @@ impl Board {
         // it there: whatever reads the row next knows it, whoever has
         // heard of the move by then. A board whose own behaviour keeps
         // something else under that name is left what it keeps.
+        if release.is_some() {
+            card.assignee = None;
+        }
         let mut counted = None;
         if from != status && board.field(MOVED).is_some_and(|field| field.kind == "list") {
             let kind =
@@ -249,6 +280,14 @@ impl Board {
                 Moved { from: from.clone(), by: kind.to_string(), said: words, count: moves + 1 }.kept();
             counted = Some(moves + 1);
         }
+        let returned = if from != status
+            && columns_of(&board).last() == Some(&from)
+            && let Some(parent) = card.more.get(super::PART_OF).and_then(Value::as_str)
+        {
+            self.returned_part(&board, id, parent, &from).await?
+        } else {
+            None
+        };
         record.data = card.data();
         // That it moved is kept in the write that puts it there: stopped
         // anywhere, a card is where it was said to be.
@@ -278,7 +317,7 @@ impl Board {
                 }
                 data["closed"] = json!(closing::worded(closed_as, of));
             }
-            if through.is_some_and(|through| through.uncounted) {
+            if went.uncounted || through.is_some_and(|through| through.uncounted) {
                 data["uncounted"] = json!(true);
             }
             if give > 0 {
@@ -286,6 +325,9 @@ impl Board {
             }
             if let Some(did) = did {
                 data[kernel::worded::DID] = json!(did);
+            }
+            if let Some(looked) = looked {
+                data[SEEN] = json!(looked.seen);
             }
             if let Some(moves) = counted {
                 data["moves"] = json!(moves);
@@ -304,6 +346,7 @@ impl Board {
                 _ => told(by, through, data),
             };
             says.push(Say::new("board.item.moved", source));
+            says.extend(returned.clone());
             // Begun while it waits on cards not done, as the board allows, it says so.
             if !blockers.is_empty() {
                 let data = json!({

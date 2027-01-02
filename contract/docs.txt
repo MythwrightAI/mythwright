@@ -8,6 +8,8 @@
 
 head public version
 
+page actions/activity.append.md
+page actions/activity.read.md
 page actions/actor.holds.md
 page actions/agent.answer.md
 page actions/agent.assign.md
@@ -21,6 +23,7 @@ page actions/agent.news.md
 page actions/agent.outside.md
 page actions/agent.present.md
 page actions/agent.react.md
+page actions/agent.released.md
 page actions/agent.round.md
 page actions/agent.stop.md
 page actions/agent.task.md
@@ -39,6 +42,7 @@ page actions/board.list.md
 page actions/board.measures.md
 page actions/board.move.md
 page actions/board.press.md
+page actions/board.return.md
 page actions/board.said.md
 page actions/board.settle.md
 page actions/board.update.md
@@ -48,6 +52,7 @@ page actions/build.start.md
 page actions/chain.decided.md
 page actions/chain.next.md
 page actions/chain.read.md
+page actions/chain.visit.md
 page actions/channel.answer.md
 page actions/channel.bring.md
 page actions/channel.ensure.md
@@ -69,6 +74,7 @@ page actions/compare.went.md
 page actions/conductor.ensure.md
 page actions/conductor.more.md
 page actions/conductor.reply.md
+page actions/conductor.restore.md
 page actions/conductor.say.md
 page actions/conductor.stop.md
 page actions/conductor.tell.md
@@ -257,6 +263,7 @@ page actions/triggers.fired.md
 page actions/triggers.refused.md
 page actions/triggers.timed.md
 page actions/turn.came.md
+page actions/turn.queue.md
 page actions/wait.md
 page actions/work.ahead.md
 page actions/work.away.md
@@ -307,6 +314,7 @@ page commands/emit.md
 page commands/emoji.md
 page commands/events.md
 page commands/example.md
+page commands/extension.md
 page commands/factory.md
 page commands/file.md
 page commands/flag.md
@@ -377,6 +385,7 @@ page commands/store.md
 page commands/study.md
 page commands/table.md
 page commands/telemetry.md
+page commands/terminals.md
 page commands/theme.md
 page commands/to.md
 page commands/tour.md
@@ -390,14 +399,17 @@ page commands/up.md
 page commands/version.md
 page commands/whoami.md
 page commands/work.md
+page commands/working.md
 page commands/workspace.md
 page events/after.again.md
+page events/after.asked.md
 page events/agent.active_for.set.md
 page events/agent.named.md
 page events/agent.output.md
 page events/agent.planned.md
 page events/agent.refused.md
 page events/agent.requests.expired.md
+page events/agent.root.ended.md
 page events/agent.signin.added.md
 page events/agent.signin.held.md
 page events/agent.signin.released.md
@@ -425,6 +437,7 @@ page events/agent.turn.handed.md
 page events/agent.turn.held.md
 page events/agent.turn.queued.md
 page events/agent.turn.started.md
+page events/agent.working_after.set.md
 page events/appearance.kept.md
 page events/arranged.kept.md
 page events/article.kept.md
@@ -442,6 +455,7 @@ page events/blueprint.taken.md
 page events/board.columns.md
 page events/board.item.blocked.md
 page events/board.item.created.md
+page events/board.item.decided.md
 page events/board.item.held.md
 page events/board.item.moved.md
 page events/board.item.pressed.md
@@ -596,7 +610,9 @@ page events/inbox.chosen.md
 page events/inbox.follows.md
 page events/inbox.kind.md
 page events/inbox.read.md
+page events/inbox.replied.md
 page events/inbox.saved.md
+page events/inbox.tab.md
 page events/inbox.told.md
 page events/inbox.unread.md
 page events/instance.active.md
@@ -604,6 +620,7 @@ page events/instance.call_kept.md
 page events/instance.failed.md
 page events/instance.finished.md
 page events/instance.labelled.md
+page events/instance.read_failed.md
 page events/instance.started.md
 page events/instance.state.md
 page events/instance.stopped.md
@@ -613,6 +630,7 @@ page events/instance.updated.md
 page events/keymap.kept.md
 page events/log.line.md
 page events/memory.ended.md
+page events/memory.unheld.md
 page events/message.offer.taken.md
 page events/note.kept.md
 page events/otlp.captured.read.md
@@ -620,6 +638,7 @@ page events/otlp.captured.trimmed.md
 page events/otlp.set.md
 page events/package.added.md
 page events/package.broken.md
+page events/package.changed.md
 page events/package.removed.md
 page events/package.retired.md
 page events/part.declined.md
@@ -634,7 +653,11 @@ page events/part.updated.md
 page events/part.vouched.md
 page events/part.waiting.md
 page events/pipeline.due.md
+page events/place.unlinked.md
 page events/poll.failed.md
+page events/pool.freed.md
+page events/pool.refused.md
+page events/pool.released.md
 page events/process.adopted.md
 page events/process.let_be.md
 page events/process.owing.md
@@ -645,6 +668,7 @@ page events/project.aliases.kept.md
 page events/project.approval.asked.md
 page events/project.approval.decided.md
 page events/project.arranged.md
+page events/project.back_on.md
 page events/project.begin.step.md
 page events/project.branch.moved.md
 page events/project.connect.changed.md
@@ -671,6 +695,7 @@ page events/project.fill.retained.md
 page events/project.flag.asked.md
 page events/project.flag.changed.md
 page events/project.flag.unchanged.md
+page events/project.fleet_left.md
 page events/project.folder.made.md
 page events/project.git.changed.md
 page events/project.going_on.md
@@ -688,6 +713,7 @@ page events/project.renamed.md
 page events/project.rescanned.md
 page events/project.setup.removed.md
 page events/project.setup.saved.md
+page events/project.start_failed.md
 page events/project.text_retired.md
 page events/project.trusted.md
 page events/project.unmoved.md
@@ -700,8 +726,10 @@ page events/record.attached.md
 page events/record.commented.md
 page events/record.created.md
 page events/record.detached.md
+page events/record.marked.md
 page events/record.removed.md
 page events/record.reworded.md
+page events/record.unmarked.md
 page events/record.updated.md
 page events/request.answered.md
 page events/requests.ran.md
@@ -783,6 +811,8 @@ page events/system.stopping.md
 page events/system.unnamed.md
 page events/system.upgraded.md
 page events/system.views.md
+page events/terminal.closed.md
+page events/terminal.opened.md
 page events/theme.chosen.md
 page events/theme.gone.md
 page events/theme.kept.md
@@ -943,6 +973,7 @@ page help/storage.md
 page help/stores.md
 page help/table.md
 page help/template.md
+page help/terminals.md
 page help/theme.md
 page help/told.md
 page help/trash.md
@@ -954,6 +985,7 @@ page help/wall.md
 page help/web.md
 page help/work.md
 page help/workers.md
+page help/working.md
 page help/workspace.md
 page index.md
 page releases.md

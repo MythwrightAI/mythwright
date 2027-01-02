@@ -52,6 +52,8 @@ impl Collections {
             // Each table is said once, in the write of the journal it was read from.
             let gone = if at == 0 { tables.clone() } else { Vec::new() };
             let project = project.to_string();
+            let factory = journal.name() == self.factory().name();
+            let inbox = self.declared.clone();
             let written = journal.write(move |writing| {
                 let within = writing.transaction();
                 // The indexes kept for its columns, by their names: a project
@@ -69,6 +71,9 @@ impl Collections {
                         index.replace('"', "\"\"")
                     ))?;
                 }
+                if factory {
+                    within.execute("DELETE FROM card_decided WHERE project = ?1", [&project])?;
+                }
                 for table in TAKEN {
                     let Some(whose) = told(crate::apart::TABLES, table).filter(|told| *told != Told::Factory)
                     else {
@@ -79,6 +84,9 @@ impl Collections {
                 }
                 for table in gone.iter().filter(|table| table.project == project) {
                     writing.say("collection.forgotten", source(table), said(table))?;
+                }
+                if at == 0 {
+                    writing.once_kept(move || inbox.forget(&project));
                 }
                 Ok(())
             });

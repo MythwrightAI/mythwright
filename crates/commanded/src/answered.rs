@@ -62,24 +62,50 @@ pub async fn decide(client: &Client, args: &Args) -> Result<(), String> {
         return Ok(());
     }
     let message = args.word(1).ok_or_else(usage)?;
-    let Some(block) = args.word(2) else {
-        let read = client.get(&format!("/api/messages/{}/decided", encode(message))).await?;
+    answer(client, args, message, 2, false, usage).await
+}
+
+pub async fn board_decide(client: &Client, args: &Args) -> Result<(), String> {
+    let usage =
+        || format!("usage: {} board decide <card> [<block> [<choice>...] [--comment TEXT]]", brand::CLI);
+    let card = args.word(2).ok_or_else(usage)?;
+    answer(client, args, card, 3, true, usage).await
+}
+
+async fn answer(
+    client: &Client,
+    args: &Args,
+    id: &str,
+    at: usize,
+    card: bool,
+    usage: fn() -> String,
+) -> Result<(), String> {
+    let Some(block) = args.word(at) else {
+        let read = if card {
+            client.get(&format!("/api/board/items/{}/decided", encode(id))).await?
+        } else {
+            client.get(&format!("/api/messages/{}/decided", encode(id))).await?
+        };
         show(client, &read, || {
             let blocks = list(&read["blocks"]);
             match blocks.is_empty() {
-                true => format!("{message} asks nothing: its words hold no `decide` block"),
+                true => format!("{id} asks nothing: its words hold no `decide` block"),
                 false => blocks.iter().map(decided_line).collect::<Vec<_>>().join("\n"),
             }
         });
         return Ok(());
     };
-    let (choice, comment) = (args.rest(3), args.value("comment"));
+    let (choice, comment) = (args.rest(at + 1), args.value("comment"));
     if choice.is_empty() && comment.is_none() {
         return Err(usage());
     }
     let asked =
         json!({ "block": block, "choice": (!choice.is_empty()).then_some(choice), "comment": comment });
-    let done = client.post(&format!("/api/messages/{}/decide", encode(message)), asked).await?;
+    let done = if card {
+        client.post(&format!("/api/board/items/{}/decide", encode(id)), asked).await?
+    } else {
+        client.post(&format!("/api/messages/{}/decide", encode(id)), asked).await?
+    };
     show(client, &done, || decided_line(&done["block"]));
     Ok(())
 }

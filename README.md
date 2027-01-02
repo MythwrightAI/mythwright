@@ -23,15 +23,15 @@ anywhere by itself. A client is a program of its own put beside it
 
 ## Status
 
-Version 0.5.3, a preview, checked against commit `c59d89093` of the
-`release` branch on Linux x86_64, on 2026-12-17.
+Version 0.6.0, a preview, checked against commit `7c3da244e` of the
+`release` branch on Linux x86_64, on 2027-01-01.
 [docs/status.md](docs/status.md) names the test behind each claim and
 lists every known limit.
 
 - **Tested on every change, on Linux x86_64:** a card taken by a fleet,
   worked on its own branch, reviewed and merged, with stand-in agents.
 - **Tried by hand:** Windows, on one machine. **Never run:** macOS.
-- **Not yet:** an installer, signed programs, a wall around an agent's
+- **Not yet:** operating system signatures, a wall around an agent's
   program off Linux, or data promised to carry over between versions.
 - **No client.** Releases up to 0.5.3 carried one; what this commit
   builds is used through `mw` and the API.
@@ -41,7 +41,8 @@ lists every known limit.
 - Rust 1.98.0 (`rustup` fetches what `rust-toolchain.toml` pins), a C
   compiler (`cc`), `git`, and about 4 GB of free memory while it builds.
 - On Linux, bubblewrap (`bwrap`), which holds the wall an agent's
-  program works behind.
+  program works behind. Ubuntu 24.04 needs a step of yours first
+  ([The wall, on Linux](docs/install.md#the-wall-on-linux)).
 - For real work on a card, a command-line agent of your own, signed in
   ([docs/extensions.md](docs/extensions.md)).
 
@@ -68,7 +69,7 @@ From the top of the repository, each line with what shows it worked:
 cargo xtask install        # installed Mythwright in ~/.local/lib/mythwright
 cargo xtask check --fast   # all gates passed
 mw up &                    # Mythwright is running at http://127.0.0.1:7700
-mw status                  # Mythwright 0.5.3 on <your machine>
+mw status                  # Mythwright 0.6.0 on <your machine>
 mw project create shop     # project `shop` created at <its folder>
 mw board add shop "Write a README for the shop" --body "What it sells, and how to run it."   # added shop-1 to backlog
 mw board move shop-1 ready # shop-1 is now in ready

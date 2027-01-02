@@ -23,6 +23,7 @@ mod attached;
 mod begunsteps;
 mod bots;
 mod callers;
+mod checked;
 mod coded;
 mod collab;
 mod committed;
@@ -46,6 +47,7 @@ mod installed;
 mod issuers;
 mod keymapped;
 mod kinded;
+mod launch;
 mod launched;
 mod measured;
 mod membered;
@@ -53,6 +55,7 @@ mod members;
 mod moved;
 mod opened;
 mod outlined;
+mod pairing;
 mod parted;
 mod pathed;
 mod piped;
@@ -77,6 +80,7 @@ mod trash;
 mod treed;
 mod typecmd;
 mod unboarded;
+mod unpack;
 mod withdrawn;
 mod work;
 
@@ -93,6 +97,9 @@ fn main() -> ExitCode {
     // not being text.
     let mut raw = std::env::args_os().skip(1);
     if raw.next().is_some_and(|word| word == hosting::wrapped::WRAPS) {
+        if let Err(why) = launch::internal(hosting::wrapped::WRAPS) {
+            return usage(&why);
+        }
         let words: Vec<std::ffi::OsString> = raw.collect();
         return ExitCode::from(hosting::wrapped::wraps(&words).clamp(0, 255) as u8);
     }
@@ -105,8 +112,17 @@ fn main() -> ExitCode {
     hosting::wrapped::answers();
     let args = match Args::parse(std::env::args().skip(1)) {
         Ok(args) => args,
+        Err(_) if std::env::args().nth(1).as_deref() == Some("install") => {
+            return usage("An option needs a value. Nothing was installed.");
+        }
         Err(message) => return usage(&message),
     };
+    if let Some(folder) = args.value("config") {
+        if folder.is_empty() {
+            return usage("`--config` needs a folder");
+        }
+        brand::set_config_dir(folder.into());
+    }
     // How many threads the work is done on is said before there are any
     // (`serve::workers`): the runtime is made here and not for us.
     let workers = match serve::workers(&args) {
@@ -178,6 +194,12 @@ async fn act(args: &Args) -> ExitCode {
         println!("{}", manual::overview());
         return ExitCode::SUCCESS;
     };
+    // What is done here with no daemon asked is in one list or the other there, whether an agent may run it or not.
+    if let Some(held) = manual::held::held(args)
+        && let Err(why) = launch::check(held, None).await
+    {
+        return usage(&why);
+    }
     match command {
         "serve" => return serve::serve(args).await,
         "up" => return serve::up(args).await,
@@ -215,10 +237,10 @@ async fn act(args: &Args) -> ExitCode {
         }
         // A program written out as pages, which asks no daemon either.
         "docs" if !args.has("help") => return docs::docs(args).await,
-        // The window, started on its own, and the package for Windows put in place: done here, of no daemon.
+        // The window, started on its own, and a release checked and put in place: done here, of no daemon.
         "desktop" if !args.has("help") => return ended(args, launched::desktop(args)),
         "install" if !args.has("help") => return ended(args, installed::install(args)),
-        // A command run and measured: it runs and exits as it would alone, whether a daemon answers or not.
+        // Measure checks the child argv itself before looking up repository metadata.
         "measure" if !args.has("help") => return measured::measure(args).await,
         "help" => {
             return match args.word(1) {
@@ -277,6 +299,9 @@ async fn act(args: &Args) -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
+    if command == "agent" && matches!(args.word(1), Some("join" | "place")) && args.has("app") {
+        return ended(args, pairing::local(args).await);
+    }
     let mut client = match Client::new(args) {
         Ok(client) => client,
         Err(message) => {
@@ -297,6 +322,7 @@ async fn act(args: &Args) -> ExitCode {
         "whoami" => work::whoami(&client).await,
         "elevate" => elevated::elevate(&client, args).await,
         "elevations" => elevated::elevations(&client, args).await,
+        "terminals" => elevated::terminals(&client, args).await,
         "project" | "projects" => work::project(&client, args).await,
         "setup" | "setups" => commanded::setupkept::setup(&client, args).await,
         "profile" => profiles::change(&client, args).await,
@@ -343,6 +369,7 @@ async fn act(args: &Args) -> ExitCode {
         "asked" => asked::asked(&client, args).await,
         "approve" => asked::decide(&client, args, true).await,
         "decline" => asked::decide(&client, args, false).await,
+        "working" => pathed::working(&client, args).await,
         "board" => collab::board(&client, args).await,
         "record" | "records" => records::record(&client, args).await,
         "table" | "tables" => tabled::table(&client, args).await,
@@ -378,7 +405,7 @@ async fn act(args: &Args) -> ExitCode {
         },
         "device" | "devices" => devices::device(&client, args).await,
         "names" | "name" => devices::names(&client, args).await,
-        "package" | "packages" => extensions::extension(&client, args).await,
+        "extension" | "extensions" | "package" | "packages" => extensions::extension(&client, args).await,
         "signin" | "signins" => signins::signin(&client, args).await,
         "secret" | "secrets" => signins::secret(&client, args).await,
         "caller" | "callers" => callers::caller(&client, args).await,

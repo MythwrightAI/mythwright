@@ -107,6 +107,7 @@ agent:
       answer: ${ line.models != null }
       list: ${ line.models }
       id: ${ model.key }
+      default: ${ model.key == "quick" }
   signin:
     key: STANDIN_KEY
     token: STANDIN_TOKEN

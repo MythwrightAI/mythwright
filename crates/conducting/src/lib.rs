@@ -16,6 +16,11 @@
 //!   (`std/ready`, or what a gate's row names), applied by its conductor.
 //! - [`deleting`]: the deleting, through the Trash, that it asks after
 //!   packing, and only it.
+//! - [`owners`]: what the factory says to its owner by itself, and the
+//!   lists an update leaves them, each told of once.
+//! - [`stopped`]: the first of those: what names another project's version
+//!   of a blueprint, and stops.
+//! - [`unplaced`]: the second: the services outside that are of no project.
 //! - [`routes`]: what is read of them.
 //!
 //! A conductor runs as a `Bot` of its own (`kernel::Principal::conductor`),
@@ -27,15 +32,19 @@ pub mod actions;
 pub mod answer;
 pub mod deleting;
 pub mod events;
+mod fleets;
 pub mod greeted;
 pub mod kept;
 pub mod offered;
+pub mod owners;
 pub mod quieting;
 pub mod ready;
 pub mod routes;
+pub mod stopped;
 pub mod stopping;
 pub mod take_up;
 pub mod told;
+pub mod unplaced;
 pub mod unsaid;
 
 use std::sync::{Arc, Mutex, OnceLock};
@@ -173,6 +182,7 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
     quieting::register(registry);
     kept::register(registry, conducting);
     ready::register(registry, conducting);
+    fleets::register(registry, conducting);
     deleting::register(registry, conducting);
     deleting::register_expire(registry, conducting);
     told::register(registry, conducting);

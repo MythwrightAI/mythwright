@@ -23,7 +23,7 @@ const PIXEL: &[u8] = &[
 
 /// Runs the program in the home `dir`, handed `bytes` on standard input
 /// as they are, and gives back what it printed as it is.
-async fn fed(dir: &Path, url: &str, args: &[&str], bytes: &[u8]) -> (Ran, Vec<u8>) {
+pub(super) async fn fed(dir: &Path, url: &str, args: &[&str], bytes: &[u8]) -> (Ran, Vec<u8>) {
     let mut command = command_in(dir, url, args);
     command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = command.spawn().unwrap();
@@ -264,4 +264,56 @@ async fn a_file_removed_says_first_which_messages_attach_it_and_an_attachment_is
     assert!(!channel.contains("[attached:"), "nothing is attached any more: {channel}");
     let refused = rig.run(&["attachment", "remove", &copied, &copy]).await;
     assert!(refused.code != 0 && refused.err.contains("there is no attachment"), "{}", refused.err);
+}
+
+#[tokio::test]
+async fn card_details_from_a_file_or_standard_input_keep_every_byte() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "shop"]).await.ok();
+    let path = rig.dir.join("details with spaces.md");
+    let file = path.display().to_string();
+    let details = "# What's here\n\nA \"quoted\" line.\n\n## Next\n\nCafé = open.  \n";
+    std::fs::write(&path, details).unwrap();
+    rig.run(&["board", "add", "shop", "Cart", "--file", &format!("body={file}")]).await.ok();
+
+    async fn body(rig: &Rig, id: &str) -> serde_json::Value {
+        let shown = rig.run(&["record", "show", id, "--json"]).await.ok();
+        let record: serde_json::Value = serde_json::from_str(&shown).unwrap();
+        record["data"]["body"].clone()
+    }
+    assert_eq!(body(&rig, "shop-1").await, details);
+    let address = format!("@{file}");
+    rig.run(&["board", "set", "shop-1", &format!("body={address}")]).await.ok();
+    assert_eq!(body(&rig, "shop-1").await, address);
+    let piped = format!("@name\r\n{details}");
+    for args in
+        [["board", "set", "shop-1", "body=-"].as_slice(), &["board", "add", "shop", "Door", "--body", "-"]]
+    {
+        fed(&rig.dir, &rig.url, args, piped.as_bytes()).await.0.ok();
+    }
+    assert_eq!(body(&rig, "shop-1").await, piped);
+    assert_eq!(body(&rig, "shop-2").await, piped);
+    rig.run(&["board", "set", "shop-1", "--file", &format!("body={file}")]).await.ok();
+    assert_eq!(body(&rig, "shop-1").await, details);
+
+    let twice = rig.run(&["board", "set", "shop-1", "body=-", "title=-"]).await;
+    assert_ne!(twice.code, 0);
+    assert!(twice.err.contains("only one field"), "{}", twice.err);
+    std::fs::remove_file(&path).unwrap();
+    for bytes in [None, Some(PIXEL)] {
+        if let Some(bytes) = bytes {
+            std::fs::write(&path, bytes).unwrap();
+        }
+        let refused =
+            rig.run(&["board", "set", "shop-1", "body=changed", "--file", &format!("title={file}")]).await;
+        assert_ne!(refused.code, 0);
+        assert!(
+            refused.err.contains("details with spaces.md") && refused.err.contains("--file"),
+            "{}",
+            refused.err
+        );
+        assert_eq!(body(&rig, "shop-1").await, details);
+    }
+    rig.run(&["board", "set", "shop-1", "body=@name", "--literal"]).await.ok();
+    assert_eq!(body(&rig, "shop-1").await, "@name");
 }

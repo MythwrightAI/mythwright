@@ -326,3 +326,120 @@ async fn what_is_only_passed_on_of_a_project_goes_out_where_what_is_kept_of_it_i
     assert_eq!(next(&mut in_factory).await, ("worker.writing".to_string(), 2));
     assert_eq!(next(&mut in_factory).await, ("device.sample".to_string(), 3));
 }
+
+#[tokio::test]
+async fn reader_cursor_keeps_open_places_and_covers_the_ones_it_hides() {
+    if crate::one_journal() {
+        return;
+    }
+    let (factory, _) = factory().await;
+    let a = factory.own("a").await.unwrap();
+    let b = factory.own("b").await.unwrap();
+    let c = factory.own("c").await.unwrap();
+    let who = kernel::Principal::conductor(Some("a"));
+    let first = say(&a, "first").await;
+    let hidden = say(&b, "second").await.max(say(&c, "third").await);
+    let mut cursors = Vec::new();
+    for open in [first, 0] {
+        let mut place = factory.now();
+        place.put(a.name(), open);
+        place.put(factory.name(), 0);
+        let text = journal::cursor::for_reader(&factory, &place, &who);
+        let back = journal::cursor::read(&text).unwrap();
+        for other in [&b, &c] {
+            assert!(!text.contains(other.name()), "{text}");
+            assert_eq!(back.of(other.name()), hidden, "{text}");
+        }
+        assert_eq!(back.named(a.name()), Some(open));
+        assert_eq!(back.named(factory.name()), Some(0));
+        assert_eq!(journal::cursor::for_reader(&factory, &back, &who), text);
+        cursors.push(back);
+    }
+    let later = factory.own("later").await.unwrap();
+    let new = say(&later, "new").await;
+    assert!(cursors.iter().all(|back| new > factory.place_in(back, &later)));
+}
+
+#[tokio::test]
+async fn joining_below_the_hidden_floor_hears_the_next_event() {
+    if crate::one_journal() {
+        return;
+    }
+    let (factory, _) = factory().await;
+    let a = factory.own("a").await.unwrap();
+    let b = factory.own("b").await.unwrap();
+    let c = factory.own("c").await.unwrap();
+    say(&a, "said").await;
+    let before = say(&b, "said").await;
+    let floor = say(&c, "said").await;
+    let reader = kernel::Principal::conductor(Some("a"));
+    let cursor = journal::cursor::for_reader(&factory, &factory.now(), &reader);
+    let mut follow = factory.follow_every(journal::cursor::read(&cursor).unwrap(), "said");
+    let next = say(&b, "said").await;
+    assert!(next < floor);
+    assert_eq!(follow.places().named(b.name()), Some(before));
+    let event = tokio::time::timeout(PATIENCE, follow.next()).await.unwrap().unwrap();
+    assert_eq!(event.seq, next);
+    let after = follow.after(&event);
+    let visible = |who| {
+        let text = journal::cursor::for_reader(&factory, &after, &who);
+        journal::cursor::read(&text).unwrap()
+    };
+    let hidden = visible(reader);
+    assert_eq!(hidden.named(b.name()), None);
+    assert_eq!(hidden.of(b.name()), floor);
+    let granted = visible(kernel::Principal::conductor(Some("b")));
+    assert_eq!(granted.named(b.name()), Some(next));
+    assert_eq!(granted.of(c.name()), floor);
+}
+
+#[tokio::test]
+async fn joining_from_a_number_skips_everything_kept_through_it_and_respects_named_places() {
+    if crate::one_journal() {
+        return;
+    }
+    let (factory, _) = factory().await;
+    let b = factory.own("b").await.unwrap();
+    let c = factory.own("c").await.unwrap();
+    say(&b, "said").await;
+    let number = say(&c, "said").await;
+    let mut follow = factory.follow_every(Places::above(number), "said");
+    let mut named = Places::above(number);
+    named.name(b.name(), number);
+    let mut explicit = factory.follow_every(named, "said");
+    assert_eq!(follow.places().named(b.name()), Some(b.last_seq()));
+    let next = say(&b, "said").await;
+    assert!(next < number);
+    let later = say(&c, "said").await;
+    let mut events = heard(&mut follow, 2).await;
+    events.sort_unstable();
+    assert_eq!(events, [next, later]);
+    assert_eq!(heard(&mut explicit, 1).await, [later]);
+}
+
+#[tokio::test]
+async fn hidden_trimming_is_quiet_and_a_grant_requires_one_refresh() {
+    if crate::one_journal() {
+        return;
+    }
+    let (factory, _) = factory().await;
+    let a = factory.own("a").await.unwrap();
+    let b = factory.own("b").await.unwrap();
+    let reader = kernel::Principal::conductor(Some("a"));
+    let granted = kernel::Principal::system();
+    say(&a, "other").await;
+    let cursor =
+        |who| journal::cursor::read(&journal::cursor::for_reader(&factory, &factory.now(), who)).unwrap();
+    let old = cursor(&reader);
+    b.emit("said", Source::default(), json!({"n":"old"})).await.unwrap();
+    b.forget_events("said", "n", "old").await.unwrap();
+    let mut follow = factory.follow_every(Places::above(0), "said");
+    say(&a, "said").await;
+    let event = tokio::time::timeout(PATIENCE, follow.next_for(&reader)).await.unwrap().unwrap().unwrap();
+    assert_eq!(event.seq, a.last_seq());
+    let missed =
+        |place: &Places, who: &kernel::Principal| journal::cursor::needs_refresh(&factory, place, who);
+    assert!(missed(&old, &granted));
+    assert!(!missed(&cursor(&granted), &granted));
+    assert!(!missed(&Places::above(0), &granted));
+}

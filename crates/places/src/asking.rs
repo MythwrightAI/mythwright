@@ -18,23 +18,31 @@
 //!     checked out) is everybody's: what writes there (a merge into the
 //!     project's branch, a revert, a branch brought forward) takes the
 //!     repository's turn ([`Asking::turn`]), and holds it only for that.
-//!   - Two things are shared by every worktree and guarded badly enough
-//!     that the daemon's own gits must not meet there. The settings
-//!     (`.git/config`): what writes them (a branch made to follow the
-//!     remote's, one deleted or renamed, an item's branch name written
-//!     down) is refused at once by another that is. And the list of
-//!     worktrees (`.git/worktrees`): a worktree being added or removed is
-//!     a folder there that is not yet, or no longer, whole, and a git that
-//!     reads the list meanwhile to see where a branch is checked out
-//!     (`worktree add`, `worktree remove`, `branch -D`) stops with `failed
-//!     to read .git/worktrees/<id>/commondir`. So each git that writes
-//!     either takes the repository's list ([`Asking::list`]) for itself
-//!     alone, and nothing else is done while it is held. A worktree is
+//!   - One thing is shared by every worktree and guarded badly enough
+//!     that the daemon's own gits must not meet there, now that none
+//!     writes the settings ([`crate::branched`]): the list of worktrees
+//!     (`.git/worktrees`). A worktree being added or removed is a folder
+//!     there that is not yet, or no longer, whole, and a git that reads
+//!     the list meanwhile to see where a branch is checked out (`worktree
+//!     add`, `worktree remove`, `branch -f`) stops with `failed to read
+//!     .git/worktrees/<id>/commondir`. So each such git takes the
+//!     repository's list ([`Asking::list`]) for itself alone, and nothing
+//!     but what goes with it is done while it is held. A worktree is
 //!     added that way with nothing checked out (`--no-checkout`, locked in
 //!     git's own word for one being made), its files are checked out
 //!     after the list is let go of, and only then is it unlocked: the slow
 //!     part, a checkout, is no part of what is held, and a stop in between
 //!     leaves what `place.make` already knows to take away and make again.
+//!   - The one git that reads the list whole holds it too (`worktree list`,
+//!     asked to see what a place has checked out before it is taken away,
+//!     and where a branch brought forward is checked out:
+//!     `Place::worktrees`). It writes nothing, but it stops the same way
+//!     at a worktree another item's action is half way through adding or
+//!     removing, with `failed to read` its `commondir` or its `locked`, or
+//!     `Invalid path`: about one such read in three hundred beside a
+//!     worktree added and removed over and over. A place cleared beside a
+//!     train's being made was then kept for a person, as one whose
+//!     worktrees could not be listed (card 1658).
 //!   - Git's own upkeep of the repository writes the list too: it takes
 //!     away every worktree it finds unfinished (`worktree prune`), and a
 //!     worktree being added is, in the moment between git's making its
@@ -59,9 +67,11 @@
 //!
 //!   Turns are taken in one order, an item's, the repository's, the list,
 //!   so that none waits for one that waits for it; and the list is held
-//!   only for one git, never while anything else is waited for. Reading
-//!   takes no turn, and neither does what speaks to a remote, which may be
-//!   slow: nothing of one repository waits on a remote for another item.
+//!   only for one git, or the three that delete a branch, never while
+//!   anything else is waited for. Reading
+//!   takes no turn, but for the list of worktrees read whole, and neither
+//!   does what speaks to a remote, which may be slow: nothing of one
+//!   repository waits on a remote for another item.
 //! - **A lock met all the same is somebody else's**: a person's own git
 //!   at work in the project's folder, or an agent's program in its
 //!   worktree. It is waited for, and what was refused is asked again
@@ -76,8 +86,10 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
+
+use kernel::git;
 
 use crate::Places;
 
@@ -92,9 +104,15 @@ pub(crate) struct Asking {
     turns: Mutex<HashMap<PathBuf, Held>>,
     /// Each item's turn, by that folder and the item.
     items: Mutex<HashMap<(PathBuf, String), Held>>,
-    /// Each repository's list of worktrees and its settings, by that folder.
+    /// Each repository's list of worktrees, by that folder.
     lists: Mutex<HashMap<PathBuf, Held>>,
+    /// Which git is here, once it has said; and what is asked in its place, where a test says so.
+    version: tokio::sync::OnceCell<git::Version>,
+    instead: OnceLock<Vec<String>>,
 }
+
+/// How long git is given to say which version it is.
+const SAYING: Duration = Duration::from_secs(10);
 
 /// A turn, which whoever takes it holds until what it was taken for is over.
 pub(crate) type Held = Arc<tokio::sync::Mutex<()>>;
@@ -134,14 +152,45 @@ impl Asking {
         items.entry((common.to_path_buf(), item.to_string())).or_default().clone()
     }
 
-    /// The list of worktrees and the settings of the repository whose
-    /// worktrees share `common`, for one git that writes either.
+    /// Which git is here: asked once, and again only until it has said. Nothing where it could not be asked or did not
+    /// say, which whoever goes by it takes for a git older than any it needs.
+    pub(crate) async fn version(&self) -> Option<git::Version> {
+        let asked = || async {
+            let git = match self.instead.get().and_then(|words| words.split_first()) {
+                Some((program, words)) => {
+                    let mut instead = std::process::Command::new(program);
+                    instead.args(words).stdin(std::process::Stdio::null());
+                    instead
+                }
+                None => git::asking_version(),
+            };
+            let mut git = tokio::process::Command::from(git);
+            git.kill_on_drop(true);
+            let said = tokio::time::timeout(SAYING, git.output()).await.map_err(drop)?.map_err(drop)?;
+            git::version(&String::from_utf8_lossy(&said.stdout)).filter(|_| said.status.success()).ok_or(())
+        };
+        self.version.get_or_try_init(asked).await.ok().cloned()
+    }
+
+    /// The list of worktrees of the repository whose worktrees share
+    /// `common`, for what writes it or goes by it.
     pub(crate) fn list(&self, common: &Path) -> Held {
         self.lists.lock().expect("git lock").entry(common.to_path_buf()).or_default().clone()
     }
 }
 
 impl Places {
+    /// Which git the daemon asks, where it says ([`git::version`]).
+    pub async fn git_version(&self) -> Option<git::Version> {
+        self.git.version().await
+    }
+
+    /// The program and its words that say which git is here, in place of git itself. Said before anything is asked,
+    /// by a test that plays another version: every other question is still git's.
+    pub fn version_said_by(&self, words: Vec<String>) {
+        let _ = self.git.instead.set(words);
+    }
+
     /// For a daemon that was asked to stop, before it stops what runs:
     /// nothing more is asked of git for a place from now, and what is
     /// being asked is waited for, `most` at the longest. Git stopped in

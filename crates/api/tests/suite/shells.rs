@@ -34,8 +34,20 @@ const LET_THROUGH: &[(&str, &str, &str)] = &[
         "and what that shell is told so that it reads the user's line as it was written",
     ),
     (
-        "crates/hosting/src/wall.rs",
-        ".args([\"--\", \"/bin/sh\", \"-c\", \":\"])",
+        "crates/hosting/src/terminal/unix.rs",
+        r#"let shell = std::env::var_os("SHELL").filter(|s| !s.is_empty()).unwrap_or_else(|| "/bin/sh".into());"#,
+        "the user opens an interactive login shell, defaulting to `/bin/sh` when SHELL is unset or empty",
+    ),
+    (
+        "crates/hosting/src/terminal/unix.rs",
+        r#"command.args(["/bin/sh", "-c", "printf '%s\\n\\n' \"$0\"; exec \"$@\"", &said]);"#,
+        "what somebody is to know of what their terminal is not let write, said in it before their own shell is \
+         there: a line written here, inside the wall. The words and the shell are handed to it as arguments and \
+         are never read as a command, and it becomes that shell",
+    ),
+    (
+        "crates/hosting/src/wall/tried.rs",
+        "words.extend([\"/bin/sh\", \"-c\", \":\"].map(OsString::from));",
         "the trial of whether a wall can be held: a command that does nothing, started behind one by the \
          program that holds walls, which only Linux has. It starts no program of anybody's",
     ),

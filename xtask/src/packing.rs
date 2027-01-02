@@ -287,10 +287,10 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
     }
     // The longer walk goes with it: its page names it, and somebody who
     // has a package has no repository to read it in.
-    let walk = repo.root.join("docs").join("first-run.md");
-    let walked = fs::read_to_string(&walk).map_err(|_| {
+    let walk = package::walk(dist.is_some());
+    let walked = fs::read_to_string(repo.root.join(walk)).map_err(|_| {
         format!(
-            "docs/first-run.md is not in the repository, and a package carries the notes of the first run as `{}`",
+            "{walk} is not in the repository, and a package carries the notes of the first run as `{}`",
             package::NOTES
         )
     })?;
@@ -423,6 +423,7 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
         built_on: &built_on,
         elsewhere,
         window,
+        client: dist.is_some(),
         nightly: nightly.is_some(),
         address: "http://127.0.0.1:7700",
     };
@@ -459,6 +460,8 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
     println!("  {}   {}", archive.display(), size(&archive));
     println!("  {}   {digest}", sum.display());
     let command = system.program(&cli);
+    // What is asked of the factory once it is up: its client, or where the package holds none, what is running.
+    let then = if dist.is_some() { "open" } else { "status" };
     match (elsewhere, system) {
         (Some(on), _) => println!(
             "\nBuilt on {} for {}: it is for trying there, and nothing in it is run here. It is never a release.",
@@ -466,11 +469,11 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
             system.called()
         ),
         (None, System::Windows) => println!(
-            "\nTo try it here, touching nothing that is installed:\n  cd {}\n  .\\{command} up --profile try\nand in a second terminal there:\n  .\\{command} --profile try open",
+            "\nTo try it here, touching nothing that is installed:\n  cd {}\n  .\\{command} up --profile try\nand in a second terminal there:\n  .\\{command} --profile try {then}",
             folder.display()
         ),
         (None, System::Linux | System::Macos) => println!(
-            "\nTo try it here, touching nothing that is installed:\n  cd {}\n  ./{command} up --profile try &\n  ./{command} --profile try open",
+            "\nTo try it here, touching nothing that is installed:\n  cd {}\n  ./{command} up --profile try &\n  ./{command} --profile try {then}",
             folder.display()
         ),
     }

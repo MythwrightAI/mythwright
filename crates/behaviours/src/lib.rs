@@ -70,7 +70,7 @@ pub mod words;
 pub mod work;
 pub mod working;
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use behaviour::Shipped;
 
@@ -166,6 +166,7 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/milestone", include_str!("../../../behaviours/std/milestone.js")),
     ("std/watch-workers", include_str!("../../../behaviours/std/watch-workers.js")),
     ("std/handbacks", include_str!("../../../behaviours/std/handbacks.js")),
+    ("std/keep-moving", include_str!("../../../behaviours/std/keep-moving.js")),
 ];
 
 /// Versions a behaviour that ships as JavaScript shipped at before, each
@@ -174,20 +175,35 @@ pub const SCRIPTS: &[(&str, &str)] = &[
 /// what it said for each of a list as a decision of its own (`fire-1`, …),
 /// which a run begun so goes on with.
 pub const WAS: &[(&str, &str)] = &[
+    ("std/chain", "3"),
+    ("std/chain", "4"),
+    ("std/chain-wait", "6"),
     ("std/pipeline", "5"),
     ("std/pipeline", "6"),
     ("std/pipeline", "7"),
     ("std/pipeline", "8"),
+    ("std/pipeline", "9"),
+    ("std/pipeline", "10"),
+    ("std/tests", "1"),
+    ("std/tests", "2"),
+    ("std/ready", "1"),
+    ("std/entry", "4"),
     ("std/pipeline-at", "3"),
     ("std/environments", "2"),
     ("std/plan", "5"),
     ("std/plan", "6"),
     ("std/told", "6"),
     ("std/told", "7"),
+    ("std/keep-moving", "1"),
+    ("std/keep-moving", "2"),
+    ("std/keep-moving", "3"),
     ("std/docs", "2"),
     ("std/proposal", "6"),
     ("std/proposal-round", "8"),
     ("std/requests", "1"),
+    ("std/visualise", "1"),
+    ("std/visualise", "2"),
+    ("std/visualise", "3"),
     ("std/visualise", "4"),
     ("std/visualise", "5"),
     ("std/visualise", "6"),
@@ -226,6 +242,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/fills", "2"),
     ("std/fills", "3"),
     ("std/fills", "4"),
+    ("std/connect", "1"),
     ("std/connect", "2"),
     // 2 is the first a guided process's gates are opened only by a person's choice (decision 0047): whatever waits at
     // one of 1's goes on as 2 says.
@@ -241,6 +258,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/agent-reactions", "1"),
     ("std/agent-reactions", "2"),
     ("std/profile", "2"),
+    ("std/starter", "1"),
 ];
 
 /// Adds every behaviour that ships in Rust to `into`.
@@ -278,25 +296,34 @@ pub fn register(into: &mut Shipped) {
     }
     into.add(Arc::new(merge_each::MergeEach::default()));
     into.add(Arc::new(merge_each::MergeEach::unheld()));
-    for (name, version, holds) in merge_each::STANDS_IN {
-        into.add(Arc::new(merge_each::MergeEach::standing_in(name, version, *holds)));
+    into.add(Arc::new(merge_each::MergeEach::unseen()));
+    for (name, version, kind) in merge_each::STANDS_IN {
+        into.add(Arc::new(merge_each::MergeEach::standing_in(name, version, *kind)));
     }
     into.add(Arc::new(merge_train::MergeTrain::default()));
     into.add(Arc::new(merge_train::Keeper::default()));
-    let (train, keeper) = merge_train::was();
-    into.add(Arc::new(train));
+    let (trains, keeper) = merge_train::was();
+    for train in trains {
+        into.add(Arc::new(train));
+    }
     into.add(Arc::new(keeper));
     into.add(Arc::new(gating::Gates::default()));
     into.add(Arc::new(reroute::Reroute::default()));
     into.add(Arc::new(routes::NextColumn::default()));
     into.add(Arc::new(pool::behaviour()));
-    into.add(Arc::new(pool::was()));
+    for was in pool::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(cards::behaviour()));
-    into.add(Arc::new(cards::was()));
+    for was in cards::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(agent::behaviour()));
     into.add(Arc::new(role::behaviour()));
     into.add(Arc::new(arrangement::behaviour()));
-    into.add(Arc::new(arrangement::was()));
+    for was in arrangement::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(fleet::behaviour()));
     for was in fleet::was() {
         into.add(Arc::new(was));
@@ -312,6 +339,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(later::behaviour()));
     into.add(Arc::new(asks::behaviour()));
     into.add(Arc::new(conducts::behaviour()));
+    into.add(Arc::new(conducts::gated::behaviour()));
     into.add(Arc::new(conducts::again::behaviour()));
     into.add(Arc::new(conducts::paged::behaviour()));
     into.add(Arc::new(conducts::owing::behaviour()));
@@ -323,9 +351,14 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(conducts::was()));
 }
 
-/// Every behaviour that ships.
+/// Every behaviour that ships. They are made once a process, and whoever asks is handed the same ones: each is what it
+/// says of itself and functions, and keeps nothing. Each node of a process made them anew, and as there came to be
+/// more of them that was a twentieth of what a start takes of the processor (card 2004).
 pub fn shipped() -> Shipped {
-    let mut shipped = Shipped::new();
-    register(&mut shipped);
-    shipped
+    static MADE: LazyLock<Shipped> = LazyLock::new(|| {
+        let mut shipped = Shipped::new();
+        register(&mut shipped);
+        shipped
+    });
+    MADE.clone()
 }

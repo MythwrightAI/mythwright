@@ -40,13 +40,20 @@ async fn looked_after(engine: &Engine, id: &str) -> Result<Vec<ProcessInfo>> {
 
 /// Each live conductor: its project (`@` for the factory's), its process,
 /// who it acts as, and how many processes it looks after.
-pub async fn conductors(engine: &Engine) -> Result<Value> {
+pub async fn conductors(engine: &Engine, who: &kernel::Principal) -> Result<Value> {
     let mut all = live(engine).await?;
     // The factory's first, then each project's by its id.
     all.sort_by(|a, b| (a.project.is_some(), &a.project).cmp(&(b.project.is_some(), &b.project)));
     let mut listed = Vec::new();
     for one in all {
-        let count = looked_after(engine, &one.id).await?.len();
+        if one.project.as_deref().is_some_and(|p| !who.opens(p)) {
+            continue;
+        }
+        let count = looked_after(engine, &one.id)
+            .await?
+            .iter()
+            .filter(|child| child.project.as_deref().is_none_or(|p| who.opens(p)))
+            .count();
         listed.push(json!({
             "project": one.project.clone().unwrap_or_else(|| kernel::place::FACTORY.to_string()),
             "process": one.id, "actor": one.principal.actor(), "looks_after": count,

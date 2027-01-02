@@ -60,6 +60,7 @@ pub struct Invitation {
 /// What an invitation handed over is answered: the credential, once.
 #[derive(Clone, Debug, Serialize)]
 pub struct Joined {
+    pub model: Option<String>,
     pub agent: String,
     pub token: String,
     pub scopes: Vec<String>,

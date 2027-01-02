@@ -19,6 +19,8 @@ test = false
 
 [dependencies]
 link = { workspace = true }
+sha2 = { workspace = true }
+flate2 = { workspace = true }
 blocks = { workspace = true }
 behaviour = { workspace = true }
 brand = { workspace = true }
@@ -50,7 +52,6 @@ extensions = { workspace = true }
 rustls = { workspace = true }
 journal = { workspace = true }
 hmac = { workspace = true }
-sha2 = { workspace = true }
 
 # A test takes a copy of what a daemon listens with, as a program the
 # daemon was starting has one (`pidfd_getfd`), which the standard library

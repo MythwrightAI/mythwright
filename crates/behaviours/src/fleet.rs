@@ -13,17 +13,20 @@
 //! for a person is told by what is attached to it (`std/told`,
 //! `std/chain`), as the text attached them.
 
-use behaviour::{Meta, Use, View};
+use behaviour::{Meta, Setting, Use, View};
 use serde_json::{Map, Value, json};
 
 use crate::stage::{Handler, handler, heard, heard_or, heard_text};
-use crate::stepped::{Did, Stands, Steps, ended, one_of, shown, takes};
+use crate::stepped::{
+    ACTIVATES_WORDS, Did, SEGMENT_CELLS, STAGE_CELLS, STAGE_WORDS, Stands, Steps, ended, naming, naming_in,
+    one_of, shown, takes, wording,
+};
 use crate::tables;
 
 pub const NAME: &str = "std/fleet";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "The agents that work a project's board, and the way work goes through them.";
-pub const VERSION: &str = "39";
+pub const VERSION: &str = "40";
 
 /// What an external agent's slot says runs it (`extensions::EXTERNAL`), written here as the agents' events say it:
 /// nothing here stands on the crate that keeps slots.
@@ -62,6 +65,75 @@ fn uses() -> Vec<Use> {
             with: with(json!({ "project": "${params.project}" })),
         },
     ]
+}
+
+/// The events a fleet and its stages may say. Any stage can be added
+/// while it runs, so ask for the whole set when the fleet is applied.
+const SAYS: &[&str] = &[
+    "fleet.arranged",
+    "pool.asked",
+    "pool.released",
+    "pool.granted",
+    "pool.waiting",
+    "pool.listening",
+    "pool.paused",
+    "pool.open",
+    "pool.fill",
+    "pool.refused",
+    "pool.freed",
+    "stage.tidy",
+    "stage.due",
+    "stage.again",
+    "stage.came",
+    "stage.passed",
+    "stage.resumed",
+    "stage.taken",
+    "review.arranged",
+    "review.came",
+    "review.due",
+    "review.ended",
+    "review.policy",
+    "review.passed",
+    "review.failed",
+    "review.undecided",
+    "after.asked",
+    "later.over",
+    "card.marked",
+    "card.routed",
+    "card.taken",
+    "card.asked",
+    "card.answered",
+    "card.left",
+    "card.planned",
+    "card.worked",
+    "card.went_on",
+    "card.unkept",
+    "card.slow",
+    "card.pushed",
+    "card.approved",
+    "card.council",
+    "card.waiting",
+    "card.waits",
+    "card.changed_again",
+    "card.fixed",
+    "card.reverted",
+    "card.merged",
+    "card.unmerged",
+    "train.joined",
+    "train.go",
+    "train.left",
+    "train.back",
+    "train.refused",
+    "train.landed",
+];
+
+/// `settings` saying which of them name blueprints that the fleet, or what it lays in its tables, begins.
+fn named(settings: Vec<Setting>) -> Vec<Setting> {
+    let settings = naming(naming(settings, "review"), "proposal");
+    let settings = naming_in(naming_in(settings, "agents", &["activates"]), "stages", STAGE_CELLS);
+    let settings = wording(settings, "agents", "activates", ACTIVATES_WORDS);
+    let settings = wording(settings, "stages", "does", STAGE_WORDS);
+    naming_in(naming_in(settings, "segments", SEGMENT_CELLS), "gate", SEGMENT_CELLS)
 }
 
 pub fn behaviour() -> Stands {
@@ -130,9 +202,16 @@ pub fn behaviour() -> Stands {
         name: NAME.into(),
         version: VERSION.into(),
         description: DESCRIPTION.into(),
-        takes: one_of(takes(&all), "planned", &["backlog", "ready"]),
+        takes: named(one_of(takes(&all), "planned", &["backlog", "ready"])),
         hears: heard_by().iter().map(Handler::hears).collect(),
         does: does.iter().map(|one| one.to_string()).collect(),
+        requires: holds
+            .iter()
+            .copied()
+            .chain(["inbox"])
+            .map(str::to_string)
+            .chain(SAYS.iter().map(|topic| format!("emit:{topic}")))
+            .collect(),
         holds: holds.iter().map(|one| one.to_string()).collect(),
         ends: vec!["on".into()],
         uses: uses(),
@@ -153,8 +232,9 @@ pub fn behaviour() -> Stands {
 /// project names a test command (37): with none named, which is all 37
 /// could be applied with, it does what 37 did. And before its `segments`
 /// could be given first rows (38): with none said, it does what 38 did.
-pub fn was() -> [Stands; 5] {
-    ["34", "35", "36", "37", "38"].map(|version| {
+/// Version 39 declared no field for finishing a parent with its parts.
+pub fn was() -> [Stands; 6] {
+    ["34", "35", "36", "37", "38", "39"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was

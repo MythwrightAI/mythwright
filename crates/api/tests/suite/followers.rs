@@ -105,6 +105,7 @@ async fn a_follower_is_told_of_each_change_of_a_page_by_one_line_that_opens_it_a
         said(line),
         (json!("Ada"), json!("record.commented"), json!("Which tag do we deploy?"), json!(1))
     );
+    assert_eq!(line["tab"], "messages");
     assert!(line["on_record"].get("did").is_none(), "a reply says itself: {line}");
     // Read, it waits for nobody until the page changes again.
     let (status, _) = rig
@@ -121,6 +122,7 @@ async fn a_follower_is_told_of_each_change_of_a_page_by_one_line_that_opens_it_a
     set(&rig, &rig.token, &page, json!({ "body": "Tag, then push." })).await;
     raised(&rig, &nell.actor, &page, 2).await;
     let line = lines(&rig, &nell.token, "followed").await[0].clone();
+    assert_eq!(line["tab"], "notifications");
     assert_eq!((said(&line).1, line["read"].clone()), (json!("topic.revised"), Value::Null), "{line}");
     assert_eq!(line["on_record"]["did"], json!("Revised the page"), "what it did, in place of words");
     // Tracked as a question, it is answered by a reply; closed, opened again, and its status taken away.

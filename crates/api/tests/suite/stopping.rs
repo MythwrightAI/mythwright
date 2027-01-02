@@ -69,9 +69,32 @@ async fn asked_behind(rig: &Rig, slot: &str, words: &[&str]) -> Vec<String> {
 }
 
 /// An agent as the list of agents says it.
-async fn slot_of(rig: &Rig, name: &str) -> Value {
+pub(crate) async fn slot_of(rig: &Rig, name: &str) -> Value {
     let all = rig.read("/api/agents").await;
     all["agents"].as_array().unwrap().iter().find(|agent| agent["name"] == name).cloned().unwrap()
+}
+
+#[tokio::test]
+async fn a_team_row_that_hands_on_work_can_be_changed_and_put_back() {
+    use crate::fleets::{change, rig, shop};
+
+    let (rig, _) = rig().await;
+    shop(&rig, json!({})).await;
+    let worker = "shop-worker-1";
+    change(&rig, "agents", "worker", json!({ "on_stop": "hand-on", "order": "people-first" })).await;
+    let slot = slot_of(&rig, worker).await;
+    assert_eq!(slot["on_stop"], "hand_on");
+    assert_eq!(slot["order"], "people_first");
+    change(&rig, "agents", "worker", json!({ "rank": 7 })).await;
+    let slot = slot_of(&rig, worker).await;
+    assert_eq!(slot["rank"], 7);
+    assert_eq!(slot["on_stop"], "hand_on");
+    change(&rig, "agents", "worker", json!({ "order": "cards-first" })).await;
+    assert_eq!(slot_of(&rig, worker).await["order"], "cards_first");
+    change(&rig, "agents", "worker", json!({ "on_stop": "fail", "order": "oldest" })).await;
+    let slot = slot_of(&rig, worker).await;
+    assert_eq!(slot["on_stop"], "fail");
+    assert_eq!(slot["order"], "oldest");
 }
 
 async fn status_of(rig: &Rig, turn: &str) -> (String, String) {

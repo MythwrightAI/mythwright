@@ -221,6 +221,27 @@ async fn an_agent_without_what_its_slot_activates_is_given_it_as_the_daemon_star
     reacted(&rig, "channel.reaction", ("id", &message), WORKING, "removed").await;
 }
 
+#[tokio::test]
+async fn an_agent_whose_applier_was_recorded_without_its_project_is_given_what_it_activates_as_the_daemon_starts()
+ {
+    let (mut rig, _) = rig("api-agentreacted-recorded", json!({})).await;
+    let started = rig.event("instance.started", |event| event.data["key"] == KEY).await;
+    let of = started.source.instance.clone();
+    rig.event("instance.active", move |event| event.source.instance == of).await;
+    let id = activated(&rig).await.expect("what maker activates");
+    rig.send(&format!("/api/processes/{id}/stop"), json!({})).await;
+    let (files, mark) = (crate::processopened::journals(&rig), rig.mark());
+    rig.stop().await;
+    let planted = crate::processopened::recorded_without_the_shop(&files);
+    assert!(planted.iter().any(|(name, _)| name == "std/agent"), "{planted:?}");
+    rig.start().await;
+    // By what its applier opens now, and not by what was recorded of them.
+    let started = rig.event("instance.started", |event| event.seq > mark && event.data["key"] == KEY).await;
+    let of = started.source.instance.clone();
+    rig.event("instance.active", move |event| event.seq > mark && event.source.instance == of).await;
+    assert!(activated(&rig).await.is_some_and(|again| again != id), "given it again as it started");
+}
+
 /// `second`, another of `maker`'s role (`worker`) in the shop, whose program waits at the same hold.
 async fn second(rig: &Rig, activates: Value) {
     let asked = json!({

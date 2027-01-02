@@ -53,7 +53,7 @@ pub fn next(view: &View) -> Value {
 
 /// A project's gates checked, as it first runs, at a start, once it listens and as its fleet is arranged again:
 /// a decision that may fail, one not done being done at the next.
-fn checked(steps: &mut Steps, by: &str) -> Option<()> {
+pub(super) fn checked(steps: &mut Steps, by: &str) -> Option<()> {
     if steps.text("project").is_empty() || !matches!(by, "" | "started" | "listening" | "gates") {
         return Some(());
     }

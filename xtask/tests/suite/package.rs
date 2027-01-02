@@ -48,8 +48,9 @@ impl Tree {
         write(&root.join("THIRD-PARTY-NOTICES.md"), "whose work is in it");
         write(
             &root.join("docs/first-run.md"),
-            "# The first run\n\nThe [README](../README.md) has the same path.\n",
+            "<!-- public -->\n\n# The first run\n\nThe [README](../README.md) has the same path.\n",
         );
+        write(&root.join("docs/first-ten-minutes.md"), "# As commands\n\nAll of it with `sm`.\n");
         write(&root.join("extensions/first/extension.yaml"), "extension: first\n");
         write(&root.join("extensions/first/notes/more.txt"), "more of it\n");
         write(
@@ -184,6 +185,8 @@ fn a_package_holds_the_programs_under_the_names_people_type_and_all_they_need_be
         notes.contains("that is `./sm ...`") && notes.ends_with("The README has the same path.\n"),
         "{notes}"
     );
+    // What to try it with, last: the client is in it to be opened.
+    assert!(said.ends_with("  ./sm --profile try open\n"), "{said}");
     // Which revision it is, where the program looks for that.
     assert!(read(&folder.join("installed")).starts_with("revision "));
     // And a page of its own, in the names this product has.
@@ -533,6 +536,7 @@ fn the_page_in_a_package_says_how_to_start_it_what_the_window_needs_and_how_to_b
         built_on: "Some Linux 1, with glibc 2.35",
         elsewhere: None,
         window: true,
+        client: true,
         nightly: false,
         address: "http://127.0.0.1:7700",
     });
@@ -645,12 +649,12 @@ fn a_package_made_without_the_window_holds_none_and_asks_for_none() {
     assert!(said.contains("(1 programs, "), "{said}");
     let folder = tree.out().join("sample-1.2.3-windows-x86_64");
     assert!(folder.join("sm.exe").is_file() && !folder.join("sample.exe").exists());
+    // Built here for another system, it says that it is for trying; of a window it says nothing.
     let page = read(&folder.join("README.md"));
-    assert!(
-        page.contains("made without the window's program: there is no `sample.exe` in this folder"),
-        "{page}"
-    );
-    assert!(!page.contains("is the window") && !page.contains("WebView2"), "{page}");
+    assert!(page.contains("**This one is not a release.** It was built on "), "{page}");
+    assert!(!page.contains("sample.exe") && !page.contains("WebView2"), "{page}");
+    // The client was built beside it, and is in it.
+    assert!(folder.join("ui/index.html").is_file() && page.contains(".\\sm.exe open\n"), "{page}");
 
     // The same of this system's own package, which then has no menu
     // either: an entry there starts the window.
@@ -669,6 +673,69 @@ fn a_package_made_without_the_window_holds_none_and_asks_for_none() {
     for absent in ["sample", "menu.sh", "icon"] {
         assert!(!folder.join(absent).exists(), "{absent}");
     }
+}
+
+#[test]
+fn a_package_made_with_no_client_beside_the_repository_says_what_is_in_its_folder_and_passes_for_a_release() {
+    // As the release workflow makes one: the repository alone, on the system the package is for.
+    let tree = Tree::new("alone");
+    fs::remove_dir_all(tree.client_repo()).unwrap();
+    let (ok, said) = tree.package(&[]);
+    assert!(ok, "{said}");
+    let folder = tree.folder();
+    let mut held: Vec<String> = fs::read_dir(&folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    held.sort();
+    assert_eq!(
+        held,
+        [
+            "FIRST-RUN.md",
+            "LICENSE-APACHE",
+            "LICENSE-MIT",
+            "README.md",
+            "THIRD-PARTY-NOTICES.md",
+            "extensions",
+            "installed",
+            "sm",
+        ]
+    );
+    let page = read(&folder.join("README.md"));
+    assert!(!page.contains("not a release") && !page.contains("for trying"), "{page}");
+    // What it says to run from the folder is there to be run.
+    for (at, _) in page.match_indices("./") {
+        let program: String =
+            page[at + 2..].chars().take_while(|c| c.is_ascii_alphanumeric() || ".-_".contains(*c)).collect();
+        assert!(folder.join(&program).is_file(), "`./{program}` is not in the folder:\n{page}");
+    }
+    for absent in ["window", "menu.sh", "./sm open", "`ui`"] {
+        assert!(!page.contains(absent), "`{absent}` in\n{page}");
+    }
+    assert!(page.contains("(`./sm help client`)"), "{page}");
+}
+
+#[test]
+fn a_package_made_with_no_client_carries_the_walk_as_commands_and_nobody_is_told_to_open_one() {
+    let tree = Tree::new("walked");
+    fs::remove_dir_all(tree.client_repo()).unwrap();
+    let (ok, said) = tree.package(&[]);
+    assert!(ok, "{said}");
+    let notes = read(&tree.folder().join("FIRST-RUN.md"));
+    assert!(notes.starts_with("# As commands\n\n> The notes of the first run"), "{notes}");
+    assert!(notes.contains("(`docs/first-ten-minutes.md`)"), "{notes}");
+    assert!(notes.ends_with("\n\nAll of it with `sm`.\n"), "{notes}");
+    // What making it says last is to be tried with what is in it.
+    assert!(said.ends_with("  ./sm --profile try status\n"), "{said}");
+    assert!(!said.contains("try open"), "{said}");
+
+    // Without that page there is no package, though the other one is there.
+    fs::remove_dir_all(tree.out()).unwrap();
+    fs::remove_file(tree.root.join("docs/first-ten-minutes.md")).unwrap();
+    let (ok, said) = tree.package(&[]);
+    assert!(!ok && said.contains("docs/first-ten-minutes.md is not in the repository"), "{said}");
+    assert!(said.contains("carries the notes of the first run as `FIRST-RUN.md`"), "{said}");
+    assert!(!tree.out().exists(), "nothing was put anywhere");
 }
 
 #[test]

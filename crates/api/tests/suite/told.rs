@@ -548,15 +548,15 @@ const READS_WHAT_IT_TAKES: &[(&str, &str, usize, &str)] = &[
         1,
         "what tells whoever follows something keeping what a change took with it, so that the one question is \
          asked of it as each follower is told, at once or in a digest later (`talk::followers`, by `served::told`'s `Told::may`, which asks \
-         `Journal::may_tell_as`): it hands nothing over itself",
+         `Journal::may_take`): it hands nothing over itself",
     ),
     (
         "crates/talk/src/noticing.rs",
         "let takes = event.source.takes.clone();",
         1,
         "what rings each person's bell keeping what an event took with the notice, so that the one question is asked \
-         of it as each is told (`served::told`'s `Told::may`, which asks `Journal::may_tell_as`) and again as the notice is \
-         read (`Journal::may_tell_as` of an event taking it): it hands nothing over itself",
+         of it as each is told (`served::told`'s `Told::may`, which asks `Journal::may_take`) and again as the notice is \
+         read, the same way: it hands nothing over itself",
     ),
     (
         "crates/journal/src/told.rs",
@@ -604,6 +604,13 @@ const READS_WHAT_IT_TAKES: &[(&str, &str, usize, &str)] = &[
         "the keeper of the Agent requests making no row of what was kept (a channel kept to its members, a private \
          table), whose rows are held to place and agent and to nothing narrower: it hands nothing over, and keeps \
          back what no row could be held to",
+    ),
+    (
+        "crates/places/src/written.rs",
+        "takes: self.cx.about().takes,",
+        1,
+        "what says of a card that a link was taken away in its repository (`place.unlinked`, card 1894) taking what the \
+         event that set the step off took, as the step's own lines do: it hands nothing over itself",
     ),
     (
         "crates/journal/src/replied.rs",

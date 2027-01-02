@@ -128,6 +128,39 @@ async fn a_private_view_is_its_makers_alone_seen_by_no_other_person_nor_any_agen
 }
 
 #[tokio::test]
+async fn only_the_owner_can_make_a_shared_view_private_again_and_its_changes_survive_a_reload() {
+    let rig = Rig::new().await;
+    let walls = shop(&rig).await;
+    let (mira, theo) = (person(&rig, "Mira").await, person(&rig, "Theo").await);
+    let path = "/api/collections/shop/board/views";
+    let share = &format!("{path}/Quince/share");
+    let body = json!({"name": "Quince", "kind": "table"});
+    asks(&rig, &mira.token, Method::POST, path, Some(body)).await;
+    asks(&rig, &mira.token, Method::POST, share, None).await;
+    let changed = json!({"name": "Quince", "kind": "list"});
+    asks(&rig, &theo.token, Method::POST, path, Some(changed)).await;
+    let reads = key(&rig, &mira.token, &["projects:read", "board:read"]).await;
+    for token in [&theo.token, &reads] {
+        let (status, _) = rig.call(Method::DELETE, share, Some(token), None).await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+    }
+    assert!(views(&rig, &theo.token).await.contains(&("Quince".into(), "shared".into())));
+    let mut told = Told::of(&rig, &theo.token).await;
+    asks(&rig, &mira.token, Method::DELETE, share, None).await;
+    told.until("\"Quince\"").await;
+    let listed = asks(&rig, &mira.token, Method::GET, path, None).await;
+    let view = listed["views"].as_array().unwrap().iter().find(|v| v["name"] == "Quince").unwrap();
+    assert_eq!(view["owner"], mira.actor);
+    assert_eq!(view["visibility"], "private");
+    assert_eq!(view["kind"], "list");
+    for token in [&theo.token, &walls] {
+        assert!(!anywhere(&rig, token).await.contains("Quince"));
+    }
+    asks(&rig, &mira.token, Method::POST, share, None).await;
+    assert!(views(&rig, &theo.token).await.contains(&("Quince".into(), "shared".into())));
+}
+
+#[tokio::test]
 async fn a_change_to_a_shared_view_is_one_persons_alone_until_they_save_it_for_everybody() {
     let rig = Rig::new().await;
     let walls = shop(&rig).await;
@@ -217,9 +250,12 @@ async fn views_kept_from_before_a_view_could_be_private_are_shared() {
             "UPDATE collections SET views = (
                  SELECT json_group_array(json_remove(json_remove(value, '$.visibility'), '$.owner')) FROM json_each(collections.views)
              ) WHERE name = 'board';
-             UPDATE schema_versions SET version = version - 5 WHERE namespace = 'collections';
+             UPDATE schema_versions SET version = 19 WHERE namespace = 'collections';
              -- The steps after it, which keep earlier text, what automations did, a table's type and each time a
-             -- form was sent, are to come too.
+             -- form was sent, the marks on logs, and who wrote a row last, are to come too.
+             ALTER TABLE record_attachments DROP COLUMN log;
+             ALTER TABLE records DROP COLUMN written_by;
+             ALTER TABLE record_history DROP COLUMN log_id;
              DROP TABLE record_earlier;
              DROP TABLE automation_acts;
              DROP TABLE form_sent;

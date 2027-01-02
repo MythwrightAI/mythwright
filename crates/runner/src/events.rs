@@ -87,12 +87,16 @@ pub fn events() -> Vec<EventSpec> {
             .field("revision", String, "the text it runs"),
         process(
             "instance.unopened",
-            "An instance's applier no longer opens its project (decision 0012): from its next step it acts there as \
-             somebody who does not, until it is applied again as somebody who does. Heard by whoever manages the factory.",
+            "An instance's applier no longer opens its project (decision 0012): it hears nothing more of it, and its \
+             steps act there as somebody who does not, until they open it again or it is applied again as somebody who \
+             does. Said once each time, as the first step or event finds it so. Heard by whoever manages the factory.",
         )
         .field("instance", String, "the instance")
         .field("project", String, "its project")
         .field("applier", String, "who applied it, as an actor"),
+        process("instance.read_failed", "The runner could not check whether an instance is still alive and treats it as present.")
+            .field("id", String, "the instance it looked for")
+            .field("error", String, "why the read failed"),
         process("instance.active", "An instance's steps ended well and it stays, listening.").field(
             "outputs",
             Object,
@@ -220,9 +224,15 @@ pub fn events() -> Vec<EventSpec> {
         .field("until", Int, "when it is back on by itself, in milliseconds since 1970"),
         pressed("project.quiet_over", "The work of a project that was turned down is back on.")
             .field("pressed", Bool, "whether somebody had it back on, rather than its time coming"),
-        pressed("project.going_on", "The work of a project goes on again from where it was stopped.")
+        pressed("project.going_on", "A project's work is starting again. `project.back_on` or `project.start_failed` follows.")
             .field("held_ms", Int, "how long it was stopped")
             .field("cut", Bool, "whether it had come to being stopped, rather than being started while it was being stopped"),
+        pressed("project.start_failed", "A project's work could not start and remains stopped.")
+            .field("error", String, "why the start failed and what to do next"),
+        pressed(
+            "project.back_on",
+            "A project's work has started again. Its state is `on`, or `quiet` if it is still turned down.",
+        ),
     ];
     // What is said of a project's environments is said where they are kept
     // (`environments::events`).
@@ -236,6 +246,7 @@ pub fn events() -> Vec<EventSpec> {
             ("step", "blueprints:read"),
             ("instance", "blueprints:read"),
             ("instance.unopened", "admin"),
+            ("instance.read_failed", "admin"),
             ("handler", "blueprints:read"),
             ("hook", "blueprints:read"),
             ("poll", "blueprints:read"),
@@ -257,18 +268,14 @@ impl crate::Engine {
         // everybody: it was said of something kept from those without it;
         // and, for whoever opens less than everything, whose it is by who
         // opens what (decision 0012), read here, where it can be waited
-        // for, of one said by an instance that is no longer in hand.
-        let told = match (event.source.instance.is_some() && !who.opens.every(), crate::whose::named(event)) {
-            (true, None) => {
-                let whose = match self.whose(event).await {
-                    Some(project) => journal::Whose::Project(project),
-                    None => journal::Whose::Factory,
-                };
-                self.journal().may_tell_of(who, event, &whose)
-            }
-            _ => self.journal().may_tell(who, event),
-        };
-        if !told {
+        // for, of one said by an instance that is no longer in hand. What
+        // they open is what they open now, and never what was recorded: a
+        // handler that hears the whole factory would otherwise carry what
+        // is said in a project they were taken off into one they open.
+        let now = self.recorded_now(who);
+        self.hears_again(&now, process);
+        if !self.told(&now, event).await {
+            self.say_unheard(&now, process, event).await;
             return false;
         }
         if self.may_hear(who, &event.topic) {
@@ -279,6 +286,22 @@ impl crate::Engine {
             // under it is that one's too.
             Some(from) => self.keeper(process).await.is_within(from, process).await,
             None => false,
+        }
+    }
+
+    /// Whether what `event` says of itself, and whose it is, lets `who` be told of it.
+    pub(crate) async fn told(&self, who: &kernel::Principal, event: &kernel::Event) -> bool {
+        // Read here only where the event is asked for by the process that said it: of one that says its channel or its
+        // workspace, the journal answers.
+        match (who.opens.every(), journal::by_process(event)) {
+            (false, Some(_)) => {
+                let whose = match self.whose(event).await {
+                    Some(project) => journal::Whose::Project(project),
+                    None => journal::Whose::Factory,
+                };
+                self.journal().may_tell_of(who, event, &whose)
+            }
+            _ => self.journal().may_tell(who, event),
         }
     }
 

@@ -147,14 +147,14 @@ fn keys(played: &[(String, Value)]) -> Vec<&str> {
 fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     let shipped = behaviours::shipped();
     for (name, version, stands) in [
-        ("std/board", "28", false),
-        ("std/cards", "9", true),
-        ("std/fleet", "39", false),
-        ("std/arrangement", "23", false),
-        ("std/pool", "10", true),
+        ("std/board", "29", false),
+        ("std/cards", "10", true),
+        ("std/fleet", "40", false),
+        ("std/arrangement", "24", false),
+        ("std/pool", "11", true),
         ("std/role", "7", false),
         ("std/agent", "3", false),
-        ("std/project", "5", false),
+        ("std/project", "6", false),
     ] {
         let found = shipped.find(name, None).unwrap();
         let meta = found.meta();
@@ -175,11 +175,57 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
         ("std/fleet", "36"),
         ("std/fleet", "37"),
         ("std/fleet", "38"),
+        ("std/fleet", "39"),
+        ("std/project", "5"),
         ("std/project", "4"),
         ("std/arrangement", "22"),
+        ("std/arrangement", "23"),
+        ("std/cards", "9"),
+        ("std/cards", "8"),
     ] {
         assert_eq!(shipped.find(name, Some(version)).unwrap().meta().named(), format!("{name}@{version}"));
     }
+}
+
+/// What a declaration lets a part say is a grant, so all there are is written here (decision 0060): one more is
+/// looked at as a grant is.
+#[test]
+fn the_boards_part_alone_says_events_by_its_own_word_and_each_it_is_written_to_say_is_declared() {
+    let shipped = behaviours::shipped();
+    for one in shipped.all() {
+        let meta = one.meta();
+        let (says, starts): (&[&str], &[&str]) = match meta.name.as_str() {
+            "std/cards" => (&behaviours::cards::SAYS, &[]),
+            "std/board" => (&[], &["std/cards"]),
+            _ => (&[], &[]),
+        };
+        // Every version, so that a board begun under an earlier one speaks.
+        assert_eq!(
+            (&meta.says[..], &meta.starts[..]),
+            (&strings(says)[..], &strings(starts)[..]),
+            "{}",
+            meta.named()
+        );
+    }
+    let text = include_str!("../../src/cards.rs");
+    let mut written: Vec<&str> = text
+        .split("\"topic\": \"")
+        .chain(text.split("[\"topic\"] = json!(\""))
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .filter(|topic| behaviour::is_topic(topic) && topic.contains('.'))
+        .collect();
+    written.sort_unstable();
+    written.dedup();
+    let mut declared = behaviours::cards::SAYS.to_vec();
+    declared.sort_unstable();
+    assert_eq!(written, declared);
+    let own = |topic: &&str| !behaviour::RESERVED_TOPICS.contains(&topic.split('.').next().unwrap());
+    assert!(declared.iter().all(own), "none is the system's alone");
+}
+
+fn strings(all: &[&str]) -> Vec<String> {
+    all.iter().map(|one| one.to_string()).collect()
 }
 
 #[test]
@@ -340,12 +386,77 @@ fn a_card_finished_says_so_rests_and_has_each_that_waits_on_it_looked_at_again()
 }
 
 #[test]
+fn an_event_the_boards_part_may_not_say_is_said_on_each_card_it_matters_to_once_with_what_mends_it_and_fails()
+{
+    let heard = event("board.item.moved", json!({ "id": "shop-1", "from": "review", "to": "done" }));
+    let came = json!({ "came": "finished", "settles": false, "rests": false, "holds": ["shop-2"] });
+    let why = behaviour::topics::unsaid("cf", "card.finished");
+    let refused = || vec![ended("what", "board.came", came.clone()), failed("finished", "emit", &why)];
+    // The cards of this board alone: one of another project's is not written on.
+    let begun = asked("std/cards", "moved", heard.clone()).done(refused());
+    assert_eq!(begun.decides(), ["what board.came", "finished emit", "finished-whose board.list"]);
+    assert_eq!(begun.answer()["do"][2]["with"], json!({ "project": "shop", "ids": ["shop-1", "shop-2"] }));
+
+    // On each, one after another, and then the run fails.
+    let mut so_far = refused();
+    so_far.push(ended("finished-whose", "board.list", json!({ "ids": ["shop-1", "shop-2"] })));
+    let mut body = String::new();
+    for (nth, card) in ["shop-1", "shop-2"].iter().enumerate() {
+        so_far.push(ended(&format!("finished-there-{nth}"), "record.said", json!({ "text": "" })));
+        let answer = asked("std/cards", "moved", heard.clone()).done(so_far.clone()).answer();
+        let last = answer["do"].as_array().unwrap().last().unwrap().clone();
+        assert_eq!((&last["do"], &last["with"]["id"]), (&json!("record.comment"), &json!(card)), "{answer}");
+        body = last["with"]["body"].as_str().unwrap().to_string();
+        assert!(body.contains(&why) && body.contains("apply --process me --force"), "{body}");
+        so_far.push(ended(&format!("finished-told-{nth}"), "record.comment", json!({})));
+    }
+    let over = asked("std/cards", "moved", heard.clone()).done(so_far);
+    assert_eq!(over.decides().last().unwrap(), "finished-refused fail");
+
+    // Said there already, it is not said again.
+    let there = json!({ "text": format!("- the bot: {body}") });
+    let twice = asked("std/cards", "moved", heard.clone()).done(
+        [
+            refused(),
+            vec![
+                ended("finished-whose", "board.list", json!({ "ids": ["shop-1"] })),
+                ended("finished-there-0", "record.said", there),
+            ],
+        ]
+        .concat(),
+    );
+    assert_eq!(twice.decides().last().unwrap(), "finished-refused fail");
+    assert!(!twice.decides().iter().any(|one| one.contains("told")), "{:?}", twice.decides());
+
+    // Any other failing is no such refusal, and neither is what a second board beside the project's own is told, whose
+    // first one says it: the run fails with it, and nothing is said on a card.
+    for other in ["the disk is full", &behaviour::topics::beside("std/cards", "card.finished")] {
+        let other = vec![ended("what", "board.came", came.clone()), failed("finished", "emit", other)];
+        let other = asked("std/cards", "moved", heard.clone()).done(other);
+        assert_eq!(other.decides(), ["what board.came", "finished emit", "finished-refused fail"]);
+    }
+}
+
+#[test]
+fn a_card_keeps_what_it_says_it_waits_for_until_it_is_said_to_be_free() {
+    // Refused, it is still found by what it waits for once somebody who may say so has the board.
+    let again = event("after.again", json!({ "card": "shop-2", "project": "shop" }));
+    let free = json!({ "lifts": true, "news": false, "answers": true });
+    let (played, _) = asked("std/cards", "due", again.clone()).played(&[("what", free.clone())]);
+    assert_eq!(keys(&played), ["what board.after", "freed emit", "lifted board.update", "clear emit"]);
+    let why = behaviour::topics::unsaid("cf", "card.freed");
+    let refused = vec![ended("what", "board.after", free), failed("freed", "emit", &why)];
+    let refused = asked("std/cards", "due", again).done(refused);
+    assert_eq!(refused.decides(), ["what board.after", "freed emit", "freed-whose board.list"]);
+}
+
+#[test]
 fn what_somebody_says_on_a_card_that_asked_is_its_answer_and_a_blueprints_own_words_are_not() {
     let said = event("record.commented", json!({ "id": "shop-1", "by": "user:ada", "body": "Red." }));
     let (played, _) =
         asked("std/cards", "said", said).played(&[("what", json!({ "came": "answer", "asker": "agent:w" }))]);
-    assert_eq!(keys(&played), ["what board.said", "answer-taken board.update", "answer-answered emit"]);
-    assert_eq!(played[2].1["body"], "Red.");
+    assert_eq!(keys(&played), ["what board.said", "answer-answered emit", "answer-taken board.update"]);
+    assert_eq!(played[1].1["body"], "Red.");
     let own = event("record.commented", json!({ "id": "shop-1", "by": "x", "through": "std/x" }));
     assert_eq!(asked("std/cards", "said", own).decides(), ["end on"]);
 }
@@ -393,7 +504,10 @@ fn an_agent_is_brought_in_with_its_slots_settings_or_leaves_as_it_is_told() {
 #[test]
 fn the_arrangement_brings_up_a_role_for_each_row_a_pool_and_a_stage_for_each_stage_and_says_so() {
     let agents = json!({
-        "rows": [{ "id": "shop-agents-1", "role": "worker", "known": "worker", "brings": 1, "told": "You work.", "also": "" }],
+        "rows": [{
+            "id": "shop-agents-1", "role": "worker", "known": "worker", "brings": 1, "told": "You work.", "also": "",
+            "on_stop": "hand-on", "order": "cards-first", "signins": ["paid", "key"], "environment": "dev",
+        }],
         "again": [], "gone": ["shop-agents-9"], "sum": 1, "ids": ["shop-agents-1"],
         "gathered": { "planning": [] },
     });
@@ -427,6 +541,11 @@ fn the_arrangement_brings_up_a_role_for_each_row_a_pool_and_a_stage_for_each_sta
     assert_eq!(played[4].1["with"]["name"], "shop-worker");
     assert_eq!(played[4].1["with"]["instructions"], "You work.\n\n\n");
     assert_eq!(played[4].1["with"]["reports"], "ch-1");
+    let role = &played[4].1["with"];
+    assert_eq!(role["on_stop"], "hand_on");
+    assert_eq!(role["order"], "cards_first");
+    assert_eq!(role["signins"], json!(["paid", "key"]));
+    assert_eq!(role["environment"], "dev");
     assert_eq!(
         played[7].1["with"],
         json!({ "name": "shop/ready", "project": "shop", "limit": 1, "order": "first" })
@@ -439,7 +558,7 @@ fn the_arrangement_brings_up_a_role_for_each_row_a_pool_and_a_stage_for_each_sta
 
 #[test]
 fn a_fleets_first_rows_of_what_a_card_must_have_are_laid_once_and_are_no_reason_to_leave_its_gate_out() {
-    let asks = behaviours::tables::first_requires();
+    let asks = behaviours::tables::first_segments();
     let rows = |of: &Value| {
         let rows = of.as_array().unwrap().iter();
         rows.map(|row| row["title"].as_str().unwrap_or_default().to_string()).collect::<Vec<_>>()
@@ -447,8 +566,14 @@ fn a_fleets_first_rows_of_what_a_card_must_have_are_laid_once_and_are_no_reason_
     // What the fleet is handed, whether it was up before, how many rows `segments` has and which, and the rows laid.
     let gate = json!({ "id": "shop-segments-1", "title": "Lint", "stage": "work" });
     let cases = [
-        (json!({ "segments": asks }), false, 0, json!([]), vec!["Details"]),
-        (json!({ "segments": asks, "tests": "cargo test" }), false, 0, json!([]), vec!["Details", "Tests"]),
+        (json!({ "segments": asks }), false, 0, json!([]), vec!["Details", "Finish epics"]),
+        (
+            json!({ "segments": asks, "tests": "cargo test" }),
+            false,
+            0,
+            json!([]),
+            vec!["Details", "Finish epics", "Tests"],
+        ),
         // Applied again, what was taken away is not laid again, and what is there stands.
         (json!({ "segments": asks }), true, 0, json!([]), vec![]),
         (json!({ "segments": asks }), false, 1, json!([gate]), vec![]),
@@ -713,4 +838,141 @@ fn a_setting_its_text_held_to_a_few_values_is_held_to_them() {
     assert_eq!(choices("std/agent", "leave"), [json!(""), json!("finish"), json!("now")]);
     assert_eq!(choices("std/pool", "order").len(), 3);
     assert_eq!(choices("std/fleet", "planned"), [json!("backlog"), json!("ready")]);
+}
+
+#[test]
+fn a_place_said_to_be_given_back_by_no_instance_is_not_heard_as_an_ask_by_none_never_was() {
+    // Said from outside, which no instance said, by whoever may say the topic: one topic over from what a stage
+    // takes as a place given (card 1645), it would free a card's place and give it to the next.
+    let held =
+        json!({ "held": ["key:shop-1"], "waiting": ["key:shop-2"], "owners": { "key:shop-1": "elsewhere" } });
+    let nobody =
+        json!({ "topic": "pool.released", "data": { "pool": "shop/ready", "as": "shop-1" }, "source": {} });
+    assert_eq!(asked("std/pool", "released", nobody).kept(held.clone()).decides(), ["end on"]);
+    // Said by an instance, it is worked out by `pool.turn`, which is handed who said it and who asked for each.
+    let by = event("pool.released", json!({ "pool": "shop/ready", "as": "shop-1" }));
+    let (played, _) = asked("std/pool", "released", by).kept(held).played(&[]);
+    assert_eq!(played[0].0, "turn pool.turn");
+    assert_eq!(
+        (&played[0].1["gives_back"], &played[0].1["gives_back_as"]),
+        (&json!("elsewhere"), &json!("shop-1"))
+    );
+    assert_eq!(played[0].1["owners"], json!({ "key:shop-1": "elsewhere" }));
+}
+
+#[test]
+fn a_pool_keeps_who_asked_for_each_name_and_says_in_each_place_it_gives_whose_it_is() {
+    let heard = event("pool.asked", json!({ "pool": "shop/ready", "as": "shop-1", "about": "shop-1" }));
+    let turned = json!({
+        "held": ["key:shop-1"], "waiting": [], "abouts": {}, "priorities": {},
+        "owners": { "key:shop-1": "elsewhere" },
+        "granted": [{ "to": "key:shop-1", "as": "shop-1", "waited": false, "for": "elsewhere" }],
+    });
+    let (played, _) = asked("std/pool", "asked", heard.clone()).played(&[("turn", turned.clone())]);
+    assert_eq!(played[0].1["owners"], json!({}), "what it keeps before anything is kept");
+    assert_eq!(played[1].1["owners"], json!({ "key:shop-1": "elsewhere" }));
+    let telling = asked("std/pool", "asked", heard)
+        .done(vec![ended("turn", "pool.turn", turned), ended("kept", "set", json!({}))]);
+    let said = said_for_each(&telling.answer(), "granted");
+    assert_eq!(
+        said[0],
+        json!({ "topic": "pool.granted", "pool": "shop/ready", "to": "key:shop-1", "as": "shop-1", "waited": false, "for": "elsewhere" })
+    );
+}
+
+#[test]
+fn a_pool_kept_from_before_it_kept_who_asked_hands_pool_turn_nobody_for_its_names() {
+    // A pool begun before it kept who asked for each name keeps none: `pool.turn` takes a name nobody is known
+    // to have asked for as it did, until its place has been given back.
+    let before = json!({ "held": ["key:shop-1"], "waiting": ["key:shop-2"], "abouts": {}, "priorities": {} });
+    let by = event("pool.released", json!({ "pool": "shop/ready", "as": "shop-1" }));
+    let (played, _) = asked("std/pool", "released", by).kept(before).played(&[]);
+    assert_eq!(played[0].1["owners"], json!({}));
+    assert_eq!(played[0].1["held"], json!(["key:shop-1"]));
+}
+
+#[test]
+fn a_pool_hears_that_whoever_asked_for_a_name_it_keeps_has_ended() {
+    // What asked by a name is gone: the place the name holds is free, and nothing else would give it back.
+    let gone = event("instance.finished", json!({}));
+    let owned = json!({ "held": ["key:shop-1"], "owners": { "key:shop-1": "elsewhere" } });
+    assert_eq!(asked("std/pool", "ended", gone.clone()).kept(owned).decides(), ["turn pool.turn"]);
+    let others = json!({ "held": ["key:shop-1"], "owners": { "key:shop-1": "another" } });
+    assert_eq!(asked("std/pool", "ended", gone).kept(others).decides(), ["end on"]);
+}
+
+#[test]
+fn an_ask_for_a_name_another_holds_is_said_refused_to_whoever_asked_naming_who_holds_it() {
+    let heard = event("pool.asked", json!({ "pool": "shop/ready", "as": "shop-1", "about": "shop-1" }));
+    let turned = json!({
+        "held": ["key:shop-1"], "waiting": [], "abouts": {}, "priorities": {},
+        "owners": { "key:shop-1": "apart" }, "refused": { "key:shop-1": ["elsewhere"] },
+        "turned_down": { "to": "elsewhere", "as": "shop-1", "held_by": "apart" },
+    });
+    let (played, _) = asked("std/pool", "asked", heard).played(&[("turn", turned)]);
+    assert_eq!(keys(&played), ["turn pool.turn", "kept set", "turned_down emit"]);
+    assert_eq!(played[1].1["refused"], json!({ "key:shop-1": ["elsewhere"] }));
+    assert_eq!(
+        played[2].1,
+        json!({ "topic": "pool.refused", "pool": "shop/ready", "to": "elsewhere", "as": "shop-1", "held_by": "apart" })
+    );
+}
+
+#[test]
+fn a_name_freed_is_said_to_each_that_was_refused_it_and_to_nobody_else() {
+    // Freed by whoever held it giving it back while it stands, or by its ending: either way each refused it
+    // is told once, and asks again itself; nothing is handed to it.
+    let freed = json!({ "held": [], "freed": [{ "to": "stage", "as": "shop-1" }] });
+    for (by, heard) in [
+        ("released", event("pool.released", json!({ "pool": "shop/ready", "as": "shop-1" }))),
+        ("ended", event("instance.finished", json!({}))),
+    ] {
+        let kept = json!({ "held": ["key:shop-1"], "owners": { "key:shop-1": "elsewhere" } });
+        let (played, _) =
+            asked("std/pool", by, heard.clone()).kept(kept.clone()).played(&[("turn", freed.clone())]);
+        assert_eq!(keys(&played), ["turn pool.turn", "kept set", "freed emit"], "{by}");
+        let telling = asked("std/pool", by, heard)
+            .kept(kept)
+            .done(vec![ended("turn", "pool.turn", freed.clone()), ended("kept", "set", json!({}))]);
+        let said = said_for_each(&telling.answer(), "freed");
+        assert_eq!(
+            said,
+            [json!({ "topic": "pool.freed", "pool": "shop/ready", "to": "stage", "as": "shop-1" })]
+        );
+    }
+}
+
+#[test]
+fn a_stage_carries_its_segments_without_the_boards_rule_for_finishing_parents() {
+    let stages = json!({ "rows": [{ "id": "work", "runs": "std/working", "column": "ready" }] });
+    let segments = json!({ "rows": [
+        { "stage": "", "finish_parts": "Epic" },
+        { "stage": "work", "finish_parts": "", "does": "std/tests" }
+    ] });
+    let (played, _) =
+        asked("std/arrangement", "", Value::Null).played(&[("stages", stages), ("segments", segments)]);
+    let (_, stage) = played.iter().find(|(key, _)| key == "staged-0 start").unwrap();
+    assert_eq!(stage["with"]["segments"], json!([{ "stage": "work", "does": "std/tests" }]));
+}
+
+#[test]
+fn a_pool_hears_the_end_of_an_instance_it_only_refused() {
+    let gone = event("instance.finished", json!({}));
+    let kept = json!({ "held": ["key:x"], "owners": {"key:x":"other"}, "refused": {"key:x":["elsewhere"]} });
+    assert_eq!(asked("std/pool", "ended", gone).kept(kept).decides(), ["turn pool.turn"]);
+}
+
+#[test]
+fn queued_withdrawals_keep_the_owner_check_and_only_cancel_the_wait() {
+    let by = event("pool.released", json!({"pool":"shop/ready","withdraw":"shop-6"}));
+    let pool = asked("std/pool", "released", by).kept(json!({"waiting":["key:shop-6","key:shop-7"]}));
+    let (_, view) = pool.view();
+    let old = behaviours::shipped().find("std/pool", Some("10")).unwrap();
+    let before = old.next(&view.to_value()).unwrap();
+    assert!(before["do"][0]["with"].get("withdraw").is_none());
+    let answer = pool.answer();
+    let turn = &answer["do"][0]["with"];
+    assert_eq!(turn["gives_back_as"], "shop-6");
+    assert_eq!(turn["gives_back"], "elsewhere");
+    assert_eq!(turn["withdraw"], true);
 }

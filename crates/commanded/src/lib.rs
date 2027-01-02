@@ -12,8 +12,9 @@
 //! and starts (`setupkept`), a card among boards (`crossed`), what is said in channels and by the factory's bot
 //! (`spoken`), the factory's own settings set once and one's clock (`factoried`), what is seldom wanted (`seldom`), and elevating
 //! (`elevated`); with the client every command asks the daemon
-//! through (`client`, `joined`, `profiled`) and what every command prints
-//! and asks with (`shown`).
+//! through (`client`, `joined`, `profiled`), what every command prints
+//! and asks with (`shown`), and where one writes a file that whoever calls
+//! it names (`written`).
 //!
 //! They came out of `cli` when that crate was at its ceiling (card 1134).
 //! `cli` keeps the program, the daemon, the words of `act` and the rest of
@@ -72,3 +73,4 @@ pub mod themed;
 pub mod topics;
 pub mod watched;
 pub mod workspaces;
+pub mod written;

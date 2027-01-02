@@ -79,8 +79,16 @@ impl Hosting {
     /// program it starts, and theirs, is that owner's in System resources.
     /// Forgotten once that program is gone.
     pub fn owns(&self, pid: u32, owner: Owner) {
+        self.owned(pid, owner, None);
+    }
+
+    pub fn owns_turn(&self, pid: u32, slot: &str, turn: &str) {
+        self.owned(pid, Owner::new(kernel::spent::Part::Turn, slot, None), Some(turn));
+    }
+
+    fn owned(&self, pid: u32, owner: Owner, turn: Option<&str>) {
         let began = crate::proc::identity(pid).unwrap_or(0);
-        self.inner.memory.owns(pid, &owner);
+        self.inner.memory.owned(pid, &owner, turn);
         self.lowered_if_turned_down(pid, &owner);
         self.inner.spent.owners.lock().expect("spent lock").insert(pid, (began, owner));
     }

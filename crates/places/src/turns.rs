@@ -1,7 +1,7 @@
 //! The turns an action takes among the daemon's own gits in one
 //! repository, and the gits that are asked only with the repository's list
-//! of worktrees and its settings held: why each is what it is, and what was
-//! tried to find it, is in [`crate::asking`].
+//! of worktrees held: why each is what it is, and what was tried to find
+//! it, is in [`crate::asking`].
 
 use std::future::Future;
 use std::path::PathBuf;
@@ -32,6 +32,10 @@ impl Place {
     /// where there is no repository. Asked once an action, whatever asks it.
     pub(super) async fn common(&self) -> Result<Option<PathBuf>, ActionError> {
         let asked = || async {
+            // A repository of the project's own is known without asking.
+            if kernel::git::own(&self.project).is_some() {
+                return Ok(Some(self.project.join(".git")));
+            }
             let common = self.ask(&self.project, &["rev-parse", "--git-common-dir"]).await?;
             Ok::<_, ActionError>(common.ok().then(|| self.project.join(common.out.trim())))
         };
@@ -76,16 +80,38 @@ impl Place {
     }
 
     /// Asks git, in the project's folder, something that writes the
-    /// repository's list of worktrees or its settings, with that held for
-    /// this one git. It is held for a few milliseconds at most and waited
-    /// for without a word.
+    /// repository's list of worktrees, or reads it to see where a branch is
+    /// checked out, with that held for this one git. It is held for a few
+    /// milliseconds at most and waited for without a word.
     pub(super) async fn listed(&self, asked: &[&str]) -> Result<Said, ActionError> {
-        let list = self.git.list(&self.shared().await?);
-        let _list = tokio::select! {
-            list = list.lock_owned() => list,
-            () = self.cx.cancel().cancelled() => return Err(ActionError::cancelled()),
-        };
+        let _list = self.list().await?;
         self.ask(&self.project, asked).await
+    }
+
+    /// The repository's worktrees as git lists them (`worktree list
+    /// --porcelain`), read with the list held. It only reads, but it reads
+    /// every worktree's part of the list, and stops at one that another
+    /// git is half way through adding or removing (`failed to read
+    /// .git/worktrees/<id>/commondir`, or its `locked`, or `Invalid
+    /// path`): read in no turn beside another item's place being made or
+    /// cleared, an item's own place was said to be one whose worktrees
+    /// could not be listed, and was kept for a person who had nothing to
+    /// do there (card 1658). Git's answer, whatever it is, and all of it:
+    /// a repository of many worktrees says more than is kept of what git
+    /// says otherwise, and its lines are not each written in the step's log.
+    pub(super) async fn worktrees(&self) -> Result<Said, ActionError> {
+        let _list = self.list().await?;
+        self.read(&self.project, &["worktree", "list", "--porcelain"]).await
+    }
+
+    /// The repository's list of worktrees, held for what is asked next and
+    /// waited for without a word.
+    pub(super) async fn list(&self) -> Result<OwnedMutexGuard<()>, ActionError> {
+        let list = self.git.list(&self.shared().await?);
+        tokio::select! {
+            list = list.lock_owned() => Ok(list),
+            () = self.cx.cancel().cancelled() => Err(ActionError::cancelled()),
+        }
     }
 
     /// A worktree added at `place` on `onto`, as `git worktree add` would
@@ -100,12 +126,10 @@ impl Place {
     pub(super) async fn add_worktree(&self, place: &str, onto: Onto<'_>) -> Result<Said, ActionError> {
         let branch = match onto {
             Onto::Branch(branch) => branch,
-            Onto::New { branch, from, follows } => {
-                let mut made = vec!["branch", "--quiet"];
-                if !follows {
-                    made.push("--no-track");
-                }
-                made.push(branch);
+            Onto::New { branch, from } => {
+                // Following nothing, a remote's branch neither: what a branch follows is written in the settings,
+                // which nothing here writes (`branched`).
+                let mut made = vec!["branch", "--quiet", "--no-track", branch];
                 made.extend(from);
                 let made = self.listed(&made).await?;
                 if !made.ok() {
@@ -116,8 +140,10 @@ impl Place {
         };
         let added = self.added(place, branch).await?;
         if !added.ok() {
-            if matches!(onto, Onto::New { .. }) {
-                self.listed(&["branch", "--quiet", "-D", branch]).await?;
+            if matches!(onto, Onto::New { .. })
+                && let Some(tip) = self.tip_of(branch).await?
+            {
+                self.drop_branch(branch, &tip).await?;
             }
             return Ok(added);
         }
@@ -161,11 +187,7 @@ impl Place {
     /// and is over at once. What it says is nobody's business but its log's.
     pub(super) fn upkeep(&self) -> Pin<Box<dyn Future<Output = Result<(), ActionError>> + Send + '_>> {
         Box::pin(async move {
-            let list = self.git.list(&self.shared().await?);
-            let _list = tokio::select! {
-                list = list.lock_owned() => list,
-                () = self.cx.cancel().cancelled() => return Err(ActionError::cancelled()),
-            };
+            let _list = self.list().await?;
             self.ask_once(&self.project, &["maintenance", "run", "--auto", "--quiet"]).await?;
             Ok(())
         })
@@ -177,9 +199,8 @@ pub(super) enum Onto<'a> {
     /// A branch the repository has.
     Branch(&'a str),
     /// A branch made for it, cut from `from` (what the project's folder has
-    /// checked out, where that is not said), and following that where
-    /// `follows` and git would have it follow.
-    New { branch: &'a str, from: Option<&'a str>, follows: bool },
+    /// checked out, where that is not said).
+    New { branch: &'a str, from: Option<&'a str> },
 }
 
 /// How many times a worktree whose bookkeeping was taken away from under

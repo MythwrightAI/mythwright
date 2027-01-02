@@ -28,6 +28,7 @@ received = { workspace = true }
 runs = { workspace = true }
 settings = { workspace = true }
 studio = { workspace = true }
+serde = { workspace = true }
 serde_json = { workspace = true }
 talk = { workspace = true }
 tokio = { workspace = true }

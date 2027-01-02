@@ -97,6 +97,7 @@ emoji for taking it instead, where there is one."
             "{cli} decide <message>
 {cli} decide <message> <block> <choice> [--comment WORDS]
 {cli} decide <message> <block> --comment WORDS
+{cli} board decide <card> [<block> [<choice>...] [--comment TEXT]]
 {cli} decide --settings
 {cli} decide --set NAME=VALUE...
 
@@ -114,6 +115,11 @@ answers it; `--comment` says words of your own,
 with a choice or alone. Whoever may write in the channel answers, held to
 `who:`: an agent never answers a block for people, only one that says
 `who: anyone` or `who: agents`, and words with no choice answer nothing.
+
+A card can ask the same questions in its details. Use `{cli} board decide
+<card>` to list them, then give the block and choice or comment as above.
+Answering requires permission to read and change the card. The author
+gets an inbox line when someone else answers.
 
 An answer changed keeps the ones before it. The message's author, whoever
 the block asks and whoever answered it before are told in their inbox, as
@@ -198,7 +204,14 @@ taking it back, takes managing the factory (`admin`).
 said and keeps the rest; a word a setting does not take is refused with
 the words it does. `usual` puts every one back as usual. Each takes
 `themes:read` or `themes:write`, which a person holds; an agent or a
-device keeps none."
+device keeps none.
+
+For channel history, try `{cli} appearance set first=25 step=25 ratio=1.5 most=200`.
+A channel opens with `first` messages. Earlier batches start at `step`
+and grow by `ratio` while you stay near the top, up to `most`.
+Counts are whole numbers from 1 to 500 and `most` must cover `step`.
+The ratio can be any number from 1 to 10. The usual values are
+25, 25, 2 and 200."
         ),
         _ => return None,
     })

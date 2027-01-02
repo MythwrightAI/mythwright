@@ -44,7 +44,12 @@ impl Brought for Offered {
         let (package, action) = name.split_once('.')?;
         let extension = self.agents.extension(package)?;
         let declared = extension.actions.get(action)?.clone();
-        Some(Arc::new(Performed { extension, declared, hosting: self.hosting.clone() }))
+        Some(Arc::new(Performed {
+            agents: self.agents.clone(),
+            extension,
+            declared,
+            hosting: self.hosting.clone(),
+        }))
     }
 
     fn specs(&self) -> Vec<ActionSpec> {
@@ -89,6 +94,7 @@ impl Brought for Offered {
 
 /// One action of one package, as the conductor runs it.
 struct Performed {
+    agents: Agents,
     extension: Arc<Extension>,
     declared: Arc<Declared>,
     hosting: Hosting,
@@ -100,9 +106,16 @@ impl Action for Performed {
     }
 
     fn run(&self, cx: ActionCx, args: Fields) -> BoxFut<'static, ActionResult> {
+        let agents = self.agents.clone();
         let (extension, declared, hosting) =
             (self.extension.clone(), self.declared.clone(), self.hosting.clone());
         Box::pin(async move {
+            let check = || {
+                agents
+                    .check_extension(&extension.name, "actions", cx.project())
+                    .map_err(|err| ActionError::new(err.message))
+            };
+            check()?;
             let daemon = json!({ "url": hosting.address().unwrap_or_default(), "user": user() });
             let says = |problem: String| ActionError::new(format!("`{}`: {problem}", declared.spec.name));
             let mut scope = declared.before(&args, &daemon).map_err(says)?;
@@ -125,6 +138,7 @@ impl Action for Performed {
                 let gave = once(&extension, first, &hosting, &at, asked).await?;
                 scope.insert("first".to_string(), gave);
             }
+            check()?;
             once(&extension, &declared, &hosting, &at, scope).await
         })
     }

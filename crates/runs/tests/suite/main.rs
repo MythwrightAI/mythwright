@@ -10,8 +10,9 @@
 //! are read in (`ordered`), where the text an instance runs is kept
 //! (`texts`), what becomes of a journal an earlier program made
 //! (`before`), what a stop by name leaves be (`unless`), and whether a run
-//! taken up is asked again (`answered`), and what is kept of what a step
-//! was handed once it has ended (`received`).
+//! taken up is asked again (`answered`), what is kept of what a step was
+//! handed once it has ended (`received`), and what a run's steps waited
+//! for and heard, by which who reads it whole is judged (`heard`).
 
 mod addressed;
 mod again;
@@ -21,6 +22,7 @@ mod archived;
 mod before;
 mod deletedcost;
 mod givenback;
+mod heard;
 mod holes;
 mod laid;
 mod moved;
@@ -349,4 +351,24 @@ async fn what_the_rows_of_a_copy_say_was_under_way_is_ended_there_and_ended_once
     // The factory copied goes on as it was.
     assert_eq!(store.process("one").await.unwrap().unwrap().status, InstanceStatus::Starting);
     assert_eq!(store.place("one", "heard", journal.name()).await.unwrap(), Some(4));
+}
+
+#[test]
+fn a_rename_and_reordered_scopes_keep_authority_but_another_key_or_different_project_access_changes_it() {
+    use runs::ran::same_authority;
+    let first = Principal {
+        key: Some("one".into()),
+        scopes: vec!["projects".into(), "channels".into()],
+        opens: kernel::Opens::Every,
+        ..Principal::public()
+    };
+    let mut other = first.clone();
+    other.name = "renamed".into();
+    other.scopes.reverse();
+    assert!(same_authority(&first, &other));
+    other.key = Some("two".into());
+    assert!(!same_authority(&first, &other));
+    other.key = first.key.clone();
+    other.opens = kernel::Opens::Only { projects: Default::default(), workspaces: Default::default() };
+    assert!(!same_authority(&first, &other));
 }

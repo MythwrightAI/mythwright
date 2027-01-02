@@ -11,6 +11,7 @@ pub fn topic(name: &str) -> Option<String> {
             "{cli} memory
 {cli} memory all <amount | usual | none>
 {cli} memory each <amount | usual | none>
+{cli} memory on-failure <refuse | warn>
 
 How much of this machine's memory what the factory starts may use, so that
 one agent's work cannot take all of it and the machine down with it. `all`
@@ -24,6 +25,10 @@ factory, holds at once for what runs already, and is kept over a restart.
   {cli} memory each 800MB     at most 800 MB for each thing started
   {cli} memory all usual      what is worked out from the machine again
 
+The factory reads back each limit it writes. If a limit fails, new work
+is refused by default. Choose `warn` to let it run without a verified
+limit. `{cli} memory` says why and the event is `memory.unheld`.
+
 The usual for everything is half of the machine's memory, less where that
 would leave the system under 4 GB; for each thing it is half of that.
 Where whoever started the daemon holds it to a limit of their own, neither
@@ -32,7 +37,10 @@ is above that one.
 Past a limit the system ends what uses the most of what is under it: for
 `each`, a program of that one turn, step or service, and nothing of another.
 Its step or turn says so where it fails, the inbox of the factory's owner
-says it once an hour, and `{cli} memory` lists the last ones. An agent is
+says it once an hour, and `{cli} memory` lists the last ones. That line is a
+kind of notice, `memory.ended`: `{cli} inbox off memory.ended` turns it off
+for you, and `{cli} inbox kind memory.ended --whom agent:<name>` tells
+somebody else in the owner's place (`{cli} help notices`). An agent is
 told its limit in its brief. Nothing is swapped to the disk to get round a
 limit.
 

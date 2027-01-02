@@ -226,6 +226,11 @@ pub(crate) async fn answered(agents: &Agents, cx: &ActionCx, finished: TurnInfo)
         }
         return Ok(said);
     };
+    if !finished.reply.is_empty()
+        && let Err(err) = agents.before_failure(cx, &finished).await
+    {
+        cx.log('s', &format!("Could not put the earlier answer on the card: {}", err.message));
+    }
     let why = match agents.find(&finished.slot).await {
         Ok(Some(slot)) if error.starts_with(extensions::builtin::CANNOT) => {
             extensions::builtin::cannot(&slot.name, &agents.whose(&slot, cx.engine()).await)
@@ -314,6 +319,9 @@ pub(crate) async fn ask(
         Some(channel) => Some(agents.inner.studio.channels.writable(channel, cx.principal()).await?),
         None => None,
     };
+    // Kept by its id, whatever the step called it: once it has gone, another may be made under its name, and that one's
+    // readers are not who this was asked before, nor is its answer theirs.
+    let channel = into.as_ref().map(|(_, found)| found.id.clone());
     let (name, slot_up) = (slot.name.clone(), slot.active && !slot.leaving);
     let request = TurnRequest {
         slot: slot.name.clone(),
@@ -393,7 +401,7 @@ pub(crate) async fn ask(
     // One outside is told in its box, once whichever asking it is (`crate::seated`).
     if outside {
         let card = args.get("about").and_then(|about| about.get("card")).and_then(Value::as_str);
-        let place = card.map(str::to_string).or_else(|| text(args, "channel")).unwrap_or_default();
+        let place = card.map(str::to_string).or_else(|| into.map(|(_, found)| found.id)).unwrap_or_default();
         let work = text(args, "work");
         let told = crate::seated::Told {
             place,
@@ -512,6 +520,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         registry,
         agents,
         ActionSpec::new("agent.ensure", "Bring an agent into the fleet, or update the one with this name.")
+            .arg("environment", T::String, "the project environment it works under, by default the caller's")
             .making("an agent", "name")
             .required("name", T::String, "the agent's name")
             .arg("project", T::String, "the project it works in (default: this instance's)")
@@ -630,17 +639,28 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .output("role", "the role it is in, if any")
             .idempotent(),
         |agents, cx, args| async move {
-            // Under the environment of what brings it up, as anything it starts is.
-            let under = cx.engine().process(cx.process()).await.ok().map(|info| info.environment);
+            // Like a child call, a slot may name an environment only from under none or the same one.
+            let under = cx.engine().process(cx.process()).await?.environment;
+            let named = text(&args, "environment");
+            let project = text(&args, "project").or_else(|| cx.project().map(str::to_string));
+            let chosen = environments::held::chosen(Some(under), named.as_deref(), "agent.ensure", project.as_deref(), false)?;
+            let actor = cx.principal().actor();
+            let entering = matches!(chosen, environments::held::Chosen::Named(..)).then(|| {
+                environments::rules::Entering::of(&actor, &args, Some(cx.run()))
+                    .managing(cx.principal().can(environments::members::MANAGES))
+            });
             let spec = SlotSpec {
-                environment: under,
+                environment: Some(match chosen {
+                    environments::held::Chosen::Is(name) | environments::held::Chosen::Named(_, name) => name,
+                    environments::held::Chosen::OneOf(_) => unreachable!("only a person chooses a default"),
+                }),
                 name: text(&args, "name").unwrap_or_default(),
                 adapter: text(&args, "adapter"),
-                // Said and empty, a model or what it is told is none: what it is set up as is what is said.
+                // The slot resolves a missing model before it is written.
                 model: args.get("model").and_then(Value::as_str).map(str::to_string),
                 // Always said: the instance's, where nothing else is, and where that is none an
                 // agent it brings up works in none (empty), as the text was applied for.
-                project: Some(text(&args, "project").or_else(|| cx.project().map(str::to_string)).unwrap_or_default()),
+                project: Some(project.unwrap_or_default()),
                 channel: text(&args, "channel"),
                 instructions: args.get("instructions").and_then(Value::as_str).map(str::to_string),
                 // Said and empty, it is what an agent usually holds: a
@@ -687,9 +707,13 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             }
             // What it would activate, refused before anything of it is set up.
             if let Some(said) = args.get("activates") {
-                crate::reacting::may_activate(cx.engine(), cx.project(), Some(said)).await?;
+                let slot = kernel::text::slug(&spec.name);
+                let limited = cx.labels().contains_key(runner::Engine::SHIPPED_ONLY);
+                let limited = limited.then(|| (cx.process(), slot.as_str()));
+                crate::reacting::may_activate(cx.engine(), cx.project(), Some(said), limited, None).await?;
             }
-            let slot = agents.ensure(spec, cx.principal()).await?;
+            agents.may_bring_now(&cx).await?;
+            let slot = agents.brought(spec, cx.principal(), false, entering, Some(cx.process())).await?;
             if let Some(reports) = text(&args, "reports") {
                 agents.reports_in(&reports, &slot, cx.principal()).await?;
             }
@@ -697,7 +721,8 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             // What it does beyond the hard rules, as its slot says (decision 0026).
             if args.contains_key("activates") {
                 let said = (slot.name.as_str(), args.get("activates"));
-                agents.activate(cx.engine(), cx.process(), cx.principal(), cx.project(), said).await?;
+                let under = (cx.process(), cx.labels());
+                agents.activate(cx.engine(), under, cx.principal(), cx.project(), said).await?;
             }
             let mut out = json!({ "name": slot.name, "adapter": slot.adapter, "project": slot.project });
             if !slot.role.is_empty() {
@@ -790,7 +815,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .output("helpers", "the helpers the agent's program said it started, each with what it was given to do (`words`) and what it took (`tokens`, `cost_usd`) where it said; none where it said nothing")
             .output("permission", "how much its program was let do unasked, as its agent's slot says: `read`, `edit` or `full`")
             .output("program", "the program its agent runs on, as its slot says")
-            .output("model", "the model its agent's slot names, empty where it names none and its program chooses")
+            .output("model", "the model its agent's slot names, empty only for an agent still needing a model")
             .output("again", "how many times the daemon was stopped in the middle of it and started again; 0 where it never was")
             .output("cut", "with `within`: its time ran out and its program was stopped, saying nothing")
             .output("duration_ms", "how long the turn took")
@@ -915,10 +940,10 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             let leaving = if stopped {
                 false
             } else if args.get("idle").and_then(Value::as_bool).unwrap_or(false) {
-                !agents.leave(&name).await?
+                !agents.leave(&name, cx.principal()).await?
             } else {
                 let queue = text(&args, "queue").map(|word| kernel::queues::OnStop::of(&word)).transpose();
-                agents.stop_as(&name, queue.map_err(ActionError::new)?).await?;
+                agents.stop_as(&name, queue.map_err(ActionError::new)?, cx.principal()).await?;
                 false
             };
             let _ = cx.release(&format!("agent:{name}")).await;

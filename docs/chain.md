@@ -54,11 +54,13 @@ Each row is one rung:
 | `who` | Whom it names: `applier` (whoever applied the fleet), a handle after `@`, or an actor (`user:<id>`, `agent:<name>`). A rung that looks may name one of a role: `role:<role>`. |
 | `does` | What it does: `tell` (the usual), `look` or `review`. |
 | `told` | The row's own words to an agent that looks or reviews. |
+| `before` | How long to wait once this rung is reached before it acts. It acts at once where this is empty. |
 | `after` | How long the card may wait at this rung before the next is tried too, as `4h`. Never, where it says none. |
 
 With the rows above, a card that comes to review with nobody to review it
 puts a line in Grace's inbox at once. Four hours later, if the card has
-not moved, whoever applied the fleet is told too.
+not moved, whoever applied the fleet is told too. With `before=3h` on
+Grace's rung, she is told after three hours and the owner four hours later.
 
 ## What a rung does
 
@@ -85,6 +87,12 @@ the card lately (`prompts/chain.md`), and ends with one word:
 | `stay` | It waits as it is, and the next rung is tried when its time comes. |
 | `answer` | Only where the card waits on a question: the agent's words answer it, as `card.answered`, and whoever asked goes on with them. |
 
+**`back` has the same limit as any move of an agent's.** Once the card was
+sent back as often as its stage's `rounds` allows, the board refuses it
+([fleet.md](fleet.md#sent-back)). The card stays where it is, that run of
+the chain fails with the reason, and whoever `tells` names for `failed`
+is told once. Nothing begins the rung again, and other cards go on.
+
 **An agent never judges a card it worked.** Who worked it is read from the
 card's history. A `look` or `review` rung that names one of them is
 passed over for the next rung; a `look` rung that names a role is given to
@@ -104,7 +112,8 @@ makes there ends the wait the same way.
 
 A wait stands while the card has not been moved since it began and is
 the same kind of wait. Once the card is moved the wait has ended, and a
-rung's time that comes after that does nothing.
+rung's time that comes after that does nothing. Coming back to review
+starts again at the first rung, with the full time for each wait.
 
 ## A worker that could not do what it needed
 
@@ -176,7 +185,8 @@ hear and do what the blocks say.
 **Nothing runs for a card nobody waits on.** With no rung, `std/chain`
 runs nothing for any card. Where a card is on the chain is kept on its own
 row (`rung`, a quiet field of the board: the kind, the count of the card's
-moves it began at, and how many rungs it has reached). Nothing else is
+moves it began at, how many rungs it has passed and, while it waits for
+this rung to act, the word `before`). Nothing else is
 kept per card, and nothing is started for a card while no rung has a time.
 
 **A wait goes by the card's moves, never by its column.** A wait stands
@@ -184,9 +194,13 @@ while the card's move count is the one it began at. A card moved and put
 back is a new wait.
 
 **Time is waited out by `std/later`**, begun only for a rung that says
-`after`, which waits on the daemon's clock and then says `later.over`. Its
+`before` or `after`, which waits on the daemon's clock and then says `later.over`. Its
 wait is kept across a restart. The rung's time that comes for a card that
 moved does nothing.
+
+Timers started by `std/chain` version 3 keep their deadlines across an
+upgrade. When one expires, `chain.visit` uses the event number in its key
+to find the card's move count at that point in its history.
 
 **An emptied `tells` stays empty.** The chain adds no rung of its own: a
 project that emptied `tells` and has no chain tells nobody, as it chose.

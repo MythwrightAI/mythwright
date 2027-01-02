@@ -609,3 +609,65 @@ pub fn largest(rows: &[Row], top: usize) -> Vec<String> {
     built.sort_by_key(|row| std::cmp::Reverse(row.src_lines));
     built.into_iter().take(top).map(|row| row.krate.clone()).collect()
 }
+
+/// A build can run under both a step limit and a shared factory limit.
+/// Compare counters across this compile so an earlier kill cannot explain it.
+pub struct MemoryGroup {
+    directory: std::path::PathBuf,
+    killed: u64,
+    limits: Vec<(std::path::PathBuf, u64)>,
+}
+
+fn counter(at: &std::path::Path, key: &str) -> Option<u64> {
+    let events = std::fs::read_to_string(at.join("memory.events.local")).ok()?;
+    events.lines().find_map(|line| {
+        let (name, value) = line.split_once(' ')?;
+        (name == key).then(|| value.parse().ok()).flatten()
+    })
+}
+
+impl MemoryGroup {
+    pub fn current() -> Option<Self> {
+        let groups = std::fs::read_to_string("/proc/self/cgroup").ok()?;
+        let name = groups.lines().find_map(|line| line.strip_prefix("0::/"))?;
+        Self::read(std::path::Path::new("/sys/fs/cgroup"), name)
+    }
+
+    pub fn read(root: &std::path::Path, name: &str) -> Option<Self> {
+        let directory = root.join(name);
+        let killed = counter(&directory, "oom_kill")?;
+        let limits = directory
+            .ancestors()
+            .take_while(|at| at.starts_with(root))
+            .filter_map(|at| Some((at.to_owned(), counter(at, "oom")?)))
+            .collect();
+        Some(Self { directory, killed, limits })
+    }
+
+    /// The system counts the victim where it ran, and the shortage where the limit held.
+    pub fn failure(&self) -> Option<String> {
+        if counter(&self.directory, "oom_kill")? <= self.killed {
+            return None;
+        }
+        let mut why = "The system killed a process in the build group for lack of memory.".to_string();
+        if let Some((at, _)) =
+            self.limits.iter().find(|(at, before)| counter(at, "oom").is_some_and(|n| n > *before))
+        {
+            let mib = |file| {
+                std::fs::read_to_string(at.join(file))
+                    .ok()?
+                    .trim()
+                    .parse::<u64>()
+                    .ok()
+                    .map(|n| n.div_ceil(1 << 20))
+            };
+            if let (Some(peak), Some(limit)) = (mib("memory.peak"), mib("memory.max")) {
+                let group = if at == &self.directory { "build" } else { "shared" };
+                why.push_str(&format!(
+                    " The {group} group peaked at {peak} MiB with a limit of {limit} MiB."
+                ));
+            }
+        }
+        Some(why)
+    }
+}

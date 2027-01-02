@@ -9,7 +9,7 @@ pub fn topic(name: &str) -> Option<String> {
     Some(match name {
         "up" | "serve" => format!(
             "\
-{cli} up [--listen ADDR] [--data DIR] [--profile NAME] [--note TEXT] [--walls on|off] [--runs here|nothing] [--workspace on|off] [--workers N] [--way-lasts SECONDS] [--command NAME=PROGRAM]...
+{cli} up [--listen ADDR] [--data DIR] [--config DIR] [--profile NAME] [--note TEXT] [--walls on|off] [--runs here|nothing] [--workspace on|off] [--workers N] [--way-lasts SECONDS] [--command NAME=PROGRAM]...
 {cli} serve [the same]
 {cli} down
 
@@ -27,8 +27,12 @@ it listens at http://127.0.0.1:7700, on this machine only.
   --listen 127.0.0.1:7701     another address. One that other machines can see
                               (this machine's address on your network) is
                               what a second device needs (`{cli} help device`)
-  --data DIR                  where the factory keeps everything, in place of
+  --data DIR                  where the factory keeps its data, in place of
                               its usual folder
+  --config DIR                keep settings and sign-ins directly in DIR.
+                              Use the same flag on every command, or set
+                              {prefix}_CONFIG once. The flag takes precedence.
+                              This leaves XDG_CONFIG_HOME unchanged.
   --profile NAME              a second factory beside the first, with its own
                               data and address (`{cli} help profile`)
   --note TEXT                 why it is being started, kept with the start
@@ -61,7 +65,8 @@ waits. An address that something else has is said to be somebody else's.
 Every other command finds the daemon at `--url`, at the address this
 terminal last signed in to, or at http://127.0.0.1:7700; a factory started
 somewhere else is told to each command (`--url http://127.0.0.1:7701`) or
-once in the environment, as `{cli} help` says in its last line."
+once in the environment, as `{cli} help` says in its last line.",
+            prefix = brand::ENV_PREFIX
         ),
         "open" => format!(
             "\
@@ -141,6 +146,10 @@ the session is not sent."
             "\
 {cli} agent invite <name> [--project P] [--template T] [--scope S]... [--expires 12h] [--role R] [--program P]
 {cli} agent join [<invitation>] --url ADDRESS [--program P]
+{cli} agent join --app APP --name NAME [--program P] [--project PROJECT] [--channel CHANNEL | --card CARD]
+{cli} agent review [JSON]
+{cli} agent root <project> [<name>]
+{cli} agent place --app APP --name NAME [status|messages|inbox|post|card|read_file|write_file|leave] [JSON]
 {cli} --as <name> [--url ADDRESS] <any command>
 {cli} --as <name> [--url ADDRESS] agent leave
 {cli} agent hears <name> [<kinds>|every]
@@ -151,6 +160,26 @@ the session is not sent."
 {cli} agent program <name> [<program>|none]
 {cli} --as <name> [--url ADDRESS] agent seats
 {cli} --as <name> [--url ADDRESS] agent answer <turn> [<choice>] [<words>...]
+
+On this machine, --app asks a running app for a place. Compare the four
+digits in the app with the terminal. The name and program are what the
+requester says. Allow decides what its key holds. A program running as
+you outside a wall may already do what you can on this machine.
+
+A person signed in here can also run `agent review` to see waiting requests.
+Send the code, asked time and project with action preview, then include
+the returned place unchanged with action allow. Use deny for Not now.
+A channel or card stays that narrow even on the first join. A first
+project join leads and may change files. Later joins are members.
+Only a separate promotion changes who leads. Use `agent place` to work
+under that grant. For example, post takes a JSON object with body.
+
+`agent root shop` says who the root agent of shop is, or that there is
+none, and what a root agent may do there. `agent root shop scout` makes
+scout the root agent, and says who steps down for it. It is for a person
+signed in on this machine who opens that project, and only an agent let in
+there with Allow can be chosen. With no root agent, the agent that usually
+listens in the project's channel answers what names nobody.
 
 An external agent is one this factory does not start: a program somebody
 runs for themselves, here or on another machine, that works with this
@@ -471,7 +500,8 @@ checked as any write is, what the version had not is put in the Trash, and
 what that comes to is named a version too, so that nothing is lost.
 `versions` with a version's name lists its files, or with `--out` writes
 them into a folder here. The canvas's Versions panel opens a version to look
-at, compares it with now and restores it.
+at, compares it with now and restores it. Which folders an agent held to its
+commands may name with `--out` and `--to`: `{cli} help commands`.
 
 `pin` pins a comment to a spot of a frame, `--at` pixels on its node (or
 the frame), as the canvas's comment tool does: a record of the project's

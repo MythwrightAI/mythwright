@@ -66,25 +66,72 @@ pub(crate) async fn fields_of(
         .unwrap_or_default())
 }
 
+fn standard_input() -> Result<String, String> {
+    std::io::read_to_string(std::io::stdin())
+        .map_err(|why| format!("could not read standard input as text: {why}"))
+}
+
+fn file_text(path: &str) -> Result<String, String> {
+    std::fs::read_to_string(path).map_err(|why| {
+        format!("could not read `{path}` as text: {why}. To give the value directly, omit `--file`.")
+    })
+}
+
+pub(crate) fn board_body(args: &Args) -> Result<Option<String>, String> {
+    let literal = args.has("literal");
+    match (args.value("body"), args.values("file").as_slice()) {
+        (Some("-"), []) if !literal => standard_input().map(Some),
+        (body, []) => Ok(body.map(str::to_owned)),
+        (None, [file]) => {
+            let path = file
+                .strip_prefix("body=")
+                .filter(|path| !path.is_empty())
+                .ok_or("`board add` takes `--file body=PATH`")?;
+            file_text(path).map(Some)
+        }
+        _ => Err("give the card's details once with `--body TEXT` or `--file body=PATH`".into()),
+    }
+}
+
+pub(crate) fn assignments(args: &Args, from: usize) -> Result<Vec<String>, String> {
+    let mut pairs = args.words_from(from);
+    if !args.has("literal") {
+        let mut readers = pairs.iter_mut().filter(|pair| matches!(pair.split_once('='), Some((_, "-"))));
+        if let Some(pair) = readers.next() {
+            if readers.next().is_some() {
+                return Err("only one field can read from standard input with `-`".into());
+            }
+            pair.pop();
+            pair.push_str(&standard_input()?);
+        }
+    }
+    // Only explicit file arguments name paths. Handles and page ids begin with @.
+    for file in args.values("file") {
+        let (name, path) = file
+            .split_once('=')
+            .filter(|(name, path)| !name.is_empty() && !path.is_empty())
+            .ok_or("`--file` needs `field=path`, as in `--file body=details.md`")?;
+        pairs.push(format!("{name}={}", file_text(path)?));
+    }
+    Ok(pairs)
+}
+
 /// What the words `name=value` say a record holds, each value made what
 /// its field keeps: a number for a number, a list for a list. A field
 /// that is not one of the collection's is sent as it was written, and
 /// the daemon says which fields there are. `was` is what the record
 /// holds now, where it is there already, which `name+=value` adds to.
 pub(crate) fn written(
-    args: &Args,
-    from: usize,
+    words: &[String],
     fields: &[Value],
     was: Option<&Value>,
+    literal: bool,
 ) -> Result<Map<String, Value>, String> {
-    let mut pairs = Vec::new();
-    while let Some(pair) = args.word(from + pairs.len()) {
-        pairs.push(pair);
-    }
+    let pairs: Vec<_> = words.iter().map(String::as_str).collect();
     if pairs.is_empty() {
         return Err("missing what it holds: one or more of `field=value`, as in `title=November`".into());
     }
-    said(&pairs, fields, was)
+    said(&pairs, fields, was, literal)
 }
 
 /// The same, of a collection that is asked what it is made of first: for
@@ -97,9 +144,10 @@ pub async fn held_by(
     collection: &str,
     pairs: &[&str],
     was: Option<&Value>,
+    literal: bool,
 ) -> Result<Map<String, Value>, String> {
     let fields = fields_of(client, project, collection).await?;
-    let mut given = said(pairs, &fields, was)?;
+    let mut given = said(pairs, &fields, was, literal)?;
     named_by_title(client, project, &fields, &mut given).await?;
     Ok(given)
 }
@@ -135,11 +183,6 @@ async fn named_by_title(
     Ok(())
 }
 
-/// The things a list is written as after `=`: the words between commas.
-pub fn between_commas(value: &str) -> Vec<Value> {
-    value.split(',').map(str::trim).filter(|item| !item.is_empty()).map(|item| json!(item)).collect()
-}
-
 /// What a list comes to with `value` added to its end as one thing, as it
 /// is written, commas and all (`name+=value`): after what was said of
 /// the field before it among the same words, and where nothing was, after
@@ -165,6 +208,7 @@ pub(crate) fn said(
     pairs: &[&str],
     fields: &[Value],
     was: Option<&Value>,
+    literal: bool,
 ) -> Result<Map<String, Value>, String> {
     let mut given = Map::new();
     for pair in pairs {
@@ -191,7 +235,7 @@ pub(crate) fn said(
                 serde_json::from_str::<serde_json::Number>(value).map_or_else(|_| json!(value), Value::Number)
             }
             Some("flag") => value.parse::<bool>().map_or_else(|_| json!(value), Value::Bool),
-            Some("list") => Value::Array(between_commas(value)),
+            Some(kind @ ("list" | "records")) => kernel::text::field_list(name, value, kind, literal)?,
             _ => json!(value),
         };
         given.insert(name.to_string(), value);
@@ -284,7 +328,9 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         Some("add") => {
             let (project, collection) = (args.need(2, "the project")?, args.need(3, "the collection")?);
             let over = over(args);
-            let fields = written(args, 4, &fields_of(client, project, collection).await?, None)?;
+            let words = assignments(args, 4)?;
+            let fields =
+                written(&words, &fields_of(client, project, collection).await?, None, args.has("literal"))?;
             let path = format!("/api/collections/{}/{}/records{over}", encode(project), encode(collection));
             let added = client.post(&path, json!({ "fields": fields })).await?;
             show(client, &added, || {
@@ -304,10 +350,11 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("set") => {
             let (id, over) = (args.need(2, "the record")?, over(args));
+            let words = assignments(args, 3)?;
             let path = format!("/api/records/{}", encode(id));
             let was = client.get(&path).await?;
             let declared = fields_of(client, text(&was, "project"), text(&was, "collection")).await?;
-            let fields = written(args, 3, &declared, Some(&was["data"]))?;
+            let fields = written(&words, &declared, Some(&was["data"]), args.has("literal"))?;
             let now = client
                 .call(Method::PATCH, &format!("{path}{over}"), Some(json!({ "fields": fields })))
                 .await?;
@@ -381,6 +428,9 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             };
             if let Some(seq) = reply_to {
                 asked["parent"] = json!(seq);
+            }
+            if let Some(line) = args.value("line") {
+                asked["line"] = json!(line);
             }
             if let Some(quote) = args.value("on") {
                 let (before, after) = (args.value("before").unwrap_or(""), args.value("after").unwrap_or(""));
@@ -532,7 +582,7 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
                 false => format!("`{view}` of `{collection}` is filtered as you said"),
             });
         }
-        Some("share") => {
+        Some(action @ ("share" | "unshare")) => {
             let (project, collection) = (args.need(2, "the project")?, args.need(3, "the table")?);
             let view = args.need(4, "the view")?;
             let path = format!(
@@ -541,6 +591,11 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
                 encode(collection),
                 encode(view)
             );
+            if action == "unshare" {
+                let found = client.call(Method::DELETE, &path, None).await?;
+                show(client, &found, || format!("only you see `{view}` of `{collection}` now"));
+                return Ok(());
+            }
             let found = client.post(&path, json!({})).await?;
             show(client, &found, || {
                 format!("`{view}` of `{collection}` is shared: everybody who may read the table sees it now")
@@ -548,7 +603,7 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`record {other}` is not a command; try list, add, show, named, set, batch, comment, attach, attachments, detach, title, kept, press, views, filter, share, draft or remove"
+                "`record {other}` is not a command; try list, add, show, named, set, batch, comment, attach, attachments, detach, title, kept, press, views, filter, share, unshare, draft or remove"
             ));
         }
         None => {

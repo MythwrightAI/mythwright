@@ -74,7 +74,8 @@ struct Taken {
     doc: String,
 }
 
-/// Takes an entry away, as it is said: whatever it names now, or nothing.
+/// Takes an entry away by what it is listed as to whoever asks, whatever it names now, or nothing. Any other word
+/// takes nothing away and says nothing, and is answered with the list as it is.
 async fn remove(
     State(app): State<App>,
     Auth(who): Auth,
@@ -82,7 +83,7 @@ async fn remove(
     Query(taken): Query<Taken>,
 ) -> ApiResult<Json<Value>> {
     let reader = may_change(&app, &id, &who).await?;
-    app.studio.channels.remove_doc(&reader, &id, &taken.doc, &who).await?;
+    app.agents.remove_doc(&reader, &id, &taken.doc, &who).await?;
     seen(&app, &id, &who).await
 }
 

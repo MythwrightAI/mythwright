@@ -14,7 +14,24 @@ use crate::Agents;
 /// Every one of them: the agents' own ([`extensions::prompts::PROMPTS`]), then those told on a page (`topical`),
 /// kept with the page's other words.
 pub fn every() -> impl Iterator<Item = &'static Prompt> {
-    PROMPTS.iter().chain(ON_PAGES)
+    PROMPTS.iter().chain(ON_PAGES).chain([&WORKING])
+}
+
+const WORKING: Prompt = blocks::prompt!("working.md", takes: ["cli", "after", "turn"], needs: []);
+
+impl Agents {
+    pub fn seat_prompt(&self, turn: &crate::TurnInfo, after: &str) -> String {
+        let words = self.told(
+            &WORKING,
+            turn.project.as_deref(),
+            &[("cli", brand::CLI), ("after", after), ("turn", &turn.id)],
+        );
+        if words.trim().is_empty() {
+            turn.prompt.clone()
+        } else {
+            format!("{}\n\n{}", turn.prompt, words.trim())
+        }
+    }
 }
 
 const ON_PAGES: &[Prompt] = &[

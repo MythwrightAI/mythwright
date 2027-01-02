@@ -44,6 +44,12 @@ pub fn events() -> Vec<EventSpec> {
             String,
             "the column of the stage whose routing rule changed, where that is why: its rule is asked again once \
              the train lands, in place of the train's own",
+        )
+        .maybe(
+            studio::fieldsaid::KEY,
+            Object,
+            "where an agent sends the card back, which its row keeps in the same write: what the card holds of each \
+             field its board says is `said` with it, by the field's name",
         ),
         EventSpec::new(
             "card.branched",

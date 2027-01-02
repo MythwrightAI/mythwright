@@ -91,3 +91,4 @@ pub fn known_keys(first: u8) -> Keys {
 pub fn fresh_keys(name: &str) -> Keys {
     Own::open(&scratch(name)).unwrap().link().unwrap()
 }
+mod releases;

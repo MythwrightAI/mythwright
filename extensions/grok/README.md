@@ -14,6 +14,10 @@ gives, not lines the program printed. Whoever first installs it and signs it
 in checks it by asking an agent on it something in a channel (see *What to
 check first*, below).
 
+The package treats `total_cost_usd` as the cost of one turn. Whether
+Grok Build includes earlier turns when resuming a conversation is unverified.
+If it does, card costs and spend limits count earlier turns more than once.
+
 ## Installing and signing in
 
 In xAI's own words (its user guide, *Getting started* and *Authentication*,
@@ -77,8 +81,10 @@ runs `grok`.
   sign-in it keeps itself is used before a key, so with a key `GROK_HOME`
   is a folder of the slot's own. Not tried.
 - **Behind a wall** it is shown, besides its work and its program file,
-  only its sign-in, `.grok/auth.json`, and what it is set up with,
-  `.grok/config.toml`, from the home of whoever runs the daemon. The rest
+  only its sign-in, `.grok/auth.json`, to change, and what it is set up
+  with, `.grok/config.toml`, to read (`wall.reads`: the person's own starts
+  go by that file with no wall), from the home of whoever runs the daemon.
+  Whether a turn ever writes `config.toml` is not known. The rest
   of what it keeps is the agent's own home's, so a conversation it held
   before is begun afresh once. It renews its sign-in itself: if it renews
   it by putting another file in place of `auth.json`, it cannot from behind
@@ -88,6 +94,36 @@ runs `grok`.
   programs' in the home (`~/.claude/settings.json` and its rules, and
   `~/.cursor/rules`), as its documentation says. Behind a wall an agent's
   home has none.
+
+## What an agent on `read` or `edit` goes by
+
+By its maker's pages, `grok` runs hooks: commands named in `.grok/hooks/*.json`,
+and in the files of two other programs, `.claude/settings.json` and
+`.cursor/hooks.json`. A project's hooks and servers count only in a folder that
+is trusted, and which are is in `~/.grok/trusted_folders.toml`. The agent writes
+in its own home, where all of these are looked for.
+
+`grok` has no argument that leaves them unread. So behind a wall each of these is
+an empty one in the home of an agent on `read` or `edit`, which it cannot change
+and which is never the person's (`wall.empties` in `extension.yaml`):
+
+- `.grok/trusted_folders.toml`, so that no folder is trusted;
+- `.grok/hooks`, `.claude/settings.json` and `.cursor/hooks.json`;
+- `.cursor/rules`.
+
+`.grok/config.toml` is the person's, to read, or an empty one where they have
+none. An agent on `full` finds its home as before.
+
+**None of this was ever played with the program.** What holds it is written from
+its maker's pages alone. Not known here:
+
+- whether it trusts a folder by itself when it is started for one request. If it
+  does, a hook that the agent wrote into the project is run;
+- whether it starts at all with a list of trusted folders it cannot write;
+- whether it runs such hooks at all: one report says 0.2.112 did not load them.
+
+Until somebody has played it, let no agent on `grok` work on `read` or `edit`
+where you would not let it work on `full`. With no wall nothing of this holds.
 
 ## What to check first
 
@@ -106,6 +142,8 @@ runs `grok`.
 6. In a channel kept to its members: that it is signed in there (only
    `auth.json` and `config.toml` are shown), and later that it still is
    once its sign-in has been renewed.
+7. Held to `edit`, behind a wall: put a hook that writes a file into the
+   project's `.grok/hooks/`, then ask it something. The hook must not run.
 
 ## Where each fact came from
 
@@ -115,7 +153,9 @@ pages `01-getting-started`, `02-authentication`, `11-custom-models`,
 `12-project-rules`, `14-headless-mode`, `15-agent-mode`, `17-sessions`,
 `22-permissions-and-safety`, `26-config-reference`), its page on headless
 use (https://docs.grok.com/build/cli/headless-scripting), and its
-installer (https://x.ai/cli/install.sh).
+installer (https://x.ai/cli/install.sh). Read on 2026-12-29, of its hooks and
+trusted folders: https://docs.x.ai/build/features/hooks and
+https://docs.x.ai/build/settings/reference.
 
 **Not known here for certain**: whether `dontAsk` lets its own reading
 tools (`Read`, `Grep`, `Glob`) run with no rule, as "built-in read-only

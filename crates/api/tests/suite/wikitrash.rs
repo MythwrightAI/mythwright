@@ -282,11 +282,14 @@ async fn a_page_in_the_trash_with_pages_under_it_is_kept_by_a_project_moved_apar
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.stop().await;
     crate::moved::from_before(&data);
+    let begun = rig.mark();
     rig.start().await;
     let (deploying, _, _) = handbook(&rig, json!({ "project": "shop" })).await;
     let (status, _) =
         rig.call(Method::DELETE, &format!("/api/records/{deploying}"), Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK);
+    // What the start began for the project's conductor is over too: a project is moved only at rest.
+    crate::moved::settled(&rig, "shop", begun, true).await;
     rig.stop().await;
     let moved = api::moved::run(&data, Some("shop"), None, |_| {}).await.unwrap();
     assert_eq!(moved.len(), 1, "shop is moved to a journal of its own");

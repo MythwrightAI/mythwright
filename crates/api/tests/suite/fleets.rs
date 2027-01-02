@@ -85,7 +85,7 @@ pub(crate) fn params(more: Value) -> Value {
         { "title": "worker", "role": "worker", "count": said("workers", json!(1)), "adapter": "writer" },
         {
             "title": "reviewer", "role": "reviewer", "count": said("reviewers", json!(1)),
-            "adapter": "critic", "permission": "read",
+            "adapter": "critic", "model":"critic", "permission": "read",
         },
     ]);
     // What its worker says for a person is said in the channel, as it was
@@ -292,7 +292,7 @@ async fn a_card_goes_between_a_worker_and_a_reviewer_and_passed_is_merged_and_do
     assert_eq!(git(&dir, &["log", "-1", "--format=%s"]), format!("{id}: Add a cart"));
     // The stage that worked it tidied up after it: the worktree is gone, and the branch with it.
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@23" && event.data["flow"] == "on.tidied"
+        event.data["blueprint"] == "std/working@27" && event.data["flow"] == "on.tidied"
     })
     .await;
     assert!(!dir.join(".lanes").join(&id).exists());
@@ -633,8 +633,8 @@ async fn a_stage_added_to_the_line_has_its_role_look_at_each_card_before_it_is_d
     // tables say what happens there: those who test look at what passed review.
     let agents = json!([
         { "title": "worker", "role": "worker", "adapter": "writer" },
-        { "title": "reviewer", "role": "reviewer", "adapter": "critic", "permission": "read" },
-        { "title": "tester", "adapter": "critic", "permission": "read" },
+        { "title": "reviewer", "role": "reviewer", "adapter": "critic", "model":"critic", "permission": "read" },
+        { "title": "tester", "adapter": "critic", "model":"critic", "permission": "read" },
     ]);
     let stages = json!([
         { "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "review" },

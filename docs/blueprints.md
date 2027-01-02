@@ -214,12 +214,14 @@ saying which.
 | `does` | The actions it may decide, by name (`mw actions` lists them; below). |
 | `holds` | What it may use beyond what its actions take, at the most (`board`, `agents`, `shell`): each step is refused, as it is decided, where whoever started it lacks what that step takes. |
 | `requires` | What whoever applies it must hold before anything starts (`requires: ["fleet:write"]`), by every way of applying; never a scope held only while elevated (below). |
+| `says`, `starts` | The events it says itself, and the blueprints it starts whose own events are then theirs to say. They count for what ships with the program alone: in a copy of yours they change nothing, and each event takes `emit:<topic>` of whoever applied it. |
 | `ends` | The words it may end with (`on`, `back`, `left`, `done`). |
 | `uses` | What is attached to its instance and started beside it, each `{ key, blueprint, with }`: a log feed beside a service (`examples/kv-cache/logged-service.js`). |
 | `env` | What every program it runs is handed: a secret named by a setting (`{ secret: "${params.key}" }`). |
 | `stops` | What is done as its instance is stopped, each an action of `does`. |
 | `held`, `goes_on` | What is done as its project's work is stopped, and as it goes on again (`project stop`), written as `stops` is. |
 | `carried` | `true`: applied again with other settings, it takes them where it stands, keeps what it keeps and its runs, and is not begun again. |
+| `asked_as_carried` | `true`, beside `carried`: it is asked as it takes them, with `view.by` as `on_update` and what it had as `view.was` (its `params`, `state` and `version`). |
 | `labels` | What each of its processes is labelled, to be found by (`mw processes --label`; below). |
 | `process_name` | What each of its processes is called where a person sees it (below). |
 | `cases` | Views and the answer each must give, run as it is loaded. |
@@ -233,8 +235,14 @@ started with is `view.about`.
 **`hears`.** Each entry is `{ name, on, where }`: the event's topic, and
 plain equalities on its fields (`where: { project: "shop" }`). An entry
 may say `at` a time of day, or a `poll`, instead. It may also say `scope`
-(`project`, `fleet`, `own`, `target`), `turn` and `outside`. The event is
-`view.heard`, and which entry it was is `view.by`.
+(`project`, `fleet`, `own`, `target`, `tree`), `turn` and `outside`. The
+event is `view.heard`, and which entry it was is `view.by`.
+
+**A word between the parts of one thing.** A topic says only that whoever
+said it may say that topic (`emit:<topic>`). Where one part acts on what
+another part tells it, say `scope: tree` on what it hears, or on its
+`wait`. It then hears the topic only from what was started under the same
+root as itself, never from outside or from a step of something applied apart.
 
 **`does`.** The runner's own actions need no listing: `emit`, `set`,
 `keep`, `drop`, `wait`, `start`, `call`, `stop`, `measure`, `log`, `fail`,
@@ -424,6 +432,35 @@ Its version is what its meta says, or the hash of its text. Loading other
 text under a version that is kept is refused. What is already running
 keeps the version it began with; what begins after a load uses the new
 one. Nothing is restarted.
+
+**Which version is found.** A blueprint somebody loaded finds what its own
+project has, what the factory keeps and what ships. Another project's
+version is refused as one there is none of, whoever it runs as. Load that
+version in the project that uses it: `mw blueprint load <name> <file>
+--project <project>`.
+
+- **What stops for that** is listed by `mw blueprint list --stopped`, as it
+  is now: each blueprint, process, row and setting that names such a
+  version, with whose the version is and the commands that put it right.
+- **Its commands** need no file. `mw blueprint current recipe 2 --project
+  shop` has the version found in `shop`. The one after it gives the name
+  alone back what it found: `mw blueprint current recipe 5 --project shop`,
+  or `mw blueprint remove recipe --project shop` where the shop had none of
+  its own. The version stays found there by its number.
+- **Or change the row or the text**, so that it names a version its own
+  project has.
+- **A process in no project** finds only what the factory keeps. Its commands
+  name no project, and let everybody read that text.
+- **Only the factory's owner** reads it, signed in as themselves. Their inbox
+  says once, after an update, that there is such a list. Turn that off with
+  `mw inbox off update.left`.
+- **It finds what is written out.** A name put together as a blueprint runs
+  (`"recipe@" + version`) is not on it. A blueprint that cannot be read, as a
+  WebAssembly module, is named as one not looked through.
+- A blueprint of the factory's is looked at for the projects it runs in, and
+  not for when somebody starts it by hand in no project.
+- A line that says **may begin** is a name written where nothing says what
+  is done with it.
 
 **Saved in a project's folder.** Where a project's files are followed
 (`mw settings follow <project>`, as for its settings files), a blueprint

@@ -26,7 +26,7 @@
 //! ([`holds`]) for as long as the daemon lives, and whatever outlives the
 //! daemon, which the next one finds there and holds to the same limits.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::ffi::OsStr;
 use std::fs;
 use std::io::{BufRead, BufReader, Read};
@@ -37,7 +37,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use journal::Journal;
-use kernel::memory::{Held, Past, Said, held, sentence, size};
+use kernel::memory::{Held, OnFailure, Past, Said, held, sentence, size};
 use kernel::spent::{Owner, Part};
 use kernel::{Error, Result, Source};
 use serde::Serialize;
@@ -80,6 +80,8 @@ pub fn holds() -> i32 {
 /// A program ended for lack of memory.
 #[derive(Clone, Debug, Serialize)]
 pub struct Ended {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub turn: Option<String>,
     pub at: i64,
     pub part: &'static str,
     pub name: String,
@@ -93,6 +95,7 @@ pub struct Standing {
     /// What somebody said: `usual`, `none` or an amount, of each.
     pub all: String,
     pub each: String,
+    pub on_failure: &'static str,
     /// What is held, in bytes, and as a person reads it; nothing where none is.
     pub held: Amounts,
     /// What the usual comes to here.
@@ -133,7 +136,9 @@ struct State {
     said: Said,
     /// Why nothing is held.
     why: Option<String>,
+    failures: BTreeSet<String>,
     unit: Option<Unit>,
+    preparing: HashSet<PathBuf>,
     placed: HashMap<u32, Placed>,
     ended: VecDeque<Ended>,
     tasks: Vec<AbortHandle>,
@@ -155,11 +160,13 @@ struct Unit {
     /// Its group's folder.
     at: PathBuf,
     /// The process that keeps it there; it ends as this is let go of.
-    _holder: Child,
+    _holder: Option<Child>,
+    make: fn(&Path) -> std::io::Result<()>,
 }
 
 /// A program that was placed.
 struct Placed {
+    turn: Option<String>,
     /// Its group's folder.
     at: PathBuf,
     owner: Option<Owner>,
@@ -197,6 +204,21 @@ impl Memory {
         }
     }
 
+    /// Use a group already delegated to the caller, with its own way to
+    /// create child groups. The suite supplies ordinary directories here.
+    pub fn delegated(journal: &Journal, at: PathBuf, make: fn(&Path) -> std::io::Result<()>) -> Self {
+        let on = On {
+            journal: journal.clone(),
+            watch: Watch::new(),
+            name: String::new(),
+            machine: machine(),
+            outer: None,
+        };
+        let unit = Unit { at, _holder: None, make };
+        let state = State { on: Some(on), unit: Some(unit), ..State::default() };
+        Self { inner: Arc::new(Mutex::new(state)) }
+    }
+
     /// How the limits stand.
     pub fn standing(&self) -> Standing {
         let state = self.inner.lock().expect("memory lock");
@@ -204,11 +226,12 @@ impl Memory {
         Standing {
             all: state.said.all.said(),
             each: state.said.each.said(),
-            held: state.held().into(),
+            on_failure: state.said.on_failure.said(),
+            held: if state.failures.is_empty() { state.held() } else { Held::default() }.into(),
             usual: held(Said::default(), machine, outer).into(),
             machine,
             used: state.unit.as_ref().and_then(|unit| number(&unit.at.join("work/memory.current"))),
-            why: state.why.clone(),
+            why: state.failure().or_else(|| state.why.clone()),
             ended: state.ended.iter().rev().cloned().collect(),
         }
     }
@@ -244,21 +267,29 @@ impl Memory {
         Ok(self.standing())
     }
 
-    /// Has the program numbered `pid`, and everything it starts, held to the
-    /// limits. Asked as it is started, before it has used anything.
-    pub fn place(&self, pid: u32) {
-        let placed = {
-            let mut state = self.inner.lock().expect("memory lock");
-            state.place(pid)
-        };
-        if let Some((on, at)) = placed {
-            self.follow(on, pid, at);
+    /// Verify both limits before the caller starts the program.
+    pub fn prepare(&self) -> std::result::Result<Prepared, String> {
+        self.reserve(None)
+    }
+
+    /// A kept wrapper waits for permission to start and already has a pid.
+    pub(crate) fn reserve(&self, wrapper: Option<u32>) -> std::result::Result<Prepared, String> {
+        let mut state = self.inner.lock().expect("memory lock");
+        let group = state.prepare(wrapper)?;
+        if let Some(group) = &group {
+            state.preparing.insert(group.at.clone());
         }
+        Ok(Prepared { memory: self.clone(), group })
     }
 
     /// Says whose the program numbered `pid` is.
     pub fn owns(&self, pid: u32, owner: &Owner) {
+        self.owned(pid, owner, None);
+    }
+
+    pub(crate) fn owned(&self, pid: u32, owner: &Owner, turn: Option<&str>) {
         if let Some(placed) = self.inner.lock().expect("memory lock").placed.get_mut(&pid) {
+            placed.turn = turn.map(str::to_owned);
             placed.owner = Some(owner.clone());
         }
     }
@@ -279,7 +310,7 @@ impl Memory {
     /// where no limit is held.
     pub fn most(&self) -> Option<String> {
         let state = self.inner.lock().expect("memory lock");
-        if state.on.is_none() || state.why.is_some() {
+        if state.on.is_none() || state.why.is_some() || !state.failures.is_empty() {
             return None;
         }
         let held = state.held();
@@ -307,13 +338,35 @@ impl Memory {
             for group in fs::read_dir(&work).into_iter().flatten().flatten() {
                 let at = group.path();
                 let name = group.file_name().to_string_lossy().into_owned();
-                let pid = name.strip_prefix('p').and_then(|rest| rest.split('-').next()?.parse::<u32>().ok());
+                // New groups exist before the process has a number. Older
+                // daemons put the number in the name.
+                let pid = if name.starts_with("start_") {
+                    let members = fs::read_to_string(at.join("cgroup.procs")).unwrap_or_default();
+                    let leader = members
+                        .lines()
+                        .filter_map(|line| line.parse::<u32>().ok())
+                        .min_by_key(|pid| crate::proc::identity(*pid).unwrap_or(u64::MAX));
+                    if leader.is_none() {
+                        let _ = fs::remove_dir(&at);
+                    }
+                    leader
+                } else {
+                    name.strip_prefix('p').and_then(|rest| rest.split('-').next()?.parse::<u32>().ok())
+                };
                 let Some(pid) = pid.filter(|_| at.is_dir()) else { continue };
                 // What it came to under the daemon before is that one's to have said.
                 let (killed, past) = (count(&at, "oom_kill"), count(&at, "oom"));
                 state.placed.insert(
                     pid,
-                    Placed { at: at.clone(), owner: None, killed, past, for_all: false, said: None },
+                    Placed {
+                        at: at.clone(),
+                        owner: None,
+                        turn: None,
+                        killed,
+                        past,
+                        for_all: false,
+                        said: None,
+                    },
                 );
                 found.push((on.clone(), pid, at));
             }
@@ -332,9 +385,12 @@ impl Memory {
             let (events, populated) = (at.join("memory.events"), at.join("cgroup.events"));
             let mut changes = on.watch.files(&[&events, &populated]).or_looking_slowly();
             loop {
+                // Read the kill count after observing an empty group. Otherwise
+                // the last process could die between the two reads, unseen.
+                let empty = counted(&populated, "populated") != Some(1);
                 let news = memory.inner.lock().expect("memory lock").look(pid);
                 say(Some(on.clone()), news);
-                if counted(&populated, "populated") != Some(1) {
+                if empty {
                     break;
                 }
                 changes.next().await;
@@ -359,6 +415,9 @@ fn say(on: Option<On>, news: Option<Ended>) {
     let (Some(on), Some(news)) = (on, news) else { return };
     tokio::spawn(async move {
         let mut data = json!({ "part": news.part, "name": news.name, "said": news.said });
+        if let Some(turn) = news.turn {
+            data["turn"] = json!(turn);
+        }
         if let Some(project) = &news.project {
             data["project"] = json!(project);
         }
@@ -404,9 +463,20 @@ impl State {
     /// ending it gives nothing back: what is left then is in files kept in memory by what has ended, and the limit is
     /// what is used until they are gone.
     fn hold(&mut self) {
+        let mut failures = BTreeSet::new();
+        self.apply_limits(&mut failures);
+        self.report(failures);
+    }
+
+    fn apply_limits(&mut self, failures: &mut BTreeSet<String>) {
         let held = self.held();
         let Some(unit) = &self.unit else { return };
         let work = unit.at.join("work");
+        let mut apply = |at: &Path, bytes| {
+            if let Err(why) = limit(at, bytes) {
+                failures.insert(why);
+            }
+        };
         let used = |at: &Path| number(&at.join("memory.current")).unwrap_or(0);
         if let Some(all) = held.all {
             let mut most: Vec<(u64, &mut Placed)> =
@@ -418,54 +488,127 @@ impl State {
                     break;
                 }
                 placed.for_all = true;
-                limit(&placed.at, Some(uses.saturating_sub(now - all + ROOM)));
+                apply(&placed.at, Some(uses.saturating_sub(now - all + ROOM)));
             }
         }
-        limit(&work, held.all.map(|all| all.max(used(&work))));
+        apply(&work, held.all.map(|all| all.max(used(&work))));
         for placed in self.placed.values() {
-            limit(&placed.at, held.each);
+            // Ended programs can still be asked why they ended.
+            if !matches!(placed.at.try_exists(), Ok(false)) {
+                apply(&placed.at, held.each);
+            }
+        }
+        for at in &self.preparing {
+            apply(at, held.each);
         }
     }
 
-    fn place(&mut self, pid: u32) -> Option<(On, PathBuf)> {
-        let on = self.on.clone()?;
-        let each = self.held().each;
+    fn failure(&self) -> Option<String> {
+        let reason = self.failures.first()?;
+        let effect = match self.said.on_failure {
+            OnFailure::Refuse => "New work is refused",
+            OnFailure::Warn => "Work may run without a verified limit",
+        };
+        Some(format!("The memory limit could not be verified because {reason}. {effect}."))
+    }
+
+    // Compare complete attempts. A successful retry of the shared limit
+    // alone says nothing about whether the new program's limit recovered.
+    fn report(&mut self, failures: BTreeSet<String>) {
+        let Some(on) = &self.on else { return };
+        let policy = self.said.on_failure.said();
+        for reason in failures.difference(&self.failures) {
+            let journal = on.journal.clone();
+            journal.measure("memory.unheld", &[("on_failure", policy)], 1.0, false);
+            let data = json!({"reason": reason, "on_failure": policy});
+            tokio::spawn(async move {
+                let _ = journal.emit("memory.unheld", Source::actor("system"), data).await;
+            });
+        }
+        self.failures = failures;
+    }
+
+    fn prepare(&mut self, wrapper: Option<u32>) -> std::result::Result<Option<Group>, String> {
+        let Some(on) = self.on.clone() else { return Ok(None) };
         let first = self.unit.is_none();
-        let unit = self.unit()?;
-        let name = format!("p{pid}-{}", crate::proc::identity(pid).unwrap_or(0));
-        let (root, at) = (unit.at.clone(), unit.at.join("work").join(&name));
-        if first {
-            self.hold();
+        let Some(unit) = self.unit() else { return Ok(None) };
+        let (root, make) = (unit.at.clone(), unit.make);
+        let work = root.join("work");
+        let held = self.held();
+        let mut failures = BTreeSet::new();
+        if first || !self.failures.is_empty() {
+            self.apply_limits(&mut failures);
+        } else if let Some(all) = held.all {
+            // Reapply the requested ceiling as memory is released.
+            let now = number(&work.join("memory.current")).unwrap_or(0);
+            if let Err(why) = limit(&work, Some(all.max(now))) {
+                failures.insert(why);
+            }
         }
-        if fs::create_dir(&at).is_err() {
-            return None;
+        if !failures.is_empty() && self.said.on_failure == OnFailure::Refuse {
+            self.report(failures);
+            return Err(self.failure().expect("failed shared limit"));
         }
-        limit(&at, each);
-        // Held to what was said again, where more was let be than that (`hold`).
-        if let Some(all) = self.held().all {
-            let work = root.join("work");
-            limit(&work, Some(all.max(number(&work.join("memory.current")).unwrap_or(0))));
+        let name = match wrapper {
+            Some(pid) => format!("p{pid}-{}", crate::proc::identity(pid).unwrap_or(0)),
+            None => kernel::id::new("start", on.journal.now_ms()),
+        };
+        let at = work.join(&name);
+        if let Err(err) = make(&at) {
+            failures.insert(format!("the program's group could not be made ({err})"));
+            self.report(failures);
+            self.allowed()?;
+            return Ok(None);
         }
+        let group = Group { root, name, at };
+        if let Err(why) = limit(&group.at, held.each) {
+            failures.insert(why);
+        }
+        self.report(failures);
+        if let Err(why) = self.allowed() {
+            let _ = fs::remove_dir(&group.at);
+            return Err(why);
+        }
+        Ok(Some(group))
+    }
+
+    fn allowed(&self) -> std::result::Result<(), String> {
+        match (self.failure(), self.said.on_failure) {
+            (Some(why), OnFailure::Refuse) => Err(why),
+            _ => Ok(()),
+        }
+    }
+
+    fn place(&mut self, pid: u32, group: &Group) -> Option<(On, PathBuf)> {
+        let on = self.on.clone()?;
+        let Group { root, name, at } = group;
         let within = format!("/work/{name}");
-        if attached(&root, &on.name, &within, &[pid]).is_err() {
+        if attached(root, &on.name, &within, &[pid]).is_err() {
             // It ended before it was placed, or may not be moved: it goes on as it is.
-            let _ = fs::remove_dir(&at);
             return None;
         }
         // What it started in the moment before: it is moved until nothing of it is left outside. What something in
         // the group starts is in the group.
         for _ in 0..16 {
             let outside: Vec<u32> =
-                below(pid).into_iter().filter(|one| group_of(*one).is_some_and(|its| its != at)).collect();
-            if outside.is_empty() || attached(&root, &on.name, &within, &outside).is_err() {
+                below(pid).into_iter().filter(|one| group_of(*one).is_some_and(|its| its != *at)).collect();
+            if outside.is_empty() || attached(root, &on.name, &within, &outside).is_err() {
                 break;
             }
         }
         self.placed.insert(
             pid,
-            Placed { at: at.clone(), owner: None, killed: 0, past: 0, for_all: false, said: None },
+            Placed {
+                at: at.clone(),
+                owner: None,
+                turn: None,
+                killed: 0,
+                past: 0,
+                for_all: false,
+                said: None,
+            },
         );
-        Some((on, at))
+        Some((on, at.clone()))
     }
 
     /// Whether more of `pid`'s programs were ended since this was last asked:
@@ -491,9 +634,13 @@ impl State {
             "program" => name.clone(),
             part => format!("the {part} {name}"),
         };
-        let said = sentence(&whose, which, limit);
+        let mut said = sentence(&whose, which, limit);
+        // Read the peak while the group still exists, even if only a child died.
+        if let Some(peak) = number(&placed.at.join("memory.peak")) {
+            said.push_str(&format!(". The peak for {whose} was {}", size(peak)));
+        }
         placed.said = Some(said.clone());
-        let ended = Ended { at, part, name, project, said };
+        let ended = Ended { turn: placed.turn.clone(), at, part, name, project, said };
         self.ended.push_back(ended.clone());
         while self.ended.len() > SHOWN {
             self.ended.pop_front();
@@ -568,7 +715,7 @@ impl Unit {
         for folder in [at.clone(), at.join("work")] {
             fs::write(folder.join("cgroup.subtree_control"), "+memory").map_err(wrong)?;
         }
-        Ok(Unit { at, _holder: holder })
+        Ok(Unit { at, _holder: Some(holder), make: |path| fs::create_dir(path) })
     }
 }
 
@@ -632,13 +779,76 @@ fn attached(at: &Path, name: &str, within: &str, pids: &[u32]) -> std::result::R
     }
 }
 
-/// Writes a group's limit: `bytes`, with nothing swapped out to get round
-/// it, or none.
-fn limit(at: &Path, bytes: Option<u64>) {
-    let said = bytes.map_or_else(|| "max".to_string(), |bytes| bytes.to_string());
-    // A system that swaps nothing has no file for it.
-    let _ = fs::write(at.join("memory.swap.max"), if bytes.is_some() { "0" } else { "max" });
-    let _ = fs::write(at.join("memory.max"), said);
+/// A reservation is released if spawning fails or the caller is cancelled.
+pub struct Prepared {
+    memory: Memory,
+    group: Option<Group>,
+}
+
+struct Group {
+    root: PathBuf,
+    name: String,
+    at: PathBuf,
+}
+
+impl Drop for Prepared {
+    fn drop(&mut self) {
+        if let Some(group) = &self.group {
+            self.memory.inner.lock().expect("memory lock").preparing.remove(&group.at);
+            let _ = fs::remove_dir(&group.at);
+        }
+    }
+}
+
+impl Prepared {
+    pub fn place(mut self, pid: u32) {
+        let Some(group) = self.group.take() else { return };
+        let placed = {
+            let mut state = self.memory.inner.lock().expect("memory lock");
+            state.preparing.remove(&group.at);
+            state.place(pid, &group)
+        };
+        if let Some((on, at)) = placed {
+            self.memory.follow(on, pid, at);
+        } else {
+            let _ = fs::remove_dir(&group.at);
+        }
+    }
+}
+
+fn limit(at: &Path, bytes: Option<u64>) -> std::result::Result<(), String> {
+    use std::io::Write;
+    #[cfg(target_os = "linux")]
+    let page = rustix::param::page_size() as u64;
+    #[cfg(not(target_os = "linux"))]
+    let page = 1;
+    let apply = |file: &str, amount: Option<u64>| {
+        let wanted = amount.map_or_else(|| "max".into(), |n| n.to_string());
+        let path = at.join(file);
+        // Never create a missing controller. Only swap may be absent.
+        let mut control = match fs::OpenOptions::new().write(true).truncate(true).open(&path) {
+            Err(err) if file == "memory.swap.max" && err.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(());
+            }
+            result => result.map_err(|err| format!("{file} could not be opened for writing ({err})"))?,
+        };
+        control
+            .write_all(wanted.as_bytes())
+            .map_err(|err| format!("{file} could not be set to {wanted} ({err})"))?;
+        let read =
+            fs::read_to_string(path).map_err(|err| format!("{file} could not be read back ({err})"))?;
+        if !kernel::memory::verified_limit(amount, &read, page) {
+            return Err(format!("{file} read back as `{}` after writing `{wanted}`", read.trim()));
+        }
+        Ok(())
+    };
+    // Apply the memory ceiling even when swap failed.
+    let swap = apply("memory.swap.max", bytes.map(|_| 0));
+    let memory = apply("memory.max", bytes);
+    match (swap, memory) {
+        (Err(a), Err(b)) => Err(format!("{a} and {b}")),
+        (a, b) => a.and(b),
+    }
 }
 
 /// Why no limit is held here, where none is.

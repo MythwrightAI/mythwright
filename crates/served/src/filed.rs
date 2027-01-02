@@ -90,6 +90,7 @@ pub async fn said(studio: &studio::Studio, (project, path): (&str, &str), why: &
         parts: Vec::new(),
         agent: String::new(),
         notice: None,
+        kind: "blueprint.refused".into(),
     };
     let _ = channels.tell(by, telling).await;
 }

@@ -9,7 +9,14 @@
 //! is still there, and what it answered stands when a run is asked again
 //! after the pool has kept what came of it. What it keeps is the text's
 //! (`held`, `waiting`, `abouts`, `priorities`, `paused`), so a pool the
-//! text kept is taken over where it is.
+//! text kept is taken over where it is; and who asked for each place held
+//! by a name (`owners`), which a pool kept before is taken to have none of.
+//!
+//! What asks it and gives places back comes from other trees by design (a
+//! merge of any card), so it is held to who said it (card 1645, decision
+//! 0052): said by no instance, it is not heard; and a place held by a name
+//! is asked for again, or given back, only by the instance that asked for
+//! it or something started under it, which `pool.turn` works out.
 //!
 //! The text's `on_update` (applied again with another `limit`, that it
 //! gives another number of places is said) is done where the pool hears
@@ -25,7 +32,7 @@ pub const NAME: &str = "std/pool";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str =
     "Lets a limited number work at once, the rest waiting their turn and told what for.";
-pub const VERSION: &str = "10";
+pub const VERSION: &str = "11";
 
 fn heard_by() -> Vec<Handler> {
     let pool = || json!({ "pool": "${params.name}" });
@@ -73,17 +80,21 @@ pub fn behaviour() -> Stands {
     Stands { meta, next }
 }
 
-/// The same under the version it shipped at when it told each it gave a
-/// place, or each that waits, in a decision of its own (9): a pool begun
-/// under it goes on, with what it keeps, under what it is now.
-pub fn was() -> Stands {
-    let mut was = behaviour();
-    was.meta.version = "9".into();
-    was
+/// Before 11, giving back a place never withdrew a queued request.
+pub fn was() -> [Stands; 2] {
+    ["9", "10"].map(|version| {
+        let mut was = behaviour();
+        was.meta.version = version.into();
+        was.next = |view| decide(view, false);
+        was
+    })
 }
 
-/// What is next for `view`.
 pub fn next(view: &View) -> Value {
+    decide(view, true)
+}
+
+fn decide(view: &View, withdrawals: bool) -> Value {
     let mut steps = Steps::new(view);
     let came = match view.by.as_str() {
         // As it is first there: the limit it gives places by, kept so that
@@ -91,7 +102,7 @@ pub fn next(view: &View) -> Value {
         "" => steps.must("begun", "set", json!({ "limit": steps.about("limit") })).map(|_| ()),
         "listening" => listening(&mut steps),
         "asked" => asked(&mut steps),
-        "released" => released(&mut steps),
+        "released" => released(&mut steps, withdrawals),
         "ended" => gone(&mut steps),
         "pause" => pause(&mut steps),
         "resume" => resume(&mut steps),
@@ -109,9 +120,14 @@ pub fn next(view: &View) -> Value {
 /// before anything is kept of it.
 fn kept_of(steps: &Steps) -> Map<String, Value> {
     let mut all = Map::new();
-    for (name, empty) in
-        [("held", json!([])), ("waiting", json!([])), ("abouts", json!({})), ("priorities", json!({}))]
-    {
+    for (name, empty) in [
+        ("held", json!([])),
+        ("waiting", json!([])),
+        ("abouts", json!({})),
+        ("priorities", json!({})),
+        ("owners", json!({})),
+        ("refused", json!({})),
+    ] {
         let kept = kept(steps, name);
         all.insert(name.into(), if kept.is_null() { empty } else { kept });
     }
@@ -143,7 +159,7 @@ fn turn(steps: &mut Steps, more: Value) -> Option<Did> {
 /// What `pool.turn` answered is kept.
 fn keep(steps: &mut Steps, turned: &Did) -> Option<()> {
     let mut set = Map::new();
-    for name in ["held", "waiting", "abouts", "priorities"] {
+    for name in ["held", "waiting", "abouts", "priorities", "owners", "refused"] {
         set.insert(name.into(), turned.at(&format!("/{name}")).clone());
     }
     steps.must("kept", "set", Value::Object(set))?;
@@ -153,9 +169,16 @@ fn keep(steps: &mut Steps, turned: &Did) -> Option<()> {
 /// Each that was given a place is told so, one after another, as one
 /// decision however many there are (`granted`), as the text's step over
 /// them was: a pool that gives three hundred places at once tells each.
+/// A place held by a name says whose it is (`for`): only that one takes it.
 fn granted(steps: &mut Steps, turned: &Did) -> Option<()> {
     let given = listed(turned, "/granted");
-    let said = |item: &Value| json!({ "to": item["to"], "as": item["as"], "waited": item["waited"] });
+    let said = |item: &Value| {
+        let mut said = json!({ "to": item["to"], "as": item["as"], "waited": item["waited"] });
+        if !item["for"].is_null() {
+            said["for"] = item["for"].clone();
+        }
+        said
+    };
     let with = json!({ "topic": "pool.granted", "pool": name(steps) });
     told_each(steps, "granted", with, given.iter().map(said).collect())
 }
@@ -239,7 +262,24 @@ fn asked(steps: &mut Steps) -> Option<()> {
     let turned = turn(steps, more)?;
     keep(steps, &turned)?;
     granted(steps, &turned)?;
-    told(steps, &turned)
+    told(steps, &turned)?;
+    refusals(steps, &turned)
+}
+
+/// An ask by a name another asked for is said to whoever asked, naming whose
+/// the name is (`pool.refused`); and each that was refused a name that is
+/// free now is told so (`pool.freed`), once, to ask again itself: nothing is
+/// handed to it, and nobody else is told (card 1645).
+fn refusals(steps: &mut Steps, turned: &Did) -> Option<()> {
+    let down = turned.at("/turned_down");
+    if down.is_object() {
+        let mut said = json!({ "topic": "pool.refused", "pool": name(steps) });
+        said.as_object_mut()?.extend(down.as_object().cloned().unwrap_or_default());
+        steps.must("turned_down", "emit", said)?;
+    }
+    let freed = listed(turned, "/freed");
+    let with = json!({ "topic": "pool.freed", "pool": name(steps) });
+    told_each(steps, "freed", with, freed)
 }
 
 /// Whoever has just asked, or given a place back, and now waits is told.
@@ -251,31 +291,49 @@ fn told(steps: &mut Steps, turned: &Did) -> Option<()> {
     Some(())
 }
 
-/// A place is given back by whoever held it, and goes to the next.
-fn released(steps: &mut Steps) -> Option<()> {
-    let more = json!({
+/// A place is given back by whoever held it, and goes to the next. Said by
+/// no instance, it is not heard, as an ask by none never was: whoever may
+/// say the topic from outside would otherwise free a card's place while it
+/// is worked and have the next card set to work beside it (card 1645).
+fn released(steps: &mut Steps, withdrawals: bool) -> Option<()> {
+    if heard(steps, "/source/instance").is_null() {
+        return Some(());
+    }
+    let mut more = json!({
         "gives_back": shown(heard(steps, "/source/instance")),
         "gives_back_as": heard_or(steps, "/data/as", json!("")),
     });
+    if withdrawals && let Some(name) = heard(steps, "/data/withdraw").as_str().filter(|name| !name.is_empty())
+    {
+        more["gives_back_as"] = json!(name);
+        more["withdraw"] = json!(true);
+    }
     let turned = turn(steps, more)?;
     keep(steps, &turned)?;
     granted(steps, &turned)?;
-    told(steps, &turned)
+    told(steps, &turned)?;
+    refusals(steps, &turned)
 }
 
 /// Whoever held a place, or waited for one, has ended: its place is free.
 fn gone(steps: &mut Steps) -> Option<()> {
     let who = heard(steps, "/source/instance").clone();
     let among = |list: &str| kept(steps, list).as_array().is_some_and(|all| all.contains(&who));
+    // Or it asked for a place by a name: that name holds and waits for nothing now.
+    let asked = kept(steps, "owners").as_object().is_some_and(|all| all.values().any(|by| *by == who));
+    let refused = kept(steps, "refused").as_object().is_some_and(|all| {
+        all.values().any(|list| list.as_array().is_some_and(|askers| askers.contains(&who)))
+    });
     // Whether it held or waited is read as the run begins, as the text's
     // `when` was: once what came of it is kept, it holds nothing.
     let begun = steps.view.done("turn").is_some();
-    if !begun && (who.is_null() || !(among("held") || among("waiting"))) {
+    if !begun && (who.is_null() || !(among("held") || among("waiting") || asked || refused)) {
         return Some(());
     }
     let turned = turn(steps, json!({ "ended": shown(&who) }))?;
     keep(steps, &turned)?;
-    granted(steps, &turned)
+    granted(steps, &turned)?;
+    refusals(steps, &turned)
 }
 
 /// Told to give no places for now, with why: those waiting are told.
@@ -322,5 +380,6 @@ fn fill(steps: &mut Steps) -> Option<()> {
     let turned = turn(steps, json!({}))?;
     keep(steps, &turned)?;
     granted(steps, &turned)?;
-    waiters(steps, &turned, "still")
+    waiters(steps, &turned, "still")?;
+    refusals(steps, &turned)
 }

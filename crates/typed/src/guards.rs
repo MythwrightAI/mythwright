@@ -14,6 +14,7 @@ pub const HOME: &str = "segments";
 
 /// The cells, by name.
 pub const GUARDS: &str = "guards";
+pub const FINISH_PARTS: &str = "finish_parts";
 pub const WHO: &str = "who";
 pub const CLOSES: &str = "closes";
 pub const BECAUSE: &str = "because";

@@ -40,6 +40,12 @@ happens when the daemon stops in the middle of any of this is in
   (`crates/runner/src/reach.rs`). Code that
   starts a behaviour for a person uses `apply`; nothing but a step uses
   `apply_from`.
+- A version a step names (`recipe@soup-1`) is found by whose text the step
+  is of: what ships finds every version, and a text somebody loaded only
+  what its own project finds (`Engine::may_name`; [security.md](security.md),
+  *Where a person or an agent names a version*, and what follows it). An
+  action that uses `apply` for a step asks `Engine::may_begin_for` first,
+  which asks a name with no version too where it is begun in another project.
 - How an instance comes to a text is one rule, held by `Engine::reapply`
   (`update.rs`) for every kind of asker (`Asker`): its steps run again, it
   takes the text where it is (`current.rs`), or it is carried over
@@ -48,6 +54,12 @@ happens when the daemon stops in the middle of any of this is in
   moved it), once that child's steps have settled; a `call` always
   asks for them. Code that gives an instance a text goes through `reapply`;
   nothing else decides.
+- A settled instance applied by another bearer goes through the same
+  checks and update as a change of settings. This includes children the
+  new run starts or calls again and attachments it applies. Looking below
+  an instance alone never hands over a child with unchanged settings.
+  A holder whose projects changed since is the same bearer, so asking again
+  for what is there runs nothing again.
 - What is applied over an instance is the text as read while the instance's
   turn is held. An asker reads first (`Engine::read` for a step or a person,
   `Engine::there` for the look below and for following) and takes the turn
@@ -309,6 +321,34 @@ happens when the daemon stops in the middle of any of this is in
   (`crates/runner/src/whose.rs`, `trigger::in_scope`). An instance
   applied for no project hears only events that are nobody's. `for:`
   narrows, never widens.
+- `scope: tree`, on a handler or a `wait`, hears only what an instance of
+  its own tree said: whatever was started under the same root, itself and
+  the root among them (`Engine::same_tree`, `whose.rs`). The root is found
+  by the chain of parents, in hand or from the rows, so what an instance
+  said as it ended is still its tree's. What is said from outside names no
+  instance and is never of a tree; neither is a step of something applied
+  apart. It narrows the usual scope and never widens it, and a loaded meta
+  that says it beside `outside: true` is refused. Played by `plays::tree`.
+- A topic is no identity. `emit:<topic>` says who may say a topic, not
+  that whoever says it is the part of a fleet that is meant to: a handler
+  or wait that acts on another part's word says `scope: tree`, or names the
+  instance it started (`event.source.instance`, which no sender writes).
+  Decision 0052 says why, and what it does not reach.
+- What ships says the topics its meta's `says` names by its own word,
+  whoever applied it (`declared.rs`, decision 0060): of its own project,
+  where another that ships and names it in `starts` started it, with that
+  one's settings. `Behaviours::ships` is asked of what is found, never of the
+  name.
+  - What started it is the project's own of its name: started by nothing, its
+    key the name of what it runs (`Engine::projects_own`). A part of a second
+    one beside that is silent, so that nothing is said twice.
+  - Settings somebody changed where it runs, or a comparison did, mark it
+    `_by_hand` (a label), until what started it starts it again.
+  - Whose the things are that an event names is the studio's to answer
+    (`Engine::set_whose_named`). With nobody to answer, nothing is said so.
+  - A refusal is worded in one place (`behaviour::topics::unsaid`), so that a
+    blueprint can tell it from any other failing. A second one's has words of
+    its own (`beside`), and is not taken for it.
 - Whose an event is, is one function, `Engine::whose`: the project its data
   names, else that of the emitting instance, else nobody's. Nothing else
   works it out, and nothing reads a project out of an id. A workspace's
@@ -455,6 +495,10 @@ happens when the daemon stops in the middle of any of this is in
 
 ## Step and run records
 
+- A `shell` step keeps up to `output_bytes` bytes per output file, 16 MiB
+  each by default. Its wrapper drops the oldest lines even while the daemon
+  is away. The step sets `incomplete` and logs how many bytes each file lost.
+
 - The decisions of one answer are begun side by side, each a task of its
   own, so the order they are written in is no order they start in.
 - The waits of an answer come first (`crates/runner/src/listens.rs`, card
@@ -470,6 +514,10 @@ happens when the daemon stops in the middle of any of this is in
   the wait fails having asked nothing.
 - A wait over a list (`each`) keeps no place of its own and is placed anew
   at a start: nothing that ships decides one.
+- A wait whose `where` cannot be tested of an event it heard fails (`holds`
+  in `crates/runner/src/waited.rs`, card 1855). Its error names the event's
+  topic and number, and holds no word of the event nor of the `where`. A
+  `where` that does not read fails before anything is heard, and is quoted.
 - A wait that names an operation (`replies_to`, beside its `event`) is handed
   only an event whose data says `replies_to: <that id>` (`crates/runner/src/waited.rs`).
   The topic says who may answer; the id says which call is answered.

@@ -103,6 +103,7 @@ cited as a reason not to build something.
 | Section | What it holds | Measured by |
 |---|---|---|
 | top level | Rebuilds (30 s from the bottom, 10 s from the top), 300 s from nothing, every test (`test_run_s`), packages | `cargo xtask build-times` |
+| `api_test_peak_mb` | Peak resident memory of the compiler building the API test program, in MiB | The Linux gate when it builds the suite |
 | `crate_rebuild_s`, `crate_peak_mb` | The worst rebuild after a change to one crate, and the compiler's worst memory for one | `cargo xtask crate-costs` |
 | `[card]` | What one card costs the journal: events, instances, runs, writes, commits, log frames | `costed.rs` in the API suite, every gate |
 | `[rest]` | The daemon's and a page's processor time, wakes and frames a minute at rest | the classic client's `scripts/restrate.mjs`, `restrate-tabs.mjs` |
@@ -181,6 +182,30 @@ Set quiet rows beside quiet rows only. A factory keeps the rows as a table
 and charts them ([examples/insights](../examples/insights/README.md),
 *What each crate costs*). The `budget` gate fails where the ceiling in
 force is not the one the last run was measured under.
+
+On Linux the gate gives Cargo one job for the test build when that build
+includes the API suite. This slows other crates in the same build, but
+leaves test execution and the other gates at their usual parallelism.
+Even a compiler running alone can borrow spare jobs for code generation.
+
+The API package uses 128 codegen units in tests and keeps line tables.
+The gate measures its test compiler and asks its allocator to return
+unused pages immediately. It respects an existing `MALLOC_CONF` and
+reports when another compiler wrapper prevents measurement.
+
+On the larger suite of card 1657, 128 units reduced the compiler peak
+from 7,444 MiB to 7,151 MiB at four jobs. One job and immediate
+page release brought it down to 6,327 MiB across three builds.
+
+For a focused build with the same settings, append the test name to
+
+```sh
+MALLOC_CONF=dirty_decay_ms:0,muzzy_decay_ms:0,narenas:1 CARGO_INCREMENTAL=0 cargo test -j 1 -p api --test suite
+```
+
+When Linux exposes the build group's memory counters, the gate reports
+new memory kills and the limit reached by the step or a shared group.
+A signal alone tells us only that the compiler was killed.
 
 **Lines say little of cost.** The first run (2026-12-10, busy machine)
 found `api`, with fewer lines than `deciding`, taking twelve times its
@@ -400,7 +425,8 @@ the most seen, rounded up.
 whichever card it falls in, or comes about by which of two things came
 first. Each such piece is measured as itself and taken out:
 `runner::PLACES_KEPT`, `runner::WRITTEN_BESIDE`, `runs::LOOKED_UP`,
-`journal::READ_BACK`, `agents::TURN_LOOKED_UP` and `agents::TURN_WAITED`.
+`journal::READ_BACK`, `agents::TURN_LOOKED_UP`, `agents::TURN_WAITED` and
+`studio::history::LAST_READ`. A failure says each count by itself.
 
 **When it fails** it says which figure of which card grew, by how much,
 and what wrote. Run the test with `--nocapture` before the change and
@@ -607,6 +633,56 @@ No test was taken out or made to hold less: 2,221 passed in each run. A
 daemon gains the same once per start: three clients' roots and every text
 it loads. What is left is the behaviours' own work: running JavaScript
 (each call a fresh instance) and the journal's databases.
+
+## Why the same tests take longer than on 2026-12-14, measured 2026-12-31
+
+Every test took 796 s where it had taken 529 s, on the same eight processors
+(card 2004). About half of the 267 s are tests that are new. The rest are the
+same tests: the API's same plays took 42% longer, and the runner's 14%.
+
+**How it was counted.** A few lines put into both sources for the trial read the
+processor time of a thread and of the process (`/proc`). They counted each
+question to a database, each step, each start and each git. They were taken out
+again. No sampler was loaded: a lane may not call a C compiler.
+
+**The runner's suite: its own rig, and not the runner.** The same plays took 131 s
+of the processor in two of its modules then, and 154 s now.
+
+- Each play made every stand-in behaviour of the suite anew, and there are more
+  of them now: 16.5 s then, 27.5 s now. They are made once a process.
+- Each play ran every step of its journal: 10.5 s then, 12.6 s now. It is a copy
+  now, as the API suite's are (`journal::template`), which takes 0.1 s.
+- The conductor itself took the same, within a second or two.
+
+The whole suite, eight tests at once, went from 31.9 s (twice) to 25.5 s.
+
+**The API's suite: the daemon does more.** What grew is spread over many things.
+
+| Processor time, a run of each | December 14 | December 31 | Mended |
+|---|---|---|---|
+| 40 nodes started and stopped | 2.2, 2.2 s | 2.8, 2.7 s | 2.5, 2.6 s |
+| One with a project, started 40 times | 8.5, 8.6 s | 10.2, 10.1 s | 10.3, 10.3 s |
+| A card moved out of review, 30 plays | 42.6, 45.1 s | 53.4, 54.2 s | 55.2 s |
+| A file connected, 43 plays, no card | 21.0, 18.8 s | 26.5, 30.6 s | |
+| A card's round, 5 plays | 7.0, 6.3 s | 8.9, 9.5 s | |
+
+- **Git is half of it where there are cards.** Those 30 plays asked git 1,920
+  times then and 3,813 times now. The gits took 5.1 s and take 8.9 s, and the
+  steps that start them 1.2 s more.
+- The largest single asker is new: the branches are listed (`git for-each-ref`)
+  each time the repository says anything of it changed, 893 times in 30 plays.
+- **A start is the other.** One with a project takes 41 ms of the processor more,
+  213 ms then and 254 ms now, and 59 of them are in that scenario.
+- The databases are asked a tenth more often. Each answer takes what it did.
+
+**What was mended there.** The Rust behaviours that ship were made anew by each
+node, 0.4 ms then and 3.4 ms now. They are made once a process. That shows in a
+bare start, and is lost in the noise of a scenario.
+
+**What was not.** The rest is the daemon's own work and not the tests'. Listing the
+branches once where they are listed twice took the 893 to 690, and showed in no
+run's time, so it was taken out. Each node still builds its router anew, 14 ms of
+a bare start then and now.
 
 ## The offline gate on four processors, 2026-12-14
 

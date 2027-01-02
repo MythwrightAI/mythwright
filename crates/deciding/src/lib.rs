@@ -82,8 +82,9 @@ use runner::{ActionCx, ActionResult, Registry};
 /// always were: `between` is asked where the agents' own `agent.present`
 /// stands among them, by what adds the agents' actions, and does nothing
 /// for a registry with no agents in it (each is a function of what it
-/// is handed).
-pub fn register(registry: &mut Registry, between: impl FnOnce(&mut Registry)) {
+/// is handed). `studio` has the tables two of them read, and who somebody
+/// is that asked for a pipeline.
+pub fn register(registry: &mut Registry, studio: &studio::Studio, between: impl FnOnce(&mut Registry)) {
     tally::register(registry);
     counted::register(registry);
     between(registry);
@@ -99,9 +100,9 @@ pub fn register(registry: &mut Registry, between: impl FnOnce(&mut Registry)) {
     turn::register(registry);
     chain::register(registry);
     timed::register(registry);
-    contested::register(registry);
+    contested::register(registry, &studio.collections);
     passed::register(registry);
-    triggered::register(registry);
+    triggered::register(registry, &studio.identity);
     // What a plan's tickets and two sides of something come to, which
     // came out of the studio, which added them with its tables' own.
     tickets::register(registry);

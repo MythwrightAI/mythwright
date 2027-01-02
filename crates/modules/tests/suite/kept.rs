@@ -130,6 +130,7 @@ async fn a_projects_own_under_a_name_that_ships_is_found_for_that_project_alone_
     assert_eq!(among.find("std/review", Some(&version)).unwrap().meta().version, version);
     assert_eq!(among.find("std/review", Some("12")).unwrap().meta().version, "12");
     assert!(among.loaded("std/review", &version) && !among.loaded("std/review", "12"));
+    assert!(among.ships("std/review", "12") && !among.ships("std/review", &version));
     let missing = among.find("std/review", Some("99")).err().unwrap();
     assert!(
         missing.contains("there is no version 99 of the blueprint `std/review`; there is 12"),

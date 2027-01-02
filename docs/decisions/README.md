@@ -118,5 +118,11 @@ index lists every entry with its status and date.
 | [0049](0049-nothing-rests-on-a-write-the-journal-refused.md) | Nothing rests on a write the journal refused: it is asked again until it is kept, or said not to be | accepted | 2026-12-15 |
 | [0050](0050-mythwright-ships-no-client.md) | Mythwright ships no client: the command line and the API are its doors | accepted | 2026-12-17 |
 | [0051](0051-a-command-is-defined-once-and-said-in-a-channel-only-where-marked.md) | A command is defined once for both doors, and said in a channel only where it is marked | accepted | 2026-12-17 |
+| [0052](0052-a-word-between-the-parts-of-a-fleet-is-taken-from-its-own-tree.md) | A word between the parts of a fleet is taken from its own tree, not from whoever may say its topic | proposed | 2026-12-17 |
 | [0053](0053-storage-is-counted-when-asked-and-freeing-is-held.md) | Storage is counted when asked, and freeing space is held | proposed | 2026-12-18 |
 | [0054](0054-storage-figures-by-project-from-a-try-that-was-not-whole.md) | Storage's figures by project, from a try that could not read everything | proposed | 2026-12-18 |
+| [0055](0055-one-terminal-stream-per-page.md) | The daemon runs login shells and sends one terminal stream per page | proposed | 2026-12-19 |
+| [0056](0056-the-work-watcher-has-its-own-grant.md) | The work watcher has its own grant | superseded by [0058](0058-the-work-watcher-has-its-own-grant.md) | 2026-12-21 |
+| [0058](0058-the-work-watcher-has-its-own-grant.md) | The work watcher has its own grant | accepted | 2026-12-30 |
+| [0059](0059-signed-releases.md) | A release is one list signed with two algorithms | accepted | 2026-12-16 |
+| [0060](0060-a-part-that-ships-says-the-events-it-declares-of-its-own-project.md) | A part that ships says the events it declares, of its own project, where another that ships started it | accepted | 2026-12-29 |

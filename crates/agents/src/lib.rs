@@ -24,17 +24,22 @@ pub mod activefor;
 mod again;
 pub mod allowed;
 mod answer;
+pub mod launches;
+mod switches;
 pub use slotted::apart;
 mod asked;
 mod askedby;
 mod assign;
 mod athand;
 mod away;
+pub mod bare;
 mod calledoff;
 pub mod carded;
 mod chosen;
+mod cleared;
 pub mod connected;
 mod passing;
+mod released;
 /// What the package that came differs by from an installed copy, which
 /// is `kernel::came`: a function of two manifests, with no agent in it.
 pub use kernel::came;
@@ -56,14 +61,20 @@ pub mod events;
 pub mod external;
 mod filed;
 pub mod forgotten;
+mod found;
 mod given;
+mod goesby;
 mod grace;
+mod guides;
 mod heard;
 pub mod holding;
 mod installed;
+mod models;
+pub mod paired;
 pub use installed::Over;
 mod kept;
 pub mod keys;
+mod laid;
 pub mod lead;
 mod letgo;
 pub use slotted::moved;
@@ -89,8 +100,10 @@ pub mod repository;
 pub mod rule;
 mod seated;
 mod seating;
+pub mod seenon;
 pub mod shown;
 pub mod signins;
+mod standing;
 pub mod stopping;
 pub mod timeline;
 mod together;
@@ -99,7 +112,9 @@ mod topical;
 pub mod tried;
 mod turns;
 pub mod unheard;
+mod vacated;
 pub mod walled;
+mod worksin;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
@@ -127,7 +142,9 @@ pub use deciding::picks::Order;
 pub use extensions::builtin::FleetUp;
 pub use external::{Invitation, Invite, Joined, Standing};
 pub use filed::{TURN_LOOKED_UP, TURN_WAITED};
+pub use heard::AskingIn;
 pub use installed::{Asked, Taken};
+pub use path::Boards;
 pub use picking::Candidate;
 pub use removed::{Brought, Removed};
 pub use signins::{NewSignIn, SignIn};
@@ -207,6 +224,8 @@ struct Inner {
     draining: std::sync::atomic::AtomicBool,
     /// The turns in hand that are of a channel kept to its members.
     hand: Arc<kept::Hand>,
+    /// Whose program is at work in each agent's homes (`cleared`).
+    at_work: Arc<cleared::AtWork>,
     /// The agents whose programs go on without the daemon, as their
     /// slots say now (`running::Outliving`).
     outliving: Arc<running::Outliving>,
@@ -224,6 +243,7 @@ struct Inner {
     choosing: tokio::sync::Mutex<()>,
     /// Held while packages are checked and put in place, so that what a step
     /// checks is what is there when it puts its copies in place.
+    switches: Mutex<BTreeMap<String, switches::Switches>>,
     installing: tokio::sync::Mutex<()>,
     /// Cards a board's rule gave an agent that has no turn on them yet,
     /// each with whom and when (`assign`).
@@ -264,7 +284,9 @@ impl Agents {
         // agent's key opens that channel for, from here: asked by the
         // channels each time an agent reads one (`kept`).
         let hand = Arc::new(kept::Hand::default());
+        let at_work = Arc::new(cleared::AtWork::default());
         for (turn, slot, kept) in &left {
+            at_work.left(slot, kept.as_deref(), turn);
             if let Some(kept) = kept {
                 hand.takes(turn, slot, kept);
             }
@@ -272,6 +294,7 @@ impl Agents {
         let asked = hand.clone();
         studio.channels.asked_with(Arc::new(move |channel, actor| asked.has(channel, actor)));
         studio::assigned::install(&journal, &studio);
+        found::install(&studio);
         // And which agents are started by nobody here, each of a kept
         // channel it is in as a person is: asked the same way.
         let outside = journal.db().call(|connection| {
@@ -294,6 +317,8 @@ impl Agents {
         for name in outlive.await? {
             outliving.is(&name, true);
         }
+        let with_settings: Vec<(String, String)> =
+            left.iter().map(|(turn, slot, _)| (turn.clone(), slot.clone())).collect();
         let queues = kernel::queues::Held::default();
         let said = journal.db().call(|connection| {
             let mut statement = connection.prepare(
@@ -321,18 +346,34 @@ impl Agents {
                     "packages installed together were cut off part-way, and could not be put in place: {err}"
                 );
                 let _ = journal
-                    .emit("package.broken", Source::actor("system"), json!({ "problem": problem }))
+                    .emit(
+                        "package.broken",
+                        Source::actor("system"),
+                        json!({ "problem": problem, "package":"installation" }),
+                    )
                     .await;
                 None
             }
         };
-        let (extensions, problems) = extension::load_all(&config.extensions);
-        for problem in problems {
-            let data = json!({ "problem": problem });
+        let mut problems = Vec::new();
+        let extensions =
+            extensions::brought::load_reporting(&config.extensions, &|_| None, |package, problem| {
+                problems.push((package, problem))
+            });
+        for (package, problem) in problems {
+            let data = json!({ "problem": problem,"package":package });
             let _ = journal.emit("package.broken", Source::actor("system"), data).await;
         }
         let active_for = activefor::kept(&journal).await;
         let presence = Arc::new(connected::Presence::new(journal.clone(), active_for));
+        let mut switches = BTreeMap::new();
+        for (name, value) in journal.kv_list(switches::SWITCHES).await? {
+            switches.insert(
+                name,
+                serde_json::from_value(value)
+                    .map_err(|e| Error::internal(format!("Cannot read extension settings: {e}")))?,
+            );
+        }
         let agents = Agents {
             inner: Arc::new(Inner {
                 journal,
@@ -358,12 +399,14 @@ impl Agents {
                 left_in_hand: Mutex::new(left_in_hand),
                 draining: Default::default(),
                 hand,
+                at_work,
                 outliving,
                 queues,
                 piped: Mutex::default(),
                 given: Mutex::new(given),
                 filed,
                 choosing: tokio::sync::Mutex::default(),
+                switches: Mutex::new(switches),
                 installing: tokio::sync::Mutex::default(),
                 promised: Mutex::default(),
                 places: places::Places::new(hosting.clone()),
@@ -373,6 +416,38 @@ impl Agents {
                 articles: OnceLock::new(),
             }),
         };
+        agents.settings_swept(&with_settings);
+        // The studio is itself kept by Agents. Look up the package on
+        // each write so installing or replacing it takes effect at once.
+        let weak = Arc::downgrade(&agents.inner);
+        studio.collections.resolve_models_with(move |adapter| {
+            let inner = weak.upgrade();
+            Box::pin(async move {
+                let agents =
+                    Agents { inner: inner.ok_or_else(|| Error::unavailable("agents are stopping"))? };
+                let program = if adapter.is_empty() { agents.default_adapter() } else { adapter };
+                agents.default_model(&program).await
+            })
+        });
+        let weak = Arc::downgrade(&agents.inner);
+        studio.collections.check_modes_with(move |adapter, asked| {
+            let Some(inner) = weak.upgrade() else { return Ok(()) };
+            let agents = Agents { inner };
+            let usual;
+            let adapter = if adapter.is_empty() {
+                usual = agents.default_adapter();
+                &usual
+            } else {
+                adapter
+            };
+            let Some(package) = agents.extension(adapter) else { return Ok(()) };
+            let modes = package.modes();
+            if extensions::modes::word_of(&modes, asked).is_none() {
+                let title = if package.title.is_empty() { adapter } else { &package.title };
+                return Err(Error::invalid(extensions::modes::unsupported(title, &modes, asked)));
+            }
+            Ok(())
+        });
         let fleet_up = agents.inner.fleet_up.clone();
         agents.add_adapter(
             "builtin",
@@ -443,7 +518,11 @@ impl Agents {
             return configured.clone();
         }
         let extensions = self.inner.extensions.lock().expect("agents lock");
-        let usable = extensions.values().find(|extension| extension.agent && extension.available());
+        let usable = extensions.values().find(|extension| {
+            extension.agent
+                && extension.available()
+                && self.check_extension(&extension.name, "agent", None).is_ok()
+        });
         usable.map_or_else(|| "builtin".to_string(), |extension| extension.name.clone())
     }
 
@@ -458,7 +537,7 @@ impl Agents {
                     title: if extension.title.is_empty() { name.clone() } else { extension.title.clone() },
                     description: extension.description.clone(),
                     kind: "extension",
-                    available: extension.available(),
+                    available: extension.available() && self.check_extension(&name,"agent",None).is_ok(),
                     models: extension.models_kind(),
                     permissions: extension.permissions(),
                     modes: extension.modes(),
@@ -534,6 +613,7 @@ impl Agents {
                 Err(Error::not_found(format!("nothing called `{provider}` runs agents here")))
             };
         };
+        self.check_extension(provider, "agent", None)?;
         if !fresh && let Some(known) = self.inner.models.lock().expect("agents lock").get(provider) {
             return Ok(known.clone());
         }
@@ -634,7 +714,7 @@ impl Agents {
     }
 
     pub async fn slot(&self, name: &str) -> Result<Slot> {
-        self.find(name).await?.ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))
+        self.find(name).await?.ok_or_else(|| found::no_agent(name))
     }
 
     pub async fn slots(&self) -> Result<Vec<Slot>> {
@@ -695,6 +775,7 @@ impl Agents {
         timeline::register(registry, self);
         answer::register(registry, self);
         assign::register(registry, self);
+        released::register(registry, self);
         passing::register(registry, self);
         letgo::register(registry, self);
         councilled::register(registry, self);
@@ -703,7 +784,7 @@ impl Agents {
         seating::register(registry, self);
         drawing::register(registry, self);
         places::register(registry, &self.inner.places);
-        deciding::register(registry, |registry| present::register(registry, self));
+        deciding::register(registry, &self.inner.studio, |registry| present::register(registry, self));
         deciding::timed::register_reading(registry, &self.inner.studio);
         registry.emits(events::events());
     }
@@ -734,11 +815,11 @@ impl Agents {
                 if !info.holds.iter().any(|hold| hold.starts_with("agent:")) {
                     return;
                 }
-                let filter = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
-                let live = match &engine {
-                    Some(engine) => engine.processes(filter).await.unwrap_or_default(),
-                    None => Vec::new(),
-                };
+                // A partial list cannot establish that this was the last holder.
+                let Some(engine) = engine else { return };
+                let filter =
+                    ProcessFilter { live_only: true, limit: i64::MAX as usize, ..Default::default() };
+                let Ok(live) = engine.processes(filter).await else { return };
                 for hold in &info.holds {
                     // An agent goes with the last thing that holds it: its
                     // text moved to another project holds it before the
@@ -779,6 +860,12 @@ impl Agents {
     /// is waited for, `most` at the longest (`places::Places::settle`).
     pub async fn settle(&self, most: std::time::Duration) {
         self.inner.places.settle(most).await;
+    }
+
+    /// Where work is given places of its own, for whoever asks which git is
+    /// here (`places::Places::git_version`).
+    pub fn worked_in(&self) -> &places::Places {
+        &self.inner.places
     }
 
     /// Whose repository somebody has looked at, which is followed whole

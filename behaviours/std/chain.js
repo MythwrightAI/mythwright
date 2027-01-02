@@ -25,9 +25,9 @@
 
 var meta = {
   name: "std/chain",
-  version: 3,
+  version: 5,
   description: "Says who is next for a card that waits on somebody, as the rows of the project's chain say.",
-  takes: [{ name: "project", kind: "text", sentence: "The project whose fleet this is attached to." }],
+  takes: [{ name: "project", label: "Project", kind: "text", sentence: "The project whose fleet this is attached to." }],
   hears: [
     { name: "changed", on: "record.*", where: { project: "${params.project}", collection: "chain" } },
     { name: "left", on: "card.left", where: { project: "${params.project}" }, turn: "${event.data.card}" },
@@ -38,10 +38,42 @@ var meta = {
     { name: "moved", on: "board.item.moved", where: { project: "${params.project}" }, turn: "${event.data.id}" },
     { name: "due", on: "later.over", scope: "own", turn: "${event.data.about}" },
   ],
-  does: ["collection.ensure", "rows.read", "chain.read"],
+  does: ["collection.ensure", "rows.read", "chain.read", "chain.visit"],
   holds: ["inbox", "records", "projects", "board", "blueprints"],
   ends: ["on"],
   cases: [
+    {
+      name: "a version 3 timer passes its recovered visit to the same rung",
+      view: {
+        about: { project: "shop" }, by: "due",
+        heard: { topic: "later.over", seq: 23, source: { instance: "timer" }, data: { about: "shop-1", says: {
+          due: 1, heard: "card.waits", said: { card: "shop-1", kind: "review" },
+        } } },
+        done: [{ key: "visit", do: "chain.visit", status: "ended", output: { visit: 4 } }],
+      },
+      answer: { do: [
+        { key: "visit", do: "chain.visit", with: { id: "shop-1", later: "timer" }, must: true },
+        { key: "wait", do: "call", with: { blueprint: "std/chain-wait", as: "wait-shop-1-23", with: {
+          project: "shop", asking: "chain-23", item: "shop-1", topic: "card.waits",
+          said: { card: "shop-1", kind: "review" }, due: 1, visit: 4,
+        } }, must: true },
+      ] },
+    },
+    {
+      name: "a timer returns the first visit even if the card has come back to review",
+      view: {
+        about: { project: "shop" }, by: "due",
+        heard: { topic: "later.over", seq: 23, data: { about: "shop-1", says: {
+          visit: 4, due: 1, heard: "card.waits", said: { card: "shop-1", kind: "review" },
+        } } },
+      },
+      answer: { do: [
+        { key: "wait", do: "call", with: { blueprint: "std/chain-wait", as: "wait-shop-1-23", with: {
+          project: "shop", asking: "chain-23", item: "shop-1", topic: "card.waits",
+          said: { card: "shop-1", kind: "review" }, due: 1, visit: 4,
+        } }, must: true },
+      ] },
+    },
     {
       name: "a card that waits while the chain has no rung is passed by",
       view: { about: { project: "shop" }, kept: { rungs: false, idle: [] }, by: "waited", heard: { topic: "card.waits", seq: 9, data: { card: "shop-1" } }, done: [] },
@@ -52,14 +84,14 @@ var meta = {
       view: {
         about: { project: "shop" }, kept: { rungs: true, idle: [] }, by: "waited",
         heard: { topic: "card.waits", seq: 9, data: { card: "shop-1", kind: "review" } },
-        done: [{ key: "wait", do: "call", status: "ended", output: { later: true, up: false, after: "4h", next: 2 } }],
+        done: [{ key: "wait", do: "call", status: "ended", output: { visit: 4, later: true, up: false, after: "4h", next: 2 } }],
       },
       answer: { do: [
         { key: "wait", do: "call", with: { blueprint: "std/chain-wait", as: "wait-shop-1-9", with: {
           project: "shop", asking: "chain-9", item: "shop-1", topic: "card.waits", said: { card: "shop-1", kind: "review" },
         } }, must: true },
         { key: "later", do: "start", with: { blueprint: "std/later", as: "later-shop-1-9", with: {
-          after: "4h", about: "shop-1", says: { due: 2, heard: "card.waits", said: { card: "shop-1", kind: "review" } },
+          after: "4h", about: "shop-1", says: { visit: 4, due: 2, heard: "card.waits", said: { card: "shop-1", kind: "review" } },
         } }, must: true },
       ] },
     },
@@ -106,6 +138,7 @@ var FIELDS = {
   does: { type: "choice", of: ["tell", "look", "review"] },
   // What an agent that looks or reviews is told, in the row's words.
   told: { type: "text" },
+  before: { type: "text" },
   after: { type: "text" },
 };
 
@@ -148,7 +181,7 @@ function waiting(view, heard) {
   var data = heard.data || {};
   switch (view.by) {
     case "moved": return { card: data.id, topic: heard.topic, said: data };
-    case "due": return { card: data.about, topic: data.says.heard, said: data.says.said, due: data.says.due };
+    case "due": return { card: data.about, topic: data.says.heard, said: data.says.said, due: data.says.due, visit: data.says.visit };
     default: return { card: data.card, topic: heard.topic, said: data };
   }
 }
@@ -176,13 +209,24 @@ function next(view) {
     }
     var w = waiting(view, heard);
     var given = { project: about.project, asking: "chain-" + heard.seq, item: w.card, topic: w.topic, said: w.said };
-    if (view.by === "due") given.due = w.due;
+    if (view.by === "due") {
+      // A version 3 timer still has its original deadline and event key.
+      // Recover its visit once, then use the same checks as a new timer.
+      if (w.visit == null) {
+        var timer = (heard.source || {}).instance;
+        if (!timer) return { end: "on" };
+        w.visit = s.need("visit", "chain.visit", { id: w.card, later: timer }).visit;
+        if (w.visit == null) return { end: "on" };
+      }
+      given.due = w.due;
+      given.visit = w.visit;
+    }
     var wait = s.need("wait", "call", { blueprint: "std/chain-wait", as: "wait-" + w.card + "-" + heard.seq, with: given });
-    // The next rung after the time this one says, where it says one.
+    // Wait before this rung acts, or after it acts until the next rung.
     if (truthy(wait.later) || truthy(wait.up)) {
       s.need("later", "start", {
         blueprint: "std/later", as: "later-" + w.card + "-" + heard.seq,
-        with: { after: wait.after, about: w.card, says: { due: wait.next, heard: w.topic, said: w.said } },
+        with: { after: wait.after, about: w.card, says: { visit: wait.visit, due: wait.next, heard: w.topic, said: w.said } },
       });
     }
     return { end: "on" };

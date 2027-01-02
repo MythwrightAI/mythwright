@@ -75,7 +75,7 @@ async fn marked(
 ) -> ApiResult<Json<Value>> {
     let actor = match asked.by.filter(|by| !by.is_empty()) {
         Some(by) if by.contains(':') => by,
-        Some(name) => format!("agent:{}", app.agents.slot(&name).await?.name),
+        Some(name) => format!("agent:{}", app.agents.slot_for(&name, &who).await?.name),
         None => who.actor(),
     };
     Ok(Json(app.agents.marked(&actor, &asked.emoji, &who).await?))

@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 /// Every command, by the word it is typed as, with the other words that
 /// are the same command (`projects` for `project`).
 pub const COMMANDS: &[(&str, &[&str])] = &[
+    ("working", &[]),
     ("up", &[]),
     ("serve", &[]),
     ("down", &[]),
@@ -38,6 +39,7 @@ pub const COMMANDS: &[(&str, &[&str])] = &[
     ("whoami", &[]),
     ("elevate", &[]),
     ("elevations", &[]),
+    ("terminals", &[]),
     ("key", &[]),
     ("keys", &[]),
     ("give", &[]),
@@ -116,6 +118,7 @@ pub const COMMANDS: &[(&str, &[&str])] = &[
     ("type", &["types"]),
     ("signin", &["signins"]),
     ("package", &["packages"]),
+    ("extension", &["extensions"]),
     ("code", &[]),
     ("part", &[]),
     ("search", &[]),
@@ -189,6 +192,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["template", "templates"],
     &["wall", "walls"],
     &["web"],
+    &["working"],
     &["steps"],
     &["commands", "command"],
     &["outlives", "restart", "restarts"],
@@ -232,6 +236,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["status"],
     &["register", "login", "logout", "whoami"],
     &["elevate", "elevations"],
+    &["terminals"],
     &["grant", "grants"],
     &["member", "members", "reach", "narrow"],
     &["folders", "folder"],
@@ -260,7 +265,8 @@ pub const TOPICS: &[&[&str]] = &[
 /// The flags every command takes: which daemon, as whom, how it is said,
 /// and how many threads the program works on. `--env` is the old spelling
 /// of `--profile`, and is taken without being said.
-pub const EVERYWHERE: &[&str] = &["url", "profile", "env", "token", "as", "json", "workers", "help"];
+pub const EVERYWHERE: &[&str] =
+    &["url", "config", "profile", "env", "token", "as", "json", "workers", "help"];
 
 /// One command as the help says it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -327,7 +333,7 @@ fn flags_in(text: &str) -> Vec<String> {
 }
 
 /// The flags of [`EVERYWHERE`] that are followed by a value.
-const EVERYWHERE_VALUED: &[&str] = &["url", "profile", "env", "token", "as", "workers"];
+const EVERYWHERE_VALUED: &[&str] = &["url", "config", "profile", "env", "token", "as", "workers"];
 
 /// What is written after the program's name, without the flags every
 /// command takes that stand before the command's own word.

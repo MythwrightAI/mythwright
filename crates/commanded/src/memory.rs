@@ -17,9 +17,13 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             let asked = json!({ which: args.rest(2) });
             client.call(Method::PUT, "/api/system/memory", Some(asked)).await?
         }
+        Some("on-failure") => {
+            let policy = args.need(2, "say refuse or warn")?;
+            client.call(Method::PUT, "/api/system/memory", Some(json!({"on_failure":policy}))).await?
+        }
         Some(other) => {
             return Err(format!(
-                "`{other}` is no limit: say `all` (everything the factory starts) or `each` (each thing it starts)"
+                "`{other}` is no limit: say `all` (everything the factory starts), `each` (each thing it starts) or `on-failure`"
             ));
         }
     };
@@ -50,6 +54,10 @@ fn said(standing: &Value) -> String {
             format!("Each thing it starts (a turn, a step, a service, a block of code): {}.", limit("each")),
         ],
     };
+    if let Some(policy) = standing["on_failure"].as_str() {
+        let action = if policy == "warn" { "warn and run" } else { "refuse new work" };
+        lines.push(format!("If a memory limit cannot be verified, {action}."));
+    }
     if let Some(used) = standing["used"].as_u64() {
         let machine = standing["machine"].as_u64().unwrap_or_default();
         lines.push(format!(

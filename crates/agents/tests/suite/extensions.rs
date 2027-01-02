@@ -150,6 +150,7 @@ impl Stub {
     fn turn(&self, prompt: &str, session: Option<&str>) -> Turn {
         let (said, plans) = (self.said.clone(), self.plans.clone());
         Turn {
+            id: "turn-test".into(),
             slot: "builder".into(),
             principal: ada(),
             system: "You are builder.".into(),
@@ -168,6 +169,10 @@ impl Stub {
             web: false,
             steps: false,
             commands: Vec::new(),
+            reads: Vec::new(),
+            changes: Vec::new(),
+            settings: None,
+            signin: None,
             cancel: Cancel::new(),
             progress: Arc::new(move |text: &str| said.lock().unwrap().push(text.to_string())),
             planned: Arc::new(move |plan: &[agents::planned::Task]| {

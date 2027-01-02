@@ -237,6 +237,7 @@ impl Shaped {
         let reading = shaped.reading();
         shaped.inner.agents.came_with(Arc::new(move |folder| reading.get()?.manifest(folder)));
         shaped.inner.engine.set_defaults(Arc::new(words::Defaulted(shaped.reading())));
+        shaped.recheck_loaded().await?;
         Ok(shaped)
     }
 
@@ -282,6 +283,11 @@ impl Shaped {
 
     pub(crate) fn engine(&self) -> &Engine {
         &self.inner.engine
+    }
+
+    /// How walls are held here, for the git that commits what is written.
+    pub(crate) fn walls(&self) -> hosting::Walls {
+        self.inner.agents.worked_in().walls()
     }
 
     pub(crate) fn kept(&self) -> &modules::Kept {
@@ -378,7 +384,7 @@ impl Shaped {
 
     /// Whom it tells, and as whom a part heard saved is loaded: the account
     /// it was given or offered to, holding no more than a file heard saved
-    /// is ever applied with (`settings::followed::allowed`).
+    /// is ever applied with (`settings::followed_scopes`).
     pub(crate) async fn owner(&self) -> Option<(String, Principal)> {
         let account = match self.state().by {
             Some(account) => self.inner.studio.identity.account(&account).await.ok()?,

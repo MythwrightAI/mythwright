@@ -34,6 +34,32 @@ agent:
   args:
     - ["--print", "--output-format", "stream-json", "--verbose"]
     - ["--append-system-prompt", "${ turn.system }"]
+    # Held to `read` or `edit` it goes by nothing the agent may have written.
+    # As it starts it reads settings in its home and in the project it works
+    # in, whose hooks it runs and whose rules let a command pass, and it
+    # starts the servers named there; the agent writes in both. So it is told
+    # to read neither (an empty list of sources) and to start no server but
+    # those it is handed, of which there are none. Each says enough by itself;
+    # both are said, so that nothing hangs on one word of another's program.
+    # Played with 2.1.349 on 2026-12-29, with a hook, a skill, a `CLAUDE.md`
+    # and a server in the home and in the project: with the first none of them
+    # was read, run or started, and with the second alone no server.
+    #
+    # What it is to have all the same is handed to it (`held`, below).
+    - when: ${ turn.permission != "full" }
+      args: ["--setting-sources=", "--strict-mcp-config"]
+    - when: ${ turn.settings != null }
+      args: ["--settings", "${ turn.settings }"]
+    # Handed a key the factory holds (`signin`, below), it is told how to take
+    # it. A key in its environment alone it takes only where its own
+    # `.claude.json` says a person approved that key, and nobody is there to:
+    # it answers "Not logged in". A key that a helper prints it takes unasked.
+    # So its helper prints the variable the key is in, the one `signin` names
+    # under `key`; the value is in no argument. It never meets the
+    # `--settings` above: one that draws its sign-in is handed none of the
+    # person's settings. Played with 2.1.349 on 2026-12-30: see the README.
+    - when: ${ turn.signin == "key" }
+      args: ["--settings", '{"apiKeyHelper":"printenv ANTHROPIC_API_KEY"}']
     - when: ${ turn.permission == "read" }
       args: ["--permission-mode", "plan"]
     - when: ${ turn.permission == "edit" }
@@ -59,11 +85,13 @@ agent:
     # joins several, so `npm test && rm -rf ~` is not let through by
     # `npm test`, as its documentation says (NOT tried against the
     # program). The rules are one argument, a list joined by commas, made
-    # of what holds of the three.
-    - when: ${ turn.permission != "full" && (turn.cli_path != null || turn.web == true || len(turn.commands) > 0) }
+    # of what holds for this turn. A whole path starts with a slash,
+    # and the second slash anchors it at the root. Name the place itself
+    # and everything under it, without adding a working directory.
+    - when: ${ turn.permission != "full" && (turn.cli_path != null || turn.web == true || len(turn.commands) > 0 || len(turn.reads) > 0 || len(turn.changes) > 0) }
       args:
         - "--allowedTools"
-        - '${ join((turn.cli_path != null ? ["Bash(" + turn.cli + " *)", "Bash(" + turn.cli_path + " *)"] : []) + (turn.web == true ? ["WebSearch", "WebFetch"] : []) + (len(turn.commands) > 0 ? ["Bash(" + join(turn.commands, " *),Bash(") + " *)", "Bash(" + join(turn.commands, "),Bash(") + ")"] : []), ",") }'
+        - '${ join((turn.cli_path != null ? ["Bash(" + turn.cli + " *)", "Bash(" + turn.cli_path + " *)"] : []) + (turn.web == true ? ["WebSearch", "WebFetch"] : []) + format_each(turn.commands, "Bash({} *)") + format_each(turn.commands, "Bash({})") + format_each(turn.reads, "Read(/{}),Read(/{}/**)") + format_each(turn.changes, turn.permission == "edit" ? "Read(/{}),Read(/{}/**),Edit(/{}),Edit(/{}/**)" : "Read(/{}),Read(/{}/**)"), ",") }'
     - when: ${ turn.model != null }
       args: ["--model", "${ turn.model }"]
     - when: ${ turn.session != null }
@@ -95,12 +123,27 @@ agent:
     - when: ${ event.type == "assistant" }
       each: ${ event.message.content }
       show: '${ item.type == "tool_use" ? "[" + item.name + "]" : null }'
+    # Its last line says `is_error` of a turn that failed, and of one kind of
+    # turn that did not. On `read` it has a command that is not on its list
+    # judged by a check at its provider's. Where `ANTHROPIC_BASE_URL` leads
+    # elsewhere there is no such check: the command is refused, which is right,
+    # and the whole turn then ends as an error though its answer came. Seen
+    # with 2.1.349 on 2026-12-30 (`examples/unchecked.jsonl`): `errors` had one
+    # sentence for both commands, with the name of that refusal at its end.
+    #
+    # So a turn is not failed where it has an answer and every entry of
+    # `errors` ends in that name. The entries are read as lines, so one with a
+    # line end in it counts as failed. A line that says an `api_error_status`,
+    # or a `subtype` other than `success`, failed for another reason whatever
+    # `errors` says. A `failed` that stops with a mistake counts as not failed,
+    # and `join` stops at what is no list: so that `errors` is a list is asked
+    # first, of its JSON, and `result` is made text before it is matched.
     - when: ${ event.type == "result" }
-      reply: ${ event.result ?? "" }
-      cost_usd: ${ event.total_cost_usd }
+      answer: ${ event.result ?? "" }
+      cost_total_usd: ${ event.total_cost_usd }
       input_tokens: ${ (event.usage.input_tokens ?? 0) + (event.usage.cache_read_input_tokens ?? 0) + (event.usage.cache_creation_input_tokens ?? 0) }
       output_tokens: ${ event.usage.output_tokens }
-      failed: ${ event.is_error == true }
+      failed: '${ event.is_error == true && !(event.subtype == "success" && event.api_error_status == null && matches(event.result + "", "\\S") && matches(json(event.errors ?? []), "^\\[\"") && matches(join(event.errors ?? [], "\n"), "^(.*\\[auto_mode_unchecked\\]\n)*.*\\[auto_mode_unchecked\\]$")) }'
       error: ${ event.result ?? event.subtype }
     # Its list of tasks, where it keeps one: nothing asks it to, unless
     # its agent is asked to list its steps (`env`, below). It keeps one
@@ -163,11 +206,14 @@ agent:
         once: ${ event.message.id ?? event.uuid }
 
   # How it is handed a sign-in the factory holds, for an agent that is told
-  # to draw one. Written from the program's documentation and NOT tried
-  # against the program: see the README beside this file before relying
-  # on it.
+  # to draw one. A key and a token were played with 2.1.349 in December
+  # 2026, and the program signs in with either. A folder is written from its
+  # documentation and NOT tried against the program: see the README beside
+  # this file before relying on it.
   signin:
-    # A key for the API.
+    # A key for the API. In this variable alone the program does not take it:
+    # it is also started with a helper that prints it (`args`, above), which
+    # says this name too.
     key: ANTHROPIC_API_KEY
     # The long-lived token of a subscription, as `claude setup-token` prints.
     token: CLAUDE_CODE_OAUTH_TOKEN
@@ -193,6 +239,7 @@ agent:
   # program says of such a file are those a program reading JSON says, and
   # have not been tried against the program.
   retry:
+    renewal: ["OAuth session expired and could not be refreshed"]
     files: [".claude.json", ".claude/.credentials.json", ".claude/settings.json"]
     says: ["empty", "unexpected end of json", "invalid json", "corrupt", "could not be read", "failed to parse", "not valid json"]
     within: 10s
@@ -213,16 +260,26 @@ agent:
   # kept channel's), and the rest of what the program keeps is that home's
   # own: its conversations and what it makes of them, and `.claude.json`,
   # which the program makes for itself in a home where there is none. One
-  # that draws a sign-in the factory holds is shown none of it. Written
-  # from the names of what the program keeps on Linux (2026-11-19); it has
-  # not been tried with the program in a home laid out so. A file that is
-  # shown is written where it is, and cannot have another file put in its
-  # place from behind the wall: if the program renews its sign-in that way,
-  # it will fail to renew it from any of an agent's homes, and its turns
-  # fail as those of a program that is not signed in, until whoever runs
-  # the daemon renews it by running the program themselves. An agent handed
-  # a key or a token the factory holds (`signin`, above) keeps no sign-in in
-  # a file, and is not so.
+  # that draws a sign-in the factory holds is shown none of it; handed a
+  # folder, it is shown those two files of that one, in a folder of its own.
+  # Written from the names of what the program keeps on Linux (2026-11-19);
+  # it has not been tried with the program in a home laid out so.
+  #
+  # The sign-in it may change, to renew it. The settings it may only read
+  # (`reads`): they can name commands for the program to run (its hooks),
+  # and the person's own starts of it go by the same file with no wall.
+  # That a turn does not write them as a rule is known by the file's date
+  # alone: last written two days before 2026-12-28, with many turns ended
+  # well since. Not known here: what a turn does where it tries to and is
+  # refused.
+  #
+  # The sign-in's file is written where it is, and cannot have another file
+  # put in its place from behind the wall: if the program renews its sign-in
+  # that way, it will fail to renew it from any of an agent's homes, and its
+  # turns fail as those of a program that is not signed in, until whoever
+  # runs the daemon renews it by running the program themselves. An agent
+  # handed a key or a token the factory holds (`signin`, above) keeps no
+  # sign-in in a file, and is not so.
   #
   # What it reads as its own standing instructions, in every project it is
   # run in, is `.claude/CLAUDE.md` in its home: the memory file of the
@@ -233,15 +290,60 @@ agent:
   # `.claude`, and the agent is told everything ahead of what it is asked,
   # as before. Written from the program's documentation (2026-11-22); it
   # has not been tried with the program.
+  #
+  # That is so for an agent on `full`. One held to `read` or `edit` has its
+  # program read no such file (`args`, above): it is told all of it ahead of
+  # what it is asked, whichever home it is in.
+  #
+  # Where the person has no settings, or theirs are not shown to the agent, an
+  # agent held to `read` or `edit` finds an empty one there (`empty`), which it
+  # cannot change: a second bolt, beside the arguments.
   wall:
+    # Rule delimiters, glob syntax and the escape character.
+    rule_excludes: ',()[]{}*?\'
     keeps: [".claude", ".claude.json"]
-    signin: [".claude/.credentials.json", ".claude/settings.json"]
+    signin: [".claude/.credentials.json"]
+    reads: [".claude/settings.json"]
+    empty: { ".claude/settings.json": "{}" }
     instructions: ".claude/CLAUDE.md"
+
+  # What an agent held to `read` or `edit` is handed of what its program is
+  # started not to read. The project's own guides are told to it as text. Of
+  # the settings of whoever runs the daemon only these keys go along, in a file
+  # the factory writes for each turn (`--settings`), and only for an agent that
+  # signs in as them: how they sign in, what they never let the program do, and
+  # the model they use, where the agent's slot names none. No hook, no server,
+  # no rule that lets something pass. `apiKeyHelper` is a command the program
+  # runs, and goes along only where the agent can put no other in its place.
+  held:
+    guides: ["CLAUDE.md", ".claude/CLAUDE.md"]
+    settings:
+      from: ".claude/settings.json"
+      keys:
+        - { key: env.ANTHROPIC_API_KEY, is: secret }
+        - { key: env.ANTHROPIC_AUTH_TOKEN, is: secret }
+        - { key: env.ANTHROPIC_BASE_URL, is: text }
+        - { key: env.CLAUDE_CODE_OAUTH_TOKEN, is: secret }
+        - { key: env.CLAUDE_CODE_USE_BEDROCK, is: text }
+        - { key: env.CLAUDE_CODE_USE_VERTEX, is: text }
+        - { key: env.AWS_REGION, is: text }
+        - { key: env.AWS_BEARER_TOKEN_BEDROCK, is: secret }
+        - { key: env.CLOUD_ML_REGION, is: text }
+        - { key: env.ANTHROPIC_VERTEX_PROJECT_ID, is: text }
+        - { key: apiKeyHelper, is: command }
+        - { key: permissions.deny, is: texts }
+        - { key: model, is: model }
 
   # The same list its own model picker shows, for the account it is signed
   # in with. Asking sends it no prompt.
   models:
     ask:
+      # Tried for an agent held to `read` or `edit`, it goes by what a turn of
+      # that agent does and by no more.
+      held:
+        - ["--setting-sources=", "--strict-mcp-config"]
+        - when: ${ turn.settings != null }
+          args: ["--settings", "${ turn.settings }"]
       args: ["--print", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--no-session-persistence"]
       send:
         - { type: control_request, request_id: models, request: { subtype: initialize } }

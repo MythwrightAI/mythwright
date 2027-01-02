@@ -1,6 +1,7 @@
 //! One test binary for the crate; add modules here.
 
 mod channels;
+mod samename;
 mod trashed;
 mod writer;
 

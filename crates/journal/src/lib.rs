@@ -11,6 +11,7 @@
 //! (cursors, settings), and the text logs of runs and services.
 
 pub mod apart;
+mod channels;
 pub mod checkpoint;
 pub mod copy;
 pub mod cursor;
@@ -18,6 +19,7 @@ pub mod db;
 pub mod disk;
 mod events;
 mod every;
+mod factorys;
 mod gather;
 pub mod giver;
 pub mod housekept;
@@ -46,10 +48,12 @@ use std::sync::atomic::AtomicU64;
 use kernel::{Clock, Event, Result};
 use tokio::sync::broadcast;
 
+pub use channels::Placed;
 pub use db::{Db, Turn, db_error, optional};
 pub use disk::Disk;
 pub use events::{Behind, EventQuery, Follow, HERE, Holding, READ_BACK, stays_here};
 pub use every::{FollowEvery, Places, joined};
+pub use factorys::{FACTORYS, factorys};
 pub use gather::{gathering_forced, whole};
 pub use giver::Giver;
 pub use logs::{LogLine, Logs};
@@ -60,7 +64,7 @@ pub use prepared::Prepared;
 pub use set::{Held, Listed, apart, keeps, listed};
 pub use template::Made;
 pub use together::Writing;
-pub use told::{Members, Opened, Whose};
+pub use told::{Members, Opened, Whose, by_process};
 
 /// How many live events a slow subscriber may fall behind before it is told
 /// to catch up from the log instead.

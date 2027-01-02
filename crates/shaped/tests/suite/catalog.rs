@@ -67,6 +67,86 @@ fn every_blueprint_word_and_theme_that_ships_is_a_part_and_a_blueprint_says_no_v
 }
 
 #[test]
+fn a_blueprint_written_in_rust_is_read_as_a_loaded_one_the_same_with_the_setting_that_names_blueprints() {
+    let shipped = behaviours::shipped();
+    let mut naming = Vec::new();
+    for one in shipped.all() {
+        naming.extend(named_by(one.meta()));
+    }
+    naming.sort();
+    naming.dedup();
+    let stage = "row in does begins runs review proposal merges hands routes";
+    let segments = "segments in does ready";
+    let wanted = [
+        "std/agent activates".to_string(),
+        "std/arrangement proposal".into(),
+        "std/arrangement review".into(),
+        "std/fleet agents in activates".into(),
+        "std/fleet gate in does ready".into(),
+        "std/fleet proposal".into(),
+        "std/fleet review".into(),
+        format!("std/fleet {segments}"),
+        "std/fleet stages in does begins runs review proposal merges hands routes".into(),
+        format!("std/lane-round {segments}"),
+        format!("std/planning {stage}"),
+        format!("std/planning {segments}"),
+        "std/project rows in blueprint".into(),
+        format!("std/reviewing {stage}"),
+        format!("std/reviewing {segments}"),
+        "std/role activates".into(),
+        format!("std/working {stage}"),
+        format!("std/working {segments}"),
+    ];
+    assert_eq!(naming, wanted);
+    // And the words that stand there for something else, where a name alone is asked for (`Setting::words`).
+    let mut words = Vec::new();
+    for setting in shipped.all().flat_map(|one| one.meta().takes.iter().map(move |takes| (one.meta(), takes)))
+    {
+        let (meta, setting) = setting;
+        let said = setting.words.iter().map(|(of, words)| format!("{} {of}: {}", meta.name, words.join(" ")));
+        words.extend(said);
+    }
+    words.sort();
+    words.dedup();
+    let usual = format!("{} {}", agents::reacting::USUAL, agents::reacting::NONE);
+    let wanted = [
+        format!("std/agent activates: {usual}"),
+        format!("std/fleet activates: {usual}"),
+        "std/fleet does: plan work review".into(),
+        format!("std/role activates: {usual}"),
+    ];
+    assert_eq!(words, wanted);
+    // As a project's own copy of one is said by its text, and read as it is loaded (card 1865).
+    for one in shipped.all().filter(|one| !named_by(one.meta()).is_empty()) {
+        let read = modules::said::meta(&modules::said::meta_json(one.meta())).unwrap();
+        assert_eq!(read.takes, one.meta().takes, "{}", one.meta().name);
+    }
+}
+
+/// Each setting of `meta` that names blueprints, or is handed rows whose cells do (card 1892).
+fn named_by(meta: &behaviour::Meta) -> Vec<String> {
+    let whole = meta.takes.iter().filter(|setting| setting.names_blueprints());
+    let whole = whole.map(|setting| format!("{} {}", meta.name, setting.name));
+    let within = meta.takes.iter().filter(|setting| !setting.offers_in.is_empty());
+    let within =
+        within.map(|setting| format!("{} {} in {}", meta.name, setting.name, setting.offers_in.join(" ")));
+    whole.chain(within).collect()
+}
+
+#[test]
+fn a_blueprint_written_as_a_script_says_which_of_its_settings_name_blueprints() {
+    let mut naming = Vec::new();
+    for (name, text) in behaviours::SCRIPTS {
+        if ["offers: \"blueprints\"", "offers_in: ["].iter().any(|word| text.contains(word)) {
+            naming.push(*name);
+        }
+    }
+    naming.sort();
+    // The pipeline's is a field of its table, and the others' a setting.
+    assert_eq!(naming, ["std/contended", "std/council", "std/pipeline", "std/starter"]);
+}
+
+#[test]
 fn what_a_settings_part_says_as_it_ships_reads_back_as_the_behaviours_own_defaults() {
     for (name, text) in catalog::settings() {
         let said = shaped::words::fitted(&name, &text).unwrap_or_else(|why| panic!("{name}: {why}\n{text}"));
@@ -128,6 +208,22 @@ fn every_insight_that_ships_is_a_part_and_its_contract_reads_for_a_project() {
         shaped::insights::wrong("name = \"Builds\"\n").is_some(),
         "a contract with nothing it fills is said wrong"
     );
+}
+
+#[test]
+fn the_worker_is_told_to_attach_evidence_mark_logs_and_ask_instead_of_guessing() {
+    let all = catalog::shipped(None);
+    let round = &all.iter().find(|part| part.path == "prompts/lane-round.md").unwrap().text;
+    for words in [
+        "would show that what you changed works, attach it to the card",
+        "record attach ${item} <file>",
+        "--says",
+        "--mark",
+        "do not guess: change nothing",
+        "choose `ask`",
+    ] {
+        assert!(round.contains(words), "{words}: {round}");
+    }
 }
 
 /// The owner, 2026-12-08 (card 1173): before writing a script to time, record, schedule or automate

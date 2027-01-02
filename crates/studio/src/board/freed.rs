@@ -47,6 +47,7 @@ impl Board {
         self.tell_elsewhere(&card.project, &waiting).await;
         if self.columns(&card.project).await?.last() == Some(&card.status) {
             self.frees(&waiting, DONE).await;
+            self.finish_parents(card).await?;
         }
         Ok(())
     }

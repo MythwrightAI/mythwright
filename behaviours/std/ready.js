@@ -45,8 +45,8 @@ var meta = {
   description: "Puts back a card that went past a column a gate guards with no passing run of the gate on what it keeps now, saying why; a move the gate's row allows is left where it is and said.",
   labels: ["checker"],
   takes: [
-    { name: "project", kind: "text", sentence: "The project whose board it looks after." },
-    { name: "rounds", kind: "number", default: 2, sentence: "How often a card is put back past one gate before it is left for a person, where the gate's row says no `rounds`." },
+    { name: "project", label: "Project", kind: "text", sentence: "The project whose board it looks after." },
+    { name: "rounds", label: "Rounds", kind: "number", default: 2, sentence: "How often a card is put back past one gate before it is left for a person, where the gate's row says no `rounds`." },
   ],
   hears: [{ name: "moved", on: "board.item.moved", where: { project: "${params.project}" }, turn: "${event.data.id}" }],
   does: ["rows.read", "board.list", "record.list", "text.put", "board.move", "record.comment"],

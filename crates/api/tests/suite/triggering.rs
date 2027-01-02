@@ -47,7 +47,7 @@ impl Scenario for ByHand {
 
     fn heard(&self, _: usize, play: &Play, _: &Event) -> bool {
         play.times(|place| {
-            place.topic == "run.finished" && place.within("std/pipeline@9") && place.flow == "on.go"
+            place.topic == "run.finished" && place.within("std/pipeline@11") && place.flow == "on.go"
         }) > 0
     }
 
@@ -63,7 +63,7 @@ impl Scenario for ByHand {
 /// Who holds a place in the project's pool for pipelines, and who waits.
 async fn pool(play: &Play) -> Value {
     let pools = play.rig.read("/api/processes?project=shop&live=true").await;
-    let pool = pools.as_array().into_iter().flatten().find(|one| one["blueprint"] == "std/pool@10");
+    let pool = pools.as_array().into_iter().flatten().find(|one| one["blueprint"] == "std/pool@11");
     pool.map(|pool| json!([pool["state"]["held"], pool["state"]["waiting"]])).unwrap_or(Value::Null)
 }
 

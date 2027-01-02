@@ -20,7 +20,7 @@ ceilings, one test binary per crate) are at the end.
   `resources` → `channelled`, `deployed` → `paging` → `api`, `mcp` → `commanded` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
-- The desktop window is no member: it is the classic client's, in its own repository (decision 0050).
+- The desktop window is no member: it is Mythwright client's, in its own repository (decision 0050).
 - When code moves down into a new crate, the crate it left usually keeps
   offering it under its old path (`studio::Projects` is
   `projects::Projects`, `agents::adapter` is in `extensions`). Old paths still compile; new code may use either, but
@@ -388,6 +388,8 @@ ceilings, one test binary per crate) are at the end.
 - **`studio`**: a project's tables, records, histories, board, views,
   columns and documents (`Collections`, `Records`, `Board`). What is of
   a project's tables, records, board and files is the studio's.
+  Whether whoever asks opens the place a channel, a page or a project is to
+  go to is `whereto`'s, asked by every crate above that is told one.
   The board is a file for each thing it does (`board/adding.rs`,
   `changing.rs`, `moving.rs`, `legacy.rs`; pressing is `pressed.rs`). What a behaviour can do with
   them as actions is `acting`'s.
@@ -559,7 +561,9 @@ ceilings, one test binary per crate) are at the end.
   (`folders::restarting::register`). Offered as `api::snapshot`,
   `api::folder`. Something new done to a factory's files
   that needs no route goes here, and the API suite runs it through the
-  daemon.
+  daemon. Its own suite holds only what is seen of the files alone
+  (what `kv` keeps, as a project is given another id), and that every
+  kind kept there is said to be a project's or not (`kinds.rs`).
 - **`setup`**: what a project and an agent are set up with when somebody
   asks, by applying behaviours that ship as that person: a new project
   (`usual`, which applies `std/project`; saved setups, `setups`), an
@@ -734,7 +738,8 @@ ceilings, one test binary per crate) are at the end.
   (`workspaces::TREE`, which `Workspaces::remove` forgets in its write and
   `settle` sweeps) and changed one operation at a time in a write that
   says `workspace.arranged` (`events`), read as the reader may follow
-  each node, its links to what is gone for good told to whoever arranges
+  each node, once the workspace itself is asked (`Workspaces::asked`), its
+  links to what is gone for good told to whoever opens it and arranges
   it; `GET`/`POST /api/workspaces/{id}/tree` (`trees`). Its cases are one
   table with the client's (`crates/resources/tests/cases/treecases.json`).
   A project's ready-made insights (cards 949, 950; `insights`,
@@ -762,7 +767,10 @@ ceilings, one test binary per crate) are at the end.
   router whole (`routes::channels`), behind the layer that puts who is
   asking on the request for `resources` (`resources::Caller`); a refusal
   is `resources::Refused`. `trashed` is the Trash as every route that
-  deletes asks it, `api`'s own included. The API suite plays its routes.
+  deletes asks it, `api`'s own included. `opened` is what a route asks of the
+  project or workspace a channel is to go to, `paging`'s too: the studio's
+  question (`studio::whereto`), and what a channel is told is the crate's own
+  suite. The API suite plays its routes.
 - **`deployed`** (card 954): the routes of a project's environments, their
   variables, secrets, rules, members, builders and deploys, the factory's
   own secrets and feature flags, out of `api` likewise (`routes::environs`);
@@ -806,7 +814,8 @@ ceilings, one test binary per crate) are at the end.
   detail (`stepped`), one's themes and appearance (`themed`), a request
   of the API saved (`requestkept`), setups and starts (`setupkept`), a
   card among boards (`crossed`), what is said in channels and by the factory's bot (`spoken`), the factory's own settings and one's clock (`factoried`), what is seldom wanted (`seldom`) and elevating; with the client every command asks the daemon through
-  (`client`, `joined`, `profiled`) and what every command prints and asks
+  (`client`, `joined`, `profiled`), where a command may write a file at the
+  word of whoever calls it (`written`), and what every command prints and asks
   with (`shown`, offered by `cli` as `work::show`, …). Split out of `cli`
   when that was at its ceiling (card 1134); `cli` offers each module under
   the name it had. A new family of commands goes here, its word in `cli`'s

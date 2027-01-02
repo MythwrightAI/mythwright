@@ -62,32 +62,6 @@ pub struct Args {
     pub args: Vec<Value>,
 }
 
-/// What to take from a line of output when its condition holds.
-#[derive(Default)]
-struct Rule {
-    when: Option<Cond>,
-    /// A list in the line to go through; each element is `item` in the rest.
-    each: Option<Template>,
-    session: Option<Template>,
-    model: Option<Template>,
-    show: Option<Template>,
-    reply: Option<Template>,
-    cost_usd: Option<Template>,
-    input_tokens: Option<Template>,
-    output_tokens: Option<Template>,
-    /// Something its program was refused, each time it says one.
-    refused: Option<Template>,
-    failed: Option<Cond>,
-    error: Option<Template>,
-    /// The turn's whole list of tasks, as its program says it
-    /// ([`crate::planned`]).
-    plan: Option<crate::planned::Whole>,
-    /// One task of it, made or changed by its id.
-    task: Option<crate::planned::One>,
-    /// A helper the turn started, or what one took ([`crate::helped`]).
-    helper: Option<crate::helped::Rule>,
-}
-
 /// Variables its program is started with where their condition holds:
 /// what a package says turns on something of the program's own for a
 /// turn (its list of tasks, for an agent asked to keep one).
@@ -98,6 +72,9 @@ pub struct Env {
 
 /// How to ask the program for its models.
 struct Ask {
+    /// What comes before the rest where it is asked as an agent held to
+    /// `read` or `edit` would start it.
+    held: Vec<Args>,
     args: Vec<Value>,
     /// Written to its standard input, one JSON value a line.
     send: Vec<Value>,
@@ -188,6 +165,9 @@ pub struct Extension {
     pub signin: Option<Handing>,
     /// What its program needs behind a wall, besides what any does.
     pub wall: crate::walled::Needs,
+    /// What the program of an agent held to `read` or `edit` is handed of what it reads by itself for any
+    /// other ([`crate::goesby`]).
+    pub held: Option<crate::goesby::Held>,
     /// When a turn that failed is tried once more ([`crate::retried`]).
     pub retry: Option<crate::retried::Retry>,
 }
@@ -196,23 +176,9 @@ pub struct Extension {
 
 pub use crate::checked::Check;
 
-const RULE_FIELDS: &[&str] = &[
-    "when",
-    "each",
-    "session",
-    "model",
-    "show",
-    "reply",
-    "cost_usd",
-    "input_tokens",
-    "output_tokens",
-    "refused",
-    "failed",
-    "error",
-    "plan",
-    "task",
-    "helper",
-];
+mod output;
+pub use output::Reading;
+use output::Rule;
 
 /// What a package says of the agent it brings.
 struct Agent {
@@ -227,6 +193,7 @@ struct Agent {
     commands: Option<crate::commands::Held>,
     signin: Option<Handing>,
     wall: crate::walled::Needs,
+    held: Option<crate::goesby::Held>,
     retry: Option<crate::retried::Retry>,
 }
 
@@ -341,6 +308,7 @@ impl Extension {
             commands: None,
             signin: None,
             wall: Default::default(),
+            held: None,
             retry: None,
         });
         Ok(Extension {
@@ -369,6 +337,7 @@ impl Extension {
             commands: agent.commands,
             signin: agent.signin,
             wall: agent.wall,
+            held: agent.held,
             retry: agent.retry,
         })
     }
@@ -387,6 +356,7 @@ impl Extension {
             "modes",
             "signin",
             "wall",
+            "held",
             "retry",
         ];
         let agent = check.fields("agent", agent, &known)?;
@@ -396,38 +366,7 @@ impl Extension {
         let env = Self::env(check, agent.get("env"));
         let input = check.template("agent.input", agent.get("input"));
 
-        let mut output = Vec::new();
-        for (index, entry) in agent.get("output").and_then(Value::as_array).into_iter().flatten().enumerate()
-        {
-            let at = format!("agent.output[{index}]");
-            let Some(map) = check.fields(&at, entry, RULE_FIELDS) else { continue };
-            let field =
-                |check: &mut Check, name: &str| check.template(&format!("{at}.{name}"), map.get(name));
-            output.push(Rule {
-                when: check.cond(&format!("{at}.when"), map.get("when")),
-                each: field(check, "each"),
-                session: field(check, "session"),
-                model: field(check, "model"),
-                show: field(check, "show"),
-                reply: field(check, "reply"),
-                cost_usd: field(check, "cost_usd"),
-                input_tokens: field(check, "input_tokens"),
-                output_tokens: field(check, "output_tokens"),
-                refused: field(check, "refused"),
-                failed: check.cond(&format!("{at}.failed"), map.get("failed")),
-                error: field(check, "error"),
-                plan: crate::planned::whole(check, &format!("{at}.plan"), map.get("plan")),
-                task: crate::planned::one(check, &format!("{at}.task"), map.get("task")),
-                helper: crate::helped::read(check, &format!("{at}.helper"), map.get("helper")),
-            });
-        }
-        if !output.iter().any(|rule| rule.reply.is_some()) {
-            check.problem(
-                "agent.output",
-                "needs at least one rule with `reply`, or no turn could ever finish",
-            );
-        }
-
+        let output = output::rules(check, agent.get("output"));
         let models = match agent.get("models") {
             None | Some(Value::Null) => Models::Unknown,
             Some(models) => Self::models(check, models),
@@ -475,8 +414,12 @@ impl Extension {
             None | Some(Value::Null) => Default::default(),
             Some(wall) => crate::walled::Needs::read(check, wall),
         };
+        let held = agent
+            .get("held")
+            .filter(|held| !held.is_null())
+            .and_then(|held| crate::goesby::Held::read(check, held, &wall));
 
-        // What a turn that met a file of its program's own being written says (`crate::retried`).
+        // When to try a turn once more.
         let retry = agent
             .get("retry")
             .filter(|retry| !retry.is_null())
@@ -502,6 +445,7 @@ impl Extension {
             commands,
             signin,
             wall,
+            held,
             retry,
         })
     }
@@ -543,8 +487,9 @@ impl Extension {
             return Models::Unknown;
         };
         if let Some(ask) = map.get("ask") {
-            let known =
-                ["args", "send", "answer", "list", "id", "label", "note", "hidden", "default", "usual"];
+            let known = [
+                "held", "args", "send", "answer", "list", "id", "label", "note", "hidden", "default", "usual",
+            ];
             let Some(ask) = check.fields("agent.models.ask", ask, &known) else { return Models::Unknown };
             let at = |name: &str| format!("agent.models.ask.{name}");
             let answer = check.cond(&at("answer"), ask.get("answer"));
@@ -572,6 +517,7 @@ impl Extension {
             };
             return Models::Asked(Box::new(Ask {
                 usual,
+                held: check.args(&at("held"), ask.get("held")),
                 args: check.list(&at("args"), ask.get("args")),
                 send: check.list(&at("send"), ask.get("send")),
                 answer,
@@ -648,122 +594,6 @@ pub fn holds(cond: &Option<Cond>, scope: &Map<String, Value>) -> bool {
     cond.as_ref().is_none_or(|cond| cond.test(scope).unwrap_or(false))
 }
 
-/// What a program has printed so far in one turn, read by a package's rules.
-pub struct Reading<'a> {
-    extension: &'a Extension,
-    pub reply: Reply,
-    /// The reply has been seen; the turn has an answer.
-    pub finished: bool,
-    pub failure: Option<String>,
-    /// Its list of tasks as its program last said it; nothing where it has
-    /// said none ([`crate::planned`]).
-    pub plan: Option<Vec<crate::planned::Task>>,
-    /// The plan has changed since it was last taken ([`Self::replanned`]).
-    replanned: bool,
-    helpers: crate::helped::Helpers,
-}
-
-impl<'a> Reading<'a> {
-    pub fn new(extension: &'a Extension) -> Self {
-        Self {
-            extension,
-            reply: Reply::default(),
-            finished: false,
-            failure: None,
-            plan: None,
-            replanned: false,
-            helpers: Default::default(),
-        }
-    }
-
-    /// The plan, where it has changed since this was last asked.
-    pub fn replanned(&mut self) -> Option<&[crate::planned::Task]> {
-        if !std::mem::take(&mut self.replanned) {
-            return None;
-        }
-        self.plan.as_deref()
-    }
-
-    /// Takes one line of output. Lines that are not JSON say nothing.
-    pub fn line(&mut self, line: &str, show: &mut dyn FnMut(&str)) {
-        let Ok(event) = serde_json::from_str::<Value>(line) else { return };
-        let mut at = scope("event", event);
-        for rule in &self.extension.output {
-            if !holds(&rule.when, &at) {
-                continue;
-            }
-            match value(&rule.each, &at) {
-                Some(Value::Array(items)) => {
-                    for item in items {
-                        at.insert("item".to_string(), item);
-                        self.apply(rule, &at, show);
-                    }
-                    at.remove("item");
-                }
-                _ if rule.each.is_some() => {}
-                _ => self.apply(rule, &at, show),
-            }
-        }
-    }
-
-    fn apply(&mut self, rule: &Rule, at: &Map<String, Value>, show: &mut dyn FnMut(&str)) {
-        if let Some(Value::String(session)) = value(&rule.session, at) {
-            self.reply.session = Some(session);
-        }
-        if let Some(Value::String(model)) = value(&rule.model, at) {
-            self.reply.model = Some(model);
-        }
-        if let Some(text) =
-            value(&rule.show, at).map(|value| expr::display(&value)).filter(|text| !text.is_empty())
-        {
-            show(&text);
-        }
-        if let Some(text) = value(&rule.reply, at) {
-            self.reply.text = expr::display(&text);
-            self.finished = true;
-        }
-        if let Some(cost) = value(&rule.cost_usd, at).and_then(|value| value.as_f64()) {
-            self.reply.cost_usd = Some(cost);
-        }
-        let count = |template: &Option<Template>| value(template, at).and_then(|value| value.as_f64());
-        if let Some(tokens) = count(&rule.input_tokens) {
-            self.reply.input_tokens = tokens.max(0.0) as u64;
-        }
-        if let Some(tokens) = count(&rule.output_tokens) {
-            self.reply.output_tokens = tokens.max(0.0) as u64;
-        }
-        if let Some(word) =
-            value(&rule.refused, at).map(|value| expr::display(&value)).filter(|word| !word.is_empty())
-        {
-            self.reply.refused.push(word);
-        }
-        if let Some(plan) = rule.plan.as_ref().and_then(|whole| whole.read(at))
-            && self.plan.as_ref() != Some(&plan)
-        {
-            self.plan = Some(plan);
-            self.replanned = true;
-        }
-        if let Some(one) = &rule.task {
-            let had = self.plan.is_some();
-            let changed = one.apply(at, self.plan.get_or_insert_with(Vec::new));
-            if !changed && !had {
-                self.plan = None;
-            }
-            self.replanned |= changed;
-        }
-        if let Some(helper) = &rule.helper
-            && self.helpers.apply(helper, at)
-        {
-            self.reply.helpers = self.helpers.out();
-        }
-        if rule.failed.as_ref().is_some_and(|cond| cond.test(at).unwrap_or(false)) {
-            let said =
-                value(&rule.error, at).map(|value| expr::display(&value)).filter(|text| !text.is_empty());
-            self.failure = Some(said.unwrap_or_else(|| "it reported an error".to_string()));
-        }
-    }
-}
-
 impl Extension {
     /// Asks the program which models it offers, if the package says how.
     /// It is started as everything the daemon starts is (`hosting`), and
@@ -775,6 +605,16 @@ impl Extension {
     /// Whether its program can be asked something that is no prompt.
     pub fn answers_unprompted(&self) -> bool {
         matches!(self.models, Models::Asked(_))
+    }
+
+    /// What it is asked with ahead of the rest where it is started as an
+    /// agent on `permission` starts it, which is `read` or `edit`, with the
+    /// file of settings it is handed: what holds a turn of that agent to
+    /// what it goes by holds this start of its program too.
+    pub fn asked_held(&self, permission: &str, settings: Option<&std::path::Path>) -> Vec<String> {
+        let Models::Asked(ask) = &self.models else { return Vec::new() };
+        let settings = settings.map(|at| at.to_string_lossy());
+        crate::started::args_for(&ask.held, &json!({ "permission": permission, "settings": settings }))
     }
 
     /// The same asked of the program as `command` starts it: as a slot's
@@ -932,7 +772,7 @@ impl Adapter for Packaged {
             // package allows it, so it is never in the process list and
             // cannot be taken for a flag.
             let mut running = crate::running::begin(&turn, &program, |command| {
-                command.args(extension.turn_args(&described));
+                command.args(extension.turn_args(&described, &*turn.progress));
                 command.envs(extension.turn_env(&described));
                 input.unwrap_or_default()
             })
@@ -941,10 +781,10 @@ impl Adapter for Packaged {
             let mut reading = Reading::new(&extension);
             loop {
                 let line = tokio::select! {
-                    line = running.line() => line?,
+                    line = running.line() => line.map_err(|message| reading.failed(message))?,
                     () = turn.cancel.cancelled() => {
                         running.stop().await;
-                        return Err("the turn was cancelled".into());
+                        return Err(Failure::with_reply("the turn was cancelled".into(), reading.reply));
                     }
                 };
                 let Some(line) = line else { break };
@@ -953,7 +793,7 @@ impl Adapter for Packaged {
                     (turn.planned)(plan);
                 }
             }
-            let ended = running.ended().await?;
+            let ended = running.ended().await.map_err(|message| reading.failed(message))?;
             if reading.failure.is_none() && reading.finished {
                 running.done();
                 return Ok(reading.reply);
@@ -964,14 +804,14 @@ impl Adapter for Packaged {
             running.done();
             let status = ended.said;
             let code = ended.code;
-            let message = reading.failure.unwrap_or_else(|| {
+            let message = reading.failure.take().unwrap_or_else(|| {
                 // It ended without saying how. Whatever it printed on the
                 // way out is the best explanation there is.
                 let tail = adapter::tail(&stderr);
                 let detail = if tail.is_empty() { String::new() } else { format!(": {tail}") };
                 format!("`{program}` ended ({status}) without a result{detail}")
             });
-            Err(Failure { message, reply: reading.reply.text, code, stderr })
+            Err(Failure { code, stderr, ..reading.failed(message) })
         })
     }
 }

@@ -387,7 +387,19 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
         .unwrap();
     // And that its pages were given their blocks once (card 905, B1), which is content too: a copy that did not know
     // it would give a block back to every page whose block somebody took out.
-    assert_eq!(state, ["journal.drawn", "journal.holes", "pages.blocked.done"]);
+    // Applying keeper from source loaded its text and made that version current.
+    let loaded = prod.read("/api/blueprints/keeper").await;
+    let version = loaded["versions"][0]["version"].as_str().unwrap();
+    assert_eq!(
+        state,
+        [
+            "behaviours.current.keeper",
+            &format!("behaviours.keeper@{version}"),
+            "journal.drawn",
+            "journal.holes",
+            "pages.blocked.done"
+        ]
+    );
     let (drawn, held): (i64, i64) = copy
         .query_row(
             "SELECT (SELECT CAST(value AS INTEGER) FROM kv WHERE namespace = 'journal' AND key = 'drawn'),
@@ -892,4 +904,49 @@ async fn a_factory_started_from_a_snapshot_has_a_projects_environments_and_the_n
     let (status, set) = dev.call(Method::PUT, &path, Some(&dev.token), Some(secret)).await;
     assert_eq!(status, StatusCode::OK, "{set}");
     assert_eq!(dev.read(&format!("{base}/staging")).await["secrets"]["stripe"]["kept"], true);
+}
+
+#[tokio::test]
+async fn a_snapshot_keeps_loaded_blueprint_versions_and_the_one_a_project_runs() {
+    let shared = Shared::new();
+    let prod = shared.factory("prod").await;
+    prod.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    let first = r#"
+var meta = { name: "greet", version: "1", ends: ["done"] };
+function next(view) { return { end: "done", said: { greeting: "hello" } }; }
+"#;
+    let second = first.replace("\"1\"", "\"2\"").replace("hello", "welcome");
+    for source in [first, &second] {
+        prod.send("/api/blueprints", json!({ "source": source })).await;
+    }
+    let choice = json!({ "project": "shop", "version": "1" });
+    let (status, made) =
+        prod.call(Method::PUT, "/api/blueprints/greet/current", Some(&prod.token), Some(choice)).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+
+    let apply = |key: &str| json!({ "blueprint": "greet", "project": "shop", "key": key, "wait": true });
+    let applied = prod.send("/api/apply", apply("before")).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    let process = format!("/api/processes/{}", applied["instance"].as_str().unwrap());
+    assert_eq!(prod.read(&process).await["instance"]["blueprint"], "greet@1");
+
+    let to = shared.snapshot("prod-copy");
+    taken(&prod, &to).await;
+    let dev = shared.copy("dev", &to).await;
+    let shown = dev.read("/api/blueprints/greet?project=shop").await;
+    let versions = &shown["versions"];
+    assert_eq!(versions.as_array().unwrap().len(), 2);
+    assert_eq!(versions[0]["version"], "1");
+    assert_eq!(versions[0]["current"], false);
+    assert_eq!(versions[1]["version"], "2");
+    assert_eq!(versions[1]["current"], true);
+    assert_eq!(shown["finds"]["from"], "project");
+    assert_eq!(shown["finds"]["version"], "1");
+    assert_eq!(dev.read(&process).await["instance"]["blueprint"], "greet@1");
+    assert_eq!(dev.read("/api/blueprints/greet/source?project=shop").await["source"], first);
+
+    // A new key asks what the project would start now, without the old instance's pin.
+    let applied = dev.send("/api/apply", apply("after")).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    assert_eq!(crate::replaced::runs_under(&dev, "shop", "after").await, ["greet@1"]);
 }

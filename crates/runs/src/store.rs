@@ -140,14 +140,14 @@ pub struct ProcessInfo {
 /// A behaviour's text, the params it was applied with, and who applied it.
 #[derive(Clone, Debug, PartialEq, Serialize, serde::Deserialize)]
 pub struct Definition {
+    /// When authority changes, its restrictions change and revert in the same write.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub labels: Option<Labels>,
     pub revision: String,
     pub source: String,
     pub params: Fields,
-    /// Whoever applied it, with what they held then: the authority the
-    /// text runs with. They are kept together so that going back to a
-    /// definition is going back to its authority too. `None` only in one
-    /// written down before this was kept, which runs with what its
-    /// instance has.
+    /// Whoever applied it. A definition kept before authority was recorded
+    /// uses the authority of its instance.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub principal: Option<Principal>,
     /// The state to go back to with it, where going back to a definition
@@ -203,6 +203,8 @@ pub struct Version {
     /// instance first, and need not be `by`.
     #[serde(skip)]
     pub principal: Option<Principal>,
+    #[serde(skip)]
+    pub shipped_only: Option<String>,
 }
 
 fn principal_text(principal: &Principal) -> String {
@@ -247,10 +249,11 @@ pub(crate) fn record_version(
     let (candidate, project) = held.unzip();
     connection.query_row_kept(
         "INSERT INTO instance_versions
-             (instance, version, revision, source, params, actor, actor_name, applied, principal, held_by, held_at)
+             (instance, version, revision, source, params, actor, actor_name, applied, principal, held_by, held_at, shipped_only)
          SELECT ?1, (SELECT coalesce(max(version), 0) + 1 FROM instance_versions WHERE instance = ?1), ?2,
                 CASE WHEN keeper.instance IS NULL THEN ?3 ELSE '' END, ?4, ?5, ?6, ?7, ?8,
-                keeper.instance, keeper.version
+                keeper.instance, keeper.version,
+                CASE WHEN ?11 THEN ?12 ELSE (SELECT json_extract(labels, '$._shipped_only') FROM instances WHERE id = ?1) END
          FROM (SELECT 1) LEFT JOIN (
              SELECT kept.instance, kept.version
              FROM instances whose
@@ -271,6 +274,8 @@ pub(crate) fn record_version(
             by.map(principal_text),
             candidate,
             project.flatten(),
+            definition.labels.is_some(),
+            definition.labels.as_ref().and_then(|labels| labels.get("_shipped_only")),
         ],
         |row| row.get(0),
     )
@@ -411,6 +416,7 @@ impl Store {
                 }
                 // Its first version is what it starts with.
                 let first = Definition {
+                    labels: Some(info.labels.clone()),
                     revision: info.revision.clone(),
                     source: info.source.clone(),
                     params: info.params.clone(),
@@ -645,6 +651,10 @@ impl Store {
                 if let Some(supervisor) = filter.supervisor {
                     bind("instances.supervisor =", supervisor);
                 }
+                if let Some(projects) = filter.opened {
+                    values.push(rusqlite::types::Value::Text(serde_json::json!(projects).to_string()));
+                    clauses.push(format!("(instances.project IS NULL OR instances.project IN (SELECT value FROM json_each(?{})))", values.len()));
+                }
                 if filter.nobodys {
                     // `alive` says nobody's as the empty text (`schema.rs`).
                     clauses.push(if alive { "alive.project = ''" } else { "coalesce(instances.project, '') = ''" }.to_string());
@@ -821,7 +831,7 @@ impl Store {
                             previous = coalesce(json_set(?7, '$.before.below', json(?11)), previous),
                             principal = coalesce(?8, principal),
                             owes = CASE WHEN ?9 OR owes = 'below' THEN 'below' ELSE owes END,
-                            heard = ?10
+                            heard = ?10, labels = coalesce(?12, labels)
                      WHERE id = ?1 AND status IN ('starting', 'active')",
                     params![
                         id,
@@ -836,6 +846,10 @@ impl Store {
                         below,
                         definition.heard,
                         if kept { "true" } else { "false" },
+                        definition
+                            .labels
+                            .as_ref()
+                            .map(|labels| serde_json::to_string(labels).unwrap_or_default()),
                     ],
                 )?;
                 if written == 1 {
@@ -858,38 +872,6 @@ impl Store {
             })
             .await
             .map(|wrote| wrote.0)
-    }
-
-    /// The definitions an instance has been given, the latest first.
-    pub async fn versions(&self, process: &str, limit: usize) -> Result<Vec<Version>> {
-        let process = process.to_string();
-        self.db
-            .call(move |connection| {
-                connection
-                    .prepare(&format!(
-                        "SELECT version, revision, {}, params, actor, actor_name, applied, outcome, principal
-                             FROM instance_versions kept WHERE instance = ?1 ORDER BY version DESC LIMIT ?2",
-                        crate::read::KEPT_TEXT
-                    ))?
-                    .query_map(params![process, limit as i64], |row| {
-                        let params: String = row.get(3)?;
-                        Ok(Version {
-                            version: row.get(0)?,
-                            revision: row.get(1)?,
-                            source: row.get(2)?,
-                            params: serde_json::from_str(&params).unwrap_or_default(),
-                            by: row.get(4)?,
-                            by_name: row.get(5)?,
-                            applied: row.get(6)?,
-                            outcome: row.get(7)?,
-                            principal: row
-                                .get::<_, Option<String>>(8)?
-                                .and_then(|text| serde_json::from_str(&text).ok()),
-                        })
-                    })?
-                    .collect()
-            })
-            .await
     }
 }
 
@@ -957,7 +939,7 @@ pub(crate) fn end_update(
                 error = ?5, updated = ?6, previous = NULL,
                 principal = coalesce(?7, principal), state = coalesce(?8, state),
                 owes = CASE WHEN owes = 'below' AND NOT ?10 THEN NULL ELSE owes END,
-                heard = ?9
+                heard = ?9, labels = coalesce(?11, labels)
          WHERE id = ?1 AND status IN ('starting', 'active')",
         params![
             id,
@@ -970,6 +952,7 @@ pub(crate) fn end_update(
             definition.state.map(|state| Value::Object(state).to_string()),
             definition.heard,
             kept,
+            definition.labels.as_ref().map(|labels| serde_json::to_string(labels).unwrap_or_default()),
         ],
     )
 }

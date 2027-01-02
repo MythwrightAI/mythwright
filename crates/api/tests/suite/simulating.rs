@@ -91,6 +91,11 @@ async fn a_page_asked_for_a_simulation_is_made_by_std_simulate_and_an_explainer_
         })
         .await;
     assert_eq!(started.data["project"], "night");
+    // The visual is marked made before std/simulate creates the findings page.
+    let simulation = started.source.instance.as_deref().unwrap();
+    let finished =
+        rig.event("run.finished", |event| event.source.instance.as_deref() == Some(simulation)).await;
+    assert_eq!(finished.data["status"], "ok", "{:?}", finished.data);
     // Its three steps worked and checked, its model swept from three seeds, and its findings a page under the page.
     assert_eq!(rows(&rig, "the-night-v1-steps").await.len(), 3);
     assert_eq!(rows(&rig, "the-night-v1-runs").await.len(), 3, "a row a seed");

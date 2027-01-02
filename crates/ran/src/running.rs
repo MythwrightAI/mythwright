@@ -240,6 +240,8 @@ impl Ran {
         let runs = self.on()?;
         Ran::may_run(&runs, by)?;
         let page = self.page(&asked.page, by).await?;
+        let runs = self.on_for(page.project.as_deref())?;
+        Ran::may_run(&runs, by)?;
         page.not_a_part()?;
         let kept_block = crate::blocks::nth(&page.text, asked.block);
         let (language, code) = match (&asked.code, &asked.language, &kept_block) {
@@ -503,14 +505,22 @@ impl Ran {
                 env.push((name.clone(), whole.display().to_string()));
             }
         }
+        let shown = self.view(runner, gpu, work, own_home);
+        // Its building and its running share that home, and what the one left there is not followed for the other.
+        let readied = || match walled {
+            true => shown.readied(own_home).map_err(|why| {
+                Error::unavailable(format!(
+                    "A block is run behind a wall, and this one could not be held: {why}."
+                ))
+            }),
+            false => Ok(()),
+        };
         let wall: Option<Vec<OsString>> = match place {
-            Place::Walled(walls) => {
-                Some(walls.behind(&self.view(runner, gpu, work, own_home)).map_err(|why| {
-                    Error::unavailable(format!(
-                        "A block is run behind a wall, and this one could not be held: {why}."
-                    ))
-                })?)
-            }
+            Place::Walled(walls) => Some(walls.held(&shown).map_err(|why| {
+                Error::unavailable(format!(
+                    "A block is run behind a wall, and this one could not be held: {why}."
+                ))
+            })?),
             Place::Open(_) => None,
         };
         let held = |seconds: u64| Held {
@@ -522,6 +532,7 @@ impl Ran {
         let mut outcome =
             Outcome { runner: runner.name.clone(), stage: "run".into(), walled, ..Outcome::default() };
         if !runner.build.is_empty() {
+            readied()?;
             let built = limited::step(
                 &runner.build,
                 work,
@@ -552,6 +563,7 @@ impl Ran {
                 });
             }
         }
+        readied()?;
         let ran = limited::step(
             &runner.run,
             work,

@@ -13,8 +13,11 @@ mod kept;
 mod managed;
 mod members;
 mod nearly;
+mod owned;
+mod postedfiles;
 mod taken;
 mod telling;
+mod toldback;
 mod whole;
 
 use std::path::PathBuf;

@@ -112,6 +112,33 @@ pub fn events() -> Vec<EventSpec> {
              looked for after (`place.follows`)",
         )
         .open(),
+        EventSpec::new(
+            "pool.released",
+            "An instance gives back a place, or withdraws a request still waiting for one.",
+        )
+        .field("pool", String, "what the pool is called")
+        .maybe("as", String, "the name holding the place, empty for the instance itself")
+        .maybe("about", String, "what the request was about")
+        .maybe("withdraw", String, "the name whose queued request alone is withdrawn, keeping any grant"),
+        EventSpec::new(
+            "pool.refused",
+            "A pool turned down an ask by a name another instance had asked for first, and holds or queues it for \
+             that one (`std/pool`, card 1645). Said to whoever asked, naming whose the name is: it is not kept as \
+             waiting, and is told once the name is free (`pool.freed`).",
+        )
+        .field("pool", String, "what the pool is called")
+        .field("to", String, "the instance whose ask was turned down")
+        .field("as", String, "the name it asked by: for a stage, a card's id")
+        .field("held_by", String, "the instance that asked for the name first, whose it is"),
+        EventSpec::new(
+            "pool.freed",
+            "A name a pool turned down an ask for is free: given back by whoever asked for it first, or freed as \
+             that one is gone (`std/pool`, card 1645). Said once to each that was turned down it, which asks again \
+             itself if it still wants it; nothing is handed to it, and nobody else is told.",
+        )
+        .field("pool", String, "what the pool is called")
+        .field("to", String, "the instance that was turned down the name")
+        .field("as", String, "the name: for a stage, a card's id"),
     ];
     heard(
         all,
@@ -120,6 +147,9 @@ pub fn events() -> Vec<EventSpec> {
             ("train", "board:read"),
             ("cards", "board:read"),
             ("stage.passed", "board:read"),
+            // A pool's word names instances and the names they ask by, as every other word of a pool does: whoever
+            // may read blueprints and what they do hears it.
+            ("pool", "blueprints:read"),
         ],
     )
 }

@@ -114,7 +114,7 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
             let project = cx.live.meta().project.unwrap_or_default();
             let mut all = vec![("blueprint", cx.shape.name.as_str()), ("project", project.as_str())];
             for (label, value) in cx.labels.iter().chain(&own) {
-                if !all.iter().any(|(taken, _)| taken == label) {
+                if !label.starts_with('_') && !all.iter().any(|(taken, _)| taken == label) {
                     all.push((label.as_str(), value.as_str()));
                 }
             }
@@ -124,6 +124,8 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
             Ok(Done::Out(json!({ "name": name, "value": value, "ok": ok })))
         }
         "stop" => {
+            // As whoever applied this text, with what they open now.
+            let holder = cx.engine.recorded_now(&cx.principal);
             let id = match text("instance") {
                 None => cx.live.id.clone(),
                 Some(name) => {
@@ -155,11 +157,17 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                         true => stopped_since(cx, call.step, &name).await?,
                         false => None,
                     };
+                    if let Some(stopped) = &stopped {
+                        cx.engine.may_act_on(stopped, &holder)?;
+                    }
                     if let Some(stopped) = stopped.filter(|stopped| !left(stopped)) {
                         return Ok(Done::Out(json!({ "instance": stopped.id, "stopped": true })));
                     }
                     let alive =
                         cx.engine.inner.store.live_process_by_key(Some(&cx.live.id), &name, None).await?;
+                    if let Some(child) = &alive {
+                        cx.engine.may_act_on(child, &holder)?;
+                    }
                     match alive {
                         Some(child) if left(&child) => {
                             return Ok(Done::Out(
@@ -174,7 +182,9 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                         }
                         // Named by its id: left be as one found by name is.
                         None => match cx.engine.inner.store.process(&name).await? {
-                            Some(found) if left(&found) => {
+                            Some(found)
+                                if cx.engine.opens_for(&holder, found.project.as_deref()) && left(&found) =>
+                            {
                                 return Ok(Done::Out(
                                     json!({ "instance": found.id, "stopped": false, "left": true }),
                                 ));
@@ -205,7 +215,7 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                     drop(ahead);
                 });
             } else {
-                cx.engine.stop(&id).await?;
+                cx.engine.stop_by(&id, &holder).await?;
             }
             Ok(Done::Out(json!({ "instance": id, "stopped": true })))
         }
@@ -232,12 +242,10 @@ pub(crate) async fn say(call: &Call<'_>, mut said: Fields) -> Result<u64, Action
     }
     // Saying an event is what `emit` allows, from a step as from outside:
     // what hears it does what it does with the authority of whoever
-    // applied that, and takes the event for one somebody was let say.
-    if !cx.principal.can(&format!("emit:{topic}")) {
-        return Err(ActionError::new(format!(
-            "{} may not say `{topic}` (needs `emit:{topic}`, or `emit`)",
-            cx.principal.name
-        )));
+    // applied that, and takes the event for one somebody was let say. What
+    // ships, started by what ships, says what it declares (`declared`).
+    if let Some(why) = cx.engine.may_not_say(cx, &topic, &said).await? {
+        return Err(ActionError::new(why));
     }
     said.remove("topic");
     let source = cx.source((!call.step.is_empty()).then_some(call.step));

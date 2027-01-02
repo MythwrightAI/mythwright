@@ -289,6 +289,60 @@ pub fn beside(base: &Map<String, Value>, over: Value) -> Value {
     Value::Object(all)
 }
 
+/// Most names read as words once spaced. Spell out the shorter names
+/// people would otherwise have to learn from the description.
+fn label(name: &str) -> String {
+    match name {
+        "of" => "Segments for this round",
+        "at" => "Position in the round",
+        "against" => "Votes to send back",
+        "looked" => "Reviewers",
+        "here" => "Current column",
+        "pass" => "Column on approval",
+        "fail" => "Column on rejection",
+        "first" => "Where to post first",
+        "then" => "Where to post if unanswered",
+        "told_also" => "Who else to notify",
+        "back" => "Returned from review",
+        "apart" => "Conversation to avoid",
+        "leave" => "When the agent leaves",
+        "stays" => "Where the card waits",
+        "item" => "Card",
+        "git" => "Git access",
+        "cwd" | "dir" => "Working directory",
+        "picks" => "How to choose an agent",
+        "posts" => "Who posts the answer",
+        "refused_means" => "What a refusal means",
+        "on_stop" => "What happens to queued work",
+        "outlives" => "Keep running without the daemon",
+        "web" => "Web access",
+        "holds" => "Permissions",
+        "usual" => "Use the usual permissions",
+        "steps" => "List steps before starting",
+        "works" => "Where the agent works",
+        "signins" => "Sign-ins",
+        "in" => "Where to run",
+        "fails" => "When the command fails",
+        "decides" => "When to decide",
+        "needed" => "Approvals needed",
+        "yes" => "Approval word",
+        "no" => "Rejection word",
+        "lasts" => "Time limit",
+        "not" => "Excluded agents",
+        "told" => "Instructions",
+        "record_to" => "Results table",
+        "again_most" => "Maximum retries",
+        _ => {
+            let mut words = name.replace('_', " ");
+            if let Some(first) = words.get_mut(..1) {
+                first.make_ascii_uppercase();
+            }
+            return words;
+        }
+    }
+    .into()
+}
+
 /// One of a behaviour's settings, as its text's param says it.
 pub fn setting(name: &str, kind: &str, default: Option<Value>, sentence: &str) -> Setting {
     Setting {
@@ -296,9 +350,12 @@ pub fn setting(name: &str, kind: &str, default: Option<Value>, sentence: &str) -
         kind: kind.into(),
         default,
         sentence: sentence.into(),
-        label: String::new(),
+        label: label(name),
         choices: Vec::new(),
         optional: false,
+        offers: None,
+        offers_in: Vec::new(),
+        words: Default::default(),
     }
 }
 
@@ -345,6 +402,48 @@ pub fn one_of(mut settings: Vec<Setting>, name: &str, choices: &[&str]) -> Vec<S
     }
     settings
 }
+
+/// `settings` with the setting `name` saying that it names blueprints,
+/// begun by what it is handed to (`Setting::offers`).
+pub fn naming(mut settings: Vec<Setting>, name: &str) -> Vec<Setting> {
+    if let Some(setting) = settings.iter_mut().find(|one| one.name == name) {
+        setting.offers = Some(behaviour::BLUEPRINTS.into());
+    }
+    settings
+}
+
+/// `settings` with the setting `name`, which is handed a row or a list of
+/// them, saying that the cells `cells` of one name blueprints
+/// (`Setting::offers_in`).
+pub fn naming_in(mut settings: Vec<Setting>, name: &str, cells: &[&str]) -> Vec<Setting> {
+    if let Some(setting) = settings.iter_mut().find(|one| one.name == name) {
+        setting.offers_in = cells.iter().map(|cell| cell.to_string()).collect();
+    }
+    settings
+}
+
+/// `settings` with the setting `name` saying that `words` are no
+/// blueprint's name in `of`, itself or a cell of a row (`Setting::words`).
+pub fn wording(mut settings: Vec<Setting>, name: &str, of: &str, words: &[&str]) -> Vec<Setting> {
+    if let Some(setting) = settings.iter_mut().find(|one| one.name == name) {
+        setting.words.insert(of.into(), words.iter().map(|word| word.to_string()).collect());
+    }
+    settings
+}
+
+/// What `activates` says for the blueprints that ship for every agent and
+/// for none (`agents::reacting::activated`).
+pub const ACTIVATES_WORDS: &[&str] = &["usual", "none"];
+/// What `does` of a row of `stages` says for what a stage does with its
+/// cards (`runs` of `std/arrangement`): any other names a blueprint.
+pub const STAGE_WORDS: &[&str] = &["plan", "work", "review"];
+
+/// The cells of a row of `stages`, and of what a stage is handed of one,
+/// that name what it begins.
+pub const STAGE_CELLS: &[&str] =
+    &["does", "begins", "runs", "review", "proposal", "merges", "hands", "routes"];
+/// The cells of a row of `segments` that name what it begins.
+pub const SEGMENT_CELLS: &[&str] = &["does", "ready"];
 
 /// Settings written as a text's params are: `(name, kind, default,
 /// sentence)`, no default where one must be said.

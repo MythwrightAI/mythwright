@@ -5,6 +5,12 @@
 use behaviour::{Behaviour, Behaviours, Done, DoneStatus, View, read};
 use serde_json::{Map, Value, json};
 
+/// A role emptied and filled again, faster than its stage takes it in.
+mod emptied;
+
+/// A card worked here before that is given again, with nobody to take it.
+mod given_again;
+
 /// The row a stage is handed, as the fleet hands it.
 fn row(does: &str) -> Value {
     let column = if does == "review" { "review" } else { "ready" };
@@ -24,13 +30,20 @@ struct Asked {
     over: Value,
     kept: Value,
     done: Vec<Done>,
+    /// The version asked; the latest, where none is said.
+    version: Option<&'static str>,
 }
 
 fn asked(name: &'static str, by: &'static str, heard: Value) -> Asked {
-    Asked { name, by, heard, over: json!({}), kept: json!({}), done: Vec::new() }
+    Asked { name, by, heard, over: json!({}), kept: json!({}), done: Vec::new(), version: None }
 }
 
 impl Asked {
+    fn at(mut self, version: &'static str) -> Asked {
+        self.version = Some(version);
+        self
+    }
+
     fn with(mut self, over: Value) -> Asked {
         self.over = over;
         self
@@ -47,7 +60,7 @@ impl Asked {
     }
 
     fn view(&self) -> (std::sync::Arc<dyn Behaviour>, View) {
-        let found = behaviours::shipped().find(self.name, None).unwrap();
+        let found = behaviours::shipped().find(self.name, self.version).unwrap();
         let mut about = Map::new();
         for setting in &found.meta().takes {
             about.insert(setting.name.clone(), setting.default.clone().unwrap_or(Value::Null));
@@ -163,9 +176,9 @@ fn card(status: &str, more: Value) -> Value {
 fn each_stage_is_found_by_its_name_and_the_version_after_its_texts_last_and_hears_as_its_text_did() {
     let shipped = behaviours::shipped();
     for (name, version, first, last) in [
-        ("std/working", "23", "updated", "regiven"),
-        ("std/reviewing", "22", "updated", "marked"),
-        ("std/planning", "9", "updated", "taken_off"),
+        ("std/working", "27", "updated", "departed"),
+        ("std/reviewing", "24", "updated", "marked"),
+        ("std/planning", "10", "updated", "taken_off"),
     ] {
         let found = shipped.find(name, None).unwrap();
         let meta = found.meta();
@@ -232,6 +245,7 @@ fn a_card_due_where_cards_are_worked_asks_for_its_turn_waits_on_others_or_is_hel
     // With no pool, its turn has come.
     let at_once = due().done(vec![ended("card", "board.get", card("ready", json!({})))]).answer().1;
     assert_eq!(at_once["do"][1]["with"]["to"], "key:shop-1");
+    assert_eq!(at_once["do"][1]["with"]["for"], "stage-1", "it gives the place to itself");
     // One that waits on another asks whether it is done.
     let after = card("ready", json!({ "after": ["shop-9"] }));
     assert_eq!(
@@ -284,6 +298,35 @@ fn a_cards_turn_begins_its_round_and_what_the_round_came_to_is_done_here() {
 }
 
 #[test]
+fn a_row_that_leaves_how_an_agent_is_chosen_empty_begins_a_round_that_takes_it_so() {
+    // An older project's row has no such cell, and a person may empty one:
+    // what is handed on is empty, which a round has always taken as the usual.
+    let mut bare = row("work");
+    for cell in ["picks", "after_restart"] {
+        bare[cell] = Value::Null;
+    }
+    let answer = asked("std/working", "go", event("pool.granted", json!({ "as": "shop-1", "pool": "" })))
+        .with(json!({ "row": bare }))
+        .done(vec![
+            ended("card", "board.get", card("ready", json!({}))),
+            ended("mine", "board.update", json!({})),
+            ended("given", "agent.assign", json!({ "came": "role", "agent": "shop-worker-1", "given": true, "meant": true, "role": "worker" })),
+        ])
+        .answer()
+        .1;
+    let round = &answer["do"][3]["with"];
+    assert_eq!((&round["blueprint"], &round["with"]["picks"]), (&json!("std/lane-round"), &json!("")));
+    let shipped = behaviours::shipped();
+    for name in ["std/lane-round", "std/work", "std/turn", "std/seat", "std/review"] {
+        let found = shipped.find(name, None).unwrap();
+        for cell in ["picks", "after_restart"] {
+            let setting = found.meta().takes.iter().find(|one| one.name == cell).unwrap();
+            assert!(setting.choices.contains(&round["with"][cell]), "`{name}` refuses an empty `{cell}`");
+        }
+    }
+}
+
+#[test]
 fn a_card_moved_out_of_doing_has_its_round_stopped_unless_that_round_began_since_and_is_kept_so_where_it_is_as_read()
  {
     // The card's fourth move, while a round told of its second has it.
@@ -312,8 +355,9 @@ fn a_card_moved_out_of_doing_has_its_round_stopped_unless_that_round_began_since
 
 #[test]
 fn the_look_at_a_column_says_each_card_due_as_one_decision_over_the_column() {
-    let first =
-        || asked("std/working", "first", its_own("instance.active")).kept(json!({ "catch_up": true }));
+    // As a stage begins, which keeps both.
+    let begins = json!({ "catch_up": true, "anew": true });
+    let first = || asked("std/working", "first", its_own("instance.active")).kept(begins.clone());
     assert_eq!(first().decides(), ["taken set"]);
     let ids: Vec<String> = (1..=1000).map(|n| format!("shop-{n}")).collect();
     let looked =
@@ -349,15 +393,14 @@ fn a_row_changed_where_it_is_is_taken_in_as_the_texts_on_update_took_it() {
     assert_eq!(answer["do"][0]["with"]["now"], "std/review/3/0");
     let played = asked("std/reviewing", "updated", its_own("instance.active"))
         .with(json!({ "row": { "seats": 3 } }))
-        .kept(json!({ "row": row("review") }))
+        .kept(json!({ "row": row("review"), "catch_up": true }))
         .played();
     let keys: Vec<&str> = played.iter().map(|(key, _)| key.as_str()).collect();
-    assert_eq!(
-        keys,
-        ["row-taken emit", "row-arranged emit", "row-told channel.post", "row-person drop", "row set"]
-    );
-    let (_, set) = played.last().unwrap();
-    assert_eq!((&set["catch_up"], &set["row"]), (&json!(true), &now));
+    let taken =
+        ["row-taken emit", "row-arranged emit", "row-told channel.post", "row-person drop", "row set"];
+    // The look it owes since it was given the row is made once that is taken in.
+    assert_eq!((&keys[..5], &keys[5..]), (&taken[..], &["taken set", "look-waiting board.list"][..]));
+    assert_eq!(played[4].1, json!({ "catch_up": true, "row": now }));
     // A stage taken over from its text, which kept no row, keeps it.
     let kept = asked("std/working", "updated", its_own("instance.active")).decides();
     assert_eq!(kept, ["row-kept set"]);
@@ -440,6 +483,44 @@ fn a_card_moved_out_of_review_is_taken_off_what_is_kept_whatever_was_kept_as_the
 }
 
 #[test]
+fn a_persons_pass_hands_on_the_commit_they_looked_at_and_one_that_cannot_be_held_to_it_comes_back() {
+    const SEEN: &str = "1111111111111111111111111111111111111111";
+    let came = |seen: Value, done: Vec<Done>| {
+        let mut moved =
+            json!({ "id": "shop-1", "from": "review", "to": "done", "title": "Add a cart", "moves": 3 });
+        if !seen.is_null() {
+            moved["seen"] = seen;
+        }
+        let row = json!({ "column": "review", "pass": "done", "fail": "doing", "by_hand": "merge", "hands": "std/merge-each" });
+        let done = [vec![ended("left", "drop", json!({}))], done].concat();
+        asked("std/reviewing", "came", event("board.item.moved", moved))
+            .with(json!({ "row": row }))
+            .done(done)
+    };
+    let called = |seen: Value| came(seen, vec![]).answer().1["do"][1]["with"].clone();
+    let (named, unnamed) = (called(json!(SEEN)), called(Value::Null));
+    assert_eq!((&named["blueprint"], &named["with"]["seen"]), (&json!("std/merge-each"), &json!(SEEN)));
+    // With none named, what merges is asked what it always was.
+    assert_eq!(unnamed["with"].get("seen"), None, "{unnamed}");
+    let mut same = named.clone();
+    same["with"].as_object_mut().unwrap().remove("seen");
+    assert_eq!(same, unnamed);
+
+    // What merges here takes no commit: the card is back where it was passed from, with why.
+    let refused = || failed("pass", "call", "`ours` has no param `seen`; it takes: project, item");
+    let (decided, answer) = came(json!(SEEN), vec![refused()]).answer();
+    assert_eq!(decided, ["left drop", "pass call", "not-passed board.move"]);
+    let back = &answer["do"][2]["with"];
+    assert_eq!((&back["to"], &back["had"], &back["uncounted"]), (&json!("review"), &json!(3), &json!(true)));
+    let note = back["note"].as_str().unwrap();
+    assert!(note.contains("as of 1111111111") && note.contains("no param `seen`"), "{note}");
+    // One that failed with none named is as it was.
+    assert_eq!(came(Value::Null, vec![refused()]).decides(), ["end on"]);
+    // A stage begun under the version before is found still.
+    assert!(behaviours::shipped().find("std/reviewing", Some("22")).is_ok());
+}
+
+#[test]
 fn a_card_due_where_it_is_planned_is_put_to_an_agent_and_handed_on_after() {
     let due =
         || asked("std/planning", "begun", event("stage.due", json!({ "card": "shop-1", "stage": "ready" })));
@@ -463,4 +544,366 @@ fn a_card_due_where_it_is_planned_is_put_to_an_agent_and_handed_on_after() {
     let (decided, answer) = after.answer();
     assert_eq!(decided.last().unwrap(), "on board.move");
     assert_eq!(answer["do"][2]["with"]["note"], "Planned.");
+}
+
+#[test]
+fn what_a_pool_says_to_the_stage_it_gives_places_for_is_heard_only_from_the_stages_own_tree() {
+    // A place given, and a pool come back to listening: the stage acts on both, with what whoever applied the
+    // fleet holds. Each is the pool's word, or the stage's own where it has no pool, and both are of its tree:
+    // held to the topic alone, a key that may say `pool.granted` and nothing else had the stage take a card the
+    // pool never gave a place (card 1645).
+    let shipped = behaviours::shipped();
+    let mut heard = Vec::new();
+    for one in shipped.all() {
+        for hears in &one.meta().hears {
+            if hears.on == "pool.granted" {
+                assert_eq!(
+                    hears.scope.as_deref(),
+                    Some("tree"),
+                    "{} hears a place given",
+                    one.meta().named()
+                );
+                assert!(!hears.outside, "{}", one.meta().named());
+                heard.push(one.meta().named());
+            }
+        }
+    }
+    // Every version of the stage that is still found, and not only the one that ships now.
+    for version in ["18", "19", "20", "21", "22", "23", "24", "25", "26", behaviours::working::VERSION] {
+        assert!(heard.contains(&format!("std/working@{version}")), "{version}: {heard:?}");
+    }
+    let working = shipped.find("std/working", None).unwrap();
+    let listening = working.meta().hears.iter().find(|hears| hears.on == "pool.listening").unwrap();
+    assert_eq!(listening.scope.as_deref(), Some("tree"));
+}
+
+#[test]
+fn a_place_its_pool_gives_another_that_asked_by_a_cards_name_is_not_taken_by_the_stage() {
+    // A place held by a card's name is whoever asked for it (card 1645): the stage's own word, or what it
+    // started, gives it back, and the grant says whose it is. One given to another, who asked by the name of a
+    // card here before the stage did, is that other's: the stage does not set the card to work with it.
+    let given = |to: &str| {
+        let data =
+            json!({ "as": "shop-1", "pool": "shop/ready", "to": "key:shop-1", "waited": false, "for": to });
+        asked("std/working", "go", event("pool.granted", data)).with(json!({ "pool": "shop/ready" }))
+    };
+    assert_eq!(given("stage-9").decides(), ["end on"]);
+    assert_eq!(given("stage-1").decides(), ["card board.get"]);
+    // A grant that says nobody, as a pool said it before it kept who asked, is taken as it was.
+    let before = json!({ "as": "shop-1", "pool": "shop/ready", "to": "key:shop-1", "waited": false });
+    assert_eq!(asked("std/working", "go", event("pool.granted", before)).decides(), ["card board.get"]);
+}
+
+#[test]
+fn a_cards_name_its_pool_says_is_free_again_is_asked_for_again_by_the_stage_it_was_refused_to_and_no_other() {
+    let free = |to: &str| {
+        let data = json!({ "pool": "shop/ready", "to": to, "as": "shop-1" });
+        asked("std/working", "freed", event("pool.freed", data)).with(json!({ "pool": "shop/ready" }))
+    };
+    assert_eq!(free("stage-9").decides(), ["end on"]);
+    // As a card due here: read, and its turn asked for once.
+    assert_eq!(free("stage-1").decides(), ["card board.get"]);
+    let (decided, answer) =
+        free("stage-1").done(vec![ended("card", "board.get", card("ready", json!({})))]).answer();
+    assert_eq!(decided, ["card board.get", "turn emit"]);
+    assert_eq!(
+        (&answer["do"][1]["with"]["topic"], &answer["do"][1]["with"]["as"]),
+        (&json!("pool.asked"), &json!("shop-1"))
+    );
+}
+
+#[test]
+fn removal_stops_the_round_without_tidying_its_place_only_in_the_new_version() {
+    let removed = event("board.item.removed", json!({ "id": "shop-1", "project": "shop" }));
+    let stage = asked("std/working", "unboarded", removed);
+    let (_, view) = stage.view();
+    let previous = behaviours::shipped().find("std/working", Some("23")).unwrap();
+    let before = previous.next(&view.to_value()).unwrap();
+    assert!(before.get("end").is_some(), "{before}");
+    let (decided, answer) = stage.answer();
+    assert_eq!(decided, ["over stop"]);
+    assert_eq!(answer["do"][0]["with"], json!({ "instance": "round-shop-1", "missing_ok": true }));
+    assert_eq!(stage.done(vec![ended("over", "stop", json!({}))]).decides(), ["end on"]);
+}
+
+#[test]
+fn queued_dependencies_are_checked_again_at_every_grant_even_on_replay() {
+    for (pool, status, again, next) in [
+        ("shop/ready", "ready", "", "handed"),
+        ("", "ready", "", "handed"),
+        ("shop/ready", "doing", "given", "handed"),
+        ("shop/ready", "doing", "resumed", "handed"),
+        ("shop/ready", "ready", "", "merged"),
+    ] {
+        let go = || {
+            asked("std/working", "go", event("pool.granted", json!({"as":"shop-6","waited":true})))
+                .with(json!({"pool":pool,"row":{"next_after":next}}))
+        };
+        let mut done = vec![ended(
+            "card",
+            "board.get",
+            card(status, json!({"after":["shop-20"], "taken":"ready","again":[again,""]})),
+        )];
+        assert_eq!(go().done(done.clone()).decides().last().unwrap(), "after board.after");
+        done.push(ended("after", "board.after", json!({"came":"waits","left":[]})));
+        if !pool.is_empty() {
+            let release = go().done(done.clone()).answer().1;
+            assert_eq!(release["do"][2]["with"], json!({"topic":"pool.released","pool":pool,"as":"shop-6"}));
+            done.push(ended("gone", "emit", json!({})));
+        }
+        let replay = go().done(done).answer().1;
+        assert_eq!(replay["do"].as_array().unwrap().last().unwrap()["with"]["topic"], "after.asked");
+    }
+}
+
+#[test]
+fn queued_cards_withdraw_when_they_leave_or_acquire_an_unfinished_dependency() {
+    for (by, topic) in [("departed", "board.item.moved"), ("assigned", "board.item.updated")] {
+        let change = asked("std/working", by, event(topic, json!({"id":"shop-6","changed":["after"]})))
+            .with(json!({"pool":"shop/ready"}));
+        let done = if by == "assigned" {
+            vec![ended("after", "board.after", json!({"came":"waits"}))]
+        } else {
+            vec![]
+        };
+        let answer = change.done(done).answer().1;
+        assert_eq!(
+            answer["do"].as_array().unwrap().last().unwrap()["with"],
+            json!({"topic":"pool.released","pool":"shop/ready","withdraw":"shop-6"})
+        );
+    }
+}
+
+#[test]
+fn queued_retries_in_hand_ask_again_when_the_dependency_clears() {
+    let due = asked("std/working", "begun", event("stage.due", json!({"card":"shop-1","clear":true})))
+        .with(json!({"pool":"shop/ready"}));
+    let more = json!({"taken":"ready","again":["resumed",""]});
+    let answer = due.done(vec![ended("card", "board.get", card("doing", more))]).answer().1;
+    assert_eq!(answer["do"][1]["with"]["topic"], "pool.asked");
+}
+
+#[test]
+fn queued_three_cards_start_only_as_their_dependencies_finish() {
+    use kernel::pool::{Came, Order, turn};
+
+    // One place, paused while the cards arrive. The last card waits
+    // from the start, the middle card only after asking.
+    let due = |id: &str, after: &[&str], clear: bool| {
+        let event = event("stage.due", json!({ "card": id, "clear": clear }));
+        let mut found = card("ready", json!({ "after": after }));
+        found["id"] = json!(id);
+        let answer = asked("std/working", "begun", event)
+            .with(json!({ "pool": "shop/ready" }))
+            .done(vec![ended("card", "board.get", found)])
+            .answer()
+            .1;
+        answer["do"][1]["with"].clone()
+    };
+    let mut waiting = Vec::new();
+    let queue = |waiting, request: Value| {
+        assert_eq!(request["topic"], "pool.asked");
+        let who = kernel::pool::who(None, request["as"].as_str()).unwrap();
+        turn(vec![], waiting, Came::Asked(&who), 1, false, Order::First).1
+    };
+    waiting = queue(waiting, due("shop-2", &[], false));
+    assert_eq!(due("shop-3", &["shop-2"], false)["topic"], "after.asked");
+    waiting = queue(waiting, due("shop-1", &[], false));
+
+    let grant = |id: &str, after: &[&str], clear: bool| {
+        let event = event("pool.granted", json!({ "as": id, "waited": true }));
+        let mut found = card("ready", json!({ "after": after }));
+        found["id"] = json!(id);
+        let mut done = vec![ended("card", "board.get", found)];
+        if !after.is_empty() {
+            let came = if clear { "clear" } else { "waits" };
+            done.push(ended("after", "board.after", json!({ "came": came })));
+        }
+        let asked = asked("std/working", "go", event).with(json!({ "pool": "shop/ready" })).done(done);
+        if !clear {
+            // Compare the two versions on the same grant. The former
+            // stage would already tell the board it took the card.
+            let (_, mut view) = asked.view();
+            view.done.truncate(1);
+            let old = behaviours::shipped().find("std/working", Some("24")).unwrap();
+            let before = old.next(&view.to_value()).unwrap();
+            assert_eq!(before["do"][1]["with"]["topic"], "card.taken");
+        }
+        let answer = asked.answer().1;
+        answer["do"].as_array().unwrap().last().unwrap()["with"].clone()
+    };
+    // A grant overtakes the withdrawal. The stage must give it back.
+    let (held, waiting, given) = turn(vec![], waiting, Came::Nothing, 1, true, Order::First);
+    assert_eq!(given, ["key:shop-2"]);
+    let release = grant("shop-2", &["shop-1"], false);
+    assert_eq!(release["topic"], "pool.released");
+    let who = kernel::pool::who(None, release["as"].as_str()).unwrap();
+    let (_, waiting, given) = turn(held, waiting, Came::GaveBack(&who), 1, true, Order::First);
+    assert_eq!(given, ["key:shop-1"]);
+    assert!(waiting.is_empty());
+    assert_eq!(grant("shop-1", &[], true)["topic"], "card.taken");
+    for (id, predecessor) in [("shop-2", "shop-1"), ("shop-3", "shop-2")] {
+        let waiting = queue(vec![], due(id, &[predecessor], true));
+        let (_, _, given) = turn(vec![], waiting, Came::Nothing, 1, true, Order::First);
+        assert_eq!(given, [format!("key:{id}")]);
+        assert_eq!(grant(id, &[predecessor], true)["topic"], "card.taken");
+    }
+}
+
+#[test]
+fn a_departing_workers_cards_are_checked_only_from_version_26() {
+    let stage = asked("std/working", "short", event("agent.slot.stopped", json!({"slot":"shop-worker-1"})));
+    let (_, view) = stage.view();
+    let old = behaviours::shipped().find("std/working", Some("25")).unwrap();
+    assert!(old.next(&view.to_value()).unwrap().get("end").is_some());
+    assert_eq!(stage.decides(), ["doing board.list"]);
+}
+
+#[test]
+fn lost_assignments_wait_for_a_worker_and_only_then_request_a_grant() {
+    let again = json!(["left", "The roof is half done"]);
+    let taken = json!({"status":"doing","assignee":"agent:old","more":{"taken":"ready","again":again}});
+    for (staffed, marker) in [(false, "released"), (true, "resumed")] {
+        let check = || {
+            asked(
+                "std/working",
+                "resumed",
+                event("stage.resumed", json!({"card":"shop-1","check":true,"assignee":"agent:old"})),
+            )
+        };
+        let mut done = vec![
+            ended("card", "board.get", taken.clone()),
+            ended(
+                "worker",
+                "agent.released",
+                json!({"assignee":"agent:old","released":true,"staffed":staffed}),
+            ),
+        ];
+        let (next, answer) = check().done(done.clone()).answer();
+        assert_eq!(next, ["card board.get", "worker agent.released", "released board.update"]);
+        let with = &answer["do"][2]["with"];
+        assert_eq!(with["was"]["assignee"], "agent:old");
+        assert_eq!(with["was"]["again"], again);
+        assert_eq!(with["assignee"], "");
+        assert_eq!(with["fields"]["again"][0], marker);
+        assert!(with["fields"]["again"][1].as_str().unwrap().contains("half done"));
+        done.push(ended("released", "board.update", json!({"unchanged":true})));
+        assert_eq!(check().done(done.clone()).decides(), ["end on"]);
+        done.pop();
+        done.push(ended("released", "board.update", json!({})));
+        assert_eq!(
+            check().done(done).decides().last().unwrap(),
+            if staffed { "again emit" } else { "end on" }
+        );
+    }
+}
+
+#[test]
+fn a_worker_who_keeps_the_card_is_never_replaced_by_a_late_notice() {
+    let check = || {
+        asked(
+            "std/working",
+            "resumed",
+            event("stage.resumed", json!({"card":"shop-1","check":true,"assignee":"agent:old"})),
+        )
+    };
+    for name in ["agent:old", "agent:new", "user:ada"] {
+        let taken = json!({"status":"doing","assignee":name,"more":{"taken":"ready","again":["heard","2"]}});
+        let mut done = vec![ended("card", "board.get", taken)];
+        if name == "agent:old" {
+            done.push(ended(
+                "worker",
+                "agent.released",
+                json!({"assignee":name,"stopped":true,"released":false,"staffed":true}),
+            ));
+        }
+        assert_eq!(check().done(done).decides(), ["end on"]);
+    }
+}
+
+#[test]
+fn a_role_that_loses_its_last_worker_before_a_grant_keeps_the_handoff() {
+    let grant = || {
+        asked("std/working", "go", event("pool.granted", json!({"as":"shop-1"})))
+            .with(json!({"pool":"shop/ready","row":{"gives_to":["roof=old"]}}))
+    };
+    let mut done = vec![
+        ended("card", "board.get", card("doing", json!({"taken":"ready","again":["resumed","Half done"]}))),
+        ended("told", "board.update", json!({})),
+        ended("given", "agent.assign", json!({"came":"nobody","given":false})),
+    ];
+    let (next, answer) = grant().done(done.clone()).answer();
+    assert_eq!(next.last().unwrap(), "pending board.update");
+    let pending = answer["do"].as_array().unwrap().last().unwrap();
+    assert_eq!(pending["with"]["fields"]["again"], json!(["released", "Half done"]));
+    done.push(ended("pending", "board.update", json!({})));
+    assert_eq!(grant().done(done.clone()).decides().last().unwrap(), "returned emit");
+    done.truncate(2);
+    done.push(ended("given", "agent.assign", json!({"came":"role","given":true,"agent":"new"})));
+    let (_, answer) = grant().done(done).answer();
+    assert_eq!(answer["do"][2]["with"]["gives_to"], json!([]));
+    let round = &answer["do"][3]["with"]["with"];
+    assert_eq!(round["note"], "Half done");
+    assert_eq!(round["resumed"], true);
+}
+
+#[test]
+fn a_stage_that_takes_its_row_after_the_arrangement_also_checks_doing() {
+    let mut before = row("work");
+    before["agents"] = json!(0);
+    let check =
+        asked("std/working", "updated", its_own("instance.active")).kept(json!({"row": before})).done(vec![
+            ended("row", "set", json!({})),
+            ended("taken", "set", json!({})),
+            ended("look-waiting", "board.list", json!({"ids":[]})),
+        ]);
+    assert_eq!(check.decides().last().unwrap(), "doing board.list");
+}
+
+fn failed_release_check(check: bool, pending: bool) -> Asked {
+    let mut data = json!({"card":"shop-1","moved":[]});
+    if check {
+        data["check"] = json!(true);
+        data["assignee"] = json!("agent:old");
+    }
+    let (who, again) = if pending {
+        (Value::Null, json!(["released", "Half done"]))
+    } else {
+        (json!("agent:old"), json!(["heard", "2"]))
+    };
+    let mut item = card("doing", json!({"taken":"ready","again":again}));
+    item["assignee"] = who;
+    asked("std/working", "resumed", event("stage.resumed", data)).with(json!({"pool":"shop/ready"})).done(
+        vec![ended("card", "board.get", item), failed("worker", "agent.released", "missing agents:read")],
+    )
+}
+
+#[test]
+fn failed_release_check_resumes_an_interrupted_round_as_in_version_25() {
+    let stage = failed_release_check(false, false);
+    let old = behaviours::shipped().find("std/working", Some("25")).unwrap();
+    let (_, mut view) = stage.view();
+    view.done.pop();
+    let decisions = stage.played();
+    assert_eq!(decisions.len(), 3);
+    for (action, with) in decisions {
+        let answer = old.next(&view.to_value()).unwrap();
+        let step = answer["do"].as_array().unwrap().last().unwrap();
+        let (key, does) = action.split_once(' ').unwrap();
+        assert_eq!(step["key"], key);
+        assert_eq!(step["do"], does);
+        assert_eq!(step["with"], with);
+        view.done.push(ended(key, does, json!({})));
+    }
+    assert_eq!(old.next(&view.to_value()).unwrap()["end"], "on");
+}
+
+#[test]
+fn failed_release_check_leaves_an_explicit_check_alone() {
+    assert!(failed_release_check(true, false).played().is_empty());
+}
+
+#[test]
+fn failed_release_check_leaves_a_released_card_alone() {
+    assert!(failed_release_check(false, true).played().is_empty());
 }

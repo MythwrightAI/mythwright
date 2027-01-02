@@ -5,28 +5,46 @@
 //! line that says the thing it needs has happened.
 
 mod apart;
+mod behind;
 mod cleared;
 mod group;
+mod heldinown;
 mod kept;
+mod later;
+mod led;
+mod lookedonce;
+mod memory;
+#[cfg(unix)]
+mod mounted;
 mod named;
+mod onelink;
+mod opened;
+mod ownlane;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
 mod ports;
+mod refused;
 mod rigs;
 mod rollout;
 mod routing;
 mod script;
 mod secrets;
 mod services;
+mod settled;
 mod shares;
 mod shell;
+mod shownnext;
 mod spawned;
 mod standin;
 mod tested;
+mod threefold;
 mod volumes;
 mod walls;
 mod watch;
+mod within;
+mod without;
 mod wrapped;
+mod written;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -43,6 +61,20 @@ use serde_json::Value;
 /// (`crates/hosting/standin`): built with this suite, and found by what
 /// cargo says of where.
 pub const STANDIN: &str = env!("CARGO_BIN_EXE_hosting-standin");
+
+/// Walls as the system's own program holds them, made by the stand-in in the
+/// place of the factory's program, which this one is not. The one way this
+/// suite has of them.
+#[cfg(unix)]
+pub fn system_walls() -> hosting::Walls {
+    hosting::wall::opens::opened_by(std::path::Path::new(STANDIN));
+    held_here::as_said(hosting::Walls::system())
+}
+
+/// Where the system's walls may not be passed over (`crates/hosting/standin/walls.rs`).
+#[cfg(unix)]
+#[path = "../../standin/walls.rs"]
+mod held_here;
 
 pub struct Rig {
     pub engine: Engine,
@@ -100,6 +132,7 @@ async fn build(
     dir: &std::path::Path,
     planned: &Arc<plan::Planned>,
     says: bool,
+    walls: hosting::Walls,
 ) -> (Engine, Hosting) {
     let hosting = Hosting::new(journal.clone(), logs.clone(), dir.join(".run")).await.unwrap();
     // This program is the test's: it cannot be started again as the
@@ -108,9 +141,9 @@ async fn build(
     if says {
         hosting.stands_between();
     }
-    // No walls, so that what the tests start sees the device on every
-    // system; those about walls hold their own (`walls.rs`, `fenced.rs`).
-    hosting.holds_walls(hosting::Walls::Open);
+    // No walls but where a test asks for them, so that what the tests
+    // start sees the device on every system (`Rig::holding`, `walls.rs`).
+    hosting.holds_walls(walls);
     let own = link::own::Own::open(dir).unwrap();
     hosting.keeps_secrets_in(dir.join(".secrets"), own.at_rest());
     let mut registry = Registry::new();
@@ -125,15 +158,21 @@ async fn build(
 
 impl Rig {
     pub async fn new() -> Rig {
-        Rig::made(true).await
+        Rig::made(true, hosting::Walls::Open).await
+    }
+
+    /// A factory that starts what it runs for somebody behind `walls`.
+    #[cfg(unix)]
+    pub async fn holding(walls: hosting::Walls) -> Rig {
+        Rig::made(true, walls).await
     }
 
     /// A factory inside the test's program that did not say that it is.
     pub async fn that_said_nothing() -> Rig {
-        Rig::made(false).await
+        Rig::made(false, hosting::Walls::Open).await
     }
 
-    async fn made(says: bool) -> Rig {
+    async fn made(says: bool, walls: hosting::Walls) -> Rig {
         let clock = ManualClock::new();
         let journal = Journal::memory(Arc::new(clock.clone())).await.unwrap();
         // Under the build's target directory: real disk, and cleaned with it.
@@ -142,7 +181,7 @@ impl Rig {
         std::fs::create_dir_all(&dir).unwrap();
         let logs = Logs::new(dir.join(".logs"));
         let planned = Arc::default();
-        let (engine, hosting) = build(&journal, &logs, &dir, &planned, says).await;
+        let (engine, hosting) = build(&journal, &logs, &dir, &planned, says, walls).await;
         Rig { engine, hosting, clock, journal, dir, logs, planned }
     }
 
@@ -151,7 +190,8 @@ impl Rig {
     pub async fn restart(&mut self) {
         self.engine.halt();
         self.hosting.halt();
-        let (engine, hosting) = build(&self.journal, &self.logs, &self.dir, &self.planned, true).await;
+        let walls = self.hosting.walls();
+        let (engine, hosting) = build(&self.journal, &self.logs, &self.dir, &self.planned, true, walls).await;
         hosting.resume().await.unwrap();
         engine.resume().await.unwrap();
         self.engine = engine;

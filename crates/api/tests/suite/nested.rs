@@ -33,7 +33,7 @@ async fn add(rig: &Rig, title: &str, of: Option<&str>, fields: Value) -> (Status
     if let Some(of) = of {
         fields["kind"] = json!(kind(rig, of).await);
     }
-    let card = json!({ "title": title, "fields": fields });
+    let card = json!({ "title": title, "body": "Work on the editing plan.", "fields": fields });
     rig.call(Method::POST, "/api/board/shop/items", Some(&rig.token), Some(card)).await
 }
 
@@ -226,4 +226,95 @@ async fn the_hierarchy_is_set_kind_by_kind_by_name_and_the_boards_settings_file_
         .await;
     assert_ne!(status, StatusCode::OK, "{refused}");
     assert!(hierarchy(&rig).await.contains(&("Feature".into(), vec!["Epic".into()])));
+}
+
+/// A usual new project, with the kind its Finish epics row names.
+async fn editing(rig: &Rig) -> String {
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": true })).await;
+    rig.send("/api/board/shop/kinds", json!({ "add": "Epic" })).await;
+    added(rig, "Editing", Some("Epic"), json!({})).await
+}
+
+async fn part(rig: &Rig, epic: &str, title: &str) -> String {
+    added(rig, title, None, json!({ "part_of": epic })).await
+}
+
+#[tokio::test]
+async fn only_the_last_part_finishes_an_epic_and_neither_an_added_nor_a_returned_part_reopens_it() {
+    let rig = &Rig::new().await;
+    let epic = editing(rig).await;
+    let empty = added(rig, "Later", Some("Epic"), json!({})).await;
+    let crop = part(rig, &epic, "Crop").await;
+    let turn = part(rig, &epic, "Turn").await;
+    move_card(rig, &crop, "done", None).await;
+    assert_eq!(card(rig, &epic).await["status"], "backlog");
+    move_card(rig, &turn, "done", None).await;
+    assert_eq!(card(rig, &epic).await["status"], "done");
+    assert_eq!(card(rig, &empty).await["status"], "backlog");
+    crate::lanes::history(
+        rig,
+        &epic,
+        "Shop conductor moved it from backlog to done, saying: all its parts are done",
+    )
+    .await;
+    part(rig, &epic, "Scale").await;
+    assert_eq!(card(rig, &epic).await["status"], "done");
+    move_card(rig, &crop, "backlog", None).await;
+    assert_eq!(card(rig, &epic).await["status"], "done");
+    crate::lanes::history(
+        rig,
+        &epic,
+        &format!("Shop conductor left it in done when its part {crop} came back from done"),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn an_epic_moved_by_hand_or_with_the_rule_off_is_left_alone() {
+    let rig = &Rig::new().await;
+    let epic = editing(rig).await;
+    let crop = part(rig, &epic, "Crop").await;
+    move_card(rig, &epic, "doing", None).await;
+    move_card(rig, &crop, "done", None).await;
+    assert_eq!(card(rig, &epic).await["status"], "doing");
+    crate::fleets::remove_row(rig, "segments", "Finish epics").await;
+    let other = added(rig, "Printing", Some("Epic"), json!({})).await;
+    let print = part(rig, &other, "Print").await;
+    move_card(rig, &print, "done", None).await;
+    assert_eq!(card(rig, &other).await["status"], "backlog");
+}
+
+#[tokio::test]
+async fn a_stop_after_the_last_part_is_written_still_finishes_the_epic() {
+    let mut rig = Rig::new().await;
+    let epic = editing(&rig).await;
+    let crop = part(&rig, &epic, "Crop").await;
+    let journal = rig.node().app.journal.clone();
+    let last = crop.clone();
+    journal.shut_after(move |event| event.topic == "board.item.moved" && event.data["id"] == last);
+    tokio::select! {
+        () = move_card(&rig, &crop, "done", None) => {}
+        () = journal.shut() => {}
+    }
+    rig.shut("the last part moved").await;
+    rig.restart().await;
+    crate::lanes::moved(&rig, &epic, "done", 0).await;
+    assert_eq!(card(&rig, &epic).await["status"], "done");
+}
+
+#[tokio::test]
+async fn a_card_waiting_on_an_epic_starts_as_its_last_part_finishes() {
+    let (rig, _) = crate::fleets::rig().await;
+    crate::fleets::shop(&rig, json!({})).await;
+    crate::fleets::add_row(&rig, "segments", json!({"title":"Finish epics","finish_parts":"Epic"})).await;
+    rig.send("/api/board/shop/kinds", json!({ "add": "Epic" })).await;
+    let epic = added(&rig, "Editing", Some("Epic"), json!({})).await;
+    let crop = part(&rig, &epic, "Crop").await;
+    let share = crate::fleets::add(&rig, "Share", &[&epic]).await;
+    move_card(&rig, &share, "ready", None).await;
+    let waiting = share.clone();
+    rig.event("card.waiting", move |event| event.data["card"] == waiting).await;
+    move_card(&rig, &crop, "done", None).await;
+    let finished = crate::lanes::moved(&rig, &epic, "done", 0).await;
+    crate::lanes::moved(&rig, &share, "doing", finished).await;
 }

@@ -4,7 +4,9 @@
 //! with the whole of what it was sent back, passed or left with where
 //! that is more than a line, and the agents' turns taken there under it
 //! as `board cost` writes a turn; then what is expected from where it is as a tree, each step under the
-//! one it follows with the condition of its edge. A field given of its
+//! one it follows with the condition of its edge, the first saying why the
+//! card waits where it does (`waits` in what the daemon answers, which
+//! that sentence is made from). A field given of its
 //! review policy or where its worker's questions go is tried over the
 //! card, and nothing is changed. Under where it is now, what is being
 //! done there: an agent's turn in hand and the last step it said, the
@@ -146,6 +148,9 @@ fn written(id: &str, laid: &Value, now: i64) -> String {
             lines.extend(table(&turns).lines().map(|line| format!("{STAY_IN}{line}").trim_end().to_string()));
         }
     }
+    for plan in list(&laid["plans"]) {
+        lines.push(summary(plan));
+    }
     if let Some(doing) = doing(&laid["now"], now) {
         lines.push(format!("  now: {doing}"));
     }
@@ -176,4 +181,56 @@ fn under(steps: &[Value], after: &str, depth: usize, lines: &mut Vec<String>) {
         }
         under(steps, text(step, "id"), depth + 1, lines);
     }
+}
+
+fn summary(plan: &Value) -> String {
+    let age = if plan["live"] == true { text(plan, "age") } else { "ended" };
+    let stale = if plan["stale"] == true { " · unchanged" } else { "" };
+    format!("{} · {} ({age}{stale})", text(plan, "slot"), text(plan, "line"))
+}
+
+pub async fn working(client: &Client, args: &Args) -> Result<(), String> {
+    let action = args.need(1, "an agent name, set, doing, done, clear or after")?;
+    let words = args.words_from(2);
+    if action == "after" && words.len() <= 1 {
+        let path = "/api/agent/working-after";
+        let response = if let Some(value) = words.first() {
+            client.call(reqwest::Method::PUT, path, Some(serde_json::json!({"working_after":value}))).await?
+        } else {
+            client.get(path).await?
+        };
+        show(client, &response, || {
+            kernel::duration::format(response["working_after"].as_u64().unwrap_or_default())
+        });
+    } else if matches!(action, "set" | "doing" | "done" | "clear") {
+        let mut body =
+            serde_json::json!({"action":action,"turn":args.value("turn"),"card":args.value("card")});
+        match (action, words.as_slice()) {
+            ("set", lines) => body["lines"] = serde_json::json!(lines),
+            ("doing" | "done", [line]) => {
+                body["line"] = serde_json::json!(line.parse::<u64>().map_err(|_| "Number the lines from 1.")?)
+            }
+            ("clear", []) => (),
+            _ => return Err("Give one line number for doing or done, and no number for clear.".into()),
+        }
+        let response = client.post("/api/agent/working", body).await?;
+        show(client, &response, || {
+            if response["plan"].is_null() { "List cleared.".into() } else { summary(&response["plan"]) }
+        });
+    } else if words.is_empty() {
+        let response = client.get(&format!("/api/agents/{}/working", encode(action))).await?;
+        show(client, &response, || {
+            let mut lines = Vec::new();
+            for plan in list(&response["working"]) {
+                lines.push(summary(plan));
+                for (i, t) in list(&plan["tasks"]).iter().enumerate() {
+                    lines.push(format!("  {}. {} · {}", i + 1, text(t, "words"), text(t, "state")));
+                }
+            }
+            if lines.is_empty() { format!("{action} has no live list.") } else { lines.join("\n") }
+        });
+    } else {
+        return Err("Give one agent name or ask for help working.".into());
+    }
+    Ok(())
 }

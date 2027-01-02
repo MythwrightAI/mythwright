@@ -60,8 +60,7 @@ minutes after any change; `--fast` builds a program larger and slower to
 start, for a machine that installs all day (`cargo xtask install --help`).
 Where the client's repository is beside this one (`../mythwright-client`,
 with its `npm ci` done), it is built and installed with it; `--client DIR`
-names another (the classic client, `../mythwright-classic-client`, while
-it is still used), and with none the install says so and leaves whatever
+names another folder, and with none the install says so and leaves whatever
 client was installed before. `cargo xtask install --desktop` also builds
 the window from the client's repository (on Linux it needs WebKitGTK 4.1
 from the system).
@@ -156,7 +155,11 @@ package here is brought in as [docs/own-agent.md](docs/own-agent.md) says.
 An agent's program is started behind a wall, which on Linux is held by
 the system's bubblewrap (`/usr/bin/bwrap`): where it is not installed, an
 agent is not started until it is, or until that agent is told to work
-with no wall (`mw agent add <name> --no-wall`). Nothing holds a wall on
+with no wall (`mw agent add <name> --no-wall`). Where it is installed and
+the system will not let it work, as on Ubuntu 24.04, there is a step to take
+as root before anybody thinks of `--no-wall`: show the person
+[The wall, on Linux](docs/install.md#the-wall-on-linux) with what it gives
+away, and leave it to them to run. Nothing holds a wall on
 Windows or macOS: there the daemon is started with `mw up --walls off`,
 or each agent is told `--no-wall`. An agent with no wall sees the machine
 as the person does; say so to them before you choose it (`mw help wall`).
@@ -397,15 +400,16 @@ From the top of the repository:
   stand-in agents work behind walls and a card's round is mid-way; it
   fails unless every turn is taken up and every agent's `mw` answers
   throughout. A few minutes; Linux only. Run it after changing how the
-  program is installed, started or shown behind a wall.
+  program is installed, started or shown behind a wall. `--from PROGRAM`
+  begins with an older build, as an upgrade does.
 - `cargo xtask timings`: the slowest tests. `cargo xtask build-times`:
   measure the build and add a line to `docs/build-history.csv`.
 - `cargo xtask left`: list processes of this checkout that nobody waits for.
 - `cargo xtask notices`: rewrite `THIRD-PARTY-NOTICES.md` after any
   dependency (Rust or client) is added, updated or removed; commit it.
 - `cargo xtask install`, `cargo xtask package`: install a copy, make a release package.
-- The classic client is checked in its own repository (`./check` there),
-  against a daemon built here; its browser checks are walked from there.
+- The client is checked in its own repository (`./check` there),
+  against a daemon built here; its browser checks are run from there.
 
 Before pushing, run the gate on four processors, which is what the hosted
 machines have: `CARGO_BUILD_JOBS=4 taskset -c 0-3 cargo xtask check`.

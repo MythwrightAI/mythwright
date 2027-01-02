@@ -20,9 +20,9 @@ var meta = {
   version: "6",
   description: "A project's A/B tests: a card worked several ways at once, the contenders judged, and the winner's work kept.",
   takes: [
-    { name: "project", kind: "text", sentence: "The project it works in." },
+    { name: "project", label: "Project", kind: "text", sentence: "The project it works in." },
     {
-      name: "stage", kind: "text", default: "work",
+      name: "stage", label: "Stage", kind: "text", default: "work",
       sentence: "The stage whose list a test is laid into: the one that works the cards, by what its row of " +
         "`stages` is called.",
     },

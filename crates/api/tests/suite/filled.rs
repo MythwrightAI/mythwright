@@ -533,3 +533,37 @@ async fn a_pipeline_process_says_the_event_it_hears_as_its_settings_fill_it_and_
     assert!(!hears.to_string().contains("${"), "no hole is shown: {hears}");
     assert!(hears.as_array().unwrap().iter().all(|one| one.get("unfilled").is_none()), "{hears}");
 }
+
+/// A pipeline hears as whoever set it, so one set by somebody who opens a project and not the factory hears what is
+/// said of that project, and nothing said of none: whoever says that is told so.
+#[tokio::test]
+async fn a_pipeline_set_by_somebody_who_opens_one_project_hears_what_names_it_and_the_answer_says_where_none_is_named()
+ {
+    let rig = Rig::new().await;
+    let grace = crate::following::grace(&rig).await;
+    let body = json!({ "contract": BUILDS });
+    let (status, made) = rig.call(Method::PUT, "/api/fills/a", Some(&grace.token), Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let key = key(&rig, "build.ran").await;
+    let build = async |name: &str, project: Option<&str>| {
+        let mut data = json!({ "name": name, "secs": 20, "result": "passed" });
+        if let Some(project) = project {
+            data["project"] = json!(project);
+        }
+        let (status, answer) = rig.call(Method::POST, "/api/emit/build.ran", Some(&key), Some(data)).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        answer
+    };
+    let of_none = build("lost", None).await;
+    assert!(of_none["unplaced"].as_str().unwrap().contains("it names no project"), "{of_none}");
+    let mut ended = rig.follow("run.finished");
+    assert!(build("kept", Some("a")).await.get("unplaced").is_none());
+    let round = async { while ended.next().await.unwrap().data["flow"] != "on.heard" {} };
+    if tokio::time::timeout(crate::PATIENCE, round).await.is_err() {
+        panic!("no round ended; lately:\n{}", rig.lately().await);
+    }
+    let read = rig.read("/api/collections/a/builds/records").await;
+    let names: Vec<&Value> =
+        read["records"].as_array().unwrap().iter().map(|row| &row["data"]["name"]).collect();
+    assert_eq!(names, ["kept"], "what named none was said first and is no row");
+}

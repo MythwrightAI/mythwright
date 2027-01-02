@@ -56,6 +56,7 @@ const OFFERED: &[&str] = &[
     "asked",
     "approve",
     "decline",
+    "working",
     "board",
     "record",
     "records",
@@ -67,6 +68,8 @@ const OFFERED: &[&str] = &[
     "trash",
     "agent",
     "agents",
+    "extension",
+    "extensions",
     "package",
     "packages",
     "code",
@@ -117,7 +120,7 @@ const REFUSED: &[(&[&str], &str)] = &[
 ];
 
 /// Flags that say whom a command acts as and where: the door's own.
-const WHO_AND_WHERE: &[&str] = &["as", "token", "url", "profile", "env"];
+const WHO_AND_WHERE: &[&str] = &["as", "token", "url", "config", "profile", "env"];
 
 /// Flags with which this program reads or writes a file of this machine.
 const LOCAL_FILES: &[&str] = &["from", "out", "attach", "file", "view"];
@@ -171,7 +174,7 @@ pub fn refused(words: &[String]) -> Option<String> {
         }
         // A package's folder is read here; one that came with the program
         // is named, and the daemon has it.
-        ("package" | "packages", Some("add"))
+        ("extension" | "extensions" | "package" | "packages", Some("add"))
             if args.word(2).is_some_and(|wanted| wanted.contains(['/', '\\', '.'])) =>
         {
             Some("`package add` with a folder reads that folder of this machine".to_string())

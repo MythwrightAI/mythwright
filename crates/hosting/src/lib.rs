@@ -22,6 +22,7 @@ pub mod machine;
 pub mod measured;
 pub mod memory;
 pub mod named;
+pub mod opened;
 pub mod outlives;
 pub mod owned;
 pub mod placed;
@@ -29,6 +30,7 @@ pub mod ports;
 mod proc;
 mod quieted;
 pub mod repository;
+mod retained;
 pub mod rollout;
 mod router;
 mod said;
@@ -40,13 +42,16 @@ pub mod shares;
 mod shell;
 pub mod spent;
 mod system;
+pub mod terminal;
 pub mod tested;
 pub mod toolchains;
 pub mod unsaid;
 mod waited;
 pub mod wall;
 mod watch;
+mod without;
 pub mod wrapped;
+pub mod written;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -181,6 +186,15 @@ impl Hosting {
     /// the factory starts.
     pub fn holds_walls(&self, walls: Walls) {
         let _ = self.inner.walls.set(walls);
+    }
+
+    /// Finds out whether they can be ([`Walls::can`]), as the factory starts:
+    /// before anything of it is at work behind one, which could use up what
+    /// the system allows and make the answer another until the next start.
+    pub async fn tries_its_walls(&self) {
+        let walls = self.walls();
+        // And the one the daemon's own git writes behind, which shows more.
+        let _ = tokio::task::spawn_blocking(move || written::can(&walls)).await;
     }
 
     /// How walls are held on this device.
@@ -345,6 +359,13 @@ impl Hosting {
 
     pub(crate) fn run_dir(&self) -> PathBuf {
         self.inner.run_dir.clone()
+    }
+
+    /// Where the wall of what is started as `tag` leaves its mark
+    /// ([`Shown::marks`]): beside the files of what runs here. An agent's
+    /// is its slot's name, since it has one turn in hand at a time.
+    pub fn wall_mark(&self, tag: &str) -> PathBuf {
+        self.run_dir().join("walls").join(tag.replace(['/', '\\', ':'], "_"))
     }
 
     /// This device's file notifications, for anything else that follows a

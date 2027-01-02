@@ -16,7 +16,8 @@ pub fn events() -> Vec<EventSpec> {
             .field("channel", String, "the channel's id")
             .field("name", String, "what it is called")
             .maybe("project", String, "the project it belongs to")
-            .maybe("restored", Bool, "that it was given back from the Trash, with everything said there"),
+            .maybe("restored", Bool, "that it was given back from the Trash, with everything said there")
+            .maybe("conversation", Bool, "that it is a conversation: its people's, wherever it is listed"),
         EventSpec::new(
             "channel.speaker_held",
             "What the factory's bot may ask was narrowed, or given back to everything its commands reach.",
@@ -36,6 +37,7 @@ pub fn events() -> Vec<EventSpec> {
             .field("channel", String, "the channel's id")
             .field("name", String, "what it was called")
             .maybe("project", String, "the project it belonged to")
+            .maybe("workspace", String, "the workspace it was the own of, where it was no project's")
             .field("messages", Int, "how many messages went with it")
             .field("attachments", Int, "how many things attached to them went with it")
             .maybe("trash", String, "where it went into the Trash, what it is called there"),
@@ -111,11 +113,11 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new(
             "channel.docs",
             "A document was added to what a channel keeps to hand, or taken from it: a library's record or a \
-             project's file, the same for everybody in the channel.",
+             project's file, the same for everybody in the channel. Which it was is not said: whoever reads the \
+             channel reads its documents again, each as they may read it.",
         )
         .field("channel", String, "the channel's id")
         .field("name", String, "its name: for one kept to its members, its own id")
-        .field("doc", String, "the document: a library's record by its id, or a project's file as `<project>/<path>`")
         .field("did", String, "`added` or `removed`")
         .field("by", String, "who did it, as an actor")
         .field("by_name", String, "who did it, by name")
@@ -163,14 +165,13 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new(
             "channel.attachment.placed",
             "Something attached to a message as a copy was written among a project's files, and the message names \
-             that file from then on.",
+             that file from then on. Which project's, and where, is not said: whoever opens the project reads it \
+             in the message.",
         )
         .field("channel", String, "the channel's id")
         .field("name", String, "its name: for one kept to its members, its own id")
         .field("message", String, "the message that carries it")
         .field("attachment", String, "what is attached")
-        .field("project", String, "the project whose file it is now")
-        .field("path", String, "its file, from the top of the project")
         .field("file_name", String, "what the file is called")
         .field("by", String, "who did it, as an actor")
         .field("by_name", String, "who did it, by name")
@@ -187,8 +188,6 @@ pub fn events() -> Vec<EventSpec> {
         .field("file_name", String, "what it is called")
         .field("by", String, "who took it off, as an actor")
         .field("by_name", String, "who took it off, by name")
-        .maybe("project", String, "for a file of a project, the project, whose file stays")
-        .maybe("path", String, "for a file of a project, its file")
         .maybe("trash", String, "for a copy kept in the Trash, what it is there")
         .maybe("title", String, "what the channel is called, where it is kept to its members"),
         EventSpec::new(
@@ -277,7 +276,12 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("reply_to", String, "the message it answers")
             .maybe("thread", String, "the message whose thread it is in")
             .maybe("model", String, "the model that wrote it, for an agent's")
-            .maybe("attachments", List, "the files that came with it")
+            .maybe(
+                "attachments",
+                List,
+                "the files that came with it: each `id`, `name`, `media` and `size`, and `of_project` for one that is \
+                 a project's file, read by its id as whoever asks may read it",
+            )
             .field("mentions", List, "who it names with `@`")
             .maybe("for", String, "whom an agent said it for under a grant (decision 0029), as an actor: the person who gave it")
             .maybe("for_name", String, "that person, by name")
@@ -364,6 +368,7 @@ pub fn events() -> Vec<EventSpec> {
             "what it is about: for somebody named, the message; for somebody named on a record, the comment by \
              its number in the journal; for what a blueprint told, the id it said, or nothing",
         )
+        .maybe("channel", String, "the channel it was said in, for a line of what was said in one: heard while its owner opens it")
         .field("count", Int, "how many times the line has been told")
         .field("unread", Int, "how many lines now wait unread in that inbox"),
         EventSpec::new("channel.discussion.offered", "A channel came to offer its agents discussions, or said them otherwise.")
@@ -453,10 +458,20 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("channel", String, "the id of the channel it was said in, where a message was saved")
         .maybe("line", String, "the inbox line's id, where a line was saved as itself")
         .field("saved", Bool, "whether it is saved now"),
+        EventSpec::new("inbox.tab", "Somebody chose a tab for one kind of inbox line. Only they hear it.")
+            .field("owner", String, "whose inbox, as an actor")
+            .field("kind", String, "the kind of line")
+            .field("tab", String, "messages or notifications"),
+        EventSpec::new("inbox.replied", "A notice received a reply. Only its owner hears it.")
+            .field("owner", String, "whose inbox, as an actor")
+            .field("lines", List, "the notice that received a reply")
+            .maybe("place", String, "what opens them, where they are all of one place")
+            .field("unread", Int, "how many lines now wait unread in that inbox"),
         EventSpec::new("inbox.read", "Lines of somebody's inbox were read by their owner, who alone hears it.")
             .field("owner", String, "whose inbox, as an actor")
             .field("lines", List, "the lines that were read")
             .maybe("place", String, "what opens them, where they are all of one place")
+            .maybe("channel", String, "the channel of an invitation that was read, where that is what was")
             .field("unread", Int, "how many lines now wait unread in that inbox"),
         EventSpec::new(
             "inbox.unread",
@@ -474,6 +489,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("owner", String, "whose inbox, as an actor")
         .field("lines", List, "the lines that went")
         .maybe("place", String, "what opened them, where they were all of one place")
+        .maybe("channel", String, "the channel that went, where all of them are of what was said in it: heard while their owner opens it")
         .field("unread", Int, "how many lines now wait unread in that inbox"),
     ];
     // Who may be told of each: whoever may read channels, and of an

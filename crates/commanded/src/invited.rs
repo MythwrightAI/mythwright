@@ -16,7 +16,7 @@ use crate::shown::{list, show, text};
 
 /// What adding somebody came to, as `channel add` and `channel invite` say it.
 pub(crate) fn added(who: &str, channel: &Value) -> String {
-    match channel["invitation"].as_object() {
+    let came = match channel["invitation"].as_object() {
         Some(invitation) => format!(
             "{} is invited to {}, which asks first: they join it once they accept, from their inbox (invitation {})",
             invitation.get("name").and_then(Value::as_str).unwrap_or(who),
@@ -24,6 +24,11 @@ pub(crate) fn added(who: &str, channel: &Value) -> String {
             invitation.get("id").and_then(Value::as_str).unwrap_or_default()
         ),
         None => format!("{who} is in {}", called(channel)),
+    };
+    // Said by the door where they cannot open the channel yet.
+    match channel["unopened"].as_str() {
+        Some(unopened) => format!("{came}\n{unopened}."),
+        None => came,
     }
 }
 

@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use search::{Asked, Card};
 
 use crate::board::{Board, Item};
-use crate::projects::{Entry, Projects, blocking};
+use crate::projects::{Entry, Projects};
 
 pub(crate) struct Indexed {
     pub(crate) projects: Projects,
@@ -37,10 +37,7 @@ impl search::Indexed for Indexed {
     }
 
     fn files<'a>(&'a self, project: &'a str) -> Asked<'a, BTreeMap<String, (i64, u64)>> {
-        Box::pin(async move {
-            let roots = self.projects.roots(project)?;
-            blocking(move || Ok(roots.stamps())).await
-        })
+        Box::pin(self.projects.stamps(project))
     }
 
     fn read<'a>(&'a self, project: &'a str, path: &'a str) -> Asked<'a, String> {

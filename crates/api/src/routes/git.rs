@@ -103,6 +103,8 @@ async fn part(
 ) -> ApiResult<Json<Value>> {
     let dir = folder(&app, &who, &id).await?;
     let started = Instant::now();
+    app.agents.check_extension(&package, "views", Some(&id))?;
+    app.agents.check_extension(&package, "actions", Some(&id))?;
     let read = app.agents.shown(&package, &part, &dir, &who).await;
     let took = started.elapsed().as_secs_f64() * 1000.0;
     let labels = [("project", id.as_str()), ("package", package.as_str())];

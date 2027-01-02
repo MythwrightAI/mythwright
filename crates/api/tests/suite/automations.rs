@@ -407,6 +407,84 @@ async fn a_daemon_stopped_as_it_is_due_tells_it_once() {
     assert_eq!(slow, 4, "{messages}");
 }
 
+/// An automation of the board that says of a card sent back more than `most` times that it never was.
+fn forgives(most: u64) -> Value {
+    json!({
+        "title": "Another go", "table": "board", "when": "matches",
+        "if": json!([{ "field": "rounds", "is": "gt", "value": most }]).to_string(),
+        "then": json!([{ "do": "set", "field": "rounds", "to": 0 }]).to_string(),
+    })
+}
+
+/// Why an agent has no such automation.
+const COUNTED: &str =
+    "`rounds` of a card is how often it was sent back, which the board counts and an agent may not change";
+
+/// A shop with a board, an agent of the name `lead`, whose key it is, and a person's automation that forgives: its id.
+async fn forgiving() -> (Rig, String, String) {
+    let rig = Rig::owned(Rig::with("api-automations-rounds", |_, _| {}).await).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    rig.board("shop").await;
+    let lead = crate::outsideworkers::joined(&rig, "lead").await;
+    let made = rig.send(BASE, forgives(1)).await;
+    let id = made["id"].as_str().unwrap_or_else(|| panic!("{made}")).to_string();
+    (rig, lead, id)
+}
+
+#[tokio::test]
+async fn an_agent_saves_no_automation_that_sets_how_often_a_card_was_sent_back_nor_changes_a_persons() {
+    // Automations run there already, by a person's: nothing else is in an agent's way.
+    let (rig, lead, id) = forgiving().await;
+    let changes = format!("/api/automations/{id}");
+    let made = rig.call(Method::POST, BASE, Some(&lead), Some(forgives(1))).await;
+    let changed = rig.call(Method::PATCH, &changes, Some(&lead), Some(forgives(0))).await;
+    for (status, refused) in [&made, &changed] {
+        assert_eq!(*status, StatusCode::BAD_REQUEST, "{} and {}", made.1, changed.1);
+        assert!(said(refused).contains(COUNTED), "{refused}");
+    }
+    assert_eq!(rig.read(BASE).await["automations"].as_array().unwrap().len(), 1);
+    assert_eq!(one(&rig).await["wrong"], Value::Null, "a person's stays as it was");
+}
+
+#[tokio::test]
+async fn an_automation_an_agent_wrote_any_of_sets_no_more_how_often_a_card_was_sent_back_and_a_persons_does()
+{
+    let (mut rig, _, id) = forgiving().await;
+    let card = rig.send("/api/board/shop/items", json!({ "title": "Pack an order" })).await;
+    let item = format!("/api/board/items/{}", card["id"].as_str().unwrap());
+    let card = card["id"].as_str().unwrap().to_string();
+    let says = async |rig: &Rig, rounds: u64| {
+        let body = json!({ "rounds": rounds });
+        let (status, answer) = rig.call(Method::PATCH, &item, Some(&rig.token), Some(body)).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+    };
+    let mark = rig.mark();
+    says(&rig, 2).await;
+    assert_eq!(acted(&rig, mark, &card).await, "", "a person's acts");
+    assert_eq!(rig.read(&item).await["more"]["rounds"], 0);
+
+    // One whose conditions alone an agent wrote, and one an agent saved, as either was kept before this was asked.
+    let mut came = Vec::new();
+    for writer in ["if_by", "then_by"] {
+        let file = rig.kept_in("shop");
+        rig.stop().await;
+        {
+            let db = rusqlite::Connection::open(&file).unwrap();
+            let write = format!("UPDATE records SET data = json_set(data, '$.{writer}', ?2) WHERE id = ?1");
+            assert_eq!(db.execute(&write, [id.as_str(), "agent:lead"]).unwrap(), 1);
+        }
+        rig.start().await;
+        says(&rig, 1).await;
+        let mark = rig.mark();
+        says(&rig, 2).await;
+        let why = acted(&rig, mark, &card).await;
+        let rounds = rig.read(&item).await["more"]["rounds"].clone();
+        let wrong = one(&rig).await["wrong"].as_str().is_some_and(|wrong| wrong.contains(COUNTED));
+        came.push((writer, rounds, why.contains(COUNTED), wrong));
+    }
+    assert_eq!(came, [("if_by", json!(2), true, true), ("then_by", json!(2), true, true)]);
+}
+
 #[tokio::test]
 async fn a_card_that_comes_to_a_column_is_told_and_given_a_label_and_moving_one_is_refused() {
     let rig = Rig::new().await;

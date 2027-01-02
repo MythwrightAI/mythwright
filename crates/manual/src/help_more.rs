@@ -72,6 +72,14 @@ it waits for a person, who is expected to move it to the next column. A
 review says how many look it over and how many are to pass it, the card's
 own over its column's (`{cli} board review <card>`).
 
+The first of those steps says why the card waits, where it does: the
+project's work is stopped, by whom and since when (help work); the cards
+it is behind; a role with nobody in it; its turn, with how many are worked
+at a time and which are; or a person, and what for. Where several hold at
+once, work stopped is said before all others. With --json the same is a
+field, `waits`, whose `for` is one word: the guide to the fleet lists
+them, under Why a card waits.
+
 A field of its review policy or of where its worker's questions go,
 given as `seats=3` or `asks_first=channel`, is tried over the card: what
 is expected is said as it would be, and nothing is changed. An empty value
@@ -352,7 +360,7 @@ of each way is counted and never scored (`help compare`)."
 pub fn behaviours() -> String {
     let cli = brand::CLI;
     format!(
-        "{cli} blueprint list [--project P]
+        "{cli} blueprint list [--project P | --stopped]
 {cli} blueprint load [<name>] <file> [--project P] [--kind script|module]
 {cli} blueprint show <name> [--source] [--project P]
 {cli} blueprint cases <name>
@@ -381,7 +389,12 @@ WebAssembly module of its own exporting `memory`, `alloc`, `meta` and `next`
             `prompts/` beside it, kept with that version (and in its hash)
   list      what the factory keeps; with `--project`, what runs there under
             each name, the project's own or as it ships, and what still runs
-            a version it began with
+            a version it began with; with `--stopped`, for the factory's
+            owner alone, what names another project's version and is refused
+            it: each loaded text, process, row and setting, with whose that
+            version is and the commands after which it is found there, and
+            the name alone finds what it did. It finds what is written out,
+            and no name put together as it runs
   show      its versions, which is current, and what that one says of itself:
             what it takes, what it is begun for, what it may do and end with.
             `--source` gives the text to begin one of your own from: the
@@ -508,8 +521,14 @@ told what (`tells`, `chain`), what runs its pipelines (`triggers`), what
 its commands are shown (`command-wall`), how long its runs are kept
 (`runs-kept`) and its flags (`flags`). Each
 kind of them is also a TOML file of the project's folder, which says the
-rows and nothing else:
+rows and nothing else. Use the folder name for <kind>, except for
+`teams` and `boards`, which take `team` and `board`.
 
+  {folder}/keep-moving/<project>.toml reminders, read by the factory from
+                                      its application project
+                                      Off by default. To allow paid turns, run
+                                      {cli} record add <application> reminders title=Watcher find=watcher on=true
+                                      with asks=<number> for the most in a day
   {folder}/teams/<project>.toml       agents; `channel`, where its fleet
                                       reports where not its own
   {folder}/boards/<project>.toml      the board's columns and their colours
@@ -522,10 +541,14 @@ rows and nothing else:
   {folder}/commands/<project>.toml    command-wall: What its commands are
                                       shown behind their wall: `toolchains`,
                                       `reads`, `changes`, `wall` (help wall)
+  {folder}/automations/<project>.toml what runs when a row changes (help
+                                      automations)
   {folder}/runs/<project>.toml        runs-kept: How long its runs are kept:
                                       `whole_days` (or `always = true`), `at`
                                       with its zone, `within` minutes (help
                                       logs); given as it is first exported
+  {folder}/process/<project>.toml     run-mode: guided, autopilot, agent
+                                      or direct
   {folder}/hosting/<project>.toml     flags
 
 A row is `[[agents]]` and a cell a line after it, known by its title (a
@@ -547,11 +570,13 @@ changed it; a file refused as written from an earlier one says the same.
 
 `follow` has each file applied as it changes (an editor's save, a card's
 work merged into the project's folder), as you, with nobody running
-`apply`; never with what lets a program at this device, uses a secret or
-manages the factory (`shell`, `secrets:use`, `environments:secrets`,
+`apply`; never with what lets a program at this device, uses a secret, changes
+agents or manages the factory (`shell`, `secrets:use`, `environments:secrets`, `agents:write`,
 `admin`): a row that takes one of those is refused, said in the project's
 channel, and applied by hand. Whoever turns it on vouches for what lands
 in the folder within those bounds. Only a person does, as themselves.
+A team file edited by hand needs someone with `agents:write` to run
+`{cli} settings apply <project> team` even when following is on.
 
 What is changed is in effect when the command answers, for the next card:
 a card already under way keeps what it began with (help record). Without

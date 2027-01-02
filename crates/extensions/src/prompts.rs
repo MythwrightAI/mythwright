@@ -10,7 +10,7 @@ use blocks::told::Prompt;
 
 // Its brief (`told`), and what it may do (`allowed`).
 pub const BRIEF: Prompt = prompt!("brief.md",
-    takes: ["name", "product", "cli", "place", "wall", "keys", "memory", "docs", "allowed", "steps", "standing"],
+    takes: ["name", "product", "cli", "place", "wall", "keys", "memory", "docs", "allowed", "steps", "standing", "working_after"],
     needs: []);
 pub const PLACE: Prompt = prompt!("brief/place.md", takes: ["cwd", "project"], needs: []);
 pub const PLACE_PROJECT: Prompt = prompt!("brief/place-project.md", takes: ["project"], needs: []);
@@ -21,11 +21,17 @@ pub const GIT_OFF: Prompt = prompt!("brief/git/off.md", takes: [], needs: []);
 pub const GIT_READ: Prompt = prompt!("brief/git/read.md", takes: [], needs: []);
 pub const GIT_COMMIT: Prompt = prompt!("brief/git/commit.md", takes: [], needs: []);
 pub const GIT_WRITE: Prompt = prompt!("brief/git/write.md", takes: [], needs: []);
+// What is only read all the same, since what git goes by there could not be held, told after that word.
+pub const GIT_UNHELD: Prompt = prompt!("brief/git/unheld.md", takes: ["what", "why"], needs: []);
 // Where it works as git has it, told beside what it may do with git (`git` of `brief/wall.md`).
 pub const GIT_ON: Prompt = prompt!("brief/git/on.md", takes: ["branch", "tip"], needs: []);
 pub const GIT_UNBRANCHED: Prompt = prompt!("brief/git/unbranched.md", takes: ["tip"], needs: []);
 pub const WRITTEN: Prompt = prompt!("brief/written.md", takes: [], needs: []);
 pub const HANDED: Prompt = prompt!("brief/handed.md", takes: ["name", "product"], needs: []);
+// What the project it works in keeps for whoever works there, where the factory tells it (`guides`).
+pub const GUIDES: Prompt = prompt!("brief/guides.md", takes: ["guides", "left"], needs: []);
+pub const GUIDE: Prompt = prompt!("brief/guides/file.md", takes: ["path", "text"], needs: []);
+pub const GUIDES_LEFT: Prompt = prompt!("brief/guides/left.md", takes: ["left"], needs: []);
 pub const STEPS: Prompt = prompt!("steps.md", takes: [], needs: []);
 pub const ALLOWED: Prompt = prompt!("brief/allowed.md",
     takes: ["held", "nothing", "groups", "device", "mode", "web", "signin", "cli"], needs: []);
@@ -112,10 +118,14 @@ pub const PROMPTS: &[Prompt] = &[
     GIT_READ,
     GIT_COMMIT,
     GIT_WRITE,
+    GIT_UNHELD,
     GIT_ON,
     GIT_UNBRANCHED,
     WRITTEN,
     HANDED,
+    GUIDES,
+    GUIDE,
+    GUIDES_LEFT,
     STEPS,
     ALLOWED,
     NOTHING,

@@ -34,7 +34,7 @@ async fn until(what: &str, so: impl Fn() -> bool) {
 }
 
 /// Holds `db`'s thread until what is handed back is told to go on.
-async fn hold(db: &Db) -> (mpsc::Sender<()>, tokio::task::JoinHandle<()>) {
+pub async fn hold(db: &Db) -> (mpsc::Sender<()>, tokio::task::JoinHandle<()>) {
     let (go, told) = mpsc::channel::<()>();
     let (holding, held) = tokio::sync::oneshot::channel::<()>();
     let work = db.call(move |_| {

@@ -28,7 +28,7 @@ mod column;
 mod commented;
 mod counted;
 mod declared;
-pub use declared::declared;
+pub use declared::{confirms, declared, guarded_rows, watcher_rules};
 pub mod defaults;
 mod depended;
 pub mod documents;
@@ -54,11 +54,13 @@ mod left;
 pub mod mockups;
 mod moded;
 pub mod named;
+mod opened;
 // How a page is made came out of this crate with the library written
 // out as pages and a document and a mockup as files (`pages`), and is
 // offered under the name it had here.
 pub use ::pages::made as pages;
 pub use commented::Talker;
+pub mod posted;
 pub mod pressed;
 pub mod records;
 mod replied;
@@ -82,7 +84,9 @@ mod together;
 pub mod trash;
 pub use ::typed::typedrule;
 mod unsaid;
+pub mod whereto;
 pub mod whole;
+pub mod whosenamed;
 pub mod window;
 pub mod withheld;
 pub use ::workspaces;
@@ -149,10 +153,24 @@ pub struct Studio {
     journal: Journal,
     /// What keeps the histories of records ([`Collections::keep_history`]).
     keeper: Arc<tokio::task::AbortHandle>,
+    history_through: tokio::sync::watch::Receiver<journal::Places>,
     /// The records, held here for what answers for a line of something
     /// said on one, which the channels' inbox holds only weakly
     /// ([`named::OnRecords`]): held there, the journal held them back.
     _records: Arc<Collections>,
+}
+
+/// What keeps the histories while the studio is being opened: ended where
+/// it is not, by an error after it was begun or by the opening being
+/// dropped, since nobody has a studio then to halt.
+struct Keeping(Option<tokio::task::AbortHandle>);
+
+impl Drop for Keeping {
+    fn drop(&mut self) {
+        if let Some(keeper) = &self.0 {
+            keeper.abort();
+        }
+    }
 }
 
 impl Studio {
@@ -194,14 +212,13 @@ impl Studio {
         let collections = Collections::open(journal.clone(), projects.clone()).await?;
         let _ = collections.attached.set(attached);
         // From here on, what happens to a record that its collection counts as its history is written down.
-        // What is said on a record that names somebody is told in their box:
-        // what reading each record takes is of the tables as the keeper
-        // reads them, filled before anything is asked of it.
-        let tables = Arc::new(std::sync::RwLock::new(collections.list(None).await.unwrap_or_default()));
         let held = Arc::new(collections.clone());
-        let on_records = named::OnRecords { collections: Arc::downgrade(&held), declared: tables.clone() };
+        let on_records =
+            named::OnRecords { collections: Arc::downgrade(&held), declared: collections.declared.clone() };
         channels.inbox.records_with(Arc::new(on_records));
-        let keeper = Arc::new(collections.keep_history(identity.clone(), channels.clone(), tables));
+        let (progress, history_through) = tokio::sync::watch::channel(journal::Places::default());
+        let mut keeping =
+            Keeping(Some(collections.keep_history(identity.clone(), channels.clone(), progress)));
         let board = Board::open(journal.clone(), collections.clone()).await?;
         let _ = board.holders.set(identity.clone());
         // Which cards a column holds, by its index, for a told line's part to keep.
@@ -212,7 +229,7 @@ impl Studio {
                 Ok(board.column(&project, &column).await?.into_iter().map(|card| card.id).collect())
             })
         }));
-        let records = Records::new(journal.clone(), collections.clone());
+        let records = Records::new(journal.clone(), collections.clone(), identity.clone());
         let indexed = Arc::new(indexed::Indexed { projects: projects.clone(), board: board.clone() });
         let search = Search::open(search_db, journal.clone(), channels.clone(), indexed).await?;
         let workspaces =
@@ -225,8 +242,15 @@ impl Studio {
         projects
             .placed()
             .forgets_with(Arc::new(::workspaces::members::forget_with(identity.membered().clone())));
-        // And given back from the Trash with the channels its forgetting made the workspace's own (card 1483).
+        // And given back from the Trash to whoever opened it, with the channels its forgetting made the
+        // workspace's own (card 1483).
+        projects
+            .placed()
+            .gives_back_with(Arc::new(::workspaces::members::place_back_with(identity.membered().clone())));
         projects.placed().restores_with(Arc::new(::workspaces::restore_channels));
+        let emojis = emojis::Emojis::open(journal.clone()).await?;
+        // The last that can fail is behind it: the studio's own to end from here.
+        let keeper = Arc::new(keeping.0.take().expect("taken once, here"));
         Ok(Studio {
             identity,
             themes,
@@ -244,9 +268,10 @@ impl Studio {
             records,
             search,
             workspaces,
-            emojis: emojis::Emojis::open(journal.clone()).await?,
+            emojis,
             journal,
             keeper,
+            history_through,
             _records: held,
         })
     }
@@ -285,6 +310,7 @@ impl Studio {
             })
         }));
         self.collections.said_by.attach(engine);
+        engine.set_whose_named(whosenamed::answers(self.collections.clone()));
     }
 
     /// Looks for file changes whenever a run that belongs to a project ends.

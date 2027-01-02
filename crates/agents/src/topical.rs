@@ -72,6 +72,8 @@ impl Agents {
         // come to yet, which may be the chain this one answers.
         let keeper = topics::Topics::new(self.inner.journal.clone(), self.inner.studio.clone(), None);
         let read = keeper.read(&id, &Principal::system()).await.unwrap_or_default();
+        // Those a person said: who is said by name, and a person may be called what an agent is.
+        let mut persons: Vec<u64> = Vec::new();
         let mut replies: Vec<(u64, Option<u64>, String, String)> = read["replies"]
             .as_array()
             .into_iter()
@@ -79,6 +81,9 @@ impl Agents {
             .filter_map(|reply| {
                 let seq = reply["seq"].as_u64().filter(|seq| *seq != event.seq)?;
                 let text = |key: &str| reply[key].as_str().unwrap_or_default().to_string();
+                if crate::projectheld::a_persons(&text("by")) {
+                    persons.push(seq);
+                }
                 Some((seq, reply["parent"].as_u64(), text("who"), text("body")))
             })
             .collect();
@@ -87,20 +92,33 @@ impl Agents {
         let tree: Vec<(u64, Option<u64>)> = replies.iter().map(|(seq, parent, ..)| (*seq, *parent)).collect();
         let saying = self.named_on_page(event, &record, (&id, &body, &author)).await;
         let chain = kernel::topics::chain(&tree, event.seq);
-        let Ok(slots) = self.slots().await else { return };
+        let Ok(mut slots) = self.slots().await else { return };
         let up = |slot: &&Slot| slot.active && !slot.leaving && !slot.external();
         let named = studio::channels::mentions(&body);
+        let said_by = |seq: u64, by: &str, slot: &Slot| {
+            !persons.contains(&seq) && (by == slot.name || by == format!("agent:{}", slot.name))
+        };
+        let replied = parent.and_then(|parent| replies.iter().find(|reply| reply.0 == parent));
+        // Named by somebody who is not shown it, an agent is a name nobody has (`crate::found`), but for one that did
+        // something on the page already. What a behaviour's step says is looked up as whoever it runs as.
+        let writer = match kernel::worded::through(&event.data) {
+            Some(_) => event.source.actor.clone().unwrap_or_default(),
+            None => author.clone(),
+        };
+        let spoke = read["replies"].as_array().into_iter().flatten().filter_map(|reply| reply["by"].as_str());
+        let spoke: Vec<&str> = spoke.collect();
+        let history = Default::default();
+        let unshown = self.unshown_on((&id, &history), &slots, (&named, &writer), &spoke).await;
+        slots.retain(|slot| !unshown.contains(&slot.name));
         let mut targets: Vec<&Slot> =
             slots.iter().filter(up).filter(|slot| named.contains(&slot.name)).collect();
         // One a person names that is not up to be asked is said so, and why (card 1245).
         if author.starts_with("user:") {
             self.named_not_up(&slots, &saying).await;
         }
-        let said_by = |by: &str, slot: &Slot| by == slot.name || by == format!("agent:{}", slot.name);
         // A person's reply to what an agent said asks it as naming it would (card 1169).
-        let replied = parent.and_then(|parent| replies.iter().find(|reply| reply.0 == parent));
-        if let Some((_, _, by, _)) = replied.filter(|_| author.starts_with("user:"))
-            && let Some(slot) = slots.iter().filter(up).find(|slot| said_by(by, slot))
+        if let Some((seq, _, by, _)) = replied.filter(|_| author.starts_with("user:"))
+            && let Some(slot) = slots.iter().filter(up).find(|slot| said_by(*seq, by, slot))
             && !targets.iter().any(|one| one.name == slot.name)
         {
             targets.push(slot);
@@ -110,7 +128,7 @@ impl Agents {
         if targets.is_empty() && author.starts_with("user:") {
             let spoke = chain.iter().rev().skip(1).find_map(|seq| {
                 let by = &replies.iter().find(|reply| reply.0 == *seq)?.2;
-                slots.iter().filter(up).find(|slot| said_by(by, slot))
+                slots.iter().filter(up).find(|slot| said_by(*seq, by, slot))
             });
             targets.extend(spoke);
         }

@@ -205,11 +205,13 @@ async fn a_table_something_keeps_is_refused_with_what_to_do_first() {
     refused(remove(&rig, &rig.token, "builds").await, "filled by the pipeline \\\"Builds\\\"");
     refused(remove(&rig, &rig.token, "fills").await, "settings");
     let off = json!({ "on": false });
-    let (fill, pause) = (crate::filledpaused::fill_of(&rig).await, rig.mark());
+    let fill = crate::filledpaused::fill_of(&rig).await;
+    let mark = rig.mark();
     let (status, paused) =
         rig.call(Method::PUT, "/api/fills/shop/Builds/on", Some(&rig.token), Some(off)).await;
     assert_eq!(status, StatusCode::OK, "{paused}");
-    crate::filledpaused::at_rest(&rig, pause, &fill).await;
+    // Paused is not yet at rest: its one handler reaches its pause a moment later, and holds the table until then.
+    crate::filledpaused::at_rest(&rig, mark, &fill).await;
     let (status, gone) = remove(&rig, &rig.token, "builds").await;
     assert_eq!(status, StatusCode::OK, "{gone}");
 

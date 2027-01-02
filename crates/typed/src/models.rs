@@ -29,6 +29,9 @@ use serde_json::{Map, Value};
 use crate::fields::Field;
 pub use crate::topicrow::Topic;
 pub use crate::tried::TRY;
+pub mod contest;
+mod fleet;
+pub use fleet::{fleet_folders, fleet_mode, fleet_program};
 
 /// One field as a model has it. What a choice can be is not the model's
 /// to say: a board's columns are its behaviour's.
@@ -120,6 +123,9 @@ pub const CARD: Model = Model {
         // written with a move by the board alone.
         Has { name: SENT, kind: "text", required: false, own: true },
         Has { name: GIVEN, kind: "number", required: false, own: true },
+        // How often it was taken back and put back to be worked, which holds an agent's own moves of it
+        // (`kernel::putback`), written with a move by the board alone.
+        Has { name: PUT_BACK, kind: "list", required: false, own: true },
         // How it is reviewed where that is not as its column says: its
         // own review policy, a field at a time, over the stage's row
         // (`deciding::policy`). Unsaid (empty, or 0) is the column's.
@@ -163,6 +169,10 @@ pub const PRESSED: &str = "pressed";
 /// how many more rounds than its stage allows it was given.
 pub const SENT: &str = "sent";
 pub const GIVEN: &str = "given";
+
+/// The field of a card that keeps how often it was taken back and put back
+/// to be worked, a line each (`kernel::putback`).
+pub const PUT_BACK: &str = "put_back";
 
 /// The fields of a card that are its own review policy, which whoever may
 /// change the card sets by name, as any field its board keeps.
@@ -468,6 +478,7 @@ pub const GUARD: Model = Model {
         Has { name: "title", kind: "text", required: true, own: false },
         Has { name: "stage", kind: "text", required: false, own: false },
         Has { name: crate::guards::GUARDS, kind: "text", required: false, own: false },
+        Has { name: crate::guards::FINISH_PARTS, kind: "text", required: false, own: false },
         Has { name: crate::guards::WHO, kind: "list", required: false, own: false },
         Has { name: crate::guards::CLOSES, kind: "list", required: false, own: false },
         Has { name: crate::guards::BECAUSE, kind: "text", required: false, own: false },
@@ -728,6 +739,10 @@ pub struct Card {
     pub sent: String,
     #[serde(default, deserialize_with = "count")]
     pub given: u64,
+    /// How often it was taken back and put back to be worked: written with
+    /// a move by nothing but the board (`kernel::putback`).
+    #[serde(default, deserialize_with = "kept")]
+    pub put_back: Vec<String>,
     /// Its own review policy, each where it says one and nothing where
     /// the column's is to be taken (`POLICY`): how many look, how many of
     /// them have to approve, which of the role sit, whether the seats are

@@ -2,16 +2,19 @@
 
 mod appearance;
 mod arranged;
+mod callers;
 mod clocked;
 mod given;
 mod granted;
 mod groups;
 mod handle;
+mod heldto;
 mod identity;
 mod issuers;
 mod keymap;
 mod members;
 mod outside;
+mod terminal;
 mod themes;
 
 use std::sync::Arc;

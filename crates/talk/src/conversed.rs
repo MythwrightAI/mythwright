@@ -102,7 +102,19 @@ impl Channels {
     /// first message said, each of them told in their box, as one write.
     /// The conversation and the message.
     pub async fn converse(&self, asked: Conversing<'_>, by: &Principal) -> Result<(Channel, Message)> {
+        self.converse_on(asked, by, None).await
+    }
+
+    pub async fn converse_on(
+        &self,
+        asked: Conversing<'_>,
+        by: &Principal,
+        notice: Option<&str>,
+    ) -> Result<(Channel, Message)> {
         by.require(crate::inbox::WRITE)?;
+        if notice.is_some() {
+            by.require(crate::inbox::READ)?;
+        }
         by.require(crate::kept::WRITE)?;
         let body = Channels::may_say(asked.text, &[])?;
         let subject = match asked.subject.trim() {
@@ -189,8 +201,14 @@ impl Channels {
         let within: Vec<String> = channel.members.iter().map(|member| member.actor.clone()).collect();
         self.memory.keep(&channel.id, within, false);
         let made = self.making(&channel, &maker);
+        let link = notice.map(|id| (id.to_owned(), message.clone(), by.scopes.clone(), self.inbox.clone()));
         let said = self.saying(channel.clone(), message, Vec::new(), (false, None));
         let wrote = self.journal.write(move |writing| {
+            if let Some((line, message, held, inbox)) = link
+                && !crate::threads::addressed(writing, &inbox, &line, &message, &held)?
+            {
+                return Ok(Err(crate::inbox::no_line(&line)));
+            }
             made(writing)?;
             said(writing)
         });

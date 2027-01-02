@@ -11,6 +11,8 @@
 //! one test holds it at a pipe with a name.
 #![cfg(unix)]
 
+mod helped;
+
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -52,6 +54,9 @@ title: Stand-in
 description: Not a real agent.
 agent:
   program: PROGRAM
+  models:
+    list:
+      - { id: quick, default: true }
   args:
     - ["run"]
     - when: ${ turn.session != null }
@@ -92,12 +97,17 @@ impl Pool {
 
     /// With a package that says `signin` of how its program signs in.
     async fn with(signin: &str) -> Pool {
+        Pool::on(&MANIFEST.replace("SIGNIN", signin)).await
+    }
+
+    /// With the package that `manifest` says.
+    async fn on(manifest: &str) -> Pool {
         let rig = Rig::new().await;
         let here = rig.dir.join("standin");
         std::fs::create_dir_all(&here).unwrap();
         let program = here.join("program");
         crate::program(&program, &SCRIPT.replace("HERE", &here.to_string_lossy()));
-        let manifest = MANIFEST.replace("PROGRAM", &program.to_string_lossy()).replace("SIGNIN", signin);
+        let manifest = manifest.replace("PROGRAM", &program.to_string_lossy());
         rig.agents.add_extension(&manifest, &ada()).await.unwrap();
         Pool { rig, here }
     }

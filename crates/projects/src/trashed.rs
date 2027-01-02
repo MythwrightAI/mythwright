@@ -101,8 +101,13 @@ pub fn take_out(
     more: Value,
 ) -> rusqlite::Result<()> {
     writing.transaction().execute("DELETE FROM trash WHERE id = ?1", [&entry.id])?;
-    // A project deleted for good takes where it kept its own behaviours, and its outline, with it (`crate::placed`).
-    if entry.kind == Kind::Project && topic == "trash.gone" {
+    // A project deleted for good takes where it kept its own behaviours, and its outline, with it (`crate::placed`),
+    // but where another has its id, whose they are as much (`crate::twice`).
+    if entry.kind == Kind::Project
+        && topic == "trash.gone"
+        && !crate::claimed::has_project(writing.transaction(), &entry.thing)?
+        && !crate::claimed::kept_under(writing.transaction(), &entry.thing)?
+    {
         writing.forget(crate::own::NAMESPACE, &entry.thing)?;
         writing.forget(kernel::outline::NAMESPACE, &entry.thing)?;
         writing.forget(kernel::topics::PARTS, &entry.thing)?;
@@ -330,16 +335,36 @@ impl Projects {
         if found.reads.as_deref().is_some_and(|scope| !by.can(scope)) {
             return None;
         }
+        // One of another project of this id is theirs alone to know of who open everything.
+        if !by.opens.every() && self.twice().await.ok()?.others(&found) {
+            return None;
+        }
         found.may = by.can("projects:write");
         Some(found)
     }
 
+    /// A restore's report is kept for project readers, so never put a private channel's title in it.
+    pub async fn open_channel_in_trash(&self, channel: &str, by: &Principal) -> Result<Option<String>> {
+        by.require("channels:read")?;
+        let id = channel.to_string();
+        let asked =
+            "SELECT called FROM trash WHERE kind = 'channel' AND thing = ?1 AND reads = 'channels:read'";
+        self.journal
+            .db()
+            .call(move |connection| optional(connection.query_row(asked, [id], |row| row.get(0))))
+            .await
+    }
+
+    /// Gives a project back from the Trash, with everything kept under its id and whoever is named on it. Never over
+    /// another of its id, nor in a folder that is another's by now, which is said as it is as one is made
+    /// (`crate::claimed`).
     pub async fn restore_project(&self, entry: &Trashed, by: &Principal) -> Result<()> {
         by.require("projects:write")?;
         let kept = &entry.kept["project"];
         let text = |name: &str| kept[name].as_str().unwrap_or_default().to_string();
         let project = crate::Project {
-            id: text("id"),
+            // Its id as its entry says it: what is kept under it was carried with it where that was changed since.
+            id: entry.thing.clone(),
             name: text("name"),
             path: text("path"),
             brownfield: kept["brownfield"].as_bool().unwrap_or(true),
@@ -355,6 +380,12 @@ impl Projects {
         if project.id.is_empty() || project.path.is_empty() {
             return Err(Error::internal(format!("what is kept of `{}` cannot be read", entry.thing)));
         }
+        let _giving = self.hold(&project.id).ok_or_else(|| {
+            Error::conflict(format!(
+                "`{}` is being made, given back or deleted for good just now: ask again in a moment",
+                project.id
+            ))
+        })?;
         if self.dir_of(&project.id).is_some() {
             return Err(Error::conflict(format!(
                 "there is a project called `{}` again, and it is not given back over it",
@@ -362,6 +393,19 @@ impl Projects {
             )));
         }
         let dir = PathBuf::from(&project.path);
+        // Whose the folder is by now, to whoever opens that one; to anybody else as any name that is taken is.
+        let anothers = |other: &crate::Project| {
+            Error::conflict(match by.opens(&other.id) {
+                true => format!("{} is another project's folder now", dir.display()),
+                false => crate::created::only_taken(&project.name),
+            })
+        };
+        let at = project.path.clone();
+        let placed =
+            self.journal.db().call(move |connection| crate::claimed::placed_at(connection, &at)).await?;
+        if let Some(other) = placed {
+            return Err(anothers(&other));
+        }
         let (holdings, made) = (self.holdings(), dir.clone());
         blocking(move || {
             if let Some(holdings) = holdings {
@@ -378,6 +422,7 @@ impl Projects {
         self.hold_dir(&project.id, &dir, project.trusted);
         if let Err(err) = self.snapshot(&project.id, false).await {
             self.unmade(&project.id).await;
+            self.give_back(&dir).await;
             self.carry_place(&project.id, &entry.id, true)?;
             return Err(err);
         }
@@ -385,12 +430,17 @@ impl Projects {
             "project": project.id, "name": project.name, "path": project.path,
             "brownfield": project.brownfield, "restored": true,
         });
-        let (row, placing, out) = (project.clone(), self.placed.making(), entry.clone());
+        let (row, placing, out) = (project.clone(), self.placed.giving_back(), entry.clone());
         // The channels its forgetting made the workspace's own, given back with it as one undo (card 1483).
         let (restoring, channels) = (self.placed.restoring(), channels_kept(entry));
         let actor = by.actor();
         // Its row back and that it was made again are one write, with its leaving the Trash.
         let written = self.journal.write(move |writing| {
+            // Whose folder it is, asked once more where nothing can come between.
+            if let Some(other) = crate::claimed::placed_at(writing.transaction(), &row.path)? {
+                return Ok(Some(other));
+            }
+            crate::claimed::made(writing.transaction(), &row.id, &row.path)?;
             writing.transaction().execute(
                 &format!("INSERT INTO projects ({PROJECT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"),
                 params![
@@ -409,22 +459,37 @@ impl Projects {
             }
             if let Some(restoring) = restoring.filter(|_| !channels.is_empty()) {
                 restoring(writing, &row.id, &channels, &Source::actor(&actor))?;
+                // A channel deleted in between stays in the Trash. Undo the project's changes to its
+                // saved row too, leaving an archive made by hand and any later owner alone.
+                writing.transaction().execute(
+                    "UPDATE trash SET kept = json_set(kept, '$.channels[0].project', ?1,
+                        '$.channels[0].archived', CASE WHEN thing IN (SELECT value FROM json_each(?3))
+                            THEN NULL ELSE json_extract(kept, '$.channels[0].archived') END)
+                     WHERE kind = 'channel' AND thing IN (SELECT value FROM json_each(?2))
+                       AND json_extract(kept, '$.channels[0].project') IS NULL",
+                    params![
+                        row.id,
+                        out.kept["channels"].to_string(),
+                        out.kept["removed"]["channels"].to_string()
+                    ],
+                )?;
             }
             take_out(writing, &out, "trash.restored", &actor, json!({}))?;
             writing.say_here("project.created", Source::actor(&actor), data)?;
-            Ok(())
+            Ok(None)
         });
-        if let Err(err) = written.await {
-            self.unmade(&project.id).await;
-            self.carry_place(&project.id, &entry.id, true)?;
-            return Err(match err.kind {
-                kernel::ErrorKind::Conflict => {
-                    Error::conflict(format!("{} is another project's folder now", dir.display()))
-                }
-                _ => err,
-            });
-        }
-        Ok(())
+        let refused = match written.await {
+            Ok((None, _)) => return Ok(()),
+            Ok((Some(other), _)) => anothers(&other),
+            Err(err) if err.kind == kernel::ErrorKind::Conflict => {
+                Error::conflict(crate::created::only_taken(&project.name))
+            }
+            Err(err) => err,
+        };
+        self.unmade(&project.id).await;
+        self.give_back(&dir).await;
+        self.carry_place(&project.id, &entry.id, true)?;
+        Err(refused)
     }
 }
 

@@ -44,6 +44,17 @@ use crate::identity::Identity;
 /// What is said when a line is added to a record's history.
 pub const TOPIC: &str = "collection.history";
 
+/// What each looking up of a journal's last kept event is measured as,
+/// made by whoever waits for the keeper of histories
+/// ([`crate::Studio::record_history`]): one for each journal it is looked
+/// up in, so that one asking may come to one in the project's and one in
+/// the factory's. It is read only where the keeper is behind and the
+/// journal's last number is of an event passed on and not kept, or taken
+/// out since. So whether there is one goes by how the work about it fell,
+/// and what one piece of work cost the factory is read without them
+/// (`costed.rs` in the API suite).
+pub const LAST_READ: &str = "collection.history_last_read_count";
+
 /// Where the keeper of histories has read to, in the small durable state
 /// of the journal that keeps it.
 const PLACE: (&str, &str) = ("history", "seq");
@@ -116,6 +127,49 @@ pub(crate) fn placed(place: Option<&str>) -> Option<&str> {
     place.filter(|place| !kernel::place::is_factory(place))
 }
 
+impl crate::Studio {
+    /// Wait for the keeper to finish what was already committed when asked.
+    /// Take the targets once so later traffic cannot keep the reader waiting.
+    /// The keeper itself can read lines through Collections without waiting on itself.
+    pub async fn record_history(&self, record: &str) -> Result<Vec<Line>> {
+        let mut progress = self.history_through.clone();
+        let mut targets = Vec::new();
+        for journal in self.collections.may_keep(record) {
+            let end = journal.last_seq();
+            let through = self.journal.place_in(&progress.borrow(), &journal);
+            if through >= end {
+                continue;
+            }
+            // The last number can outlive its event after a restart or pruning.
+            // A follower reading back the log can only reach a stored event.
+            let target = if journal.taken() >= end || journal.passed_after(end - 1) {
+                let query = EventQuery {
+                    after: through,
+                    before: end + 1,
+                    newest_first: true,
+                    limit: 1,
+                    ..Default::default()
+                };
+                // Counted before it is begun: the database reads it even where whoever asked is let go of meanwhile.
+                self.journal.measure_quietly(LAST_READ, &[], 1.0, true);
+                let Some(last) = journal.read(query).await?.pop() else { continue };
+                last.seq
+            } else {
+                end
+            };
+            targets.push((journal, target));
+        }
+        let ready = progress.wait_for(|places| {
+            targets.iter().all(|(journal, end)| self.journal.place_in(places, journal) >= *end)
+        });
+        // A follower that fell behind may have missed an event no longer in the log.
+        if !matches!(tokio::time::timeout(std::time::Duration::from_secs(5), ready).await, Ok(Ok(_))) {
+            return Err(kernel::Error::unavailable("The record's history is still catching up. Try again."));
+        }
+        self.collections.history(record).await
+    }
+}
+
 impl Collections {
     /// What the factory's bot is called in the place `project`: that
     /// project's conductor, or itself for the factory's own. What it did
@@ -155,20 +209,25 @@ impl Collections {
             let kept: Vec<Line> = journal
                 .db()
                 .call(move |connection| {
-                connection
-                    .prepare_cached("SELECT seq, ts, topic, actor, who, said, data FROM record_history WHERE record = ?1 ORDER BY seq")?
-                    .query_map([&record], |row| {
-                        Ok(Line {
-                            seq: row.get::<_, i64>(0)? as u64,
-                            ts: row.get(1)?,
-                            topic: row.get(2)?,
-                            actor: row.get(3)?,
-                            who: row.get(4)?,
-                            said: row.get(5)?,
-                            data: serde_json::from_str(&row.get::<_, String>(6)?).unwrap_or(Value::Null),
-                        })
-                    })?
-                    .collect()
+                    connection
+                        .prepare_cached(
+                            "SELECT seq, ts, topic, actor, who, said, data FROM record_history
+                        WHERE record = ?1 AND (log_id IS NULL OR EXISTS
+                            (SELECT 1 FROM record_attachments WHERE id = record_history.log_id))
+                        ORDER BY seq",
+                        )?
+                        .query_map([&record], |row| {
+                            Ok(Line {
+                                seq: row.get::<_, i64>(0)? as u64,
+                                ts: row.get(1)?,
+                                topic: row.get(2)?,
+                                actor: row.get(3)?,
+                                who: row.get(4)?,
+                                said: row.get(5)?,
+                                data: serde_json::from_str(&row.get::<_, String>(6)?).unwrap_or(Value::Null),
+                            })
+                        })?
+                        .collect()
                 })
                 .await?;
             lines.extend(kept);
@@ -201,6 +260,15 @@ impl Collections {
         let by_hand;
         let rule = match rule_for(&collection.history, &event.topic) {
             Some(rule) => rule,
+            None if matches!(event.topic.as_str(), "record.marked" | "record.unmarked")
+                && rule_for(&collection.history, "record.attached").is_some() =>
+            {
+                by_hand = Rule {
+                    topic: event.topic.clone(),
+                    says: Some("{actor} {action} {name} at {lines}: {why}".into()),
+                };
+                &by_hand
+            }
             None if mended(event) => {
                 by_hand = Rule { topic: event.topic.clone(), says: None };
                 &by_hand
@@ -399,11 +467,17 @@ impl Collections {
             let written = journal.write(move |writing| {
                 let mut wrote = false;
                 for Noted { record, who, said, told, source, data, .. } in lines {
+                    // A thread follows its attachment into and out of the Trash. Inherit the
+                    // root's attachment even when a reply only names its parent.
+                    let (log, parent) = if topic == crate::records::COMMENTED {
+                        (crate::attaching::target(&data).map(|(id, _)| id), data["parent"].as_i64())
+                    } else { (None, None) };
                     let data = data.to_string();
                     let written = writing.transaction().execute(
-                        "INSERT OR IGNORE INTO record_history (record, seq, ts, topic, actor, who, said, data)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-                        params![record, seq, ts, topic, actor, who, said, data],
+                        "INSERT OR IGNORE INTO record_history (record, seq, ts, topic, actor, who, said, data, log_id)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, CASE WHEN ?10 IS NULL THEN ?9 ELSE
+                            (SELECT log_id FROM record_history WHERE record=?1 AND seq=?10) END)",
+                        params![record, seq, ts, topic, actor, who, said, data, log, parent],
                     )?;
                     if written == 1 {
                         writing.say(TOPIC, source, told)?;
@@ -458,7 +532,19 @@ impl Collections {
             Some(parent) => self.who_replied(&collection.project, record, parent, identity).await,
             None => None,
         };
-        crate::named::comment(collection, record, event, whose, follow, told, replied)
+        let comment = crate::named::comment(collection, record, event, whose, follow, told, replied)?;
+        // Which agents are on the record, for what names one: a key that put one there is its maker.
+        let mut there = Vec::new();
+        if !talk::channels::mentions(&comment.body).is_empty() {
+            for (agent, by) in crate::done::there(&self.history(record).await.unwrap_or_default()) {
+                let holds = match &by {
+                    Some(by) => identity.holder(by).await.ok().flatten().map(|holds| holds.actor()),
+                    None => None,
+                };
+                there.push((agent, holds.or(by)));
+            }
+        }
+        Some(talk::commented::Comment { there, ..comment })
     }
 
     /// What a change of `record` is to whoever follows it, or a page above
@@ -619,13 +705,12 @@ impl Collections {
     ///
     /// Something said on a record that names somebody is told of here
     /// too ([`crate::named`]), in their box, once its line is written and
-    /// before where this has read to is kept. `tables` is every table as
-    /// it is read here, for what answers for such a line.
+    /// before where this has read to is kept.
     pub fn keep_history(
         &self,
         identity: Identity,
         channels: talk::Channels,
-        tables: crate::named::Declared,
+        progress: tokio::sync::watch::Sender<Places>,
     ) -> tokio::task::AbortHandle {
         let _ = self.bot.set(channels.speaker.clone());
         let this = self.clone();
@@ -633,9 +718,15 @@ impl Collections {
             let journal: Journal = this.factory().clone();
             let mut follow = journal.follow_every(this.read_to().await, "");
             let mut declared = this.list(None).await.unwrap_or_default();
-            *tables.write().expect("declared lock") = declared.clone();
             let mut since = 0;
-            while let Ok(event) = follow.next().await {
+            progress.send_replace(follow.places().clone());
+            loop {
+                // Publish only after processing the previous event, including
+                // events skipped below. The durable checkpoint can lag many events.
+                if let Some(name) = follow.heard_in() {
+                    progress.send_modify(|places| places.put(name, follow.places().of(name)));
+                }
+                let Ok(event) = follow.next().await else { break };
                 if event.seq == 0 || event.topic == TOPIC {
                     continue;
                 }
@@ -650,11 +741,12 @@ impl Collections {
                 // Columns somebody added or changed are read too, so that a change of one is said with what it held.
                 let read_again = ["collection.ensured", crate::forgotten::FORGOTTEN, "collection.fields"];
                 if read_again.contains(&event.topic.as_str()) || grown {
-                    let now = this.list(None).await.unwrap_or_default();
+                    let Ok(now) = this.declarations().await else { continue };
                     // One whose history was just declared, or declared differently, is given what already happened.
                     // Words a start gave a table that lacked them (`crate::grown`) speak from then on:
                     // what they are of was said already, and a line keeps its words.
-                    for collection in now.iter().filter(|collection| !grown && !collection.history.is_empty())
+                    for collection in
+                        now.tables.iter().filter(|collection| !grown && !collection.history.is_empty())
                     {
                         let before = declared
                             .iter()
@@ -663,8 +755,7 @@ impl Collections {
                             let _ = this.recall(collection, follow.places(), &identity).await;
                         }
                     }
-                    declared = now;
-                    *tables.write().expect("declared lock") = declared.clone();
+                    declared = now.publish();
                 }
                 // Where it has read to is kept with the lines written for
                 // an event, in the write that keeps them, and the place

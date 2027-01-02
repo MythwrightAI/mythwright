@@ -393,3 +393,133 @@ async fn a_factory_with_no_profile_tells_what_it_runs_the_empty_text() {
     let run = rig.run(shell("unnamed", "told", json!({ "cmd": says })), json!({})).await;
     assert_eq!(step(&run, "told").output["stdout"], "[]");
 }
+
+// Regression for card 1640. The stand-in writes the whole file in one burst and exits.
+#[tokio::test]
+async fn a_final_burst_reaches_the_last_line_in_the_output_and_log() {
+    let rig = Rig::new().await;
+    let mut burst = format!("{}\n", "x".repeat(4092)).repeat(2048);
+    burst.push_str("last diagnostic");
+    std::fs::write(rig.path("burst"), burst).unwrap();
+    let cmd = argv(&["says", "burst"]);
+    let run = rig.run(shell("burst", "work", json!({"cmd": cmd})), json!({})).await;
+    let output = &step(&run, "work").output;
+    assert!(output["stdout"].as_str().unwrap().ends_with("\nlast diagnostic"));
+    assert_ne!(output["incomplete"], true);
+    let log = rig.engine.step_log(&run.id, "work", 0, 3000);
+    assert_eq!(log.last().unwrap().text, "last diagnostic");
+}
+
+#[tokio::test]
+async fn a_restart_in_the_middle_of_a_line_keeps_both_halves_and_logs_each_line_once() {
+    let mut rig = Rig::new().await;
+    let mut lines = rig.lines();
+    let hold = Hold::new().await;
+    let cmd = argv(&["put", "first\nleft", "held", &hold.address(), "writing", "say", "right"]);
+    let applied = rig.apply(shell("split", "work", json!({"cmd": cmd})), json!({})).await;
+    let held = hold.came().await;
+    line(&mut lines, "first").await;
+    rig.restart().await;
+    held.go().await;
+    let run = rig.finished(&applied).await;
+    assert_eq!(step(&run, "work").output["stdout"], "first\nleftright");
+    let log = rig.engine.step_log(&run.id, "work", 0, 20);
+    let out: Vec<_> = log.iter().filter(|l| l.stream == 'o').map(|l| l.text.as_str()).collect();
+    assert_eq!(out, ["first", "leftright"]);
+}
+
+async fn damaged_output(remove: bool) {
+    let rig = Rig::new().await;
+    let mut lines = rig.lines();
+    let hold = Hold::new().await;
+    let cmd = argv(&["err", "seen before damage", "held", &hold.address(), "writing", "exit", "3"]);
+    let applied = rig.apply(shell("damage", "work", json!({"cmd": cmd})), json!({})).await;
+    let held = hold.came().await;
+    line(&mut lines, "seen before damage").await;
+    let path = rig.path(&format!(".run/{}.work.1.err", applied.run.as_ref().unwrap()));
+    if remove {
+        std::fs::remove_file(path).unwrap();
+    } else {
+        std::fs::write(path, "cut\n").unwrap();
+    }
+    held.go().await;
+    let run = rig.finished(&applied).await;
+    let output = &step(&run, "work").output;
+    assert_eq!(output["code"], 3);
+    assert_eq!(output["incomplete"], true);
+    let log = rig.engine.step_log(&run.id, "work", 0, 20);
+    assert!(log.iter().any(|l| l.stream == 's' && l.text.contains("incomplete")));
+}
+
+#[tokio::test]
+async fn a_cut_file_makes_the_output_incomplete() {
+    damaged_output(false).await;
+}
+
+#[tokio::test]
+async fn a_missing_file_makes_the_output_incomplete() {
+    damaged_output(true).await;
+}
+
+#[tokio::test]
+async fn a_command_keeps_printing_past_both_file_limits_and_reports_the_omission() {
+    let mut rig = Rig::new().await;
+    let mut lines = rig.lines();
+    let hold = Hold::new().await;
+    let burst = "old line\n".repeat(160);
+
+    let cmd = argv(&[
+        "put",
+        &format!("{burst}latest output\n"),
+        "err",
+        &format!("{}latest error", "old error\n".repeat(80)),
+        "held",
+        &hold.address(),
+        "writing",
+        "put",
+        "final diagnostic",
+    ]);
+    let applied = rig.apply(shell("bounded", "work", json!({"cmd":cmd,"output_bytes":128})), json!({})).await;
+    let held = hold.came().await;
+    let mut seen = [false; 2];
+    while !seen.iter().all(|v| *v) {
+        let event = line(&mut lines, "latest").await;
+        seen[0] |= event.data["text"] == "latest output";
+        seen[1] |= event.data["text"] == "latest error";
+    }
+    for (ext, last) in [("out", "latest output"), ("err", "latest error")] {
+        let path = rig.path(&format!(".run/{}.work.1.{ext}", applied.run.as_ref().unwrap()));
+        let text = std::fs::read_to_string(path).unwrap();
+        assert!(text.len() <= 128);
+        assert!(text.ends_with(&format!("{last}\n")));
+        println!("{ext} retained {} of 128 bytes, ending with {last}", text.len());
+    }
+    rig.restart().await;
+    held.go().await;
+    let run = rig.finished(&applied).await;
+    let output = &step(&run, "work").output;
+    assert_eq!(output["code"], 0);
+    assert_eq!(output["incomplete"], true);
+    assert!(output["stdout"].as_str().unwrap().ends_with("latest output\nfinal diagnostic"));
+    assert!(output["stderr"].as_str().unwrap().ends_with("latest error"));
+    let log = rig.engine.step_log(&run.id, "work", 0, 5000);
+    assert_eq!(log.iter().filter(|l| l.text == "latest output").count(), 1);
+    let notice = log.iter().find(|l| l.stream == 's' && l.text.contains("left out")).unwrap();
+    println!("{}", notice.text);
+    println!("After restart the step returned {output}");
+}
+
+#[tokio::test]
+async fn repeated_cuts_keep_the_final_diagnostic_after_an_oversized_line() {
+    let rig = Rig::new().await;
+    let burst = format!("{}\npenultimate\nfinal diagnostic", "x".repeat(2 * 1024 * 1024));
+    std::fs::write(rig.path("burst"), burst).unwrap();
+    let cmd = argv(&["says", "burst"]);
+    let run = rig.run(shell("cuts", "work", json!({"cmd": cmd, "output_bytes": 4096})), json!({})).await;
+    let output = &step(&run, "work").output;
+    assert_eq!(output["code"], 0);
+    assert_eq!(output["incomplete"], true);
+    assert!(output["stdout"].as_str().unwrap().ends_with("penultimate\nfinal diagnostic"));
+    let log = rig.engine.step_log(&run.id, "work", 0, 20);
+    assert_eq!(log.iter().filter(|l| l.text == "final diagnostic").count(), 1);
+}

@@ -17,7 +17,7 @@ use crate::args::Args;
 /// What the window is called among the programs beside this one: its name
 /// in a package (the brand's id), then in a copy `cargo xtask install`
 /// made, where the programs keep the names cargo built them under.
-fn names() -> [&'static str; 2] {
+pub fn names() -> [&'static str; 2] {
     [brand::ID, "desktop"]
 }
 
@@ -73,10 +73,8 @@ fn asked(args: &Args) -> Result<Asked, String> {
     };
     let mut words = args.words_from(1).into_iter();
     if link_flag {
-        // `--link <link>` as the help writes it, or `--link=<link>`.
-        let link = args.value("link").map(str::to_string).or_else(|| words.next());
-        match link.filter(|link| link.contains("/#once=")) {
-            Some(link) => asked.link = Some(link),
+        match args.value("link").filter(|link| link.contains("/#once=")) {
+            Some(link) => asked.link = Some(link.to_string()),
             None => {
                 return Err(format!(
                     "`--link` needs a link `{cli} open --link` printed after it, such as `--link {}/#once=…`.",

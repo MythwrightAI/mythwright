@@ -2,13 +2,9 @@
 //! which of them it is frozen up to, the figure at the foot of each, how
 //! wide each is, and which stand with no heading.
 //!
-//! A view is the table's, kept with it for everybody, and these are four
-//! things it may say beside how it is laid out. They are plain values and
-//! functions of them, so they are here and not where views are kept: a
-//! list of names, a name, a map from a name to one of [`FIGURES`], and a
-//! map from a name to a width. Nothing here knows a table; whoever keeps
-//! views hands over what the table's columns are called and what kind
-//! each is.
+//! A view keeps widths and figures even while another layout leaves them
+//! out of sight. Check them against the same limits and field kinds so
+//! the view can be shown as a table again.
 //!
 //! The order and the widths are passed over where they name a column the
 //! table has not got, and never refused for it: a table may be declared
@@ -218,11 +214,6 @@ impl Columns {
             }
         }
         for (named, figure) in self.figures.iter().flatten() {
-            if kind != "table" {
-                return Err(Error::invalid(format!(
-                    "the view `{view}` says `figures`, which is for a table: a figure at the foot of a column"
-                )));
-            }
             let Some(of) = has(named) else {
                 return Err(Error::invalid(format!(
                     "the view `{view}` says a figure at the foot of `{named}`, which is not a column of the table; it has: {}",
@@ -242,11 +233,6 @@ impl Columns {
                     can.join(", ")
                 )));
             }
-        }
-        if self.widths.is_some() && kind != "table" {
-            return Err(Error::invalid(format!(
-                "the view `{view}` says `widths`, which is for a table: how wide each of its columns is"
-            )));
         }
         if self.unheaded.is_some() && kind != "table" {
             return Err(Error::invalid(format!(

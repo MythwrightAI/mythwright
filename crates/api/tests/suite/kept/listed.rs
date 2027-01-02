@@ -9,6 +9,14 @@
 /// or which piece of this work is to close it.
 pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
     (
+        "crates/agents/src/paired.rs",
+        "studio::Channels::daemon(\"check the exact open channel of a local place\")",
+        1,
+        "whether the channel a local agent's key is for is still there, open and of its project, asked each time the \
+         key is used: a kept one ends the key in the words every other ended key gets, and nothing of the channel is \
+         handed on",
+    ),
+    (
         "crates/api/src/handed.rs",
         "let own = studio::Channels::daemon(",
         1,
@@ -75,6 +83,12 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
          tell it, and hands nothing of the channel to whoever asked but the id of what it said",
     ),
     (
+        "crates/conducting/src/fleets.rs",
+        "let own = talk::Channels::daemon(\"a conductor reports a missing part in its project's channel\");",
+        1,
+        "the installed conductor posts only in its own project's channel where it is a member and returns no channel data",
+    ),
+    (
         "crates/conducting/src/unsaid.rs",
         "talk::Channels::daemon(\"a conductor finds the channel it says what failed in\");",
         1,
@@ -138,6 +152,14 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
          It reads nothing said and hands nothing of the channel to anybody: its words are how the agent stands",
     ),
     (
+        "crates/agents/src/vacated.rs",
+        "studio::Channels::daemon(\"that a project's root agent has gone",
+        1,
+        "the line that says a project's root agent has gone (card 1804), said once by the channel's speaker in the \
+         channel it answered in, to that channel's members: only who is in the channel to listen is read, and \
+         nothing said there",
+    ),
+    (
         "crates/agents/src/heard.rs",
         "let own = &studio::Channels::daemon(",
         1,
@@ -197,6 +219,12 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          brought in (`agent.slot.created`), takes the agent's name and who brought it in, and hands on no event",
     ),
     (
+        "crates/told/src/waiting.rs",
+        "let mut heard = self.journal.follow_every(self.journal.now(), TOPICS);",
+        1,
+        "only a wake-up for pending approvals (card 1811). No event is handed on. A decision takes the table's read scope and the asker is told through the usual inbox or thread.",
+    ),
+    (
         "crates/api/src/granted.rs",
         "let mut heard = app.journal.follow_every(app.journal.now(), topics);",
         1,
@@ -252,6 +280,13 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          wait runs out, the id of the row still waited for and who had not taken it",
     ),
     (
+        "crates/api/src/taken.rs",
+        "let arranged = journal.read(query).await.is_ok_and(|events| {",
+        1,
+        "After a row of `agents` changes, the node compares the project and row change number in `fleet.arranged` \
+         to decide whether to check the slots or warn the writer. No event or field from it is handed on.",
+    ),
+    (
         "crates/talk/src/followers.rs",
         "let mut heard = journal.follow_every(from, HEARD);",
         1,
@@ -296,9 +331,10 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/api/src/routes/mod.rs",
-        "let events = app.journal.read_within(&after.unwrap_or_default(), &now, asked).await?;",
+        "let page = one.read(EventQuery { after: start, before, limit, ..asked.clone() }).await?;",
         1,
-        "what was said lately (row 21): filtered by `App::may_hear` in the line after",
+        "what was said lately (row 21), read a page at a time from the factory's journal and those of projects the \
+         reader opens: each event is handed on only where `App::may_hear` says so, in the lines after",
     ),
     (
         "crates/places/src/seen.rs",
@@ -316,9 +352,10 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/served/src/library.rs",
-        "journal.follow_every(journal.now(), \"collection.ensured,project.removed,project.moved\");",
+        "let mut declared = journal.follow_every(journal.now(), LIBRARY_CHANGES);",
         1,
-        "which libraries there are, and where: three topics, none a channel's, and nothing handed on",
+        "table and project changes tell the daemon which document and mockup folders to watch. \
+         It uses the project and store to refresh those watches and hands no event to anyone",
     ),
     (
         "crates/deployed/src/secrets.rs",

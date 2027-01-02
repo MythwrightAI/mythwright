@@ -15,7 +15,7 @@
 //! what it is told; nothing here starts anything.
 
 use behaviour::{ActionSpec, ValueType};
-use runner::{ActionError, Registry};
+use runner::{ActionCx, ActionError, ActionResult, Registry};
 use serde_json::{Map, Value, json};
 
 use crate::add;
@@ -329,9 +329,80 @@ fn happened(args: &kernel::Fields) -> Result<Happened, String> {
     })
 }
 
-/// Adds the blocks of a project's triggers.
-pub fn register(registry: &mut Registry) {
+/// What `triggers.fired` answers: the runs that are due for what happened, or why none is.
+async fn firing(cx: ActionCx, args: kernel::Fields, people: studio::Identity) -> ActionResult {
+    let happened = happened(&args).map_err(ActionError::new)?;
+    let by_hand = matches!(happened, Happened::Hand { .. });
+    let due = match &happened {
+        Happened::Due { row } => row.clone(),
+        _ => String::new(),
+    };
+    let nothing =
+        |says: String| Ok(json!({ "fires": [], "holds": [], "refused": [], "says": says, "due": due }));
+    let found = match fired(&rows_of(&args), &happened) {
+        Ok(found) => found,
+        Err(says) => return nothing(says),
+    };
+    let (engine, project) = (cx.engine(), cx.project());
+    let (mut fires, mut refused, mut held) = (Vec::new(), Vec::new(), Vec::new());
+    let (applier, asker) = (cx.principal().actor(), text(&args, "by"));
+    for one in found {
+        let source = engine.source_named(&one.pipeline, project).await;
+        let read = source.and_then(|source| Some((engine.behaviour_checked(&source)?.ok()?, source)));
+        let Some((read, source)) = read else {
+            let says = format!("there is no pipeline called `{}` that may be run here", one.pipeline);
+            refused.push(json!({ "row": one.row, "says": says }));
+            continue;
+        };
+        let takes: Vec<(String, ValueType)> =
+            read.params.iter().map(|param| (param.name.clone(), param.ty)).collect();
+        let fitted = fit(&one.said, &one.with, &takes, by_hand, &one.pipeline);
+        let asked = match by_hand {
+            true => holds(read.permissions.as_deref(), &one.pipeline),
+            false => Ok(Vec::new()),
+        };
+        let (with, asked) = match fitted.and_then(|with| asked.map(|asked| (with, asked))) {
+            Ok(fits) => fits,
+            Err(says) if by_hand => return nothing(says),
+            Err(says) => {
+                refused.push(json!({ "row": one.row, "says": says }));
+                continue;
+            }
+        };
+        // What the row says was asked of its writer. What is handed over now is asked of whoever asks, before the run is
+        // due: what begins it from here on is what ships, which is asked nothing.
+        if by_hand {
+            let who = people.holder(&asker).await?;
+            let said = |name: &str| args.get("source").and_then(|source| source[name].as_str());
+            let step = said("instance").map(|instance| (instance, said("run")));
+            if let Err(why) = engine.may_hand_said((&source, project), &one.with, who.as_ref(), step).await {
+                return nothing(why.message);
+            }
+        }
+        held = asked;
+        // Whoever it is begun for is each one of those the environment's rule names, or one of them lets it go on first.
+        let rule = match one.environment.as_str() {
+            "" => Vec::new(),
+            under => {
+                let under = engine.environment_of(project.unwrap_or_default(), under).await;
+                under.ok().flatten().map(|held| held.rules.approve).unwrap_or_default()
+            }
+        };
+        let mut whom = vec![applier.as_str(), one.writer.as_str()];
+        whom.extend(by_hand.then_some(asker.as_str()));
+        let asks = kernel::go::first(&rule, &whom);
+        fires.push(json!({
+            "row": one.row, "pipeline": one.pipeline, "key": one.key, "environment": one.environment, "with": with,
+            "asks": asks,
+        }));
+    }
+    Ok(json!({ "fires": fires, "holds": held, "refused": refused, "says": "", "due": due }))
+}
+
+/// Adds the blocks of a project's triggers: `people` says who asked for one by hand, and what they open now.
+pub fn register(registry: &mut Registry, people: &studio::Identity) {
     use ValueType as T;
+    let people = people.clone();
     add(
         registry,
         ActionSpec::new(
@@ -343,7 +414,8 @@ pub fn register(registry: &mut Registry) {
         .required("on", T::String, "what happened: `hand`, somebody asked for `pipeline` with `with`; `branch`, `branch` moved to `commit`; `column`, `item` came to `column`; `due`, the time `row` goes by came")
         .arg("pipeline", T::String, "with `hand`, the pipeline asked for")
         .arg("with", T::Object, "with `hand`, what it is to be handed")
-        .arg("by", T::String, "with `hand`, who asked, as an actor")
+        .arg("by", T::String, "with `hand`, who asked, as an actor: a version of a blueprint that what they hand over names, to be begun, is one that is there for them")
+        .arg("source", T::Object, "with `hand`, where the asking came from (the event's `source`): one a step said is asked as that step is")
         .arg("branch", T::String, "with `branch`, the branch")
         .arg("commit", T::String, "with `branch`, the commit it moved to")
         .arg("column", T::String, "with `column`, the column")
@@ -356,56 +428,7 @@ pub fn register(registry: &mut Registry) {
         .output("says", "with `hand`, why nothing runs, where nothing does; empty otherwise")
         .output("due", "with `due`, the row whose time came, by its id; empty where the key names none")
         .idempotent(),
-        |cx, args| async move {
-            let happened = happened(&args).map_err(ActionError::new)?;
-            let by_hand = matches!(happened, Happened::Hand { .. });
-            let due = match &happened {
-                Happened::Due { row } => row.clone(),
-                _ => String::new(),
-            };
-            let found = match fired(&rows_of(&args), &happened) {
-                Ok(found) => found,
-                Err(says) => return Ok(json!({ "fires": [], "holds": [], "refused": [], "says": says, "due": due })),
-            };
-            let (mut fires, mut refused, mut held) = (Vec::new(), Vec::new(), Vec::new());
-            let (applier, asker) = (cx.principal().actor(), text(&args, "by"));
-            for one in found {
-                let text = cx.engine().source_named(&one.pipeline, cx.project()).await;
-                let read = text.and_then(|text| cx.engine().behaviour_checked(&text)?.ok());
-                let Some(read) = read else {
-                    refused.push(json!({ "row": one.row, "says": format!(
-                        "there is no pipeline called `{}` that may be run here", one.pipeline
-                    ) }));
-                    continue;
-                };
-                let takes: Vec<(String, ValueType)> =
-                    read.params.iter().map(|param| (param.name.clone(), param.ty)).collect();
-                let fitted = fit(&one.said, &one.with, &takes, by_hand, &one.pipeline);
-                let asked = match by_hand {
-                    true => holds(read.permissions.as_deref(), &one.pipeline),
-                    false => Ok(Vec::new()),
-                };
-                match fitted.and_then(|with| asked.map(|asked| (with, asked))) {
-                    Ok((with, asked)) => {
-                        held = asked;
-                        // Whoever it is begun for is each one of those the environment's rule names, or one of them lets it go on first.
-                        let rule = match one.environment.as_str() {
-                            "" => Vec::new(),
-                            under => cx.engine().environment_of(cx.project().unwrap_or_default(), under).await.ok().flatten().map(|held| held.rules.approve).unwrap_or_default(),
-                        };
-                        let mut whom = vec![applier.as_str(), one.writer.as_str()];
-                        whom.extend(by_hand.then_some(asker.as_str()));
-                        let asks = kernel::go::first(&rule, &whom);
-                        fires.push(json!({ "row": one.row, "pipeline": one.pipeline, "key": one.key, "environment": one.environment, "with": with, "asks": asks }));
-                    }
-                    Err(says) if by_hand => {
-                        return Ok(json!({ "fires": [], "holds": [], "refused": [], "says": says, "due": due }));
-                    }
-                    Err(says) => refused.push(json!({ "row": one.row, "says": says })),
-                }
-            }
-            Ok(json!({ "fires": fires, "holds": held, "refused": refused, "says": "", "due": due }))
-        },
+        move |cx, args| firing(cx, args, people.clone()),
     );
     add(
         registry,

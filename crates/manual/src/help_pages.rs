@@ -5,7 +5,7 @@
 pub fn pages() -> String {
     let cli = brand::CLI;
     format!(
-        "{cli} page list [--discussions] [--status open|answered|closed|standing] [--followed]
+        "{cli} page list [--discussions] [--status open|answered|closed|standing] [--followed] [--words on|off]
 {cli} page make <title...> [--body TEXT] [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>]
 {cli} page show <page>
 {cli} page write <page> [--body TEXT | --file PATH] [--title T]
@@ -44,6 +44,10 @@ what somebody wrote in it meanwhile is joined to them and said so.
 `revisions` says what it said before, oldest first, each by whom and when;
 `linked` says the pages whose words link to it.
 
+`preview` shows a Markdown file as a page of a library would show it: the
+HTML is printed, or written to a file here with `--out`. Where an agent held
+to its commands may write one: `{cli} help commands`.
+
 `bookmark` says what the page at an address said of itself, as the factory
 kept it; given the page it is pasted into, it is chosen there as a bookmark
 and fetched once. `article` reads, as plain words, the article of a page
@@ -62,6 +66,11 @@ a few of its words are the page's own, and taken either way. `list
 --discussions` lists the pages with a discussion, `--status open` what is
 asked, `--status answered` what was answered and `--followed` what you
 follow.
+
+`page list` asks for `--words off` when printing lines and defaults to
+`--words on` with `--json`. Use `page list --json --words off` to omit
+bodies and summaries and keep only each visual's id, kind and status.
+Library documents are always listed without their bodies.
 
 A discussion has no status unless one is said: a thread that gathers what
 is known needs none. `make --status open` makes a question,

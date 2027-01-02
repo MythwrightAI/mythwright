@@ -92,6 +92,14 @@ pub fn kind(kind: &Value) -> String {
         _ => String::new(),
     };
     let from = match text(kind, "topic") {
+        // What the daemon tells by itself, with whom it is told in place of whoever it is told as it ships.
+        "" if talk::notices::OWN.contains(&text(kind, "kind")) => {
+            let whom: Vec<&str> = list(&kind["whom"]).iter().filter_map(Value::as_str).collect();
+            match whom.is_empty() {
+                true => "the factory's own lines".to_string(),
+                false => format!("the factory's own lines, to {}", whom.join(", ")),
+            }
+        }
         "" => "the inbox's own lines".to_string(),
         topic => format!("from {topic}"),
     };
@@ -107,9 +115,11 @@ pub fn line(line: &Value) -> String {
         (true, true) => "unread",
         (true, false) => "read  ",
     };
-    let times = match line["count"].as_u64().unwrap_or(1) {
-        0 | 1 => String::new(),
-        times => format!(" ({times} times)"),
+    let times = match (line["new"].as_u64(), line["count"].as_u64().unwrap_or(1)) {
+        (Some(0), _) => String::new(),
+        (Some(new), _) => format!(" ({new} new)"),
+        (None, 0 | 1) => String::new(),
+        (None, times) => format!(" ({times} times)"),
     };
     let said = &line["said"];
     let says = if said.is_object() {
@@ -208,7 +218,12 @@ pub fn ask(ask: &Value) -> String {
                 .collect();
             let takes =
                 if takes.is_empty() { String::new() } else { format!("; takes {}", takes.join(", ")) };
-            format!("  {}: {} -> {}{takes}", text(cell, "name"), cell["before"], cell["after"])
+            // The cards of a board whoever asks may not read are taken out of both.
+            let kept = match cell["withheld"].is_object() {
+                true => "; and cards you may not read, left out",
+                false => "",
+            };
+            format!("  {}: {} -> {}{kept}{takes}", text(cell, "name"), cell["before"], cell["after"])
         })
         .collect();
     // What changing the record at all takes, where whoever asks does not hold all of it.

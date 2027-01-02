@@ -58,7 +58,11 @@ impl Home {
     }
 
     pub(crate) fn command(&self, args: &[&str]) -> tokio::process::Command {
-        let mut command = tokio::process::Command::new(BINARY);
+        self.command_by(Path::new(BINARY), args)
+    }
+
+    fn command_by(&self, program: &Path, args: &[&str]) -> tokio::process::Command {
+        let mut command = tokio::process::Command::new(program);
         command
             .args(args)
             .env_clear()
@@ -124,8 +128,12 @@ impl Home {
     /// The same, as the daemon itself (`serve`) or as what keeps one
     /// running (`up`).
     pub(crate) async fn start_as(&self, mode: &str, args: &[&str]) -> Started {
-        let mut child = self
-            .command(&[&[mode, "--adapter", "builtin"], args].concat())
+        let command = self.command(&[&[mode, "--adapter", "builtin"], args].concat());
+        Self::started(command).await
+    }
+
+    async fn started(mut command: tokio::process::Command) -> Started {
+        let mut child = command
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             // A test that fails part-way must not leave its daemon running.
@@ -466,4 +474,44 @@ async fn a_factory_with_a_profile_said_by_its_address_is_signed_in_to_as_its_pro
     assert_eq!(refused.code, 1, "{}", refused.out);
     assert!(!refused.err.contains("--profile dev1"), "{}", refused.err);
     assert!(refused.err.contains(&format!("`{} login`", brand::CLI)), "{}", refused.err);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn relative_data_keeps_an_older_profiles_session_and_opens_from_elsewhere() {
+    let home = Home::new("relative-profile");
+    let (_port, address) = own_address();
+    let args = ["--profile", "trial", "--listen", &address, "--adapter", "builtin"];
+    let session = home.config().join("sessions/trial.json");
+    let saved = || serde_json::from_slice::<Value>(&std::fs::read(&session).unwrap()).unwrap();
+
+    // With an earlier binary, use exactly what it left. In the ordinary
+    // suite reproduce its session spelling. The registry already resolved
+    // the folder on that version.
+    let before = std::env::var_os("FACTORY_BEFORE").map(PathBuf::from);
+    let mut first = home.command_by(before.as_deref().unwrap_or(Path::new(BINARY)), &["serve"]);
+    first.args(args).args(["--data", "trial-data"]).current_dir(&home.0);
+    Home::started(first).await.stop().await;
+    let mut old = saved();
+    if before.is_none() {
+        old["data"] = "trial-data".into();
+        std::fs::write(&session, old.to_string()).unwrap();
+    }
+    assert_eq!(old["data"], "trial-data");
+
+    let mut again = home.command(&["up"]);
+    again.args(args).env(brand::env_var("DATA_DIR"), "trial-data").current_dir(&home.0);
+    let mut daemon = Home::started(again).await;
+    let data = kernel::whole::whole(&home.0.join("trial-data")).unwrap();
+    let kept = saved();
+    assert_eq!(kept["data"], path(&data));
+    assert!(old["token"].is_string() && kept["token"] == old["token"]);
+    assert!(daemon.seen.iter().any(|line| line.trim() == format!("data    {}", data.display())));
+    let status = home.run(&["--profile", "trial", "status"]).await.ok();
+    assert!(status.contains(path(&data)), "{status}");
+    home.run(&["--profile", "trial", "whoami"]).await.ok();
+    // Force the proof by folder, even though we have a valid session.
+    std::fs::remove_file(session).unwrap();
+    let link = home.run(&["--profile", "trial", "open", "--link"]).await.ok();
+    assert!(link.starts_with(&format!("{}/#once=", daemon.url)));
+    daemon.stop().await;
 }

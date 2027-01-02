@@ -72,7 +72,7 @@ async fn a_file_asked_for_says_the_rows_and_is_written_again_whenever_a_row_chan
     assert_eq!(text, shown["text"].as_str().unwrap());
     assert!(text.contains("kind = \"team\"\nname = \"shop\"\nversion = 1\n"), "{text}");
     assert!(
-        text.contains("[[agents]]\ntitle = \"worker\"\nadapter = \"writer\"\ncount = 1\nrole = \"worker\"\n"),
+        text.contains("[[agents]]\ntitle = \"worker\"\nadapter = \"writer\"\ncount = 1\nmodel = \"writer\"\nrole = \"worker\"\n"),
         "{text}"
     );
     // Changed as in the client, the file says so, at the next version.
@@ -156,7 +156,7 @@ async fn a_file_that_says_what_cannot_be_is_refused_naming_each_line_and_nothing
     let text = export(&rig, "team").await["text"].as_str().unwrap().to_string();
     let wrong = edited(
         &text,
-        "count = 1\npermission = \"read\"\n",
+        "count = 1\nmodel = \"critic\"\npermission = \"read\"\n",
         "count = \"two\"\nmodle = \"m\"\npermission = \"read\"\n",
     );
     let wrong = edited(&wrong, "role = \"worker\"\n", "role = \"builder\"\n");
@@ -203,7 +203,11 @@ async fn a_row_that_its_writer_may_not_write_refuses_the_whole_file_naming_the_r
         "adapter = \"writer\"\ncount = 1\n",
         "adapter = \"writer\"\ncount = 2\npermission = \"full\"\n",
     );
-    let wanted = edited(&wanted, "count = 1\npermission = \"read\"\n", "count = 4\npermission = \"read\"\n");
+    let wanted = edited(
+        &wanted,
+        "count = 1\nmodel = \"critic\"\npermission = \"read\"\n",
+        "count = 4\nmodel = \"critic\"\npermission = \"read\"\n",
+    );
     let (status, refused) = apply(&rig, token, "team", &wanted, false).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     let why = why(&refused);
@@ -230,7 +234,7 @@ async fn a_file_written_from_an_earlier_version_is_not_applied_over_what_changed
     let before = rig.mark();
     change(&rig, "agents", "worker", json!({ "count": 3 })).await;
     rig.event("settings.written", |event| event.seq > before).await;
-    let older = edited(&first, "permission = \"read\"\n", "permission = \"read\"\nmodel = \"sharp-1\"\n");
+    let older = edited(&first, "model = \"critic\"", "model = \"sharp-1\"");
     let (status, refused) = apply(&rig, &rig.token, "team", &older, false).await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     let why = why(&refused);
@@ -239,7 +243,7 @@ async fn a_file_written_from_an_earlier_version_is_not_applied_over_what_changed
         why.contains("Since version 1: version 2 changed `count` of `worker` in `agents` (user:"),
         "{why}"
     );
-    assert_eq!(cell(&rig, "agents", "reviewer", "model").await, Value::Null);
+    assert_eq!(cell(&rig, "agents", "reviewer", "model").await, "critic");
     // Asked to, it is applied over the change, which it undoes.
     let (status, answer) = apply(&rig, &rig.token, "team", &older, true).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
@@ -253,7 +257,7 @@ async fn a_file_changed_by_hand_and_not_applied_is_not_written_over_by_a_row_cha
     let (rig, _) = rig().await;
     let dir = shop(&rig, json!({})).await;
     let text = export(&rig, "team").await["text"].as_str().unwrap().to_string();
-    let theirs = edited(&text, "permission = \"read\"\n", "permission = \"read\"\nmodel = \"sharp-1\"\n");
+    let theirs = edited(&text, "model = \"critic\"", "model = \"sharp-1\"");
     std::fs::write(file_at(&dir, "team"), &theirs).unwrap();
     let before = rig.mark();
     change(&rig, "agents", "worker", json!({ "count": 3 })).await;
@@ -340,8 +344,7 @@ async fn a_file_applied_and_the_daemon_started_again_says_the_rows_and_a_row_cha
 }
 
 #[tokio::test]
-async fn a_followed_file_changed_on_the_disk_is_applied_as_whoever_follows_it_and_never_with_what_lets_a_program_at_the_device()
- {
+async fn a_followed_file_cannot_use_the_followers_authority_to_make_agents() {
     let (rig, _) = rig().await;
     let dir = shop(&rig, json!({})).await;
     let text = export(&rig, "team").await["text"].as_str().unwrap().to_string();
@@ -369,48 +372,22 @@ async fn a_followed_file_changed_on_the_disk_is_applied_as_whoever_follows_it_an
     assert_eq!(following.0, StatusCode::OK, "{}", following.1);
     rig.event("settings.followed", |event| event.seq > before).await;
 
-    // Saved as an editor saves it, with nobody asking for it to be applied,
-    // and with a line of the person's own that the rows do not keep.
+    // Even a count alone would start a slot, and the file's writer is unknown.
     let more = edited(&text, "adapter = \"writer\"\ncount = 1\n", "adapter = \"writer\"\ncount = 2\n");
-    let more = format!("{more}# Two of them from now on.\n");
     std::fs::write(file_at(&dir, "team"), &more).unwrap();
-    let applied = rig.event("settings.applied", |event| event.seq > before).await;
-    assert_eq!(applied.data["changed"], 1, "{}", applied.data);
-    assert_eq!(cell(&rig, "agents", "worker", "count").await, 2);
-    // The rows and what is said of them are one write, and the file is
-    // written from them after it: it is read once the factory has said it
-    // wrote it, which the person's save, said of the file too, is not.
-    let path = settings::file::path_of(settings::file::kind("team").unwrap(), "shop");
-    rig.event("project.file.changed", |event| {
-        event.seq > applied.seq && event.data["path"] == path && event.data["size"] != more.len()
-    })
-    .await;
-    let now = read(&dir, "team");
-    assert!(now.contains("version = 2\n") && !now.contains("from now on"), "{now}");
-
-    // A row that would let the program at the device is not written from a
-    // file heard changed: it is said where the project talks, and the
-    // file stays as it was written.
-    let walled = edited(
-        &now,
-        "adapter = \"writer\"\ncount = 2\n",
-        "adapter = \"writer\"\ncount = 3\nwall = \"off\"\n",
-    );
-    let before = rig.mark();
-    std::fs::write(file_at(&dir, "team"), &walled).unwrap();
     let refused = rig.event("settings.refused", |event| event.seq > before).await;
     let why = refused.data["why"].as_str().unwrap();
-    assert!(why.contains("shell") && why.contains("line "), "{why}");
-    assert_eq!(cell(&rig, "agents", "worker", "count").await, 2);
-    assert_eq!(read(&dir, "team"), walled);
+    let command = format!("{} settings apply shop team", brand::CLI);
+    assert!(why.contains("agents:write") && why.contains(&command), "{why}");
+    assert_eq!(cell(&rig, "agents", "worker", "count").await, 1);
+    assert_eq!(read(&dir, "team"), more);
     let not_applied = |event: &kernel::Event| {
-        event.seq > before && event.data["body"].as_str().is_some_and(|body| body.contains("was not applied"))
+        event.seq > before && event.data["body"].as_str().is_some_and(|body| body.contains("agents:write"))
     };
-    rig.event("channel.message", not_applied).await;
-    // Applied by somebody who holds what it takes, it is written.
-    let (status, answer) = apply(&rig, &rig.token, "team", &walled, false).await;
-    assert_eq!(status, StatusCode::OK, "{answer}");
-    assert_eq!(cell(&rig, "agents", "worker", "wall").await, "off");
+    let message = rig.event("channel.message", not_applied).await;
+    assert!(message.data["body"].as_str().unwrap().contains(&command));
+    rig.send("/api/projects/shop/settings/team/apply", json!({})).await;
+    assert_eq!(cell(&rig, "agents", "worker", "count").await, 2);
 }
 
 /// What follows a project's files watches their folders only once it
@@ -421,17 +398,17 @@ async fn a_followed_file_changed_on_the_disk_is_applied_as_whoever_follows_it_an
 async fn a_file_saved_before_its_folder_is_watched_is_applied_as_following_begins() {
     let (rig, _) = rig().await;
     shop(&rig, json!({})).await;
-    let text = export(&rig, "team").await["text"].as_str().unwrap().to_string();
-    let more = edited(&text, "adapter = \"writer\"\ncount = 1\n", "adapter = \"writer\"\ncount = 2\n");
+    let text = export(&rig, "board").await["text"].as_str().unwrap().to_string();
+    let more = edited(&text, "\"review\", \"done\"]", "\"review\", \"testing\", \"done\"]");
     // Saved as through the client's editor, and said to differ from the
     // rows, as it is where the files are not followed.
     let before = rig.mark();
-    let saved = json!({ "path": settings::file::path_of(settings::file::kind("team").unwrap(), "shop"), "content": more });
+    let saved = json!({ "path": settings::file::path_of(settings::file::kind("board").unwrap(), "shop"), "content": more });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
-    rig.event("settings.differs", |event| event.seq > before && event.data["kind"] == "team").await;
-    assert_eq!(cell(&rig, "agents", "worker", "count").await, 1);
+    rig.event("settings.differs", |event| event.seq > before && event.data["kind"] == "board").await;
+    assert_eq!(rig.read("/api/board/shop").await["columns"][4], "done");
 
     let before = rig.mark();
     let following = rig
@@ -444,9 +421,9 @@ async fn a_file_saved_before_its_folder_is_watched_is_applied_as_following_begin
         .await;
     assert_eq!(following.0, StatusCode::OK, "{}", following.1);
 
-    let applied = rig.event("settings.applied", |event| event.seq > before).await;
-    assert_eq!(applied.data["changed"], 1, "{}", applied.data);
-    assert_eq!(cell(&rig, "agents", "worker", "count").await, 2);
+    rig.event("settings.applied", |event| event.seq > before && event.data["kind"] == "board").await;
+    rig.event("board.columns", |event| event.seq > before).await;
+    assert_eq!(rig.read("/api/board/shop").await["columns"][4], "testing");
 }
 
 #[tokio::test]
@@ -480,4 +457,172 @@ async fn the_boards_file_says_its_columns_and_a_column_added_there_is_on_the_boa
             .is_some_and(|last| last.contains("made the board's columns draft, ready, doing, review, done")),
         "{said:?}"
     );
+}
+
+#[cfg(unix)]
+mod fleet_permissions {
+    use super::*;
+
+    const ROW: &str = "/api/collections/shop/agents/records";
+    const REFUSED: &str =
+        "`full` is not an approval mode of Stand-in: its modes are `look` (read), `tidy` (edit)";
+
+    async fn install(rig: &Rig) {
+        rig.send("/api/packages", json!({ "source": crate::extensions::moded(rig) })).await;
+    }
+
+    fn planner() -> Value {
+        json!({"fields":{"title":"planner","count":0,"adapter":"standin","model":"quick","permission":"full"}})
+    }
+
+    async fn patch(rig: &Rig, fields: Value) -> (StatusCode, Value) {
+        patch_of(rig, "planner", fields).await
+    }
+
+    async fn patch_of(rig: &Rig, title: &str, fields: Value) -> (StatusCode, Value) {
+        let id = row(rig, "agents", title).await;
+        rig.call(
+            Method::PATCH,
+            &format!("/api/records/{id}"),
+            Some(&rig.token),
+            Some(json!({"fields":fields})),
+        )
+        .await
+    }
+
+    #[tokio::test]
+    async fn a_new_row_is_refused_with_the_modes_its_program_has() {
+        let (rig, _) = rig().await;
+        shop(&rig, json!({})).await;
+        install(&rig).await;
+        let (status, error) = rig.post(ROW, planner()).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+        assert_eq!(why(&error), REFUSED);
+        assert!(!titles(&rig, "agents").await.contains(&"planner".to_string()));
+    }
+
+    #[tokio::test]
+    async fn a_record_change_and_a_team_file_give_the_same_refusal() {
+        let (rig, _) = rig().await;
+        shop(&rig, json!({})).await;
+        install(&rig).await;
+        let mut valid = planner();
+        valid["fields"]["permission"] = json!("look");
+        rig.send(ROW, valid).await;
+        let (status, error) = patch(&rig, json!({"permission":"full"})).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+        assert_eq!(why(&error), REFUSED);
+        let file = export(&rig, "team").await;
+        let text = file["text"].as_str().unwrap();
+        let added = format!(
+            "{text}\n[[agents]]\ntitle = \"another\"\ncount = 0\nadapter = \"standin\"\npermission = \"full\"\n"
+        );
+        for file in [edited(text, "permission = \"look\"", "permission = \"full\""), added] {
+            let (status, error) = apply(&rig, &rig.token, "team", &file, false).await;
+            assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+            assert!(why(&error).contains(REFUSED), "{error}");
+        }
+        assert_eq!(cell(&rig, "agents", "planner", "permission").await, "look");
+    }
+
+    #[tokio::test]
+    async fn an_old_row_keeps_its_mode_while_other_cells_change() {
+        let (rig, _) = rig().await;
+        shop(&rig, json!({})).await;
+        rig.send(ROW, planner()).await;
+        install(&rig).await;
+        let (status, answer) = patch(&rig, json!({"rank":2,"permission":"full"})).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        assert_eq!(cell(&rig, "agents", "planner", "rank").await, 2);
+        assert_eq!(cell(&rig, "agents", "planner", "permission").await, "full");
+    }
+
+    #[tokio::test]
+    async fn a_missing_package_leaves_the_mode_open_until_a_known_program_is_chosen() {
+        let (rig, _) = rig().await;
+        shop(&rig, json!({})).await;
+        let mut unknown = planner();
+        unknown["fields"]["adapter"] = json!("elsewhere");
+        rig.send(ROW, unknown).await;
+        install(&rig).await;
+        let (status, error) = patch(&rig, json!({"adapter":"standin"})).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+        assert_eq!(why(&error), REFUSED);
+        assert_eq!(cell(&rig, "agents", "planner", "adapter").await, "elsewhere");
+    }
+
+    /// Its program may only look or do anything at all, which is what some that ship say: the rows a new project is
+    /// given say `edit`, and are there all the same, to be put right by whoever made it.
+    #[tokio::test]
+    async fn a_new_project_is_given_its_agents_though_the_usual_program_has_no_mode_that_edits() {
+        let rig = Rig::with("api-unheld", |config, _| config.default_adapter = Some("standin".into())).await;
+        let rig = Rig::owned(rig).await;
+        let source = crate::extensions::moded(&rig).replace("is: edit", "is: full");
+        rig.send("/api/packages", json!({ "source": source })).await;
+        let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": true })).await;
+        assert_eq!(titles(&rig, "agents").await, ["architect", "worker", "reviewer"], "{made}");
+        let (status, answer) = patch_of(&rig, "worker", json!({"permission":"tidy"})).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        let (status, error) = patch_of(&rig, "reviewer", json!({"permission":"edit"})).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+    }
+}
+
+#[tokio::test]
+async fn a_followed_board_file_never_gets_shell_and_names_the_line() {
+    let (rig, _) = rig().await;
+    let project = rig.send("/api/projects", json!({"name":"Shop","set_up":false})).await;
+    let dir = Path::new(project["path"].as_str().unwrap());
+    rig.board("shop").await;
+    // Isolate the field guard. A fleet would also guard the entire table
+    // with agents:write, which the follower must never have either.
+    let declare = "blueprint: mine\nsteps:\n  table: { do: collection.ensure, with: { name: stages, fields: { title: { type: text }, after: { type: text, takes: shell } } } }\n";
+    let (status, why) = crate::held::applied(&rig, &rig.token, declare).await;
+    assert_eq!(status, "ok", "{why}");
+    let text = export(&rig, "board").await["text"].as_str().unwrap().to_string();
+    let before = rig.mark();
+    let (status, answer) = rig
+        .call(
+            Method::PUT,
+            "/api/projects/shop/settings/following",
+            Some(&rig.token),
+            Some(json!({"on":true})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    rig.event("settings.followed", |event| event.seq > before).await;
+    let changed = format!("{text}\n[[stages]]\ntitle = \"work\"\nafter = \"exit 0\"\n");
+    std::fs::write(file_at(dir, "board"), &changed).unwrap();
+    let refused =
+        rig.event("settings.refused", |event| event.seq > before && event.data["kind"] == "board").await;
+    let why = refused.data["why"].as_str().unwrap();
+    assert!(why.contains("shell") && why.contains("line "), "{why}");
+    assert_eq!(rig.read("/api/collections/shop/stages/records").await["records"], json!([]));
+    assert_eq!(read(dir, "board"), changed);
+}
+
+#[tokio::test]
+async fn a_followed_board_file_cannot_change_a_fleets_guarded_stages() {
+    let (rig, _) = rig().await;
+    let dir = shop(&rig, json!({})).await;
+    let board = export(&rig, "board").await;
+    let changed = edited(board["text"].as_str().unwrap(), "rounds = 2\n", "rounds = 5\n");
+    let before = rig.mark();
+    let (status, answer) = rig
+        .call(
+            Method::PUT,
+            "/api/projects/shop/settings/following",
+            Some(&rig.token),
+            Some(json!({"on":true})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    rig.event("settings.followed", |event| event.seq > before).await;
+    std::fs::write(file_at(&dir, "board"), &changed).unwrap();
+    let refused =
+        rig.event("settings.refused", |event| event.seq > before && event.data["kind"] == "board").await;
+    let why = refused.data["why"].as_str().unwrap();
+    assert!(why.contains("agents:write"), "{why}");
+    assert_eq!(cell(&rig, "stages", "review", "rounds").await, 2);
+    assert_eq!(read(&dir, "board"), changed);
 }

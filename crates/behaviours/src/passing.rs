@@ -54,7 +54,8 @@ pub(crate) fn passes(steps: &mut Steps, id: &str, card: &Did, pass: &str) -> Opt
     let came = steps.step("passes", "item.passes", asked)?;
     let channel = steps.text("channel");
     let said = came.text_or("/said", "");
-    if !said.is_empty() && !channel.is_empty() {
+    // A look only for what was missed finds the card as it was: what is wrong was said as it came.
+    if !said.is_empty() && !channel.is_empty() && !crate::stage::missed(steps) {
         steps.step(
             "passes-said",
             "channel.post",
@@ -74,14 +75,22 @@ fn note(steps: &Steps, passed: &Did) -> String {
     format!("{}{stage}: {}", deciding::passing::PASSED, passed.text_or("/why", ""))
 }
 
-/// Says the card passed through, and moves it on to `to`, with why.
-fn said_and_moved(steps: &mut Steps, id: &str, passed: &Did, to: &Value) -> Option<()> {
+/// Says the card passed through, and moves it on to `to`, with why. One that
+/// was `tried` before could not be moved on, which was said then: it is tried
+/// again, and that it passed is said only once it did.
+fn said_and_moved(steps: &mut Steps, id: &str, passed: &Did, to: &Value, tried: bool) -> Option<()> {
     let said = json!({
         "topic": "stage.passed", "card": id, "project": steps.text("project"),
         "stage": row(steps, "column"), "to": to, "why": passed.at("/why"), "by": passed.at("/by"),
     });
-    steps.must("passed", "emit", said)?;
     let moved = json!({ "id": id, "to": to, "note": note(steps, passed) });
+    if tried {
+        if steps.step("passed-on", "board.move", moved)?.ok {
+            steps.must("passed", "emit", said)?;
+        }
+        return Some(());
+    }
+    steps.must("passed", "emit", said)?;
     let on = steps.step("passed-on", "board.move", moved)?;
     let channel = steps.text("channel");
     if on.failed && !channel.is_empty() {
@@ -96,10 +105,13 @@ fn said_and_moved(steps: &mut Steps, id: &str, passed: &Did, to: &Value) -> Opti
     Some(())
 }
 
-/// Hands on a card the stage passes through, where it does not merge.
-pub(crate) fn on(steps: &mut Steps, id: &str, passed: &Did) -> Option<()> {
+/// Hands on a card the stage passes through, where it does not merge. Where
+/// it was `tried` before, as any card is that a look only for what was missed
+/// finds where cards are worked or planned, it is not said again that it
+/// cannot be.
+pub(crate) fn on(steps: &mut Steps, id: &str, passed: &Did, tried: bool) -> Option<()> {
     let to = passed.at("/to").clone();
-    said_and_moved(steps, id, passed, &to)
+    said_and_moved(steps, id, passed, &to, tried)
 }
 
 /// Hands on a card a stage that merges passes through: its work merged
@@ -121,7 +133,7 @@ pub(crate) fn merged(steps: &mut Steps, id: &str, passed: &Did, card: &Did, merg
                 Value::Null => passed.at("/to").clone(),
                 to => to.clone(),
             };
-            said_and_moved(steps, id, passed, &to)
+            said_and_moved(steps, id, passed, &to, false)
         }
         "back" => {
             let moved = json!({ "id": id, "to": row(steps, "fail"), "note": says, "uncounted": merge.or("/behind", json!(false)) });

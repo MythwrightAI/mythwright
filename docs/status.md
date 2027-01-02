@@ -1,7 +1,7 @@
 # Status
 
 What this preview holds, and what each claim rests on. The README says
-the shortest of it. Version 0.5.3: it is early, and this page says what
+the shortest of it. Version 0.6.0: it is early, and this page says what
 that means.
 
 The long form of every row and limit, with each test file named claim by
@@ -34,14 +34,13 @@ This is a preview, and these limits are the most likely to matter first.
 - **macOS** is supported in the code but has never been run. A check from
   Linux shows it compiles, which says nothing of how it behaves.
 - **It ships no client.** What is built from this repository alone is
-  used through `mw` and the API. A browser or a window needs the classic
+  used through `mw` and the API. A browser or a window needs Mythwright
   client put beside it ([A client](install.md#a-client)). With none, a page that
   draws with the 3D library the client carries is told it is not there.
-- **The desktop window** is the classic client's. It has been looked at
-  by a person on Linux, and run once on Windows onto a factory in WSL.
-- **There is no installer and nothing is signed.** A package is a folder
-  to unpack, and Windows and macOS each ask before they start a program
-  from it.
+- **The desktop window** is Mythwright client's, built from its
+  `desktop/` folder. It has not yet been tried on a real screen.
+- **A release is signed with our own keys,** which the installer checks, and not
+  with an operating system's. Windows and macOS still warn about the programs.
 - **Real agents at volume are still being tested.** The suites play the
   whole loop end to end on every change, with stand-ins for the agents'
   programs and the daemon stopped and started at every step.
@@ -61,6 +60,8 @@ This is a preview, and these limits are the most likely to matter first.
   bubblewrap), your own commands run as you, and anybody else's only under
   `mw up --walls off`. Whatever is walled can still reach the network
   ([protected.md](protected.md), `mw help wall`).
+- **Ubuntu 24.04 needs one step of yours** before it lets a wall be held
+  ([The wall, on Linux](install.md#the-wall-on-linux)); 22.04 needs none.
 - **The daemon does not encrypt** what a client and the command line
   send it. On an address other machines can reach, put it behind
   something that does.
@@ -111,7 +112,7 @@ given. Test files are named by crate, under `crates/<crate>/tests/suite/`.
 | Environments, flags, pipelines and approvals | Tested | `api`: `environs.rs`, `flags.rs`, `pipelines.rs`, `approving.rs` |
 | The inbox, conversations, discussions and the Trash | Tested | `api`: `inbox.rs`, `conversed.rs`, `discussed.rs`, `trashed.rs` |
 | Logs kept for so many days, and where the owner says | Tested | `journal`: `letgo.rs`; `api`: `letgo.rs`; `cli`: `kept_logs.rs` |
-| What a client looks like | In the classic client's own repository | Its headless checks (its `docs/client-checks.md`); the product ships no client |
+| What a client looks like | In Mythwright client's own repository | Its `./check` and browser checks; the product ships no client |
 | The project's own work, worked through a factory every day | In daily use | An outside agent works cards on its board; a person reviews |
 | Claude Code, Codex and Kimi behind a wall | By hand | Each answered which models it offers (`mw agent try`); none has worked behind one |
 | Codex and Kimi on cards | By hand | Each has answered in channels; neither has taken a card end to end |
@@ -127,8 +128,7 @@ given. Test files are named by crate, under `crates/<crate>/tests/suite/`.
 
 Some things are not built at all:
 
-- An installer for any system, or anything signed. A package is a folder
-  to unpack, and Windows and macOS ask before they start a program from one.
+- Operating system signatures for Windows and macOS.
 - An application bundle for macOS, and the icon in the Windows programs.
 - Asking a program to stop on Windows, before it is ended.
 - A wall on macOS or Windows. There an agent runs only with `--no-wall` or
@@ -237,6 +237,9 @@ anywhere, and started again* and *Identity*.
   channel's home, is still to be tried ([extensions.md](extensions.md), *`wall`*).
 - A sign-in that is one file cannot be renewed by replacing the file from
   behind the wall, so turns there fail until it is renewed elsewhere.
+- An agent whose package does not say what its sign-in is can change its
+  program's settings, and the person's own program goes by them
+  ([extensions.md](extensions.md), *`reads`*). `cursor-agent` is so, unless handed a key.
 - What an agent writes where it works is the project's, whatever channel
   asked. Its sign-in is shared between homes, so a program could leave words there.
 - Nobody outside a kept channel is told its agent has a turn there: the

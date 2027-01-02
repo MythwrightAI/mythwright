@@ -169,11 +169,20 @@ editor, or a card's work merged there) is applied as it is heard, with
 nobody running `apply`. The factory cannot tell who changed a file on the
 disk, so it is applied as whoever turned following on, and never with
 what lets a program at your device run more (`shell`), uses or names a
-secret (`secrets:use`, `environments:secrets`), or manages the factory
-(`admin`). A row that takes one of those is refused, as anything wrong
-with the file is: nothing of it is written, the file stays as it was
-written, and what is wrong is said once in the project's channel. Apply
-it yourself with `mw settings apply` to write it.
+secret (`secrets:use`, `environments:secrets`), changes agents
+(`agents:write`) or manages the factory (`admin`).
+
+If a row needs one of those permissions, the factory leaves the file and
+rows alone and says why in the project's channel. Review the file and
+apply it yourself with `mw settings apply`.
+
+A team file always needs an explicit apply by someone with `agents:write`.
+The same scope protects changes to the fleet's rows in the board file.
+
+A followed file may name a blueprint by its version (`recipe@2`) where the
+project has it itself, the factory keeps it or it ships. Another project's
+version reads as one that is not there, whoever follows the files. Apply
+such a file yourself, or load that version in this project.
 
 Whoever turns following on vouches for what lands in the folder within
 those bounds: anybody whose change is merged there can change how work

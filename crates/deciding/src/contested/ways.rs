@@ -196,12 +196,46 @@ pub fn owned(tests: &[Value]) -> Vec<String> {
 
 /// What `setup`'s contenders come to, or what is wrong with it.
 pub fn ways(setup: &Setup) -> Result<Ways, String> {
+    ready(setup, !setup.members.is_empty())
+}
+
+fn ready(setup: &Setup, check_members: bool) -> Result<Ways, String> {
     if setup.item.is_empty() || setup.contest.is_empty() {
         return Err(
             "a contest's contenders are worked out for an item and a contest, and one of them is not said"
                 .into(),
         );
     }
+    let mut result = match resolve(setup, check_members) {
+        Ok(result) => result,
+        Err(why) => return wrong(why),
+    };
+    let entries = &mut result.entries;
+    let many = entries.len();
+    // The order a judge is shown them in, and the letter each is picked by.
+    let from = turned(&setup.item, many);
+    entries.rotate_left(from);
+    let total = if setup.patch > 0 { setup.patch } else { ALL_PATCH };
+    let each = (total / many as u64).clamp(LEAST_PATCH, MOST_PATCH);
+    for (at, entry) in entries.iter_mut().enumerate() {
+        entry.letter = if setup.blind { letter(at) } else { entry.way.clone() };
+        // Where judging is blind, a place is called after its letter: a
+        // judge reads the places, and one called after its way says whose.
+        if setup.blind {
+            entry.key = format!("{}--{}", setup.item, entry.letter.to_lowercase());
+        }
+    }
+    let places: Vec<String> = entries.iter().map(|one| format!(".lanes/{}", one.key)).collect();
+    for (at, entry) in entries.iter_mut().enumerate() {
+        entry.patch = each;
+        entry.hidden = places.iter().filter(|place| **place != places[at]).cloned().collect();
+    }
+    Ok(result)
+}
+
+/// Resolve the setup before assigning places and letters. A supplied
+/// fleet with no agents is different from a caller that knows no roster.
+pub(super) fn resolve(setup: &Setup, check_members: bool) -> Result<Ways, String> {
     // The incumbent is a contender, the first where the contenders leave it out.
     let bare = |word: &str| word.trim_start_matches('@').to_string();
     let mut contenders = setup.contenders.clone();
@@ -215,14 +249,14 @@ pub fn ways(setup: &Setup) -> Result<Ways, String> {
             Some(one) => format!("one, `{one}`"),
             None => "none".to_string(),
         };
-        return wrong(format!(
+        return Err(format!(
             "a contest has two contenders or more, to be judged one against another, and this one has {said}; \
              add the contenders it is to try"
         ));
     }
     let comparison = if setup.compared.is_empty() { own(&setup.contest) } else { setup.compared.clone() };
-    if !word(&comparison) {
-        return wrong(format!(
+    if (!setup.contest.is_empty() || !setup.compared.is_empty()) && !word(&comparison) {
+        return Err(format!(
             "the comparison it is counted under would be called `{comparison}`, which cannot be what a \
              comparison is called (a word of lowercase letters, digits, `-` and `_`, of forty at most); name \
              one in `compared`"
@@ -234,19 +268,19 @@ pub fn ways(setup: &Setup) -> Result<Ways, String> {
     let mut seen = BTreeSet::new();
     for written in &contenders {
         let (way, hands) = if let Some(name) = written.strip_prefix('@') {
-            if !setup.members.is_empty() && !names.contains(name) {
-                return wrong(format!("the contender `{written}` is no agent of the fleet's"));
+            if check_members && !names.contains(name) {
+                return Err(format!("the contender `{written}` is no agent of the fleet's"));
             }
             (name.to_string(), Some(("agent", name.to_string())))
         } else if setup.known.contains(written) {
             (written.clone(), None)
         } else {
-            if !setup.members.is_empty() && !roles.contains(written.as_str()) {
+            if check_members && !roles.contains(written.as_str()) {
                 let known = match setup.known.is_empty() {
                     true => String::new(),
                     false => format!(" nor a way of `{comparison}`"),
                 };
-                return wrong(format!(
+                return Err(format!(
                     "the contender `{written}` is no role of the fleet's{known}; write a role, an agent as \
                      `@` its name, or a way the comparison has"
                 ));
@@ -254,13 +288,13 @@ pub fn ways(setup: &Setup) -> Result<Ways, String> {
             (written.clone(), Some(("role", written.clone())))
         };
         if !word(&way) {
-            return wrong(format!(
+            return Err(format!(
                 "the contender `{written}` cannot be a way of a comparison, which is called a word of \
                  lowercase letters, digits, `-` and `_`, of forty at most"
             ));
         }
         if !seen.insert(way.clone()) {
-            return wrong(format!("the contender `{written}` is written twice; each is tried once"));
+            return Err(format!("the contender `{written}` is written twice; each is tried once"));
         }
         let key = format!("{}--{way}", setup.item);
         let name = format!("{}-{way}", setup.contest);
@@ -282,33 +316,18 @@ pub fn ways(setup: &Setup) -> Result<Ways, String> {
         contenders.iter().flat_map(|one| agents_of(one, &setup.members)).collect();
     if !setup.judges.is_empty() {
         let judges = agents_of(&setup.judges, &setup.members);
+        if check_members && (judges.is_empty() || !judges.iter().all(|name| names.contains(name.as_str()))) {
+            return Err(format!("the judge `{}` is no agent or role of the fleet's", setup.judges));
+        }
         let clash = contenders.contains(&setup.judges)
             || (!judges.is_empty() && judges.iter().all(|judge| workers.contains(judge)));
         if clash {
-            return wrong(format!(
+            return Err(format!(
                 "every agent `{}` judges by works an entry, and nobody judges their own work; name judges \
                  that are none of the contenders",
                 setup.judges
             ));
         }
-    }
-    // The order a judge is shown them in, and the letter each is picked by.
-    let from = turned(&setup.item, many);
-    entries.rotate_left(from);
-    let total = if setup.patch > 0 { setup.patch } else { ALL_PATCH };
-    let each = (total / many as u64).clamp(LEAST_PATCH, MOST_PATCH);
-    for (at, entry) in entries.iter_mut().enumerate() {
-        entry.letter = if setup.blind { letter(at) } else { entry.way.clone() };
-        // Where judging is blind, a place is called after its letter: a
-        // judge reads the places, and one called after its way says whose.
-        if setup.blind {
-            entry.key = format!("{}--{}", setup.item, entry.letter.to_lowercase());
-        }
-    }
-    let places: Vec<String> = entries.iter().map(|one| format!(".lanes/{}", one.key)).collect();
-    for (at, entry) in entries.iter_mut().enumerate() {
-        entry.patch = each;
-        entry.hidden = places.iter().filter(|place| **place != places[at]).cloned().collect();
     }
     let incumbent = entries.iter().find(|one| one.incumbent).map(|one| one.way.clone()).unwrap_or_default();
     let not = workers.into_iter().collect();
@@ -316,7 +335,8 @@ pub fn ways(setup: &Setup) -> Result<Ways, String> {
 }
 
 /// Adds `contest.ways` to what a behaviour can do.
-pub fn register(registry: &mut Registry) {
+pub fn register(registry: &mut Registry, tables: &studio::Collections) {
+    let tables = tables.clone();
     add(
         registry,
         ActionSpec::new(
@@ -352,79 +372,87 @@ pub fn register(registry: &mut Registry) {
         .output("children", "what each entry is started as (`as`), in the order of `entries`: what is waited for together")
         .output("rows", "a row of the entries' table for each, as `rows.start` takes them: `title` (its name), `contest`, `card`, `way`, `letter`, `key`, `state`, and `incumbent` on the incumbent's")
         .idempotent(),
-        |_, args| async move {
-            let words = |key: &str| -> Vec<String> {
-                let each = args.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
-                each.iter().filter_map(|one| one.as_str().map(str::to_string)).collect()
-            };
-            let members = args.get("members").and_then(Value::as_array).cloned().unwrap_or_default();
-            let setup = Setup {
-                item: said(&args, "item"),
-                contest: said(&args, "contest"),
-                contenders: words("contenders").into_iter().filter(|one| !one.is_empty()).collect(),
-                compared: said(&args, "compared"),
-                known: words("known"),
-                members: members.iter().map(|one| Member { name: text(one, "name"), role: text(one, "role") }).collect(),
-                judges: said(&args, "judges"),
-                blind: args.get("blind").and_then(Value::as_bool).unwrap_or(true),
-                patch: count(&args, "patch").max(0) as u64,
-                shadow: said(&args, "shadow"),
-                rows: args
-                    .get("rows")
-                    .and_then(Value::as_array)
-                    .into_iter()
-                    .flatten()
-                    .map(|row| (text(row, "title"), text(row, "state")))
-                    .collect(),
-            };
-            let came = ways(&setup).map_err(ActionError::new)?;
-            let with = |entry: &Entry| match &entry.hands {
-                Some((key, value)) => json!({ *key: value }),
-                None => json!({}),
-            };
-            // A way the comparison has already is said there, and not again.
-            let ways: Vec<Value> = came
-                .entries
-                .iter()
-                .filter(|one| one.hands.is_some())
-                .map(|one| json!({ "name": one.way, "with": with(one) }))
-                .collect();
-            let entries: Vec<Value> = came
-                .entries
-                .iter()
-                .map(|one| {
-                    json!({
-                        "way": one.way, "letter": one.letter, "key": one.key, "name": one.name,
-                        "as": format!("entry-{}", one.way), "patch": one.patch, "hidden": one.hidden, "with": with(one),
+        move |cx, args| {
+            let tables = tables.clone();
+            async move {
+                let words = |key: &str| -> Vec<String> {
+                    let each = args.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
+                    each.iter().filter_map(|one| one.as_str().map(str::to_string)).collect()
+                };
+                let members = args.get("members").and_then(Value::as_array).cloned().unwrap_or_default();
+                let mut setup = Setup {
+                    item: said(&args, "item"),
+                    contest: said(&args, "contest"),
+                    contenders: words("contenders").into_iter().filter(|one| !one.is_empty()).collect(),
+                    compared: said(&args, "compared"),
+                    known: words("known"),
+                    members: members.iter().map(|one| Member { name: text(one, "name"), role: text(one, "role") }).collect(),
+                    judges: said(&args, "judges"),
+                    blind: args.get("blind").and_then(Value::as_bool).unwrap_or(true),
+                    patch: count(&args, "patch").max(0) as u64,
+                    shadow: said(&args, "shadow"),
+                    rows: args
+                        .get("rows")
+                        .and_then(Value::as_array)
+                        .into_iter()
+                        .flatten()
+                        .map(|row| (text(row, "title"), text(row, "state")))
+                        .collect(),
+                };
+                let came = if !args.contains_key("members") && let Some(project) = cx.project() {
+                    setup.members = super::fleet::members(&tables, project, cx.principal()).await?;
+                    ready(&setup, true)
+                } else {
+                    ways(&setup)
+                }.map_err(ActionError::new)?;
+                let with = |entry: &Entry| match &entry.hands {
+                    Some((key, value)) => json!({ *key: value }),
+                    None => json!({}),
+                };
+                // A way the comparison has already is said there, and not again.
+                let ways: Vec<Value> = came
+                    .entries
+                    .iter()
+                    .filter(|one| one.hands.is_some())
+                    .map(|one| json!({ "name": one.way, "with": with(one) }))
+                    .collect();
+                let entries: Vec<Value> = came
+                    .entries
+                    .iter()
+                    .map(|one| {
+                        json!({
+                            "way": one.way, "letter": one.letter, "key": one.key, "name": one.name,
+                            "as": format!("entry-{}", one.way), "patch": one.patch, "hidden": one.hidden, "with": with(one),
+                        })
                     })
-                })
-                .collect();
-            let starts: Vec<Value> =
-                came.entries.iter().zip(&entries).filter(|(one, _)| !one.over).map(|(_, value)| value.clone()).collect();
-            let children: Vec<String> = came.entries.iter().map(|one| format!("entry-{}", one.way)).collect();
-            let rows: Vec<Value> = came
-                .entries
-                .iter()
-                .map(|one| {
-                    let mut row = json!({
-                        "title": one.name, "contest": setup.contest, "card": setup.item, "way": one.way,
-                        "letter": one.letter, "key": one.key, "state": "working",
-                    });
-                    if one.incumbent {
-                        row["incumbent"] = json!(true);
-                    }
-                    row
-                })
-                .collect();
-            let listed = |key: &str| -> Vec<Value> { args.get(key).and_then(Value::as_array).cloned().unwrap_or_default() };
-            let finishing = finishing(&listed("finish"), &listed("later"), &said(&args, "lasts"));
-            Ok(json!({
-                "finishing": finishing,
-                "came": came.came, "why": came.why, "comparison": came.comparison, "ways": ways,
-                "entries": entries, "starts": starts, "not": came.not, "children": children, "rows": rows, "incumbent": came.incumbent,
-                "judge_slot": setup.judges.strip_prefix('@').unwrap_or_default(),
-                "judge_role": if setup.judges.starts_with('@') { "" } else { setup.judges.as_str() },
-            }))
+                    .collect();
+                let starts: Vec<Value> =
+                    came.entries.iter().zip(&entries).filter(|(one, _)| !one.over).map(|(_, value)| value.clone()).collect();
+                let children: Vec<String> = came.entries.iter().map(|one| format!("entry-{}", one.way)).collect();
+                let rows: Vec<Value> = came
+                    .entries
+                    .iter()
+                    .map(|one| {
+                        let mut row = json!({
+                            "title": one.name, "contest": setup.contest, "card": setup.item, "way": one.way,
+                            "letter": one.letter, "key": one.key, "state": "working",
+                        });
+                        if one.incumbent {
+                            row["incumbent"] = json!(true);
+                        }
+                        row
+                    })
+                    .collect();
+                let listed = |key: &str| -> Vec<Value> { args.get(key).and_then(Value::as_array).cloned().unwrap_or_default() };
+                let finishing = finishing(&listed("finish"), &listed("later"), &said(&args, "lasts"));
+                Ok(json!({
+                    "finishing": finishing,
+                    "came": came.came, "why": came.why, "comparison": came.comparison, "ways": ways,
+                    "entries": entries, "starts": starts, "not": came.not, "children": children, "rows": rows, "incumbent": came.incumbent,
+                    "judge_slot": setup.judges.strip_prefix('@').unwrap_or_default(),
+                    "judge_role": if setup.judges.starts_with('@') { "" } else { setup.judges.as_str() },
+                }))
+            }
         },
     );
 

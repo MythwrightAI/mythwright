@@ -80,6 +80,81 @@ async fn help_json_names_every_command_this_program_answers_and_no_other() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// The commands `main` does with no daemon asked that are in neither list of `manual::held`: those it answers before
+/// there is a client, and those after it that are handed none.
+fn in_neither_list(act: &str) -> BTreeSet<String> {
+    use manual::held::{FREE, HELD};
+    let (here, asks) = act.split_once("Client::new(args)").expect("`main` makes its client once");
+    let is_in = |said: &str| {
+        HELD.iter().any(|held| *held == said || held.starts_with(&format!("{said} ")))
+            || FREE.iter().any(|(free, _)| *free == said)
+    };
+    let quoted = |text: &str| -> Vec<String> {
+        text.split('"').skip(1).step_by(2).filter(|word| *word != "help").map(str::to_string).collect()
+    };
+    let mut done_here: BTreeSet<String> = arms(here).into_iter().flatten().collect();
+    for line in here.lines() {
+        // One done outside the match.
+        if let Some((_, named)) = line.split_once("command == ") {
+            done_here.extend(quoted(named).into_iter().take(1));
+        }
+        // A word after the command that says which of its own are done here, on the line that names both.
+        let Some((names, seconds)) = line.split_once("matches!(args.word(1), Some(") else { continue };
+        if names.ends_with('!') {
+            continue;
+        }
+        for name in quoted(names) {
+            done_here.extend(
+                quoted(seconds).iter().filter(|word| *word != "app").map(|word| format!("{name} {word}")),
+            );
+        }
+    }
+    let mut arm = String::new();
+    for line in asks.lines().map(str::trim).chain(["\"\" =>"]) {
+        if line.starts_with('"') && line.contains("=>") || line.starts_with("other =>") {
+            if !arm.contains("&client") && !arm.contains("&mut client") {
+                done_here.extend(arms(&arm).into_iter().flatten());
+            }
+            arm.clear();
+        }
+        arm.push_str(line);
+        arm.push('\n');
+    }
+    done_here.into_iter().filter(|said| !is_in(said)).collect()
+}
+
+#[test]
+fn every_command_that_asks_no_daemon_is_said_to_be_held_from_an_agent_or_to_be_anybodys() {
+    let main = std::fs::read_to_string(repo().join("crates/cli/src/main.rs")).unwrap();
+    let act = &main[main.find("async fn act(").unwrap()..main.find("fn ended(").unwrap()];
+    assert_eq!(
+        in_neither_list(act),
+        BTreeSet::new(),
+        "a command does something here with no daemon asked: put it in a list of `crates/manual/src/held.rs`, held \
+         where it starts something or writes files, else anybody's and why"
+    );
+    let (before, _) = act.split_once("match command {").unwrap();
+    assert!(
+        before.contains("held::held(args)"),
+        "`main` asks whether an agent may before it does any of them"
+    );
+
+    // A new one is found: wherever it stands, and where it is a new word of one there is.
+    for (beside, new) in [
+        ("\"serve\" => return", "\"mill\" if !args.has(\"help\") => return mill::mill(args),\n        "),
+        ("\"status\" =>", "\"mill\" => mill::mill(args).await,\n        "),
+        ("let mut client =", "if command == \"mill\" { return mill::mill(args); }\n    "),
+        (
+            "\"serve\" => return",
+            "\"issuer\" if matches!(args.word(1), Some(\"mill\")) => return mill::mill(args),\n        ",
+        ),
+    ] {
+        let with = act.replacen(beside, &format!("{new}{beside}"), 1);
+        let found = in_neither_list(&with);
+        assert!(found.len() == 1 && found.first().unwrap().ends_with("mill"), "{new}: {found:?}");
+    }
+}
+
 #[tokio::test]
 async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
     let dir = scratch("documented-topics");
@@ -473,6 +548,7 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     // A new project's workspace set up from a file of it (card 1422), beside the workspaces that group projects.
     ("project", "workspace"),
     ("board", "history"),
+    ("board", "decide"),
     // What the factory's bot did lately (`bots history`), beside everything's history (`history`).
     ("bots", "history"),
     // How long the Trash keeps things, read among the factory's settings (`factory trash`), beside the Trash itself.

@@ -47,6 +47,7 @@ const ADOPTED_LOOK: Duration = Duration::from_secs(5);
 const STOPPING_LOOK: Duration = Duration::from_millis(100);
 
 pub(crate) struct Launch {
+    pub output_bytes: Option<u64>,
     /// A script of its user's own, for their system's shell
     /// ([`crate::script`]), or
     pub script: Option<String>,
@@ -297,10 +298,24 @@ impl Launch {
         fs::create_dir_all(&self.dir)?;
         let path = |suffix: &str| self.dir.join(format!("{}.{suffix}", self.tag));
         let (out, err, exit) = (path("out"), path("err"), path("exit"));
-        for stale in [&out, &err, &exit, &offset_path(&out), &offset_path(&err)] {
+        for stale in [
+            &out,
+            &err,
+            &exit,
+            &offset_path(&out),
+            &offset_path(&err),
+            &crate::retained::skipped(&out),
+            &crate::retained::skipped(&err),
+        ] {
             let _ = fs::remove_file(stale);
         }
-        let open = |path: &Path| OpenOptions::new().create(true).append(true).open(path);
+        let open = |path: &Path| {
+            OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .map_err(|err| Error::from(err).context(format!("could not open {}", path.display())))
+        };
 
         // A user's own script is one word, which whatever starts it has
         // their system's shell read ([`crate::script`]): one that shell
@@ -333,7 +348,7 @@ impl Launch {
             // liked.
             (Wraps::Program, _) => {
                 let own = crate::wrapped::own().map_err(Error::unavailable)?;
-                crate::wrapped::command(own, &asked, &argv)
+                crate::wrapped::with_limit(own, &asked, &argv, self.output_bytes)
             }
             // As the wrapper starts it.
             (Wraps::Here, Some(script)) => crate::script::command(script).map_err(Error::invalid)?.into(),
@@ -362,6 +377,7 @@ impl Launch {
         let not_started = |err: std::io::Error| {
             Error::from(err).context(format!("could not start a process in {}", self.cwd.display()))
         };
+        let prepared = self.memory.prepare().map_err(Error::unavailable)?;
         let (pid, started, held) = match self.wraps {
             Wraps::Program => {
                 command.stdout(open(&out)?).stderr(open(&err)?);
@@ -374,12 +390,13 @@ impl Launch {
             }
             Wraps::Here => {
                 let unsaid = asked.unsaid(|variable| self.env.get(variable).cloned());
-                let started = crate::here::start(command.as_std_mut(), &asked, &out, &err, unsaid)
-                    .map_err(not_started)?;
+                let started =
+                    crate::here::start(command.as_std_mut(), &asked, &out, &err, unsaid, self.output_bytes)
+                        .map_err(not_started)?;
                 (started.pid, started.started, Held::Here(started.how))
             }
         };
-        self.memory.place(pid);
+        prepared.place(pid);
         self.memory.owns(pid, &self.owner);
         Ok(Proc { pid, started, out, err, exit, held, changes: None, stopping: false })
     }
@@ -526,9 +543,16 @@ impl Proc {
     /// its wrapper: it has ended, and nothing more is kept of its group.
     pub fn clean(&self) {
         let word = crate::group::word(&self.exit, self.pid);
-        for path in
-            [&self.out, &self.err, &self.exit, &offset_path(&self.out), &offset_path(&self.err), &word]
-        {
+        for path in [
+            &self.out,
+            &self.err,
+            &self.exit,
+            &offset_path(&self.out),
+            &offset_path(&self.err),
+            &crate::retained::skipped(&self.out),
+            &crate::retained::skipped(&self.err),
+            &word,
+        ] {
             let _ = fs::remove_file(path);
         }
         crate::group::ended(self.pid);
@@ -574,59 +598,135 @@ pub(crate) struct Tail {
     stream: char,
     offset: u64,
     partial: Vec<u8>,
+    seen: u64,
+    incomplete: bool,
+    pub dropped: u64,
+    // Commands rebuild their last lines after a restart. Lines ending at or
+    // before this byte have already gone to the log. Services just carry on.
+    replay: Option<u64>,
 }
 
-/// The most that is read from a file in one go.
 const READ_LIMIT: u64 = 1024 * 1024;
-/// Output files of long-lived processes are emptied once they pass this size
-/// and everything in them has been read.
-const TRUNCATE_AT: u64 = 16 * 1024 * 1024;
+pub(crate) const TRUNCATE_AT: u64 = 16 * 1024 * 1024;
 
 impl Tail {
     pub fn new(path: &Path, stream: char) -> Tail {
-        let offset =
-            fs::read_to_string(offset_path(path)).ok().and_then(|text| text.trim().parse().ok()).unwrap_or(0);
-        Tail { path: path.to_path_buf(), stream, offset, partial: Vec::new() }
+        let saved = fs::read_to_string(offset_path(path)).unwrap_or_default();
+        // Older conductors and services save just the offset.
+        let (offset, seen, incomplete) = serde_json::from_str(&saved).unwrap_or_else(|_| {
+            let offset = saved.trim().parse().unwrap_or(0);
+            (offset, offset, false)
+        });
+        Tail {
+            path: path.to_path_buf(),
+            stream,
+            offset,
+            partial: Vec::new(),
+            seen,
+            incomplete,
+            dropped: 0,
+            replay: None,
+        }
     }
 
-    /// Hands every complete new line to `line`. With `flush`, also a last
-    /// line that has no newline yet.
-    pub fn read(&mut self, flush: bool, line: &mut dyn FnMut(char, &str)) {
-        let Ok(mut file) = File::open(&self.path) else { return };
-        let length = file.metadata().map_or(0, |meta| meta.len());
-        if length < self.offset {
-            // The file was emptied under us.
-            self.offset = 0;
-        }
-        if length > self.offset && file.seek(SeekFrom::Start(self.offset)).is_ok() {
-            let mut chunk = Vec::new();
-            if file.take(READ_LIMIT).read_to_end(&mut chunk).is_ok() {
-                self.offset += chunk.len() as u64;
-                self.partial.extend_from_slice(&chunk);
-                while let Some(at) = self.partial.iter().position(|byte| *byte == b'\n') {
-                    let rest = self.partial.split_off(at + 1);
-                    let text = String::from_utf8_lossy(&self.partial[..at]).into_owned();
-                    self.partial = rest;
-                    line(self.stream, text.trim_end_matches('\r'));
-                }
-                let _ = fs::write(offset_path(&self.path), self.offset.to_string());
-            }
+    pub fn command(path: &Path, stream: char) -> Tail {
+        let mut tail = Self::new(path, stream);
+        tail.replay = Some(tail.offset);
+        tail.offset = 0;
+        tail
+    }
+
+    pub fn incomplete(&self) -> bool {
+        self.incomplete
+    }
+
+    pub fn read(&mut self, flush: bool, line: &mut dyn FnMut(char, &str, bool)) {
+        let before = (self.offset, self.seen, self.incomplete);
+        if self.read_file(flush, line).is_err() {
+            self.incomplete = true;
         }
         if flush && !self.partial.is_empty() {
-            let text = String::from_utf8_lossy(&self.partial).into_owned();
+            line(self.stream, &String::from_utf8_lossy(&self.partial), true);
             self.partial.clear();
-            line(self.stream, &text);
         }
-        // The writer appends, so emptying a fully read file is safe: its next
-        // write lands at the new end.
-        if self.offset >= TRUNCATE_AT
+        if before != (self.offset, self.seen, self.incomplete) {
+            let saved = match self.replay {
+                Some(logged) => json!([logged.max(self.offset), self.seen, self.incomplete]).to_string(),
+                None => self.offset.to_string(),
+            };
+            let _ = fs::write(offset_path(&self.path), saved);
+        }
+    }
+
+    fn read_file(&mut self, flush: bool, line: &mut dyn FnMut(char, &str, bool)) -> std::io::Result<()> {
+        let mut file = File::open(&self.path)?;
+        let base = if self.replay.is_some() {
+            file.lock_shared()?;
+            crate::retained::base(&self.path)?
+        } else {
+            0
+        };
+        let length = base + file.metadata()?.len();
+        if length < self.seen {
+            self.incomplete = true;
+            if length < self.offset.max(self.replay.unwrap_or_default()) {
+                self.offset = 0;
+                self.partial.clear();
+                self.replay = self.replay.map(|_| 0);
+            }
+        }
+        if base > 0 {
+            self.dropped = base;
+            self.incomplete = true;
+            // A line with no newline must not grow in memory forever either.
+            let retained = self.offset.saturating_sub(base) as usize;
+            if self.partial.len() > retained {
+                self.partial.drain(..self.partial.len() - retained);
+            }
+            self.offset = self.offset.max(base);
+        }
+        self.seen = length;
+        if length <= self.offset {
+            return Ok(());
+        }
+        file.seek(SeekFrom::Start(self.offset - base))?;
+        // Rebuild the prefix on adoption so new lines do not wait behind
+        // old ones for another notification. Read one new chunk while live,
+        // then drain the entire snapshot once the writers are gone (card 1640).
+        let start = self.offset.max(self.replay.unwrap_or_default());
+        let end = if flush { length } else { length.min(start.saturating_add(READ_LIMIT)) };
+        let mut chunk = Vec::new();
+        while self.offset < end {
+            chunk.clear();
+            let count = (&mut file).take((end - self.offset).min(READ_LIMIT)).read_to_end(&mut chunk)?;
+            if count == 0 {
+                return Err(std::io::ErrorKind::UnexpectedEof.into());
+            }
+            for piece in chunk.split_inclusive(|byte| *byte == b'\n') {
+                self.offset += piece.len() as u64;
+                if let Some(bytes) = piece.strip_suffix(b"\n") {
+                    self.partial.extend_from_slice(bytes);
+                    let text = String::from_utf8_lossy(&self.partial);
+                    let fresh = self.replay.is_none_or(|logged| self.offset > logged);
+                    // What holds its wall may have spoken, and not the program.
+                    line(self.stream, &crate::wall::apart::plain(text.trim_end_matches('\r')), fresh);
+                    self.partial.clear();
+                } else {
+                    self.partial.extend_from_slice(piece);
+                }
+            }
+        }
+        // The wrapper rotates commands, even while the conductor is away.
+        if self.replay.is_none()
+            && self.offset >= TRUNCATE_AT
             && self.partial.is_empty()
             && self.offset == length
             && OpenOptions::new().write(true).open(&self.path).and_then(|file| file.set_len(0)).is_ok()
         {
             self.offset = 0;
-            let _ = fs::write(offset_path(&self.path), "0");
+            self.seen = 0;
         }
+        Ok(())
     }
 }
 

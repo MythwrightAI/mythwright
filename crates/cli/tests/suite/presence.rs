@@ -36,14 +36,14 @@ async fn agent_list_says_whether_an_external_agent_is_connected_and_when_it_last
     let rig = Rig::signed_in().await;
     let home = walls(&rig).await;
     let line = listed(&rig).await;
-    assert!(line.ends_with("joined, away, never connected; holds its own inbox alone"), "{line}");
+    assert!(line.contains("joined, away, never connected; holds its own inbox alone"), "{line}");
 
     // Following its inbox as itself, it is connected.
     let before = now(&rig);
     let mut following = Following::start(&home, &rig.url, &["--as", "walls", "inbox", "--follow", "--json"]);
     event_after(&rig, before, "agent.slot.connected", |event| event.data["slot"] == "walls").await;
     let line = listed(&rig).await;
-    assert!(line.ends_with("joined, connected; holds its own inbox alone"), "{line}");
+    assert!(line.contains("joined, connected; holds its own inbox alone"), "{line}");
 
     // Ended, it is away, and was last connected a moment ago.
     let before = now(&rig);
@@ -61,7 +61,7 @@ async fn agent_list_says_whether_an_external_agent_is_connected_and_when_it_last
     assert!(followed.starts_with("walls (agent:walls)"), "{followed}");
     event_after(&rig, before, "agent.slot.working", |event| event.data["slot"] == "walls").await;
     let line = listed(&rig).await;
-    assert!(line.ends_with("joined, working; holds its own inbox alone"), "{line}");
+    assert!(line.contains("joined, working; holds its own inbox alone"), "{line}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

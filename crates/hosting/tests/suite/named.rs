@@ -10,7 +10,9 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-use hosting::named::{USUAL, endings, file, found, is_script, why_not_on};
+use hosting::named::{USUAL, along, endings, file, found, is_script, why_not_on};
+#[cfg(unix)]
+use hosting::named::{runs_at, which_file};
 
 /// Folders of programs as an installer leaves them: `one` has a tool as
 /// a script of the system's shell, with the script for another shell
@@ -35,6 +37,52 @@ fn folders() -> PathBuf {
         std::fs::write(file, "").unwrap();
     }
     top
+}
+
+#[test]
+fn a_bare_name_is_looked_for_in_each_folder_written_from_the_top_in_their_order_and_nowhere_else() {
+    // What is there that can be run.
+    let there = ["/a/tool", "/b/tool", "/b/other", "bin/tool", "tool", "/a/in/tool"];
+    let at = |place: &Path| there.contains(&place.to_str().unwrap()).then(|| place.to_path_buf());
+    for (name, folders, wanted) in [
+        ("tool", &["/a", "/b"][..], &["/a/tool", "/b/tool"][..]),
+        ("tool", &["/b", "/a"], &["/b/tool", "/a/tool"]),
+        ("tool", &["/none", "/b"], &["/b/tool"]),
+        ("other", &["/a", "/b"], &["/b/other"]),
+        ("tool", &["bin", "", ".", "/a"], &["/a/tool"]),
+        ("tool", &["bin", "", "."], &[]),
+        ("missing", &["/a", "/b"], &[]),
+        ("in/tool", &["/a"], &[]),
+        ("/a/tool", &["/a"], &[]),
+        ("", &["/a"], &[]),
+        ("tool", &[], &[]),
+    ] {
+        let folders: Vec<PathBuf> = folders.iter().map(PathBuf::from).collect();
+        let wanted: Vec<PathBuf> = wanted.iter().map(PathBuf::from).collect();
+        assert_eq!(along(name, &folders, &at), wanted, "{name} in {folders:?}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_program_is_a_file_that_may_be_run_and_is_told_from_another_at_its_path() {
+    use std::os::unix::fs::{PermissionsExt, symlink};
+    let top = folders();
+    let (tool, link) = (top.join("two/tool.exe"), top.join("two/link"));
+    assert_eq!(runs_at(&tool), None, "a file nobody may run");
+    std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755)).unwrap();
+    symlink("tool.exe", &link).unwrap();
+    assert_eq!((runs_at(&tool), runs_at(&link)), (Some(tool.clone()), Some(link.clone())));
+    assert_eq!((runs_at(&top), runs_at(&top.join("none"))), (None, None), "a folder, and nothing");
+
+    let was = which_file(&link);
+    assert!(was.is_some() && was == which_file(&tool), "a link is the file it leads to");
+    std::fs::write(top.join("two/new"), "").unwrap();
+    std::fs::rename(top.join("two/new"), &tool).unwrap();
+    assert!(which_file(&link).is_some_and(|now| Some(now) != was), "another was put in its place");
+    std::fs::remove_file(&tool).unwrap();
+    assert_eq!(which_file(&link), None);
+    std::fs::remove_dir_all(top).unwrap();
 }
 
 struct Case {

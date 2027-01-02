@@ -13,7 +13,9 @@
 //! one is under way is not begun, the round under way reading the file as
 //! it is; a file that changes while one is under way has one more begun
 //! after it, however often it changed, and none for a change a round
-//! begun since has read.
+//! begun since has read. What connects the file is under way as a round is
+//! (card 1282): its pipeline's row, which has the rounds asked for, is
+//! there before it has ended, and only then is the file known as read.
 //!
 //! The file is followed as the system says it changes (`hosting::Watch`,
 //! looking slowly where it says nothing), and a round begins once it has
@@ -254,8 +256,21 @@ async fn begin((studio, began): (&Studio, i64), cx: &ActionCx, args: &Fields) ->
         let left = crate::sync::fingerprint_left(cx.engine(), &project, &id, &path).await?;
         Ok::<bool, ActionError>(now.ok().is_some_and(|now| left == Some(json!(now))))
     };
+    let as_it_was = || not(format!("{path} is as it was when it was last synced"));
     if checked && same().await? {
-        return not(format!("{path} is as it was when it was last synced"));
+        return as_it_was();
+    }
+    let mut waited = false;
+    if checked {
+        // What was read last is asked again after the look for what is under way: what connects the file, or a round,
+        // that ended since it was first asked is under way no more, and a round would be begun for nothing.
+        if let (Some((busy, _)), _) = door.under_way(&project, &id, &path).await? {
+            ended(cx, &busy).await?;
+            waited = true;
+        }
+        if same().await? {
+            return as_it_was();
+        }
     }
     let late = match due(cx, args).await {
         Some(due) if due < began => {
@@ -267,7 +282,6 @@ async fn begin((studio, began): (&Studio, i64), cx: &ActionCx, args: &Fields) ->
         _ => String::new(),
     };
     let by = asker(studio, &project, &row, &contract).await.map_err(ActionError::new)?;
-    let mut waited = false;
     loop {
         match door.begin(&project, &row, &contract, &by, (&why, &late)).await? {
             Began::Round(round) => {

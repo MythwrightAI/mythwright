@@ -453,13 +453,18 @@ async fn a_project_that_is_there_is_given_what_it_may_start_with_and_asked_again
     assert_eq!(again["there"], json!(["board", "ab"]), "in the list's order: {again}");
     assert!(again["left"].is_null(), "{again}");
     assert_eq!(ever(&rig, "shop", "std/ab@6").await, [instance.as_str()]);
-    assert_eq!(ever(&rig, "shop", "std/board@28").await.len(), 1);
+    assert_eq!(ever(&rig, "shop", "std/board@29").await.len(), 1);
     assert_eq!(steps_run(&rig, &instance).await, 1, "its steps were not run again for being asked again");
 
     // What looks after the tests is stopped where what runs is: the table and what is in it stay,
     // and asked for again the project is given it anew, over what it kept.
     let card = rig.send("/api/board/shop/items", json!({ "title": "Open the shop" })).await["id"].clone();
-    let test = json!({ "fields": { "card": card, "contenders": ["worker", "reviewer"] } });
+    rig.send(
+        "/api/collections/shop/agents/records",
+        json!({"fields":{"title":"judge","role":"judge","count":1}}),
+    )
+    .await;
+    let test = json!({ "fields": { "card": card, "contenders": ["worker", "architect"], "judges":"judge" } });
     let kept = rig.send("/api/collections/shop/contests/records", test).await["id"].clone();
     rig.send(&format!("/api/processes/{instance}/stop"), json!({})).await;
     assert!(!running(&rig, "shop").await.contains(&"std/ab".to_string()));
@@ -721,6 +726,10 @@ async fn a_project_let_go_of_and_taken_up_again_has_its_fleet_back() {
         rig.send(&format!("/api/processes/{instance}/stop"), json!({})).await;
     }
     let (status, gone) = rig.call(Method::DELETE, "/api/projects/theirs", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{gone}");
+    // For good: in the Trash it keeps its folder for itself.
+    let trash = format!("/api/trash/{}", gone["trash"].as_str().unwrap());
+    let (status, gone) = rig.call(Method::DELETE, &trash, Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{gone}");
     // Its folder is as it was.
     assert!(!kept.exists() && !theirs.join(brand::text_file("fleet")).exists());

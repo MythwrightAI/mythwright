@@ -39,6 +39,9 @@ extension: standin
 title: Stand-in
 description: Not a real agent.
 agent:
+  models:
+    list:
+      - { id: quick, default: true }
   program: PROGRAM
   input: ${ turn.prompt }
   output:
@@ -71,6 +74,26 @@ fn behaviour(slot: &str) -> String {
 async fn work(rig: &Rig, slot: &str) -> Value {
     let body = json!({ "source": behaviour(slot), "wait": true, "force": true });
     rig.send("/api/apply", body).await["finished"].clone()
+}
+
+#[tokio::test]
+async fn a_team_row_can_set_and_clear_its_sign_ins_and_environment() {
+    use crate::fleets::{change, rig, shop};
+    use crate::stopping::slot_of;
+
+    let (rig, _) = rig().await;
+    shop(&rig, json!({})).await;
+    rig.send("/api/packages", json!({ "source": package(&rig.dir) })).await;
+    rig.send("/api/projects/shop/environments", json!({ "name": "dev" })).await;
+    let fields = json!({ "adapter": "standin", "signins": ["paid", "key"], "environment": "dev" });
+    change(&rig, "agents", "worker", fields).await;
+    let slot = slot_of(&rig, "shop-worker-1").await;
+    assert_eq!(slot["signins"], json!(["paid", "key"]));
+    assert_eq!(slot["environment"], "dev");
+    change(&rig, "agents", "worker", json!({ "signins": [], "environment": "" })).await;
+    let slot = slot_of(&rig, "shop-worker-1").await;
+    assert_eq!(slot["signins"], json!([]));
+    assert_eq!(slot["environment"], "");
 }
 
 #[tokio::test]

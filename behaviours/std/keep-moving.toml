@@ -1,0 +1,44 @@
+[[reminders]]
+title = "Doing"
+find = "doing"
+ask = "assignee"
+work = "resume work on the card"
+minutes = 60
+every = 15
+asks = 2
+returns = 1
+tell = "owner"
+on = true
+
+[[reminders]]
+title = "Review"
+find = "review"
+ask = "reviewer"
+work = "review the hand-back"
+minutes = 60
+every = 15
+asks = 2
+tell = "owner"
+on = true
+
+[[reminders]]
+title = "Mention"
+find = "mention"
+ask = "named"
+work = "answer the mention"
+minutes = 60
+every = 15
+asks = 2
+tell = "owner"
+on = true
+
+[[reminders]]
+title = "Ready"
+find = "ready"
+ask = "worker"
+work = "pick up the waiting card"
+minutes = 60
+every = 15
+asks = 2
+tell = "owner"
+on = true

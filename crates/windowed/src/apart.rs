@@ -115,6 +115,7 @@ pub const TABLES: &[(&str, Told)] = &[
     // Reactions on what was said: the message's, kept with the channel (card 1168).
     ("message_reactions", Told::Factory),
     // Answers to what was asked in a message: the message's, kept with the channel (card 1372).
+    ("card_decided", Told::Factory),
     ("message_decided", Told::Factory),
     // The factory's own emoji, with their pictures: everybody's, whatever project (card 1253).
     ("emoji", Told::Factory),
@@ -130,6 +131,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("saved_lines", Told::Factory),
     // Which tellings raised a line before the one it names: theirs, as the line is.
     ("inbox_raised", Told::Factory),
+    ("inbox_tabs", Told::Factory),
+    ("notice_messages", Told::Factory),
     ("follows", Told::Factory),
     ("follow_changes", Told::Factory),
     ("notice_kinds", Told::Factory),

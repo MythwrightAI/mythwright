@@ -205,6 +205,7 @@ async fn a_template_changed_in_the_application_project_is_refused_at_every_door_
         .await;
     assert_eq!(saved.0, StatusCode::OK, "{}", saved.1);
     assert_eq!(saved.1["template"]["vouched"], true);
+    assert_eq!(saved.1["template"]["model"], "builtin");
     // And from an agent's settings as they are.
     let from = json!({ "from": "one", "title": "Reader" });
     let (status, kept) =

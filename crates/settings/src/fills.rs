@@ -13,6 +13,8 @@
 //! run said as it ended (`added`, `changed`, `removed`, `refused`, and
 //! its `diff` where the contract keeps history).
 
+use std::collections::HashSet;
+
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use journal::EventQuery;
@@ -44,6 +46,8 @@ const BECOMES: &str = "instance.active,instance.failed,instance.stopped,instance
 const MOST_READ: usize = 500;
 /// How many failed runs are read whole, for the step each failed at.
 const MOST_FAILED: usize = 20;
+/// How many of a pipeline's latest rounds are said with it.
+const MOST_LATEST: usize = 20;
 // The words a row of a table a pipeline fills says it in its history,
 // and what people do on it besides (`typed::through`).
 pub use typed::through::HISTORY;
@@ -104,10 +108,16 @@ fn on(row: &Record) -> bool {
     row.data.get(ON).and_then(Value::as_bool) != Some(false)
 }
 
-/// Whether somebody is told what a round of a pipeline gave, as far as
-/// the event that set it off goes: what the daemon asks of every run it
-/// hands out (`api::handed`), given by the route that asks.
-pub type Told<'a> = dyn Fn(&runner::RunInfo) -> bool + Sync + 'a;
+/// What says of a pipeline's rounds which somebody is told the whole of, as
+/// far as the event that set each off goes: what the daemon asks of every
+/// run it hands out (`api::handed`), given by the route that asks.
+///
+/// Asked once, of the rounds that are shown and no others: whose the event
+/// of a packed round was is read from the archive (card 1909).
+pub trait Told: Sync {
+    /// Of `rounds`, those told whole, by their run.
+    fn whole<'a>(&'a self, rounds: &'a [&'a runner::RunInfo]) -> BoxFut<'a, HashSet<String>>;
+}
 
 /// Whether `who` may read what the runs of `instance` gave, where it is a
 /// pipeline's that fills a table (`std/fill`): a round's diff is rows of
@@ -571,7 +581,7 @@ impl Fills {
         let records = &self.studio.records;
         let turn = self.studio.collections.changing(&row.id).await;
         let written = match records.checked(&row.id, fields, by).await? {
-            studio::Checking::Same(record) => record,
+            studio::Checking::Same(record) => *record,
             studio::Checking::Change(checked) => {
                 let more = told.as_ref().map_or(Value::Null, |said| json!({ incomplete::SAID: said }));
                 records.write_also(*checked, by, None, (more, None)).await?
@@ -706,7 +716,7 @@ impl Fills {
         project: &str,
         since: i64,
         by: &Principal,
-        told: &Told<'_>,
+        told: &dyn Told,
     ) -> Result<Vec<Value>> {
         let rows = rows(&self.studio, project, by).await?;
         let engines = self.engines(project, ENGINE).await?;
@@ -721,7 +731,7 @@ impl Fills {
 
     /// One pipeline of `project`, as [`Fills::list`] shows it, with its
     /// contract as text, each version of it and its latest rounds.
-    pub async fn show(&self, project: &str, name: &str, by: &Principal, told: &Told<'_>) -> Result<Value> {
+    pub async fn show(&self, project: &str, name: &str, by: &Principal, told: &dyn Told) -> Result<Value> {
         let row = self.row(project, name, by).await?;
         let engines = self.engines(project, ENGINE).await?;
         let ran = self.ran_for(project, &row, &engines).await?;
@@ -757,7 +767,7 @@ impl Fills {
         row: &Record,
         ran: &[&runner::ProcessInfo],
         since: i64,
-        (by, told): (&Principal, &Told<'_>),
+        (by, told): (&Principal, &dyn Told),
     ) -> Result<Value> {
         // What filled for it, the latest first: one paused and resumed, or
         // stopped by a daemon, is started again as another instance.
@@ -797,13 +807,20 @@ impl Fills {
             Some(contract) => reads_table(&self.studio, project, contract, by).await,
             None => false,
         };
-        let rounds: Vec<_> =
-            runs.iter().filter(|run| is_round(run)).map(|run| (run, reads && told(run))).collect();
-        let today: Vec<_> = rounds.iter().filter(|(run, _)| once || run.started >= since).collect();
+        let rounds: Vec<_> = runs.iter().filter(|run| is_round(run)).collect();
+        let today: Vec<_> = rounds.iter().copied().filter(|run| once || run.started >= since).collect();
+        // What set each off is asked of those shown alone, the latest and the failed ones named, once for all of them:
+        // of a packed one it is read from the archive.
+        let latest = &rounds[..rounds.len().min(MOST_LATEST)];
+        let failures = today.iter().copied().filter(|run| run.status == RunStatus::Failed);
+        let failures: Vec<_> = failures.take(MOST_FAILED).collect();
+        let mut asked = latest.to_vec();
+        asked.extend(failures.iter().filter(|one| !latest.iter().any(|run| run.id == one.id)));
+        let whole = if reads { told.whole(&asked).await } else { HashSet::new() };
         // How many rows each round wrote and how many of its values were left out are counted to whoever may
         // read the table those rows are in, though what set it off is not theirs to hear: a count says nothing
         // of an event that the rows do not (card 1000: a key that reads the table read 0 written of 10).
-        let counted = || today.iter().filter(|_| reads).map(|(run, _)| run);
+        let counted = || today.iter().filter(|_| reads);
         let count = |name: &str| -> u64 {
             counted().map(|run| run.outputs.get(name).and_then(Value::as_u64).unwrap_or(0)).sum()
         };
@@ -820,21 +837,24 @@ impl Fills {
             writes["kept"] = json!(today.len());
         }
         let mut failed = Map::new();
-        for (run, whole) in today.iter().filter(|(run, _)| run.status == RunStatus::Failed).take(MOST_FAILED)
-        {
+        for run in failures {
             let step = self.failed_at(&run.id).await;
-            let why = if *whole { json!(run.error) } else { Value::Null };
+            let why = if whole.contains(&run.id) { json!(run.error) } else { Value::Null };
             let at = failed.entry(step).or_insert(json!({ "count": 0, "why": why, "run": run.id }));
             at["count"] = json!(at["count"].as_u64().unwrap_or(0) + 1);
         }
-        let came = rounds.first().map(|(run, _)| &run.event);
-        let source: Option<Source> =
-            came.and_then(|event| serde_json::from_value(event["source"].clone()).ok());
+        let came = rounds.first().map(|run| &run.event);
+        // Who said what set the latest off is that round's own, so it is said with the round whole and never beside
+        // one that is kept: when it was (`last`) is what any round says.
+        let said_whole = rounds.first().is_some_and(|run| whole.contains(&run.id));
+        let source: Option<Source> = came
+            .filter(|_| said_whole)
+            .and_then(|event| serde_json::from_value(event["source"].clone()).ok());
         let from = match &source {
             Some(source) => self.said_by(source).await,
             None => Value::Null,
         };
-        let latest: Vec<Value> = rounds.iter().take(20).map(|(run, whole)| round(run, *whole)).collect();
+        let latest: Vec<Value> = latest.iter().map(|run| round(run, whole.contains(&run.id))).collect();
         // A file kept in sync by itself: when its next round begins, where that can be said.
         let when = match (&retained, contract.as_ref().filter(|_| file)) {
             (Some(retain), _) => Some(retain.when.clone()),
@@ -847,7 +867,7 @@ impl Fills {
         };
         // A file was read as its round began, and a table kept as its round began.
         let last = match file || retained.is_some() {
-            true => rounds.first().map(|(run, _)| run.started),
+            true => rounds.first().map(|run| run.started),
             false => came.and_then(|event| event["ts"].as_i64()),
         };
         // An off switch can precede the end of the round holding the table.

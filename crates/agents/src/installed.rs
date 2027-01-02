@@ -31,7 +31,7 @@ impl Agents {
 
     /// Every package that came with this installation, as the factory has
     /// it: read from disk each time.
-    pub(crate) fn came_all(&self) -> BTreeMap<String, Arc<Extension>> {
+    pub fn came_all(&self) -> BTreeMap<String, Arc<Extension>> {
         let Some(dir) = &self.inner.config.offered else { return BTreeMap::new() };
         match self.inner.came_over.get() {
             Some(over) => extension::load_all_with(dir, &|folder| over(folder)).0,
@@ -71,7 +71,11 @@ impl Agents {
     /// earlier: a copy its owner changed reads as one an earlier program
     /// shipped does ([`crate::came`]).
     pub fn behind_by(&self) -> BTreeMap<String, Differs> {
-        let came = self.came_all();
+        self.behind_among(&self.came_all())
+    }
+
+    /// Compare against the same snapshot used to describe the proposed access.
+    pub fn behind_among(&self, came: &BTreeMap<String, Arc<Extension>>) -> BTreeMap<String, Differs> {
         let installed = self.inner.extensions.lock().expect("agents lock");
         installed
             .values()
@@ -404,6 +408,7 @@ impl Agents {
     /// one keeps the version it was given and runs on.
     pub async fn remove_extension(&self, name: &str, by: &Principal) -> Result<()> {
         by.require("admin")?;
+        let _turn = self.inner.installing.lock().await;
         // One another installed package needs stays until that one goes.
         let needing: Vec<String> = {
             let installed = self.inner.extensions.lock().expect("agents lock");

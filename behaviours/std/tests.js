@@ -28,25 +28,25 @@
 
 var meta = {
   name: "std/tests",
-  version: "1",
+  version: "3",
   description: "Runs a project's tests for one card where its work is: it goes on only where they pass, back with what they printed where they fail, and again where the machine cut them off.",
   takes: [
-    { name: "project", kind: "text", sentence: "The project it works in." },
-    { name: "item", kind: "text", sentence: "The card." },
-    { name: "title", kind: "text", default: "", sentence: "What the card is called." },
-    { name: "labels", kind: "text", default: "", sentence: "The labels it holds, with a comma between." },
-    { name: "command", kind: "text", default: "", sentence: "The test command, run by a shell where `in` says." },
-    { name: "in", kind: "text", default: "card", sentence: "Where the command is run: `card` or `project`." },
-    { name: "record_to", kind: "text", default: "", sentence: "A table of the project each run is kept in." },
-    { name: "warn_after", kind: "text", default: "", sentence: "How long it may run before somebody is told, as `20m`." },
-    { name: "stop_after", kind: "text", default: "", sentence: "How long it may run before it is stopped and does not pass, as `1h`; no limit if empty." },
-    { name: "at_once", kind: "number", default: 1, sentence: "How many cards of the project run it at once; the rest wait their turn. As many as come, if 0." },
-    { name: "pool", kind: "text", default: "tests", sentence: "What the places it takes are called, after the project's name: cards of rows that say the same wait for each other." },
-    { name: "fails", kind: "text", default: "back", sentence: "What becomes of a card whose tests did not pass: `back` to whoever worked it, or `left` for a person." },
-    { name: "machine", kind: "list", default: [137], sentence: "The exit codes that say the machine ended the run, not the tests: it is run again and not counted against the card. 137 is a program killed from outside (out of memory)." },
-    { name: "tail", kind: "number", default: 1200, sentence: "How many characters of the end of what a failing run printed the card goes back with." },
-    { name: "asking", kind: "text", default: "", sentence: "Which coming of the card this is." },
-    { name: "worktree", kind: "flag", default: false, sentence: "Whether the card is worked in a place of its own." },
+    { name: "project", label: "Project", kind: "text", sentence: "The project it works in." },
+    { name: "item", label: "Card", kind: "text", sentence: "The card." },
+    { name: "title", label: "Title", kind: "text", default: "", sentence: "What the card is called." },
+    { name: "labels", label: "Labels", kind: "text", default: "", sentence: "The labels it holds, with a comma between." },
+    { name: "command", label: "Command", kind: "text", default: "", sentence: "The test command, run by a shell where `in` says." },
+    { name: "in", label: "Where to run", choices: ["card", "project"], kind: "text", default: "card", sentence: "Where the command is run: `card` or `project`." },
+    { name: "record_to", label: "Where to record", kind: "text", default: "", sentence: "A table of the project each run is kept in." },
+    { name: "warn_after", label: "Warn after", kind: "text", default: "", sentence: "How long it may run before somebody is told, as `20m`." },
+    { name: "stop_after", label: "Stop after", kind: "text", default: "", sentence: "How long it may run before it is stopped and does not pass, as `1h`; no limit if empty." },
+    { name: "at_once", label: "At once", kind: "number", default: 1, sentence: "How many cards of the project run it at once; the rest wait their turn. As many as come, if 0." },
+    { name: "pool", label: "Pool", kind: "text", default: "tests", sentence: "What the places it takes are called, after the project's name: cards of rows that say the same wait for each other." },
+    { name: "fails", label: "When tests fail", choices: ["back", "left"], kind: "text", default: "back", sentence: "What becomes of a card whose tests did not pass: `back` to whoever worked it, or `left` for a person." },
+    { name: "machine", label: "Exit codes to retry", kind: "list", default: [137], sentence: "The exit codes that say the machine ended the run, not the tests: it is run again and not counted against the card. 137 is a program killed from outside (out of memory)." },
+    { name: "tail", label: "Output characters to keep", kind: "number", default: 1200, sentence: "How many characters of the end of what a failing run printed the card goes back with." },
+    { name: "asking", label: "Card round", kind: "text", default: "", sentence: "Which coming of the card this is." },
+    { name: "worktree", label: "Worktree", kind: "flag", default: false, sentence: "Whether the card is worked in a place of its own." },
   ],
   does: [
     "place.changed", "segments.where", "instance.start", "shell", "place.head", "segments.recorded", "record.add",
@@ -72,6 +72,20 @@ var meta = {
       answer: { end: "back", said: { came: "back", says: "Tests must be passing.", result: "failed" } },
     },
     {
+      name: "a child ended for memory is reported on the card even after passing tests fill the tail",
+      view: { about: about({ tail: 4 }), done: ran({ status: "failed", output: {
+        code: 1, stdout: "85 passed", memory: "The build was ended for lack of memory at 8 GB of 8 GB."
+      } }).concat(released()).concat([{ key: "words", do: "text.put", status: "ended", output: { text: "Tests failed." } }]) },
+      answer: { end: "back", said: { came: "back", says: "Tests failed.\nThe build was ended for lack of memory at 8 GB of 8 GB.", result: "failed" } },
+    },
+    {
+      name: "a cut run keeps the memory diagnosis when given again",
+      view: { about: about({}), done: ran({ status: "failed", output: {
+        code: 137, memory: "The build was ended for lack of memory at 8 GB of 8 GB."
+      } }).concat(released()).concat([{ key: "words", do: "text.put", status: "ended", output: { text: "Cut off." } }]) },
+      answer: { end: "again", said: { came: "again", why: "Cut off.\nThe build was ended for lack of memory at 8 GB of 8 GB.", result: "cut" } },
+    },
+    {
       name: "a run the machine killed is run again and does not count as a failure",
       view: { about: about({}), done: ran({ status: "failed", why: "exited with code 137", output: { code: 137, stdout: "", stderr: "", duration_ms: 9000 } })
         .concat(released()).concat([{ key: "words", do: "text.put", status: "ended", output: { text: "Cut off." } }]) },
@@ -88,14 +102,14 @@ var meta = {
       view: { about: about({ stop_after: "1h", warn_after: "20m" }), done: [
         { key: "where", do: "place.changed", status: "ended", output: { dir: ".lanes/shop-1", there: true } },
         { key: "at", do: "segments.where", status: "ended", output: { runs: true, dir: ".lanes/shop-1" } },
-        { key: "pool", do: "instance.start", status: "ended", output: {} },
+        { key: "pool", do: "instance.start", status: "ended", output: { instance: "in_pool1" } },
         { key: "place", do: "wait", status: "ended", output: {} },
       ] },
       answer: { do: [
         { key: "where", do: "place.changed", with: { item: "shop-1", stat: false } },
         { key: "at", do: "segments.where", must: true, with: { item: "shop-1", command: "cargo test", in: "card", dir: ".lanes/shop-1", there: true, worktree: true } },
         { key: "pool", do: "instance.start", must: true, with: { blueprint: "std/pool", key: "pool-tests", wait: true, params: { name: "shop:tests", project: "shop", limit: 1 } } },
-        { key: "place", do: "wait", must: true, with: { event: "pool.granted", where: "event.data.to == instance.id", say: { topic: "pool.asked", pool: "shop:tests", about: "shop-1" } } },
+        { key: "place", do: "wait", must: true, with: { event: "pool.granted", where: "event.data.to == instance.id && event.source.instance == 'in_pool1'", say: { topic: "pool.asked", pool: "shop:tests", about: "shop-1" } } },
         { key: "ran", do: "shell", with: { run: "cargo test", cwd: ".lanes/shop-1", env: { CARD: "shop-1", CARD_TITLE: "Add a cart", CARD_LABELS: "" }, stop_after: "1h" },
           watch: [{ after: "20m", emit: { topic: "card.slow", card: "shop-1", project: "shop", title: "Add a cart", command: "cargo test", after: "20m", running_ms: "${self.duration_ms}", asking: "" } }] },
       ] },
@@ -201,12 +215,17 @@ function tested(s, about) {
   // A place in the project's pool of them, waited for: so many run at once, never unbounded.
   var pool = project + ":" + or(about.pool, "tests"), places = Number(or(about.at_once, 1));
   if (places > 0) {
-    s.need("pool", "instance.start", {
+    var stood = s.need("pool", "instance.start", {
       blueprint: "std/pool", key: "pool-" + or(about.pool, "tests"), wait: true,
       params: { name: pool, project: project, limit: places },
     });
+    // The place is taken from the pool this step started or found, by the instance the runner says said so, and
+    // from nobody else who may say `pool.granted`: the pool is an instance of its own, of no card's tree, and its
+    // topic says only that whoever said it may say that topic (card 1645).
+    var held = "event.data.to == instance.id";
+    if (/^[A-Za-z0-9_-]+$/.test(or(stood.instance, ""))) held += " && event.source.instance == '" + stood.instance + "'";
     s.need("place", "wait", {
-      event: "pool.granted", where: "event.data.to == instance.id",
+      event: "pool.granted", where: held,
       say: { topic: "pool.asked", pool: pool, about: item },
     });
   }
@@ -231,10 +250,12 @@ function tested(s, about) {
   if (came === "passed") return { came: "on", result: result };
   var holes = {
     card: item, command: command, code: String(or(output.code, "")), stop_after: or(about.stop_after, ""),
-    printed: tail(output, Number(or(about.tail, 1200))) || or(ran.why, ""),
+    printed: tail(output, Number(or(about.tail, 1200))) || (output.memory ? "" : or(ran.why, "")),
   };
   var file = came === "cut" ? "tests/cut.md" : came === "stopped" ? "tests/stopped.md" : "tests/failed.md";
   var words = s.need("words", "text.put", { parts: [{ from: file, with: holes }] }).text;
+  // The diagnosis belongs to the step, outside the limit on what the command printed.
+  if (output.memory) words += "\n" + output.memory;
   if (came === "cut") return { came: "again", why: words, result: result };
   var fails = or(about.fails, "back") === "left" ? "left" : "back";
   return { came: fails, says: words, result: result };
@@ -246,7 +267,7 @@ function kept(s, about, at, ran, result) {
   var head = s.may("head", "place.head", { item: about.item, dir: at.dir });
   var row = s.need("row", "segments.recorded", {
     item: about.item, command: about.command, ok: result === "passed", code: or(output.code, ""),
-    duration_ms: or(output.duration_ms, 0), printed: or(output.stdout, ""), also: or(output.stderr, ""),
+    duration_ms: or(output.duration_ms, 0), printed: or(output.stdout, ""), also: tail({ stdout: output.stderr, stderr: output.memory }, 0),
     why: ran.status === "ended" ? "" : or(ran.why, ""),
     commit: head.status === "ended" ? or((head.output || {}).commit, "") : "",
   });

@@ -302,19 +302,22 @@ async fn desktop_starts_the_window_beside_it_with_the_flags_it_was_given_and_ret
         format!("--url\n{url}\n--system-frame\n--no-start\n")
     );
 
-    // A link is passed on, and never printed.
-    std::fs::remove_file(&said).unwrap();
+    // A link is passed on, however it is spelled, and never printed.
     let link = format!("{url}/#once=secret-of-the-test");
-    let ran = desktop(&program, &home, &["--link", &link]).await;
-    assert_eq!(ran.code, 0, "{}{}", ran.out, ran.err);
-    assert!(!ran.out.contains("secret-of-the-test"), "{}", ran.out);
-    soon("the stand-in window to be told the link", async {
-        while !said.is_file() {
-            tokio::task::yield_now().await;
-        }
-    })
-    .await;
-    assert_eq!(std::fs::read_to_string(&said).unwrap(), format!("--link\n{link}\n"));
+    let equals = format!("--link={link}");
+    for spelled in [&["--link", link.as_str()][..], &[equals.as_str()]] {
+        std::fs::remove_file(&said).unwrap();
+        let ran = desktop(&program, &home, spelled).await;
+        assert_eq!(ran.code, 0, "{}{}", ran.out, ran.err);
+        assert!(!ran.out.contains("secret-of-the-test"), "{}", ran.out);
+        soon("the stand-in window to be told the link", async {
+            while !said.is_file() {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await;
+        assert_eq!(std::fs::read_to_string(&said).unwrap(), format!("--link\n{link}\n"));
+    }
 
     // What it refuses, it refuses before anything is started.
     std::fs::remove_file(&said).unwrap();
@@ -347,18 +350,15 @@ async fn desktop_with_no_window_beside_it_or_in_the_copy_says_where_it_looked_an
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn help_client_names_the_client_beside_the_repository_and_the_classic_only_as_one_named() {
+async fn help_client_names_the_client_beside_the_repository_and_no_other() {
     let dir = scratch("help-client");
     let said = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "client"]).await.ok();
     // The words are wrapped at a line's end: read as one line.
     let said = said.split_whitespace().collect::<Vec<_>>().join(" ");
-    let (client, classic) = (format!("`{}-client`", brand::ID), format!("`{}-classic-client`", brand::ID));
+    let client = format!("`{}-client`", brand::ID);
     assert!(said.contains(&format!("in a folder called {client} beside")), "{said}");
     assert!(said.contains("the client built beside that checkout"), "{said}");
-    assert!(said.contains(&format!("--client ../{}-classic-client", brand::ID)), "{said}");
-    assert!(
-        !said.contains(&format!("called {classic}")),
-        "the classic is no longer where an install looks: {said}"
-    );
+    assert!(said.contains("`--client DIR` names another folder"), "{said}");
+    assert!(!said.contains("classic"), "the one client is the one beside the repository: {said}");
     let _ = std::fs::remove_dir_all(&dir);
 }

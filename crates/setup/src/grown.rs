@@ -212,7 +212,8 @@ async fn left(
     }
 }
 
-/// Said where the project's fleet reports, by leave of whoever applied it.
+/// Said where the project's fleet reports, by leave of whoever applied it,
+/// as they are now: what was recorded of them can lack a project they open.
 pub(crate) async fn post(engine: &Engine, studio: &Studio, project: &str, body: &str) {
     let live = ProcessFilter {
         live_only: true,
@@ -226,7 +227,7 @@ pub(crate) async fn post(engine: &Engine, studio: &Studio, project: &str, body: 
     };
     let channel = fleet.params.get("channel").and_then(|one| one.as_str()).filter(|one| !one.is_empty());
     let channel = channel.unwrap_or(project).trim_start_matches('#').to_string();
-    if let Ok(reader) = studio.channels.may_find(&channel, &fleet.principal).await {
+    if let Ok(reader) = studio.channels.may_find(&channel, &engine.holder_now(&fleet)).await {
         let place = Place { about: Some(project), ..Place::default() };
         let _ = studio.channels.post_speaker(&reader, &channel, body, place).await;
     }

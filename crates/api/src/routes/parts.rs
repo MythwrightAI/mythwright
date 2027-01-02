@@ -86,7 +86,11 @@ async fn answer(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         )
     })?;
     let internal = body.get("internal").and_then(Value::as_str).filter(|id| !id.is_empty());
-    Ok(Json(shaped::offered::answer(&app.shaped, yes, internal, &who).await?))
+    let answer = shaped::offered::answer(&app.shaped, yes, internal, &who).await?;
+    if yes {
+        Box::pin(crate::moving::install(&app, &app.conducting)).await?;
+    }
+    Ok(Json(answer))
 }
 
 #[derive(serde::Deserialize)]

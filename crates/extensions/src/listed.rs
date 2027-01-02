@@ -37,3 +37,27 @@ impl Extension {
         })
     }
 }
+
+impl Extension {
+    /// The declared reach, with defaults resolved (an omitted list of
+    /// permission modes gives an agent every mode).
+    pub fn reach(&self) -> Value {
+        let mut reach = json!({
+            "program": self.program,
+            "variables":self.variables,
+            "actions":self.actions.keys().collect::<Vec<_>>(),
+            "blueprints":self.behaviours.keys().collect::<Vec<_>>(),
+            "views":self.shows.iter().flat_map(|s|s.parts.iter().map(|p|(&p.name,&p.action))).collect::<Vec<_>>(),
+            "runners":self.runs.as_ref().map(crate::runners::Runners::listed)
+        });
+        if self.agent {
+            reach["permissions"] = json!(self.permissions());
+            reach["modes"] = json!(self.modes());
+            reach["commands"] = json!(self.commands());
+            reach["wall"] = json!({"beside":self.wall.beside,"keeps":self.wall.keeps,"signin":self.wall.signin,"reads":self.wall.reads,"empties":self.wall.empties,"instructions":self.wall.instructions});
+            reach["held"] = json!(self.held.as_ref().map(crate::goesby::Held::reach));
+            reach["signin"] = json!(self.signin.as_ref().map(|hand| hand.variables()));
+        }
+        reach
+    }
+}

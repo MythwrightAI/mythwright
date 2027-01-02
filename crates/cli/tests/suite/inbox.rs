@@ -47,6 +47,13 @@ async fn a_person_and_an_agent_from_outside_each_read_their_own_inbox_from_a_ter
     assert!(mine.contains("unread  #general  [walls] @ada the gate is hung"), "{mine}");
     assert!(mine.ends_with("1 unread\n") && !mine.contains("hang the gate"), "{mine}");
     let hung = line_of(&mine, "the gate is hung");
+    assert!(rig.run(&["inbox", "--messages"]).await.ok().contains(&hung));
+    assert!(!rig.run(&["inbox", "--notifications"]).await.ok().contains(&hung));
+    assert!(rig.run(&["inbox", "show", &hung]).await.ok().contains("the gate is hung"));
+    rig.run(&["inbox", "tab", "named", "notifications"]).await.ok();
+    assert!(rig.run(&["inbox", "--notifications"]).await.ok().contains(&hung));
+    assert!(rig.run(&["inbox", "read", "--all", "--messages"]).await.ok().contains("0 lines read"));
+    rig.run(&["inbox", "tab", "named", "messages"]).await.ok();
 
     // Neither reads the other's: a line that is not one's own is one
     // that is not there, to the factory's owner as to the agent.
@@ -167,4 +174,66 @@ async fn board_history_keeps_the_approval_before_an_approval_that_moves_the_card
     assert_eq!(history.matches("approved it").count(), 2, "{history}");
     assert!(history.contains("approved it, and it stays in staging"), "{history}");
     assert!(history.contains("approved it, and it went to done"), "{history}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn inbox_changes_says_when_a_followed_table_has_closed() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let file = rig.dir.join("stock.bp");
+    let declare = async |reads: &str| {
+        let source = "blueprint: stock
+permissions: [projects, records]
+steps:
+  stock:
+    do: collection.ensure
+    with:
+      name: stock
+      fields: { title: { type: text, required: true } }
+";
+        std::fs::write(&file, format!("{source}{reads}")).unwrap();
+        rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
+    };
+    declare("").await;
+    let invited = rig.run(&["invite", "nell@example.com"]).await.ok();
+    let code = invited.lines().next().unwrap().trim_start_matches("invitation code: ");
+    let home = crate::scratch("nell-stock");
+    let nell = async |args: &[&str]| run_in(&home, &rig.url, &[], args).await;
+    nell(&[
+        "register",
+        "--email",
+        "nell@example.com",
+        "--name",
+        "Nell",
+        "--password",
+        "correct horse",
+        "--invite",
+        code,
+    ])
+    .await
+    .ok();
+    nell(&["inbox", "on", "following"]).await.ok();
+    nell(&["follow", "table:shop/stock"]).await.ok();
+    let before = now(&rig);
+    rig.run(&["record", "add", "shop", "stock", "title=Basket"]).await.ok();
+    let told = event_after(&rig, before, "inbox.told", |event| event.data["kind"] == "following").await;
+    let id = told.data["line"].as_str().unwrap();
+    nell(&["inbox", "changes", id]).await.ok();
+    let made = nell(&["key", "narrow", "--scope", "inbox:read"]).await.ok();
+    let key = made.split_whitespace().find(|word| word.starts_with("key_")).unwrap().to_string();
+    let token = brand::env_var("TOKEN");
+    let narrow = async || {
+        let answer =
+            run_in(&home, &rig.url, &[(token.as_str(), key.clone())], &["inbox", "changes", id]).await;
+        assert_ne!(answer.code, 0);
+        assert!(answer.out.is_empty());
+        assert!(answer.err.contains(&format!("there is no line `{id}` in your inbox")), "{}", answer.err);
+    };
+    narrow().await;
+    declare("      reads: private:stock\n").await;
+    narrow().await;
+    let closed = nell(&["inbox", "changes", id]).await;
+    assert_ne!(closed.code, 0, "{}", closed.out);
+    assert!(closed.err.contains("What this line is about is no longer open to you."), "{}", closed.err);
+    assert!(closed.out.is_empty());
 }

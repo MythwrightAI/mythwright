@@ -20,9 +20,9 @@ var meta = {
   version: 4,
   description: "A member of a channel that answers when it is spoken to, with what a command prints or what was said, and no model behind it.",
   takes: [
-    { name: "channel", kind: "text", says: "The channel it takes part in." },
-    { name: "name", kind: "text", default: "bot", says: "What it is called. People address it as @name." },
-    { name: "run", kind: "text", default: "", says: "A command, run each time the bot is mentioned. It is given the message as $MESSAGE and who wrote it as $AUTHOR; what it prints is the answer. With none, the bot says back what was said." },
+    { name: "channel", label: "Channel", kind: "text", says: "The channel it takes part in." },
+    { name: "name", label: "Name", kind: "text", default: "bot", says: "What it is called. People address it as @name." },
+    { name: "run", label: "Command", kind: "text", default: "", says: "A command, run each time the bot is mentioned. It is given the message as $MESSAGE and who wrote it as $AUTHOR; what it prints is the answer. With none, the bot says back what was said." },
   ],
   // A channel may be a project's or nobody's, and a bot is put in one
   // whatever project it was itself applied for: so it hears the whole

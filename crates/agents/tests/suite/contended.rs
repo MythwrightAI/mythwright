@@ -86,7 +86,7 @@ async fn folders_a_turn_is_not_shown_are_within_its_project_and_where_nothing_hi
 #[cfg(unix)]
 #[tokio::test]
 async fn behind_a_real_wall_a_turn_finds_the_folders_it_is_not_shown_empty_and_its_own_place_as_it_is() {
-    let walls = hosting::Walls::system();
+    let walls = crate::system_walls();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;

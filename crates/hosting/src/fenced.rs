@@ -25,10 +25,16 @@
 //!   read, the toolchains found as the factory started, what the project's
 //!   setting adds (`kernel::fenced`: folders to read and to change), the
 //!   project's folder to change (its repository but what git would run,
-//!   which the daemon and the owner's terminal run with no wall), a home of
+//!   which the daemon and the owner's terminal run with no wall, and the
+//!   worktrees of cards and builds, of which it may change the one it works
+//!   in, if any, and reads the others; and none can be made where it has
+//!   none, `crate::without`), a home of
 //!   its own where the home of whoever runs the daemon is, and nothing of
 //!   the data folder, that home or the settings home. The network is the
-//!   device's, as today.
+//!   device's, as today. Which folder it says that it works in (`cwd`) shows
+//!   it nothing more: one that is neither in the project nor in a folder of
+//!   the setting's is refused (`works_in`), for a step, a service at each
+//!   start and its health check, and a step a hub sent.
 //! - **The owner in person, where the project's setting says `wall: off`**
 //!   and the owner said it: none, and the step's log says so.
 //!
@@ -49,6 +55,8 @@ use kernel::{BoxFut, Principal, PrincipalKind};
 use serde::{Deserialize, Serialize};
 
 use crate::repository::{self, Git};
+use crate::wall::refused::Marked;
+use crate::without::Without;
 use crate::{Hosting, Shown, Walls};
 
 /// What no command walled here is shown, whatever it is given: where the
@@ -141,8 +149,8 @@ pub struct Fenced {
     pub home: PathBuf,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hidden: Vec<PathBuf>,
-    /// The folder of the project it is run for, where that is not where
-    /// it works (a service started in a folder of its project's).
+    /// The folder of the project it is run for, kept with a service, which
+    /// is asked at each start whether it still works in there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base: Option<PathBuf>,
     /// What its project's setting shows it besides, to read and to change.
@@ -165,9 +173,26 @@ pub(crate) struct Held {
     /// Variables it is told besides: where the toolchains it is shown
     /// are, where the daemon was told so.
     pub told: Vec<(String, String)>,
+    /// The mark its wall leaves once it is whole, where it was asked for
+    /// one ([`crate::wall::refused`]).
+    pub marked: Option<Arc<Marked>>,
+    /// What it may only read that a command otherwise may change, and why:
+    /// for its log.
+    pub said: Option<String>,
+    /// The project it is of, where that has no repository and it can make none.
+    pub without: Option<Without>,
 }
 
 impl Held {
+    /// All that is said of it as it is started, for what nobody waits for the
+    /// end of (a service, a terminal): a command is told only once it failed
+    /// for having no repository (`crate::shell`).
+    pub fn says(&self) -> Option<String> {
+        let without = self.without.as_ref().map(Without::says);
+        let said: Vec<String> = [self.said.clone(), without].into_iter().flatten().collect();
+        (!said.is_empty()).then(|| said.join(". "))
+    }
+
     /// The environment of what is started behind it: nothing of the
     /// daemon's but what every program behind a wall inherits, its home
     /// its own, and where its toolchains are.
@@ -231,10 +256,7 @@ impl Hosting {
         if walls == Walls::Open {
             return Ok(Fence::Open(None));
         }
-        let ruled = match self.inner.rules.get() {
-            Some(rules) => rules(by.clone(), project.map(str::to_string)).await,
-            None => Ruled::Walled { owner: false, shows: Shows::default() },
-        };
+        let ruled = self.ruled(by, project).await;
         let (owner, shows) = match ruled {
             Ruled::Open(why) => return Ok(Fence::Open(Some(why))),
             Ruled::Walled { owner, shows } => (owner, shows),
@@ -246,22 +268,50 @@ impl Hosting {
                 false => Err(refused(&by.name, &why)),
             };
         }
+        let mut shows = shows;
+        let said = shows.said.take();
+        Ok(Fence::Walled(self.for_actor(by, shows)?, said))
+    }
+
+    pub(crate) async fn ruled(&self, by: &Principal, project: Option<&str>) -> Ruled {
+        match self.inner.rules.get() {
+            Some(rules) => rules(by.clone(), project.map(str::to_string)).await,
+            None => Ruled::Walled { owner: false, shows: Shows::default() },
+        }
+    }
+
+    pub(crate) fn for_actor(&self, by: &Principal, shows: Shows) -> Result<Fenced, String> {
         // A key is somebody's own, apart from them: its home is its own.
         let actor = by.key.as_ref().map(|key| format!("key:{key}")).unwrap_or_else(|| by.actor());
         let home = self.run_dir().join("homes").join(folder_of(&actor));
         std::fs::create_dir_all(&home)
             .map_err(|err| format!("its home ({}) could not be made: {err}", home.display()))?;
-        let Shows { hidden, reads, changes, toolchains, said } = shows;
+        let Shows { hidden, reads, changes, toolchains, .. } = shows;
         let fenced = Fenced { whose: by.name.clone(), home, hidden, base: None, reads, changes, toolchains };
-        Ok(Fence::Walled(fenced, said))
+        Ok(fenced)
     }
 
     /// What a command walled by `fenced` is started behind, working in
     /// `cwd` of `base` (its project's folder, or the folder a step with no
     /// project works in), with the folders of `path` to find programs in.
     pub(crate) fn held(&self, fenced: &Fenced, base: &Path, cwd: &Path, path: &str) -> Result<Held, String> {
+        self.held_with(fenced, base, cwd, path, &[], None)
+    }
+
+    /// The same, showing `files` besides, and leaving a mark in `mark`
+    /// where whoever starts it is to know whether it began.
+    pub(crate) fn held_with(
+        &self,
+        fenced: &Fenced,
+        base: &Path,
+        cwd: &Path,
+        path: &str,
+        files: &[&Path],
+        mark: Option<&Path>,
+    ) -> Result<Held, String> {
         let apart = self.inner.apart.get().cloned().unwrap_or_default();
-        let mut shown = Shown::starting_in(cwd);
+        // Before anything is made or shown for it.
+        let mut shown = Shown::starting_in(&works_in(&apart, fenced, base, cwd)?);
         for folder in [Some(&apart.data), Some(&apart.settings), apart.home.as_ref()].into_iter().flatten() {
             if !folder.as_os_str().is_empty() {
                 shown.never(folder);
@@ -280,6 +330,9 @@ impl Hosting {
             }
         };
         shown.path(path);
+        for file in files {
+            shown.read(file);
+        }
         // What `$FACTORY_CLI` names, which comes with no credential.
         if let Some(program) = crate::proc::program() {
             shown.read(program);
@@ -311,33 +364,53 @@ impl Hosting {
                 shown.without_credentials(folder);
             }
         }
+        // Where it works is in what is shown already, and is shown no other way.
         shown.change(base);
-        if !cwd.starts_with(base) {
-            shown.change(cwd);
-        }
         // All of the repository but what git would run: the daemon asks
         // git with no wall, and so does the owner's terminal. None, where
         // part of the project is kept from whoever it is run for: its
         // history would show what is hidden, as it would to an agent.
-        if base.join(".git").exists() {
+        // Where what git goes by there cannot be held, it is not started, or
+        // told that the repository is only read: a build that fails with
+        // nothing but the system's words for it says nobody what to do.
+        let mut said = None;
+        // A project that has none is given none by its commands. What works
+        // in a home of its own is no project's, and makes there what it likes.
+        let none = repository::has_none(base);
+        let without = (none && base != fenced.home).then(|| Without(base.to_path_buf()));
+        if without.is_some() {
+            let unheld = repository::show_none(&mut shown, base);
+            said =
+                unheld.map(|unheld| format!("{} is only there to read: {}", unheld.only.words(), unheld.why));
+        }
+        if !none {
             let git = if fenced.hidden.is_empty() { Git::Write } else { Git::Off };
-            repository::show(&mut shown, git, base, None);
-            let lanes = std::fs::read_dir(base.join(".lanes")).into_iter().flatten().flatten();
-            for lane in lanes {
-                shown.read(&lane.path().join(".git"));
+            let unheld = match repository::show_worktrees(&mut shown, base) {
+                Ok(()) => repository::show(&mut shown, git, base, None),
+                Err(unheld) => Some(unheld),
+            };
+            if let Some(unheld) = unheld {
+                if unheld.stops() {
+                    return Err(format!("A command run for {} is not started: {}", fenced.whose, unheld.why));
+                }
+                said = Some(format!("{} is only there to read: {}", unheld.only.words(), unheld.why));
             }
         }
         for folder in &fenced.hidden {
             shown.hide(folder);
         }
-        let args = self.walls().behind(&shown).map_err(|why| {
+        let marked = mark.and_then(|folder| shown.marks(folder).ok()).map(Arc::new);
+        // Its home is kept from one command to the next, and a command before
+        // may have left a link where something is laid now.
+        let readied = shown.readied(&fenced.home);
+        let args = readied.and_then(|()| self.walls().held(&shown)).map_err(|why| {
             format!(
                 "A command run for {} is run behind a wall that keeps it from the factory's own data, and this one \
                  could not be made: {why}. Have it work in its project's folder",
                 fenced.whose
             )
         })?;
-        Ok(Held { args, home, told })
+        Ok(Held { args, home, told, marked, said, without })
     }
 
     /// What a service walled by `fenced` is started behind, in `cwd`, with
@@ -350,9 +423,49 @@ impl Hosting {
     ) -> Result<Option<Held>, String> {
         let Some(fenced) = fenced else { return Ok(None) };
         let path = env.get("PATH").cloned().or_else(|| std::env::var("PATH").ok()).unwrap_or_default();
-        let base = fenced.base.as_deref().unwrap_or(cwd);
+        // Each is kept with its project's folder; one that said none would be of no project.
+        let base = fenced.base.as_deref().unwrap_or(&fenced.home);
         self.held(fenced, base, cwd, &path).map(Some)
     }
+}
+
+/// The folder that a command walled by `fenced` works in, every link in
+/// `cwd` followed: in `base`, or in a folder the project's setting shows it.
+/// Anywhere else it is not started: whoever names where it works would else
+/// be shown whatever they named. A sentence of why not, for whoever meets it.
+fn works_in(apart: &Apart, fenced: &Fenced, base: &Path, cwd: &Path) -> Result<PathBuf, String> {
+    let whole = kernel::whole::whole;
+    let at = whole(cwd).map_err(|_| format!("the working directory {} does not exist", cwd.display()))?;
+    let shown = std::iter::once(base).chain(fenced.reads.iter().chain(&fenced.changes).map(PathBuf::as_path));
+    if shown.filter_map(|folder| whole(folder).ok()).any(|folder| kernel::whole::within(&at, &folder)) {
+        return Ok(at);
+    }
+    let not = format!("A command run for {} is not started", fenced.whose);
+    // Behind a link in the place of the lanes: that is what is in the way.
+    if let Some(unheld) = repository::behind_a_link(base, &at) {
+        return Err(format!("{not}: {}", unheld.why));
+    }
+    let not = format!("{not}: it says that it works (`cwd`) in `{}`", at.display());
+    if base == fenced.home {
+        return Err(format!(
+            "{not}, and a step of no project here works in a home of its own and nowhere outside it. Have it run in \
+             the project whose folder that is, or say no `cwd`"
+        ));
+    }
+    let row = kernel::fenced::ROW;
+    if shown_of(apart, &at).is_err() {
+        return Err(format!(
+            "{not}, which is outside its project and is, holds or is in what is never shown to a command (the \
+             factory's own data, the settings and the whole home of whoever runs it). The project's setting {row:?} \
+             cannot name it either: have it work in its project's folder"
+        ));
+    }
+    Err(format!(
+        "{not}, which is neither in its project's folder nor in one that the project's setting {row:?} names. To have \
+         it work there, somebody with `shell` adds that folder to the setting, under `changes`, or under `reads` for \
+         it only to be read (`{cli} help wall`)",
+        cli = brand::CLI
+    ))
 }
 
 /// Whether `folder` may be shown to a command of a project's, by its
@@ -405,10 +518,13 @@ pub(crate) fn checked(walled: Option<&Held>, script: &str) -> Result<tokio::proc
     Ok(command)
 }
 
-/// The folder a step works in where it is walled: `workdir` where it is a
-/// project's, and otherwise (the daemon's own folder) its home.
-pub(crate) fn working(fenced: Option<&Fenced>, workdir: PathBuf, project: Option<&str>) -> PathBuf {
-    match (fenced, project) {
+/// The folder a step works in: `workdir`, its project's. Where it is walled
+/// and has no project here (a hub may send a step of one that only the hub
+/// has), that is the daemon's own folder, which is nobody's to be shown: it
+/// works in its home.
+pub(crate) fn working(fenced: Option<&Fenced>, workdir: PathBuf, cx: &runner::ActionCx) -> PathBuf {
+    let here = cx.project().and_then(|project| cx.engine().workdir_of(Some(project)));
+    match (fenced, here) {
         (Some(fenced), None) => fenced.home.clone(),
         _ => workdir,
     }

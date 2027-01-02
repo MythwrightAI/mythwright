@@ -81,13 +81,16 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
     };
     let (pause, timeout) = (millis("for")?, millis("timeout")?);
     let pattern = args.get("event").and_then(Value::as_str);
-    let everywhere = match args.get("scope").and_then(Value::as_str) {
-        None | Some("project") => false,
-        Some("fleet") => true,
+    // Whose it hears: every project's, or only what its own tree said ([`crate::Engine::same_tree`]).
+    let (everywhere, tree) = match args.get("scope").and_then(Value::as_str) {
+        None | Some("project") => (false, false),
+        Some("fleet") => (true, false),
+        Some("tree") => (false, true),
         Some(other) => {
             return Err(ActionError::new(format!(
                 "`scope` says whose events a wait hears: `project`, its own project's and the factory's own, \
-                 which is the usual; or `fleet`, every project's. `{other}` is neither"
+                 which is the usual; `tree`, only what something started under the same root as its instance \
+                 said; or `fleet`, every project's. `{other}` is none of them"
             )));
         }
     };
@@ -344,7 +347,7 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
                     if let Some(hook) = cx.engine.inner.set.bounded.get() {
                         hook(operation).await;
                     }
-                    let sought = Sought { operation, pattern, everywhere, filter: filter.as_ref() };
+                    let sought = Sought { operation, pattern, everywhere, tree, filter: filter.as_ref() };
                     if let Some(found) = looked_up(&call, &bound, &sought).await? {
                         // Called off as it looked, it takes in nothing ([`crate::meets`]).
                         if call.cancel.is_cancelled() {
@@ -410,14 +413,16 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
                 if !everywhere && !cx.engine.within_reach(&cx.live, &heard_in, &event).await {
                     continue;
                 }
-                let event = serde_json::to_value(&*event).unwrap_or(Value::Null);
-                if let Some(filter) = &filter {
-                    let mut scope = call.scope.clone();
-                    scope.insert("event".into(), event.clone());
-                    if !filter.test(&scope).map_err(|err| ActionError::new(format!("`where`: {err}")))? {
-                        continue;
-                    }
+                // And of those, where it says so, only what its own tree said.
+                if tree && !cx.engine.same_tree(&event, &cx.live.id).await {
+                    continue;
                 }
+                if let Some(filter) = &filter
+                    && !holds(filter, call.scope, &event)?
+                {
+                    continue;
+                }
+                let event = serde_json::to_value(&*event).unwrap_or(Value::Null);
                 // Where it was heard, for a wait begun just after it.
                 let place = json!({ "in": heard_in, "seq": event["seq"] });
                 let mut out = json!({ "timed_out": false, "event": event, "place": place });
@@ -436,6 +441,34 @@ fn answers(event: &kernel::Event, operation: &str) -> bool {
     event.data.get("replies_to").and_then(Value::as_str) == Some(operation)
 }
 
+/// Whether `event` holds to a wait's `where`, in what its step is handed
+/// (`scope`) with the event beside it. One it cannot be tested of fails the
+/// wait, which says what event it was and no word of it: an expression's own
+/// error may quote what it was handed (`int()`, `matches()`), and a step that
+/// failed keeps no event, by which whoever reads its run would be asked
+/// whether they may be told it (`runs::handed`, card 1855). Nor is the `where`
+/// quoted, which may be filled with what was heard before.
+fn holds(
+    filter: &Cond,
+    scope: &serde_json::Map<String, Value>,
+    event: &kernel::Event,
+) -> Result<bool, ActionError> {
+    let mut scope = scope.clone();
+    scope.insert("event".into(), serde_json::to_value(event).unwrap_or(Value::Null));
+    filter.test(&scope).map_err(|_| {
+        ActionError::new(format!(
+            "`where` could not be tested of an event this wait heard: `{topic}`, number {}. Something in it is \
+             handed what it does not take: `int` or `float` words that are no number, `from_json` words that are \
+             no JSON, `matches` words that are no pattern, or a function or a comparison another kind of value, or \
+             more or fewer of them. What the event says is not repeated here, since whoever reads this run may not \
+             be told it: `{} events --topics {topic}` shows it to whoever may",
+            event.seq,
+            brand::CLI,
+            topic = event.topic,
+        ))
+    })
+}
+
 /// An answer found: when it was said, in which journal, its number there, and the event.
 type Found = (i64, String, u64, kernel::Event);
 
@@ -444,6 +477,7 @@ struct Sought<'a> {
     operation: &'a str,
     pattern: &'a str,
     everywhere: bool,
+    tree: bool,
     filter: Option<&'a Cond>,
 }
 
@@ -493,6 +527,7 @@ async fn looked_up(
             if !kernel::event::topic_matches_any(sought.pattern, &event.topic)
                 || !cx.engine.hears(&cx.principal, &cx.live.id, &event).await
                 || (!sought.everywhere && !cx.engine.within_reach(&cx.live, &name, &event).await)
+                || (sought.tree && !cx.engine.same_tree(&event, &cx.live.id).await)
             {
                 continue;
             }
@@ -500,12 +535,10 @@ async fn looked_up(
                 expired.push((event.ts, name.clone(), event.seq));
                 continue;
             }
-            if let Some(filter) = sought.filter {
-                let mut scope = call.scope.clone();
-                scope.insert("event".into(), serde_json::to_value(&event).unwrap_or(Value::Null));
-                if !filter.test(&scope).map_err(|err| ActionError::new(format!("`where`: {err}")))? {
-                    continue;
-                }
+            if let Some(filter) = sought.filter
+                && !holds(filter, call.scope, &event)?
+            {
+                continue;
             }
             found.push((event.ts, name.clone(), event.seq, event));
         }

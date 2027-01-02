@@ -183,8 +183,10 @@ pub struct Arrived {
 /// stands before that one, it was sent back as well: where a card that
 /// did not pass goes is a stage's to say, and it may say where cards
 /// wait to be worked. But a card sent back for something other than a
-/// verdict on its work (`uncounted`, said with the move: to be brought up
-/// to date) is not counted, and nothing is kept of it; nor is one that
+/// verdict on its work (`uncounted`, which the board says with the move: to
+/// be brought up to date, or put back by an agent before it was ever looked
+/// over, which has a count of its own, `crate::putback`) is not counted, and
+/// nothing is kept of it; nor is one that
 /// gives it more rounds than its stage allows (`given`, by anyone), which
 /// is that, and not a round spent.
 pub fn came(
@@ -197,7 +199,7 @@ pub fn came(
 ) -> Arrived {
     let came = if to == columns.done {
         Came::Finished
-    } else if (uncounted && !by_hand) || given {
+    } else if uncounted || given {
         Came::Elsewhere
     } else if from == columns.looked && columns.before.contains(&to) {
         Came::Back
@@ -387,14 +389,17 @@ pub struct Row {
 /// The cards of `rows` that wait on other cards, in the order given:
 /// those not in `done` that name cards to wait on and say they wait on
 /// them, which is what says somebody asked. With `by`, only those that
-/// name that card.
+/// name that card. With none, one that says it waits and names nobody any
+/// more is given too: what it waited on was emptied with nobody told, as a
+/// board that may not say its own events leaves it, and nothing else would
+/// look at it again.
 ///
 /// Where the board keeps nothing of what a card waits for (`keeps` is
 /// not so), no card can say it was asked: those that name `by` are all
 /// given, and with no `by` none is.
 pub fn held(rows: &[Row], done: &str, by: Option<&str>, keeps: bool) -> Vec<String> {
     rows.iter()
-        .filter(|row| row.kept.status != done && !row.kept.after.is_empty())
+        .filter(|row| row.kept.status != done)
         .filter(|row| by.is_none_or(|by| row.kept.after.iter().any(|id| id == by)))
         .filter(|row| match keeps {
             true => waits_on_others(&row.kept.waiting),

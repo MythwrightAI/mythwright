@@ -44,6 +44,54 @@ fn kept_of(card: &Item) -> Kept {
 }
 
 pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
+    // Before std/chain@4 the timer carried no move count. Its key still
+    // names the event that began the wait, even after run logs expire.
+    add(
+        registry,
+        studio,
+        ActionSpec::new(
+            "chain.visit",
+            "Recover the visit a chain timer was started for from the card's history.",
+        )
+        .deciding()
+        .required("id", T::String, "the card")
+        .required("later", T::String, "the child timer that said its time was over")
+        .capability("board:read")
+        .output("visit", "the move count at the event that started the timer, absent for an unknown timer")
+        .idempotent(),
+        |studio, cx, args| async move {
+            let id = text(&args, "id").unwrap_or_default();
+            let timer = text(&args, "later").unwrap_or_default();
+            let child = match cx.engine().process(&timer).await {
+                Ok(child) if child.parent.as_deref() == Some(cx.process()) => child,
+                Ok(_) => return Ok(json!({})),
+                Err(e) if e.kind == ErrorKind::NotFound => return Ok(json!({})),
+                Err(e) => return Err(e.into()),
+            };
+            let prefix = format!("later-{id}-");
+            let Some(seq) = child.key.strip_prefix(&prefix).and_then(|seq| seq.parse::<u64>().ok()) else {
+                return Ok(json!({}));
+            };
+            let card = match studio.board.get(&id).await {
+                Ok(card) => card,
+                Err(e) if e.kind == ErrorKind::NotFound => return Ok(json!({})),
+                Err(e) => return Err(e.into()),
+            };
+            if child.project.as_deref() != Some(card.project.as_str()) {
+                return Ok(json!({}));
+            }
+            // Include the move itself for a wait begun by board.item.moved.
+            let history = studio.record_history(&id).await?;
+            let visit = history
+                .iter()
+                .rev()
+                .filter(|line| line.seq <= seq && line.topic == "board.item.moved")
+                .find_map(|line| line.data["moves"].as_u64())
+                .unwrap_or(0);
+            Ok(json!({ "visit": visit }))
+        },
+    );
+
     add(
         registry,
         studio,
@@ -59,7 +107,7 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
         .required("from", T::String, "the column it was moved from")
         .required("to", T::String, "the column it was moved to")
         .required("by_hand", T::Bool, "whether somebody moved it, and no blueprint did")
-        .arg("uncounted", T::Bool, "the blueprint that moved it said it sends it back for something other than a verdict on its work: it is not counted")
+        .arg("uncounted", T::Bool, "the move said it sends it back for something other than a verdict on its work (`uncounted` of the move): it is not counted")
         .arg("given", T::Int, "how many more rounds than its stage allows the move gave it (`given` of the move): a move that gives any is not counted")
         .required("worked", T::String, "the column cards are worked in")
         .required("looked", T::String, "the column work is looked over in: a card put from there to where cards are worked was sent back")
@@ -147,7 +195,17 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
         |studio, cx, args| async move {
             let project = project_of(&cx, &args)?;
             let mine = match studio.board.get(&text(&args, "id").unwrap_or_default()).await {
-                Ok(card) => card.project == project,
+                Ok(card) if card.project == project => {
+                    // A pool may have announced the wait before it heard
+                    // the withdrawal. The reason on the row is also how
+                    // board.held finds the card when its dependency ends.
+                    let kept = kept_of(&card);
+                    if kernel::cards::waits_on_others(&kept.waiting) {
+                        return Ok(json!({ "mine": true, "says": kept.waiting }));
+                    }
+                    true
+                }
+                Ok(_) => false,
                 // What waits may be something else than a card, or a card that is gone.
                 Err(gone) if gone.kind == ErrorKind::NotFound => false,
                 Err(other) => return Err(other.into()),

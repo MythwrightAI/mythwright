@@ -34,6 +34,8 @@ kernel::came! {
     pub enum Came {
         /// A rung acts: whoever it names is told.
         Acts => "acts",
+        /// The rung has a delay before it acts.
+        Waiting => "waiting",
         /// Nothing: no rung is for it, it no longer stands, or it was
         /// begun already.
         Nothing => "nothing",
@@ -56,6 +58,8 @@ pub struct Rung {
     pub does: String,
     /// What an agent that looks or reviews is told, in the row's words.
     pub told: String,
+    /// How long to wait before acting, empty for immediately.
+    pub before: String,
     /// How long, as written (`2h`); empty for never.
     pub after: String,
 }
@@ -164,10 +168,13 @@ fn rows(rows: &[Value]) -> Result<Vec<HeldTo>, String> {
                 KINDS.iter().map(|kind| format!("`{kind}`")).collect::<Vec<_>>().join(", ")
             ));
         }
+        let before = text(row, "before");
         let after = text(row, "after");
-        if !after.is_empty() {
-            kernel::duration::parse(&after)
-                .map_err(|why| format!("a rung of the chain says to wait `{after}`: {why}"))?;
+        for delay in [&before, &after] {
+            if !delay.is_empty() {
+                kernel::duration::parse(delay)
+                    .map_err(|why| format!("a rung of the chain says to wait `{delay}`: {why}"))?;
+            }
         }
         let who = text(row, "who");
         if who.is_empty() {
@@ -202,7 +209,8 @@ fn rows(rows: &[Value]) -> Result<Vec<HeldTo>, String> {
             _ => None,
         };
         let told = text(row, "told");
-        let rung = Rung { title: text(row, "title"), step: step.unwrap_or(0), who, does, told, after };
+        let rung =
+            Rung { title: text(row, "title"), step: step.unwrap_or(0), who, does, told, before, after };
         found.push((rung, waits, text(row, "column"), words(row, "labelled")));
     }
     found.sort_by_key(|(rung, ..)| rung.step);
@@ -307,6 +315,20 @@ pub fn next(asked: &Asked) -> Result<Answer, String> {
             return Ok(Answer { came: Some(Came::Acts), kind, rung, says, keep, ..Answer::default() });
         }
     };
+    // A timer for the previous rung reaches this one. Only this rung's
+    // own timer completes its initial delay, including at index zero.
+    let waited = asked.due == Some(at) && asked.kept.get(3).and_then(Value::as_str) == Some("before");
+    if !waited && !rung.before.is_empty() {
+        let keep = vec![json!(kind), json!(asked.moves), json!(at), json!("before")];
+        return Ok(Answer {
+            came: Some(Came::Waiting),
+            kind,
+            keep,
+            next: at,
+            after: rung.before,
+            ..Answer::default()
+        });
+    }
     let keep = vec![json!(kind), json!(asked.moves), json!(at + 1)];
     let further = usize::try_from(at + 1).is_ok_and(|next| next < rungs.len());
     let after = match rung.after.is_empty() || !further {
@@ -520,8 +542,8 @@ pub fn register(registry: &mut Registry) {
         .output("who", "for `acts`: whom the rung tells, as its row says them")
         .output("title", "for `acts`: what the rung is called")
         .output("says", "for `acts`: the sentence")
-        .output("keep", "for `acts`: what the item's row keeps from now of where on the chain it is")
-        .output("later", "whether the next rung is to be asked for after a while")
+        .output("keep", "for `acts` or `waiting`: what the item's row keeps from now of where on the chain it is")
+        .output("later", "whether to ask for a rung after a while")
         .output("next", "which rung that is")
         .output("after", "after how long, as written")
         .output("further", "whether there is a rung after this one")
@@ -614,7 +636,7 @@ pub fn register(registry: &mut Registry) {
         .output("to", "for `back`: the column it goes back to")
         .output("note", "for `back`: what its worker is told; for `answer`: the answer")
         .output("asks", "for `ask`: what the person is asked")
-        .output("later", "whether the next rung is to be asked for after a while")
+        .output("later", "whether to ask for a rung after a while")
         .output("after", "after how long: none for `up`")
         .idempotent(),
         |_, args| async move {

@@ -1,11 +1,11 @@
 # The first ten minutes, as commands
 
-Where this page says *the client*, it means the classic client put
-beside the factory
-([install.md](install.md#a-client)). Everything here is done with `mw`.
+Where this page says *the client*, it means Mythwright client
+[put beside the factory](install.md#a-client) (`mw help client`).
+Everything here is done with `mw`.
 
 This is the shortest way to get an agent working on something, as
-commands, with the daemon running. The classic client does the same with
+commands, with the daemon running. The client does the same with
 buttons, and its **Setup Guide** walks you through.
 
 ```sh
@@ -34,23 +34,24 @@ by whoever added the project.
 - `--bare` adds the project alone.
 - Environments (`dev` and `prod`), feature flags and pipelines are off
   unless asked for (`--with environments`).
-- A/B testing is turned on with `--with ab`, or in the board's Settings
-  (the gear at the end of its head).
-- How long each card took needs nothing turned on. It is in each card's
-  Stages tab and on the board's Analytics (`mw board activity <project> --times`).
+- A/B testing is turned on with `--with ab`, or in the client in the board's
+  Settings (the gear at the end of its head).
+- How long each card took needs nothing turned on: `mw board activity
+  <project> --times` says it. In the client it is in each card's Stages tab
+  and on the board's Analytics.
 - Work bigger than a card is a card others are part of. Each card has a
   kind of the board's own (Feature, Task, Bug and Issue to begin with)
   (`mw help kinds`).
 - The factory makes a folder for each project, unless its owner names one
-  (`--path`, or **Folder** in the dialog).
+  (`--path`, or **Folder** in the client's dialog).
 
 **Workspaces.** Every project is in exactly one workspace, which lists the
 projects that belong together and has channels of its own. It does not
 decide who may read anything (`mw help workspace`). The first one is
 called *Unnamed workspace* until its owner gives their name.
 
-**The bot.** Everything the fleet's blueprints post comes from the bot
-`conductor`, described in [The bot in a channel](blueprints-by-example.md#the-bot-in-a-channel)
+**The bot.** Everything the fleet's blueprints post comes from
+[the bot](blueprints-by-example.md#the-bot-in-a-channel) `conductor`
 (`mw help channel`).
 
 ## The fleet
@@ -103,9 +104,9 @@ command as the fleet's `tests` is given that row as a gate (`std/tests`):
 no card goes on to review until its tests pass.
 
 If the daemon is stopped while agents have cards, the work goes on once it
-starts again. All of it is done by blueprints that ship, and one of your
-own can stand in for any of them ([fleet.md](fleet.md),
-[blueprints.md](blueprints.md)).
+starts again. All of it is done by [blueprints that ship](fleet.md), and
+[one of your own](blueprints.md) can stand in for any of them
+(`mw help blueprint`).
 
 Without a real agent you can still walk through everything but the work
 itself. The built-in assistant needs no model and no network, and given a
@@ -135,23 +136,25 @@ mw compare end prompts --goes careful        # yours to say: from now on, the ca
 
 A comparison only counts: which way did better depends on what you wanted
 to find out. To have agents judge the work itself against what you tell
-them to look for, give the card an A/B test with judges
-([ab-testing.md](ab-testing.md)).
+them to look for, give the card
+[an A/B test with judges](ab-testing.md).
 
-On the built-in assistant the comparison runs, but counts every question
-as unanswered ([first-run.md](first-run.md), step 9). The
-board's own cards are compared the same way, two rows of agents each given
-every other card (`mw compare start workers --project shop --of
-std/lane-round --per item --way usual --way careful --with
-careful.role=careful`). The same step walks through it.
+On the built-in assistant the comparison runs, but counts
+[every question as unanswered](first-run.md#9-an-experiment-two-ways-of-asking).
+The board's own cards are [compared the same
+way](first-run.md#two-ways-of-working-a-card), two rows of agents each given
+every other card. The second row is added first (`mw record add shop agents
+title=careful role=careful count=1`), and then they are compared (`mw compare
+start workers --project shop --of std/lane-round --per item --way usual --way
+careful --with careful.role=careful`; `mw help compare`).
 
-For a test on real work, read [a real A/B run, Claude Opus 5.5 against
+It has been done on real work, in [a real A/B run, Claude Opus 5.5 against
 GPT-5.6 Sol](ab-run-opus-sol.md). Five cards from Mythwright's own
 board were each worked by both and judged blind. Every figure is read back
 from the factory that ran it.
 
 To watch at any point, `mw read shop`, `mw board shop`, `mw processes`
 and `mw runs` show the channel, the board, and every process and run. The
-client (`mw open`) shows the same, processes and runs under **Activity**.
-[first-run.md](first-run.md) is the longer walkthrough in the
-client, with what to try next.
+client shows the same, processes and runs under **Activity**, and has
+[a longer walk of its own](first-run.md). `mw help` lists every command, for
+what to try next.

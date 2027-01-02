@@ -34,7 +34,8 @@ the project's own, `<kind>.ran.<project>` (`build.ran.shop`). The event
 says:
 
 - how long it took, how it ended and its exit code;
-- the commit and branch, where the folder is a repository;
+- the commit and branch, where the folder is a repository (not for an agent
+  held to its slot's commands);
 - the machine's load as it began;
 - the most memory it and everything it started held at once;
 - for tests, how many passed and failed, where the output says them as
@@ -58,7 +59,8 @@ For anything else, write a contract of your own, as below.
 1. **Say what happened.** Whatever did the work (a build wrapper, a CI
    job, a deploy script) says it as an event of a topic of its own:
    `mw emit <topic> --data '<json>'`, or `POST /api/emit/<topic>`. It
-   uses a key that holds `emit:<topic>` and nothing else.
+   uses a key that holds `emit:<topic>` and nothing else. Give it the
+   `project` it is of (*Say which project*, below).
 2. **Let a pipeline fill the table.** A pipeline that fills a table is a
    contract (`mw pipeline set <project> <file>`): the topic it hears, the
    table it fills, and what each field of a row is read from, what kind it
@@ -130,6 +132,24 @@ command line. Its README lists the fields each event carries, and how a
 factory that runs the `insights` blueprint of before moves to the
 pipelines.
 
+## Say which project
+
+What you say carries `project`, the id of the project whose table it
+fills. The daemon tells an event only to whoever opens what it is of. One
+that names no project is told only to whoever opens every project, such as
+the factory's owner.
+
+A pipeline or a blueprint hears as whoever set it. So a pipeline set by
+somebody who opens one project never hears an event that names none, and
+its table stays empty. `mw emit` says so in its answer where an event
+names nothing, and the route's answer has it as `unplaced`.
+
+A service that signs its calls seldom knows your projects, so its project is
+said here, by whoever may describe it: `mw caller set <name> --project shop`.
+What it sends is then of that project, whatever it writes. A `project` of its
+own is still there to read, as `event.data.sent.project`. `mw caller list`
+says which services have no project, and the command that gives each one.
+
 ## From a build wrapper
 
 Run the build, time it, and say how it went:
@@ -139,7 +159,7 @@ Run the build, time it, and say how it went:
 began=$(date +%s); day=$(date -Iseconds); at=$(date '+%-I:%M:%S %p %Z')
 "$@"; code=$?
 result=passed; [ "$code" -eq 0 ] || result=failed
-data=$(printf '{"kind": "build", "built": "%s", "seconds": %d, "result": "%s", "date": "%s", "began": "%s", "worktree": "%s", "commit": "%s"}' \
+data=$(printf '{"project": "shop", "kind": "build", "built": "%s", "seconds": %d, "result": "%s", "date": "%s", "began": "%s", "worktree": "%s", "commit": "%s"}' \
   "$*" "$(( $(date +%s) - began ))" "$result" "$day" "$at" "$(basename "$PWD")" "$(git rev-parse --short HEAD)")
 MW_TOKEN=$(cat ~/.config/insights.key) mw emit build.ran --from build.sh --data "$data" >/dev/null 2>&1 || true
 exit $code
@@ -157,7 +177,7 @@ secrets:
 
 ```sh
 curl -s -X POST -H "Authorization: Bearer $INSIGHTS_KEY" \
-  -d '{"kind": "check", "built": "everything", "seconds": 412, "result": "passed", "worktree": "ci"}' \
+  -d '{"project": "shop", "kind": "check", "built": "everything", "seconds": 412, "result": "passed", "worktree": "ci"}' \
   "$FACTORY_URL/api/emit/build.ran?from=ci"
 ```
 
@@ -166,14 +186,15 @@ other machines can reach (`mw up --listen`), and it does not encrypt: put
 it behind something that does before a job elsewhere calls it. A service
 that can only be given an address is given `/in/<key>/<topic>`, which
 takes only a key that holds nothing but `emit:` scopes. One that signs
-what it sends needs no key at all (`mw help caller`).
+what it sends needs no key at all, and is given its project as it is
+described (`mw help caller`).
 [docs/api.md](api.md), *Saying events from outside*, has all three.
 
 ## From a deploy script
 
 ```sh
 MW_TOKEN=$(cat ~/.config/insights.key) mw emit release.installed --data "$(printf \
-  '{"commit": "%s", "before": "%s", "result": "up", "seconds": %d, "at": "%s", "branch": "release"}' \
+  '{"project": "shop", "commit": "%s", "before": "%s", "result": "up", "seconds": %d, "at": "%s", "branch": "release"}' \
   "$new" "$old" "$took" "$(date -Iseconds)")"
 ```
 

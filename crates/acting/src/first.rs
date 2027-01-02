@@ -49,10 +49,11 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
                 records.iter().filter_map(|record| called(&record.data, &by).cloned()).collect();
             let owed = owed(&there, &rows, &by).map_err(ActionError::new)?;
             let through = through(&cx);
+            let giving = studio.records.as_shipped();
             let mut added = Vec::new();
             for place in &owed {
                 let fields = rows[*place].clone();
-                added.push(studio.records.add(&project, &name, fields, cx.principal(), Some(&through)).await?.id);
+                added.push(giving.add(&project, &name, fields, cx.principal(), Some(&through)).await?.id);
             }
             Ok(json!({ "added": added, "count": added.len(), "there": rows.len() - owed.len() }))
         },

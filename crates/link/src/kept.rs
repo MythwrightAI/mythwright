@@ -79,7 +79,7 @@ impl Seal {
             .map_err(|err| Error::new(format!("the system gave nothing random to seal with: {err}")))?;
         let cipher = XChaCha20Poly1305::new((&self.key).into());
         let sealed = cipher
-            .encrypt(XNonce::from_slice(&nonce), Payload { msg: plain, aad: name.as_bytes() })
+            .encrypt(&XNonce::from(nonce), Payload { msg: plain, aad: name.as_bytes() })
             .map_err(|_| Error::new("what was to be kept could not be sealed"))?;
         let mut out = Vec::with_capacity(MARK.len() + NONCE + sealed.len());
         out.extend_from_slice(MARK);
@@ -102,7 +102,10 @@ impl Seal {
         let (nonce, body) = rest.split_at(NONCE);
         let cipher = XChaCha20Poly1305::new((&self.key).into());
         cipher
-            .decrypt(XNonce::from_slice(nonce), Payload { msg: body, aad: name.as_bytes() })
+            .decrypt(
+                <&XNonce>::try_from(nonce).map_err(|_| wrong())?,
+                Payload { msg: body, aad: name.as_bytes() },
+            )
             .map_err(|_| wrong())
     }
 }

@@ -13,6 +13,7 @@
 //! (`api::usual`, `api::byhand`).
 
 pub mod begun;
+pub mod borrowed;
 pub mod byhand;
 pub mod events;
 pub mod examples;
@@ -24,6 +25,7 @@ pub mod grown;
 pub mod kinds;
 pub mod loaded;
 pub mod owed;
+pub mod rearranged;
 pub mod released;
 pub mod retired;
 pub mod setups;

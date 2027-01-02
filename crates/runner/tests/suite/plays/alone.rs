@@ -534,3 +534,29 @@ async fn what_is_asked_of_a_conductor_stopped_alone_is_answered_once_it_has_been
         "{refused}"
     );
 }
+
+#[tokio::test]
+async fn a_failed_read_of_a_stopped_conductor_is_reported_and_does_not_count_its_instance_as_gone() {
+    if !several() {
+        return;
+    }
+    let rig = in_memory().await;
+    rig.journal.own(LAST).await.unwrap();
+    let asked =
+        runner::Apply { project: Some(LAST.into()), ..rig.request("behaviour:test/hand@1", json!({})) };
+    let hand = rig.engine.apply(asked).await.unwrap();
+    assert!(rig.engine.halt_one(LAST));
+    rig.engine.halted_one(LAST).await;
+    assert!(rig.engine.is_there(&hand.instance).await);
+    assert!(!rig.engine.is_there("absent").await);
+    // Hide the table on this connection only, leaving the instance intact.
+    let own = rig.journal.of_project(LAST).unwrap();
+    own.db().call(|db| db.execute_batch("CREATE TEMP TABLE instances (id TEXT)")).await.unwrap();
+    assert!(rig.engine.is_there(&hand.instance).await);
+    let failures = rig.events("instance.read_failed").await;
+    assert_eq!(failures.len(), 1);
+    assert_eq!(failures[0].data["id"], hand.instance);
+    assert!(failures[0].data["error"].as_str().unwrap().contains("no such column"));
+    own.db().call(|db| db.execute_batch("DROP TABLE temp.instances")).await.unwrap();
+    assert!(!rig.engine.is_there("absent").await);
+}

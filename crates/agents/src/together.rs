@@ -29,6 +29,7 @@ use kernel::Result;
 use rusqlite::params;
 use serde_json::{Value, json};
 
+use crate::holding::names_card;
 use crate::turns::{MOST_RESTARTS, TurnInfo, TurnRequest};
 use crate::{Agents, Slot};
 
@@ -45,11 +46,12 @@ impl Agents {
     pub(crate) async fn queue(
         &self,
         id: &str,
-        request: TurnRequest,
+        mut request: TurnRequest,
         slot: &Slot,
         (kept, named): (Option<String>, Option<crate::named::Named>),
     ) -> Result<i64> {
         let (id, now, outlives) = (id.to_string(), self.inner.journal.now_ms(), slot.outlives);
+        request.labels.insert("model".into(), slot.model.clone().unwrap_or_else(|| "needs a model".into()));
         let asked = slot.clone();
         let journal = self.turns_of(slot.project.as_deref());
         // A project's own journal holds no list of agents to read whose the turn is from: it is that project's, which
@@ -104,6 +106,7 @@ impl Agents {
             if !request.thread.is_empty() {
                 data["thread"] = json!(request.thread);
             }
+            names_card(&mut data, &request.thread);
             // Where it was asked and what it answers, so that the message waits seen to.
             if let Some(channel) = &request.channel {
                 data["channel"] = json!(channel);
@@ -132,20 +135,23 @@ impl Agents {
     }
 
     /// Writes a turn down as in hand, begun at `started`, and says that
-    /// it began, with `about` it. Nothing is said of one whose row is
-    /// gone.
-    pub(crate) async fn begin(&self, turn: &TurnInfo, started: i64, about: Value) {
+    /// it began, with `about` it and the card it is on. Nothing is said of
+    /// one whose row is gone.
+    pub(crate) async fn begin(&self, turn: &TurnInfo, started: i64, mut about: Value) -> bool {
+        names_card(&mut about, &turn.thread);
         let (id, slot, restarts, kept) =
             (turn.id.clone(), turn.slot.clone(), turn.restarts, turn.kept.clone());
         // In hand from just before the write that says so: its agent's key opens the kept channel it is of, where it
         // is of one, by the time anybody hears that it began. That is said in the write, and heard as soon as the
         // write is kept, which may be before whoever made it goes on. Its program is not started until this is done,
         // and nothing else holds its key.
+        let labels = serde_json::to_string(&turn.labels).unwrap_or_default();
         let taking = self.inner.hand.taking(&turn.id, &turn.slot, turn.kept.as_deref());
         let wrote = self.keeps(turn).write(move |writing| {
             let begun = writing.transaction().execute(
-                "UPDATE turns SET status = 'running', started = ?2, restarts = ?3 WHERE id = ?1",
-                params![id, started, restarts],
+                "UPDATE turns SET status = 'running', started = ?2, restarts = ?3, labels = ?4
+                 WHERE id = ?1 AND status IN ('queued', 'running')",
+                params![id, started, restarts, labels],
             )?;
             if begun == 1 {
                 say(writing, (&id, &slot, kept.as_deref()), "agent.turn.started", about)?;
@@ -156,6 +162,10 @@ impl Agents {
         // answered): it is in hand no longer, which is what letting go of `taking` does.
         if wrote.await.is_ok_and(|(begun, _)| begun) {
             taking.begun();
+            true
+        } else {
+            self.inner.at_work.ended(&turn.id);
+            false
         }
     }
 
@@ -181,19 +191,28 @@ impl Agents {
     /// finished, with `data`: one write, and nothing where the turn is
     /// no longer in hand. Whether the write was kept.
     pub(crate) async fn end(&self, turn: &TurnInfo, answer: &Answer, mut data: Value) -> bool {
+        let labels = answer.reply.model.as_ref().filter(|id| crate::models::named(id)).map(|id| {
+            let mut labels = turn.labels.clone();
+            labels.insert("model".into(), id.clone());
+            serde_json::to_string(&labels).unwrap_or_default()
+        });
         let (id, slot, answer, kept) = (turn.id.clone(), turn.slot.clone(), answer.kept(), turn.kept.clone());
         // The card it was a turn on, where it was one, so that what it cost is the card's (card 915).
-        if let Some(card) = deciding::spent::card_in(&turn.thread) {
-            data["card"] = json!(card);
-        }
+        names_card(&mut data, &turn.thread);
         // What it answered, as its beginning said it: whatever marked that as at work hears it is done (card 1177).
         if let Some(asked) = &turn.reply_to {
             data["reply_to"] = json!(asked);
         }
         // In hand no longer, before its row says so: its agent's key opens the kept channel it was of no more.
         self.inner.hand.gives_back(&turn.id);
+        self.inner.at_work.ended(&turn.id);
         let wrote = self.keeps(turn).write(move |writing| {
             if answer.keep(writing.transaction(), &id, answer.status())? == 1 {
+                if let Some(labels) = labels {
+                    writing
+                        .transaction()
+                        .execute("UPDATE turns SET labels=?2 WHERE id=?1", params![id, labels])?;
+                }
                 say(writing, (&id, &slot, kept.as_deref()), "agent.turn.finished", data)?;
             }
             Ok(())
@@ -241,9 +260,7 @@ impl Agents {
                         "slot": slot, "turn": id, "kind": kind, "channel": channel,
                         "ok": false, "error": why, "duration_ms": 0, "called_off": true,
                     });
-                    if let Some(card) = thread.as_deref().and_then(deciding::spent::card_in) {
-                        data["card"] = json!(card);
-                    }
+                    names_card(&mut data, thread.as_deref().unwrap_or_default());
                     if let Some(asked) = asked {
                         data["reply_to"] = json!(asked);
                     }
@@ -449,11 +466,17 @@ impl Agents {
             // and for less. A turn somebody called off is counted, and not among those that failed: a reviewer still
             // looking when enough of the others had approved was counted as having failed at its card.
             let took = (answer.finished - started) as f64;
-            journal.measure("agent.turn", &beside(&own, &turn.labels), took, ok || called_off);
+            let mut labels = turn.labels.clone();
+            if let Some(id) = reply.model.as_ref().filter(|id| crate::models::named(id)) {
+                labels.insert("model".into(), id.clone());
+            }
+            journal.measure("agent.turn", &beside(&own, &labels), took, ok || called_off);
             // What it cost and what it read and wrote, where its program says: each is what its name ends in, and is
             // added up by whoever asks.
+            if let Some(cost) = reply.cost_usd {
+                journal.measure("agent.cost_usd", &beside(&own[..3], &labels), cost, true);
+            }
             let spent = [
-                ("agent.cost_usd", reply.cost_usd.unwrap_or(0.0)),
                 ("agent.input_tokens", reply.input_tokens as f64),
                 ("agent.output_tokens", reply.output_tokens as f64),
                 // How many helpers its program started, where its package says how it tells (card 1324).
@@ -461,7 +484,7 @@ impl Agents {
             ];
             for (name, value) in spent {
                 if value > 0.0 {
-                    journal.measure(name, &beside(&own[..3], &turn.labels), value, true);
+                    journal.measure(name, &beside(&own[..3], &labels), value, true);
                 }
             }
         }
@@ -471,6 +494,7 @@ impl Agents {
             "input_tokens": reply.input_tokens, "output_tokens": reply.output_tokens, "decision": answer.chosen,
         });
         // What it cost only where its program said: left out, it was not reported, and never nought.
+        data["model"] = json!(reply.model.as_ref().or(turn.labels.get("model")));
         if let Some(cost) = reply.cost_usd {
             data["cost_usd"] = json!(cost);
         }

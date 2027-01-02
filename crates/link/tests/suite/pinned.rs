@@ -97,7 +97,7 @@ fn what_is_kept_sealed_is_its_mark_a_nonce_and_xchacha20_poly1305_under_the_at_r
     let cipher = chacha20poly1305::XChaCha20Poly1305::new((&key).into());
     let body = cipher
         .encrypt(
-            chacha20poly1305::XNonce::from_slice(&nonce[..24]),
+            <&chacha20poly1305::XNonce>::try_from(&nonce[..24]).unwrap(),
             Payload { msg: b"a value kept", aad: b"a name".as_slice() },
         )
         .unwrap();
@@ -194,4 +194,14 @@ fn a_version_2_transcript_pinned_as_bytes_is_read_by_the_hub_of_today() {
     let heard = sealed::hear2(&known_keys(HUB_SEED), &first).unwrap();
     assert_eq!(heard.from, known_keys(DEVICE_SEED).public);
     assert_eq!(heard.payload, b"may I come in", "the encapsulation key is taken off the front");
+}
+
+#[test]
+fn the_engine_and_owner_proofs_are_not_interchangeable() {
+    let (_, own) = installation("engine", DEVICE_SEED);
+    let (_, other) = installation("other-engine", DEVICE_SEED);
+    let nonce = "local-engine/one";
+    assert_eq!(own.proves_engine(nonce), other.proves_engine(nonce));
+    assert_ne!(own.proves_engine(nonce), other.proves(nonce));
+    assert_ne!(own.proves(nonce), other.proves_engine(nonce));
 }

@@ -31,6 +31,10 @@ impl Shipped {
 }
 
 impl Behaviours for Shipped {
+    fn ships(&self, name: &str, version: &str) -> bool {
+        self.by_name.get(name).is_some_and(|versions| versions.contains_key(version))
+    }
+
     /// The behaviour `name` at `version`; where no version is said, the
     /// latest, by number where versions are numbers.
     fn find(&self, name: &str, version: Option<&str>) -> Result<Arc<dyn Behaviour>, String> {
@@ -102,5 +106,15 @@ impl Behaviours for Among {
 
     fn loaded(&self, name: &str, version: &str) -> bool {
         self.0.iter().any(|one| one.loaded(name, version))
+    }
+
+    /// Asked of the first that has it, which is the one that answers for it.
+    fn ships(&self, name: &str, version: &str) -> bool {
+        let found = self.0.iter().find(|one| one.find(name, Some(version)).is_ok());
+        found.is_some_and(|one| one.ships(name, version))
+    }
+
+    fn hidden_from(&self, name: &str, version: &str, who: &kernel::Principal) -> bool {
+        self.0.iter().any(|one| one.hidden_from(name, version, who))
     }
 }

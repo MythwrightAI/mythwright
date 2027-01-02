@@ -110,6 +110,7 @@ impl Agents {
             parts: None,
             agent: None,
             noticed: None,
+            project: None,
         })
     }
 

@@ -81,6 +81,16 @@ A row of **`agents`** is so many agents of one role:
 | `on_stop` | what stopping one does to what waits for it: `fail`, `keep` or `hand_on` |
 | `activates` | the blueprints each activates beyond the usual, by name; `usual` for those that ship for every agent, `none` for nothing |
 
+Changing a program setting applies it to every agent of the row from
+its next turn. A turn already running keeps its settings. Editing the
+row also resets program settings changed by hand on individual agents.
+The exception is a model the row does not name: each agent keeps the
+one it has.
+
+If the fleet cannot apply the change, `mw record set` says so.
+Check the project channel for the reason and correct the row.
+For example, only a package that accepts a command list can use `commands`.
+
 What some of those cells mean in full:
 
 - **`permission`.** `full` means running commands as whoever runs the
@@ -102,7 +112,8 @@ What some of those cells mean in full:
   that key says what it may do there.
 - **`git`.** `off`: the repository is not there. `read`: it reads it, and
   what it changes is committed for it. `commit`: it commits its own work,
-  in a card's worktree, on the card's branch and not the project's.
+  in a card's worktree, on the card's branch and not the project's; it can
+  move other cards' branches too, which are in the same folder.
   `write`: everything. Its settings and hooks are never the agent's to change.
 
 A role with a count, and one agent with a program and a model of its own,
@@ -686,6 +697,27 @@ One card can be given more without changing the row:
 A review that did not pass with nobody saying what is wrong
 (`review.undecided`) is left for a person too.
 
+**An agent cannot go past that number by moving the card itself.** A card
+that has no rounds left waits for a person:
+
+- An agent that moves it back to be worked, or to be looked at again, is
+  refused, whichever way round it goes. So is one that routes it back
+  while it rides a train. It is told why, and what it may do: say on the
+  card what it would have done.
+- It may still pass the card, close it, or put it in a column no stage
+  works.
+- A card put back before it came to review, as when its worker was
+  blocked, is counted apart, up to the same `rounds`. That count begins
+  anew when a person moves the card, and when its work is handed on to
+  review.
+- An agent cannot change `rounds` of a card, nor write an automation that
+  does. A person can, and gives a card more with `--give`.
+- A person is never refused, and neither is a stage's own verdict.
+
+Where an agent leads your cards and two rounds are too few, raise
+`rounds` on the row of the stage that reviews:
+`mw record set shop-stages-2 rounds=6`.
+
 #### Passed
 
 On `review.passed`, the card records who approved it and why
@@ -710,6 +742,23 @@ A branch that no longer merges is not forced:
   each time is left to a person.
 - Anything else blocking a merge is said in the channel and left to a
   person.
+
+A git repository that an agent makes or clones inside its worktree is not
+part of the card's work until somebody says what it is. Git would keep only
+which commit it is at, and none of its files. So nothing is committed, and
+the card goes back with the folder's name:
+
+- to keep its files, take the `.git` in that folder away;
+- to leave it out, take the folder away or name it in `.gitignore`;
+- to have it as a submodule, name it in `.gitmodules`.
+
+After as many tries as the stage allows, the card is left for a person. A
+worktree that holds such a repository, or a submodule that is checked out, is
+kept when the card is done, and the channel is told.
+
+Where git is older than 2.45, a card whose worktree holds one and whose branch
+no longer merges is left for a person too, and not given back to its agent.
+`mw status` says when git is older.
 
 #### Passed by a person
 
@@ -736,6 +785,33 @@ was not merged (`card.unmerged`), and the channel says why and what to do.
 A card moved with a key counts as the key's doing, checked against what
 the key holds, which may be less than its maker holds. The card's place
 is tidied once the merge is done, not alongside it.
+
+**Whoever passes a card can say which commit they looked at.** `mw board
+diff shop-12` ends with the commit it read, and the command that passes
+exactly that:
+
+```sh
+mw board approve shop-12 --seen <commit>
+mw board move shop-12 doing --note "The total is wrong." --seen <commit>
+```
+
+- **The branch has moved on already:** nothing is approved or moved. The
+  refusal says which commit was looked at and which it is now.
+- **It moves on after the approval, before the merge:** nothing is merged.
+  The card goes back to the column it was passed from, uncounted, and its
+  history says which commits came after.
+- **It no longer merges:** the project's branch is merged into the card's,
+  as above, and that goes in. It has nothing of the card's beyond the
+  commit looked at.
+- **What merges here is a blueprint of the project's own** (`hands`): it
+  is handed the commit as `seen`. One that takes no such setting merges
+  nothing, and the card comes back saying so.
+
+With no commit named, what is merged is whatever the branch has by then.
+
+**Approve is for a card that waits.** Where the project has a stage that
+reviews, a card in no such column is refused, with the column it is in
+(*it is in done*), unless a message in your inbox asks about it.
 
 ### Counted
 
@@ -1891,6 +1967,82 @@ The card's Stages tab in the client draws the same. It holds its
 policy's fields and where its worker's questions go, and redraws what is
 expected as one is changed, before it is saved.
 
+## Why a card waits
+
+A card's path says why it waits now in one field, `waits`, for a program
+or a client that need not read the sentence. It is `null` where the card
+waits for nothing: it is being worked, or it is finished. Its `for` is one
+word, and what goes with the word is beside it:
+
+```json
+{ "for": "stopped", "by": "user:1", "by_name": "Ada", "since": 1796000000000, "until": null }
+```
+
+Several can hold a card at once, and one is given. The order is this one.
+What holds the whole project is first, then what somebody has to undo or
+do, and last what passes by itself.
+
+| `for` | The card waits because | What goes with it |
+| --- | --- | --- |
+| `stopped` | its project's work is stopped (`mw work stop`), whoever is in its role | `by`, `by_name`, `since`, `until` |
+| `agent_stopped` | it is in hand, and the agent that has it was stopped | `agent` |
+| `person`, `to: answer` | something was asked on it | `asked_by` |
+| `person`, `to: own` | in hand, it is given to a person | `who`, `who_name` |
+| `person`, `to: move` | its round left it for a person (`left: true`) | `left` |
+| `rule` | the rule of its column cannot be read | `rule`, `why` |
+| `paused` | the rule is paused | `rule` |
+| `person`, `to: move` | a person moves it on: no rule does, or the rule says so | `left` |
+| `agent` | the rule says an agent moves it on | `agent` |
+| `person`, `to: own` | it is given to a person | `who`, `who_name` |
+| `to_be_given` | the rule leaves to a person who works it | nothing |
+| `role` | nobody is in the role | `role`, and `person`: a person may do it instead |
+| `worker` | it is in hand with nobody on it | `role` |
+| `seats` | its council cannot be seated, or could never pass it | `role`, `seats`, `needed`, `has` |
+| `no_places` | its column begins nothing for now, as somebody said | `why` |
+| `person`, `to: press` | its column holds it until something is pressed | `press`: each `action` and `title` |
+| `cards` | it is behind other cards | `cards`: each `card` and `until`; `unread` |
+| `turn` | as many are worked as may be at once, or it is next | `role`, `limit`, `behind`: each `card` and `agent` |
+
+- Work stopped comes before all others, but a turn that a safe stop lets
+  finish is not waiting. A card in the board's last column waits for
+  nothing, stopped or not.
+- A card behind others says until when: `done` for one it waits on
+  (`after`), `merged` for one worked before it where the row says
+  `next_after: merged`.
+- A card of another project's board is named only to somebody who may read
+  that card. `unread` counts the ones that are not named.
+- What is not known is `null`: `limit` where as many are worked as ask.
+- The step where the card is (`expected`) says the same in words, made
+  from this field. `mw board path` prints that sentence, and `--json` the
+  field.
+
+The field is read as things are when it is asked for. Work started again
+changes it with nothing written on the card.
+
+### A card whose wait is over and that nobody takes
+
+A card is taken once the cards it waits on are done because the board says
+so. A project's own board says it whoever began the project, an app with a
+small key too. That is the board applied by its name, with no `--key`; a
+project has one.
+
+Any other board says only what whoever applied it may say (`emit`). With a
+small key it is silent: its waiting cards are not taken, and an answer on a
+card does not reach the agent that asked. So it is with a board applied
+under a `--key`, and with one that a blueprint of your own starts.
+
+Where such a board is the project's only one, apply the project's own with
+the settings the other has, and then stop the other. The cards stay:
+
+```sh
+mw processes --all                 # the other board, by its id
+mw apply std/board --project shop
+mw stop <id>
+```
+
+A setting of the board's `std/cards` changed with a small key silences the
+board too. The card then says so, with what mends it.
+
 ## External agents in a seat
 
 An agent you bring yourself, which the factory does not start (an external
@@ -1987,6 +2139,21 @@ card's history. What it is told is the words that ship,
   by whoever holds everything it holds.
 - **A refusal is said.** The factory says on the card why an agent that
   was named was not asked.
+
+## Checking a worker’s log
+
+A worker handing back a check attaches the log with the result and marks the lines that explain it.
+
+```sh
+mw record attach shop-12 check.log --says '717 passed, none failed' --mark 446='A still adds a row'
+mw attachment <id> --marked
+mw attachment <id> --lines 440-450
+mw record comment shop-12 --line <id>:446 '@assistant Why does this row remain?'
+```
+
+Use the attachment id printed by the first command. Repeat `--mark` for other lines or ranges.
+A named agent sees the line and its neighbours and answers under the question.
+Use the same `--line` with `--resolve` or `--reopen`. Read the complete log with `mw attachment <id>`.
 
 ## Where a worker's questions and reports go
 

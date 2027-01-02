@@ -173,11 +173,14 @@ pub async fn preview(client: &Client, args: &Args) -> Result<(), String> {
     let file = args.need(2, "the Markdown file to show")?;
     let source = std::fs::read_to_string(file).map_err(|err| format!("cannot read {file}: {err}"))?;
     let (name, out) = (args.value("name").unwrap_or(file), args.value("out"));
+    // An agent held to its commands may write in its work alone.
+    let or = "leave `--out` out to have the page printed";
+    let out = out.map(|out| crate::written::file(out, or).map(|place| (out, place))).transpose()?;
     let read = client.post("/api/preview", json!({ "source": source, "name": name })).await?;
     let html = text(&read, "html");
     match out {
-        Some(out) => {
-            std::fs::write(out, html).map_err(|err| format!("cannot write {out}: {err}"))?;
+        Some((out, place)) => {
+            place.write(html.as_bytes(), false).map_err(|err| format!("cannot write {out}: {err}"))?;
             show(client, &read, || format!("wrote {} as a page to {out}", text(&read, "title")));
         }
         None if client_is_json(args) => show(client, &read, String::new),

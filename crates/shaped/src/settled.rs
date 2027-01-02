@@ -143,6 +143,7 @@ async fn tell(shaped: &Shaped, path: &str, card: Option<&str>) {
         parts: Vec::new(),
         agent: String::new(),
         notice: None,
+        kind: "parts.waiting".into(),
     };
     let _ = shaped.studio().channels.tell(&Principal::system(), telling).await;
 }
@@ -179,6 +180,7 @@ pub async fn settle(shaped: &Shaped, path: &str, how: How, by: &Principal) -> Re
                 shaped.vouch_taken(path, &merged.text, by).await;
             }
             committed::commit(
+                &shaped.walls(),
                 &folder,
                 &[path.to_string()],
                 &format!("{path}: the new version put together with ours"),
