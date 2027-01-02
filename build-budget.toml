@@ -466,7 +466,10 @@ crate_peak_mb = 4500
 # Raised from 6,656 on 2026-12-27: with the security tests added since, a
 # hosted machine measured 6,866 MiB. 7,168 leaves 302 MiB of variation and
 # 1,024 MiB under the same hold. Splitting this program is what lowers it.
-api_test_peak_mb = 7168
+# Raised from 7,168 on 2027-01-01: with the tests of 0.6.0 four hosted machines
+# measured 7,312 and 7,313 MiB. 7,424 leaves 111 MiB of variation and 768 MiB
+# under the same hold, so the next tests of any size wait for the split.
+api_test_peak_mb = 7424
 
 # What one card costs the factory, by the journal's own counts: the test
 # `what_a_card_costs_the_factory_is_held_to_its_budget` (the API suite's
