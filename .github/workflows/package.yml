@@ -8,7 +8,7 @@
 # anything newer.
 #
 # Each job uploads to a draft and passes its own size and hash directly
-# to the last job. The owner signs that list offline before publishing.
+# to the last job. The owner signs that list before publishing.
 #
 # What a build made is kept between runs (`actions/cache`), by system and
 # by toolchain and lock file. A cache a tag's run saves is that tag's

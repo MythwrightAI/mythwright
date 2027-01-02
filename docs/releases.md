@@ -7,10 +7,12 @@ none yet (*Unreleased*). A release is a heading of the second level in
 this file, and the client's list of releases in System › Version is read
 from those headings.
 
-## Unreleased
+## 0.6.0: agents held more firmly, and a package without a client
 
-What is on the line since 0.5.3 and in no release yet. It becomes the
-next release's notes when that is made.
+Still a preview, with what landed since 0.5.3. Agents are held more firmly to
+what you let them do, a project with many worktrees no longer slows them down,
+and the package holds the daemon and `mw` alone. Read *Before you upgrade*
+first: some things stop working until you change them.
 
 **Before you upgrade.**
 
@@ -18,6 +20,10 @@ next release's notes when that is made.
   (`mw down`). On Linux the folder is `~/.local/share/mythwright` unless you
   chose another. Once this version has started on it, 0.5.3 refuses to open it,
   and only the copy leads back ([upgrading.md](upgrading.md)).
+- **A release is signed**, and `mw install <file>` checks it before anything is
+  put in place ([upgrading.md](upgrading.md)). 0.5.3 cannot check it: check this
+  first one by hand ([checking-a-release.md](checking-a-release.md)). Nightlies
+  are not signed.
 - **The package no longer carries a client.** Up to 0.5.3 it did, and `mw open`
   opened it in a browser. Now a package holds the daemon and `mw`, which does
   everything (`mw help`). With no client beside it, the daemon's address answers

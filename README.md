@@ -23,8 +23,8 @@ anywhere by itself. A client is a program of its own put beside it
 
 ## Status
 
-Version 0.5.3, a preview, checked against commit `c59d89093` of the
-`release` branch on Linux x86_64, on 2026-12-17.
+Version 0.6.0, a preview, checked against commit `7c3da244e` of the
+`release` branch on Linux x86_64, on 2027-01-01.
 [docs/status.md](docs/status.md) names the test behind each claim and
 lists every known limit.
 
@@ -69,7 +69,7 @@ From the top of the repository, each line with what shows it worked:
 cargo xtask install        # installed Mythwright in ~/.local/lib/mythwright
 cargo xtask check --fast   # all gates passed
 mw up &                    # Mythwright is running at http://127.0.0.1:7700
-mw status                  # Mythwright 0.5.3 on <your machine>
+mw status                  # Mythwright 0.6.0 on <your machine>
 mw project create shop     # project `shop` created at <its folder>
 mw board add shop "Write a README for the shop" --body "What it sells, and how to run it."   # added shop-1 to backlog
 mw board move shop-1 ready # shop-1 is now in ready

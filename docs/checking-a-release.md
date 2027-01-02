@@ -10,8 +10,13 @@ cannot verify Ed25519, stop here.
 
 1. Get the release public keys from a second place you trust independently of
    the download page. Check that they belong to the release you intended to take.
-2. Put the archive, list and signatures in a fresh folder. Signatures are
-   **always both**. Stop if either file is missing or either check fails.
+   They are [release.ed25519.pem](release-keys/release.ed25519.pem) and
+   [release.ml-dsa-65.pem](release-keys/release.ml-dsa-65.pem), and **there is no
+   second place yet**. The copy in this repository shows that the download was not
+   changed on its own. It does not help where somebody took over the repository.
+2. Put the archive, list, signatures and both `.pem` files in a fresh folder.
+   Signatures are **always both**. Stop if any file is missing or either check
+   fails.
 3. Set the list name to your version. Check the signatures on the list exactly
    as downloaded, without editing it or changing its line endings.
 

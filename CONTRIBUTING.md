@@ -310,10 +310,10 @@ says how a person does, under *Which build*.
 
 ### Signing a pinned release
 
-The owner alone makes and uses keys on an offline computer where no agent
-runs. Use OpenSSL 3.5 to generate encrypted Ed25519 and ML-DSA-65 private
-keys for each role, release and change. Keep their backups separately.
-Only public keys, lists and signatures travel between computers.
+The owner alone makes and uses keys. The safest place for it is an offline
+computer where no agent runs. Use OpenSSL 3.5 to generate encrypted Ed25519
+and ML-DSA-65 private keys for each role, release and change. Keep their
+backups separately. Only public keys, lists and signatures travel between computers.
 
 Keep each public set in `release-keys/N.list` and copy the latest byte for
 byte to `release-keys/current`. Start at 1. Use LF including the last line.

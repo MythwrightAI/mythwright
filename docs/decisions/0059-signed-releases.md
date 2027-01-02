@@ -1,8 +1,8 @@
-# 0059: A release is one list signed offline with two algorithms
+# 0059: A release is one list signed with two algorithms
 
 ## Status
 
-proposed
+accepted
 
 ## Date
 
@@ -15,7 +15,8 @@ Agents run as the owner, so private keys on their machine would be available to 
 
 ## Decision
 
-The owner keeps two pairs of keys offline, on a computer no agent uses.
+The owner alone keeps two pairs of keys. The safest place for them is an
+offline computer no agent uses.
 Each pair has an Ed25519 key and an ML-DSA-65 key. Signatures are always both.
 The release pair signs the exact bytes of one list covering every archive.
 The change pair signs only numbered lists naming the complete next set of public keys.

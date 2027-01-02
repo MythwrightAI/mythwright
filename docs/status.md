@@ -1,7 +1,7 @@
 # Status
 
 What this preview holds, and what each claim rests on. The README says
-the shortest of it. Version 0.5.3: it is early, and this page says what
+the shortest of it. Version 0.6.0: it is early, and this page says what
 that means.
 
 The long form of every row and limit, with each test file named claim by
@@ -39,8 +39,8 @@ This is a preview, and these limits are the most likely to matter first.
   draws with the 3D library the client carries is told it is not there.
 - **The desktop window** is Mythwright client's, built from its
   `desktop/` folder. It has not yet been tried on a real screen.
-- **Release keys are pending.** The installer can check signed lists once
-  the owner supplies public keys. Windows and macOS still warn about the programs.
+- **A release is signed with our own keys,** which the installer checks, and not
+  with an operating system's. Windows and macOS still warn about the programs.
 - **Real agents at volume are still being tested.** The suites play the
   whole loop end to end on every change, with stand-ins for the agents'
   programs and the daemon stopped and started at every step.

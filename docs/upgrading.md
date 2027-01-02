@@ -97,6 +97,29 @@ blueprint of its name, and a project's own fleet text (the
 `fleet.bp` 0.1.0 wrote) hands the fleet it started up to the project and
 ends. Nothing is to be applied again.
 
+## From 0.5.3 to 0.6.0
+
+A factory 0.5.3 made is taken up by 0.6.0 as it starts, with its work in hand.
+
+- **Before anything, copy the data folder** with the daemon stopped. Once 0.6.0
+  has started on it, 0.5.3 refuses it, and the copy is the way back.
+- **Check the archive by hand** ([checking-a-release.md](checking-a-release.md)).
+  0.5.3 knows no key. From 0.6.0 on, `mw install` checks the next one itself.
+- **Read the notes, *Before you upgrade* first** ([releases.md](releases.md),
+  *0.6.0*), and look at these of yours:
+  - a command that changes a card's worktree from the project's folder, an
+    `after` above all;
+  - a step or a service that works in a folder outside its project;
+  - a pipeline that hears events sent with no `project`.
+- **On Linux, see that a wall can still be held**
+  ([install.md](install.md#the-wall-on-linux)). On two kinds of system agents
+  start only after a step of yours.
+- The first start arranges each project's fleet again. One that could not be
+  arranged says so in its project's channel, with the command that does it.
+- Then take the packages that came with it: `mw package update --all`. It takes
+  each in place of your copy, whatever you changed there, and keeps the copy
+  beside it.
+
 ## From 0.5.2 to 0.5.3
 
 A factory 0.5.0, 0.5.1 or 0.5.2 made is taken up by 0.5.3 as it starts,
